@@ -50,8 +50,9 @@ function NameForm({ me }: { me: Me }) {
 export function MeEdit() {
   const { t } = useI18n();
   const { me } = useShell();
+  // min-h fills the screen above the tab bar (about 5.5rem with its safe area), so Salvar sits at the foot as the artboard draws it.
   return (
-    <div className="flex min-h-full flex-1 flex-col gap-6 pb-8">
+    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-6 pb-8">
       <div>
         <BackLink to={ME_PATH} label={t("me.edit.back")} focusId={ME_HEADER_LINK_ID} />
         <PageHeader title={t("me.edit.heading")} />

@@ -86,7 +86,7 @@ export function PhotoPicker({ me }: { me: Me }) {
   );
 
   return (
-    <section aria-labelledby={LABEL_ID} className="flex flex-col gap-3">
+    <section aria-labelledby={LABEL_ID} className="flex flex-col">
       <p id={LABEL_ID} className="sr-only">
         {t("me.photo.label")}
       </p>
@@ -113,12 +113,12 @@ export function PhotoPicker({ me }: { me: Me }) {
               </Button>
             )}
           </div>
-          {photo.preparing && <p role="status" className="my-0 text-text-muted">{t("me.photo.preparing")}</p>}
+          {photo.preparing && <p role="status" className="mt-3 mb-0 text-text-muted">{t("me.photo.preparing")}</p>}
         </>
       )}
 
       {hint && (
-        <p id={HINT_ID} className="caption my-0 text-text-muted">
+        <p id={HINT_ID} className="caption mt-3 mb-0 text-text-muted">
           {t("me.photo.hint")}
         </p>
       )}
