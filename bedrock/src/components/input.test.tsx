@@ -34,3 +34,12 @@ it("is drawn at control-lg on a phone, and control-md above it", () => {
   expect(cls).toContain("max-tablet:h-control-lg");
   expect(cls).toContain("h-control-md");
 });
+
+it("labelEnd sits in the label's row, outside the label", () => {
+  render(<Input label="Name" labelEnd="5/40" />);
+  const end = screen.getByText("5/40");
+  const label = screen.getByText("Name");
+  expect(end.parentElement).toBe(label.parentElement);
+  expect(label.contains(end)).toBe(false);
+  expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+});

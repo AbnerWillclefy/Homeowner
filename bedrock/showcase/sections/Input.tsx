@@ -10,6 +10,7 @@ const strings = {
     name: "Nome",
     nameHint: "Como aparece no seu documento.",
     nameError: "Informe seu nome.",
+    counted: "Nome e foto",
     amount: "Valor",
     amountHint: "Digite ou cole, por exemplo 1.234,56.",
     limit: "Limite mensal",
@@ -22,6 +23,7 @@ const strings = {
     name: "Name",
     nameHint: "As shown on your ID.",
     nameError: "Enter your name.",
+    counted: "Name and photo",
     amount: "Amount",
     amountHint: "Type or paste, for example 1,234.56.",
     limit: "Monthly limit",
@@ -39,6 +41,7 @@ export default function InputSection({ locale }: { locale: Locale }) {
   return (
     <Section name="Input / MoneyInput">
       <Input label={t.name} hint={t.nameHint} autoComplete="off" />
+      <Input label={t.counted} labelEnd="5/40" defaultValue="Abner" />
       <Input label={t.name} defaultValue="" error={t.nameError} />
       {/* A field and a button side by side share one height (48px on a phone). */}
       <div className="flex items-start gap-2">
