@@ -27,8 +27,8 @@ type TaskCardProps = {
   effort: EffortProps;
   /** Such as "Hoje" or "Concluída às 9:02". */
   caption?: string;
-  /** The one-line why. */
-  why: string;
+  /** The one-line why. Without it the card has no why row (a Task that is done). */
+  why?: string;
   /** Such as "Assumida": a brand badge at the start of the caption. */
   status?: string;
   /** Dashed, the name struck through. */
@@ -41,10 +41,12 @@ type TaskCardProps = {
   trailing?: ReactNode;
   /** Buttons for the Task's state; the consumer decides which. One fills the row, two share it. */
   actions?: TaskAction[];
+  /** A line of muted text under the actions, such as why they are disabled. */
+  note?: string;
 };
 
 /** One Task of the Day Plan. Presentational: which actions it has is the caller's decision. */
-export function TaskCard({ category, categoryLabel, name, effort, caption, why, status, done, onOpen, menu, trailing, actions = [] }: TaskCardProps) {
+export function TaskCard({ category, categoryLabel, name, effort, caption, why, status, done, onOpen, menu, trailing, actions = [], note }: TaskCardProps) {
   return (
     <article
       className={cn(
@@ -74,10 +76,12 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
         </div>
         {(menu || trailing) && <div className="relative z-10">{menu ? <Menu {...menu} /> : trailing}</div>}
       </div>
-      <p className="m-0 flex items-start gap-2 body text-text-muted">
-        <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span className="line-clamp-1">{why}</span>
-      </p>
+      {why && (
+        <p className="m-0 flex items-start gap-2 body text-text-muted">
+          <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span className="line-clamp-1">{why}</span>
+        </p>
+      )}
       {actions.length > 0 && (
         <div className={cn("relative z-10 grid gap-2", actions.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
           {actions.map(({ label, onClick, ariaLabel, ...rest }) => (
@@ -87,6 +91,7 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
           ))}
         </div>
       )}
+      {note && <p className="m-0 caption text-text-muted">{note}</p>}
     </article>
   );
 }
