@@ -40,7 +40,7 @@ function CompletionsRow() {
  * Me, in the order of the Eu artboard: the person's row (name as the page's `h1`), "how the plan knows you" (rows
  * for the Baseline, Preferences and Restrictions, each opening a Sheet), the History row to Minhas conclusões (only
  * with a Home), and the App rows (Appearance and language, Reminders and the account with sign out, each opening a
- * Sheet). MePage owns the column, so the App rows still show when the profile details fail to load.
+ * Sheet). There is no page header: the name is the title, and the column starts 24px down (the artboard's `hm-scroll` with `padding-top: 24px`). MePage owns the column, so the App rows still show when the profile details fail to load.
  */
 export function MePage() {
   const { t } = useI18n();
@@ -52,7 +52,7 @@ export function MePage() {
   if (auth.state.kind !== "signed-in") return null;
   return (
     <PageLoading message={t("profile.loading")}>
-      <div className="flex flex-col gap-4 pt-6 pb-6">
+      <div data-slot="tab-body" className="flex flex-col gap-4 pt-6 pb-6">
         <MeHeader />
         <MeProfile />
         {/* Only a Resident with a Home has a history; the section stands alone, so the rows never wait on it. */}

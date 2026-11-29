@@ -9,7 +9,7 @@ import { shell, TABS } from "../pages/shell";
 // width the head starts 24px below the top and 16px from the left, the body's first block is 16px below the head
 // (8px of head plus 8px of body), its blocks are 16px apart, and none adds its own outer padding or margin.
 
-const TITLES: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Seu lar", Me: "Sobre você" };
+const TITLES: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Seu lar", Me: "resident" };
 const LABELS: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Lar", Me: "Eu" };
 const WIDTH = 390;
 
@@ -31,7 +31,8 @@ test("each tab's head and body measure the frame's spacing", async ({ page, base
     await expect(body.locator("> *").nth(1)).toBeVisible();
 
     const main = (await page.locator("main").boundingBox())!;
-    const head = (await page.locator('[data-slot="page-header"]').boundingBox())!;
+    // Me has no page header (the person's row is the title): its column starts where the others' head does.
+    const head = name === "Me" ? { x: 16, y: main.y + 24, height: 0 } : (await page.locator('[data-slot="page-header"]').boundingBox())!;
     expect(head.y - main.y, `${name} head top`).toBe(24);
     expect(head.x, `${name} head left`).toBe(16);
 
@@ -41,7 +42,9 @@ test("each tab's head and body measure the frame's spacing", async ({ page, base
       if (box && box.height > 0) boxes.push(box);
     }
     expect(boxes.length, `${name} body blocks`).toBeGreaterThan(1);
-    expect(boxes[0]!.y - (head.y + head.height), `${name} head to body`).toBe(16);
+    // Me's first block is the person's row, 24px down; the others' first block is 16px below the head.
+    if (name === "Me") expect(boxes[0]!.y - main.y, "Me first block top").toBe(24);
+    else expect(boxes[0]!.y - (head.y + head.height), `${name} head to body`).toBe(16);
     for (const [i, box] of boxes.entries()) {
       expect(box.x, `${name} block ${i} left`).toBe(16);
       expect(box.width, `${name} block ${i} width`).toBe(WIDTH - 32);
@@ -52,12 +55,14 @@ test("each tab's head and body measure the frame's spacing", async ({ page, base
 
 test("the edit screen, a Shell route outside the tabs, keeps the frame's top and bottom spacing", async ({ page }) => {
   await visit(page, "/me/edit");
-  const back = page.getByRole("link", { name: /voltar/i });
+  const back = page.getByRole("main").getByRole("link", { name: "Eu", exact: true });
   await expect(back).toBeVisible();
   const main = (await page.locator("main").boundingBox())!;
-  expect((await back.boundingBox())!.y - main.y, "back link top").toBeGreaterThanOrEqual(24);
-  // The last block inside MeEdit's root against the Shell wrapper's bottom: exactly MeEdit's pb-6.
+  // The artboard's hm-bar: 8px above a 48px link.
+  expect((await back.boundingBox())!.y - main.y, "back link top").toBe(8);
+  expect((await back.boundingBox())!.height, "back link height").toBe(48);
+  // The last block inside MeEdit's root against the Shell wrapper's bottom: exactly MeEdit's pb-8, the artboard's 32px.
   const wrapper = (await page.locator("main > div").last().boundingBox())!;
   const last = (await page.locator("main > div").last().locator("> div > *").last().boundingBox())!;
-  expect(wrapper.y + wrapper.height - (last.y + last.height), "bottom").toBe(24);
+  expect(wrapper.y + wrapper.height - (last.y + last.height), "bottom").toBe(32);
 });

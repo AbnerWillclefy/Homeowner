@@ -93,7 +93,7 @@ for (const l of LOCALES) {
       await expect(page.getByText("5", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: l.recent, level: 2 })).toBeVisible();
 
-      const headings = page.getByRole("heading", { level: 4 });
+      const headings = page.getByRole("heading", { level: 3 });
       await expect(headings).toHaveText([l.today, l.yesterday, l.saturday]);
 
       const cards = page.getByRole("listitem").filter({ hasText: " · " });
@@ -113,21 +113,23 @@ for (const l of LOCALES) {
     test("lists the whole 30-day window: today-10 and today-29 show, today-30 does not", async ({ page }) => {
       await visit(page, "/home/residents/resident-5");
       await expect(page.getByRole("heading", { name: "Carla Lima", level: 1 })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 4 })).toHaveText([l.today, l.tenBack, l.twentyNineBack]);
+      await expect(page.getByRole("heading", { level: 3 })).toHaveText([l.today, l.tenBack, l.twentyNineBack]);
       await expect(page.getByText(l.done30, { exact: true })).toBeVisible();
       await expect(page.getByText("3", { exact: true })).toBeVisible();
       await expect(page.getByText("Old chore")).toHaveCount(0);
     });
 
-    test("at the largest text size nothing is cut with an ellipsis and nothing overflows sideways", async ({ page }) => {
+    test("at the largest text size nothing outside a Row is cut with an ellipsis and nothing overflows sideways", async ({ page }) => {
       await visit(page, "/home/residents/resident-5");
       await expect(page.getByRole("heading", { name: "Carla Lima", level: 1 })).toBeVisible();
       await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
       await expect(page.getByText(l.done30, { exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 4, name: l.twentyNineBack })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 3, name: l.twentyNineBack })).toBeVisible();
       const clipped = await page.locator("main *").evaluateAll(
         (nodes) =>
           nodes.filter((n) => {
+            // Bedrock's Row keeps its title and caption on one line and cuts them with an ellipsis, by design (its doc).
+            if (n.closest('[data-slot="row"]')) return false;
             const style = getComputedStyle(n);
             return style.textOverflow === "ellipsis" || (n.scrollWidth > n.clientWidth + 1 && style.overflowX !== "visible");
           }).length,
@@ -155,7 +157,7 @@ for (const l of LOCALES) {
       await expect(page.getByText(/^(Tarefas? concluídas? em 30 dias|Tasks done in 30 days)$/)).toBeVisible();
       // The page's two zeros: the Streak button is Today's, not here.
       await expect(page.getByText("0", { exact: true })).toHaveCount(2);
-      await expect(page.getByRole("heading", { level: 4 })).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 3 })).toHaveCount(0);
     });
 
     test("an unknown Resident shows a not-found message with the back link, not a redirect", async ({ page }) => {

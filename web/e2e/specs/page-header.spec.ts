@@ -5,12 +5,12 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import { shell, TABS } from "../pages/shell";
 
-// What this covers: the page header that replaced the top bar. Every tab opens with Bedrock's PageHeader, its one h1
+// What this covers: the page header that replaced the top bar. Every tab opens with its one h1 (Bedrock's PageHeader; on Me, the person's name)
 // (the logo is gone) and the place focus lands on when the tab opens; Today's header also holds the Streak and the
 // voice microphone, which no other tab has (the Energy is on the hero card below it), and at 320px in pt-BR neither
 // leaves the screen. In pt-BR.
 
-const TITLES: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Seu lar", Me: "Sobre você" };
+const TITLES: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Seu lar", Me: "resident" };
 const LABELS: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Lar", Me: "Eu" };
 
 test.use({ locale: "pt-BR", fakeState: signedInResident() });
