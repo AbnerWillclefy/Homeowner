@@ -32,6 +32,7 @@ const LOCALES = [
     refused: "Tarefa recusada.",
     finished: "Tarefa concluída.",
     why_heading: "Por que hoje, para você",
+    why_other: "Por que hoje",
     rows: ["Esforço", "Prazo", "Importância", "Exigências"],
     demands: "Abaixar-se",
     last: "Última vez",
@@ -62,6 +63,7 @@ const LOCALES = [
     refused: "Task refused.",
     finished: "Task done.",
     why_heading: "Why today, for you",
+    why_other: "Why today",
     rows: ["Effort", "Due", "Importance", "Demands"],
     demands: "Bending",
     last: "Last time",
@@ -139,6 +141,14 @@ for (const l of LOCALES) {
       await expect(pool.getByRole("button", { name: l.done(TRASH) })).toHaveCount(0);
       await pool.getByRole("button", { name: l.more(TRASH) }).click();
       await expect(page.getByRole("dialog", { name: l.more(TRASH) }).getByRole("button", { name: l.doneItem, exact: true })).toBeVisible();
+    });
+
+    test("a pool Task's Sheet is headed without \"for you\"", async ({ page, baseURL }) => {
+      await launchApp(page, baseURL!);
+      await card(page, TRASH).last().getByRole("button", { name: TRASH, exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: TRASH });
+      await expect(sheet.getByText(l.why_other, { exact: true })).toBeVisible();
+      await expect(sheet.getByText(l.why_heading, { exact: true })).toHaveCount(0);
     });
 
     test("tapping the card opens a Sheet with the why and the facts, and focus returns to the card", async ({ page, baseURL }) => {
