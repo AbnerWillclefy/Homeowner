@@ -94,7 +94,7 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "me-baseline": row(ptBR["profile.baseline.heading"]),
   "me-preferences": row(ptBR["profile.preferences.heading"]),
   "me-restrictions": row(ptBR["profile.restrictions.heading"]),
-  "me-appearance": row(ptBR["settings.appearance.label"]),
+  "me-appearance": row(ptBR["settings.appearanceLanguage.label"]),
   "me-account": row(ptBR["me.account.title"]),
   "invite-sheet": async (page) => {
     await button(page, new RegExp(`^${ptBR["invite.share.heading"]}`)).click();

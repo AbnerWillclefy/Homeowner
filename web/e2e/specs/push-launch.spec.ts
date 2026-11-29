@@ -76,6 +76,22 @@ test.describe("permission granted, subscription exists", () => {
     });
   });
 
+  test.describe("on Me", () => {
+    test.use({ fakeState: signedInResident() });
+
+    test("the Reminders row reads On with the plan's hour once the launch re-subscribe ran, and opens its Sheet", async ({ page, baseURL, fakeApi }) => {
+      fakeApi.use(signedInHandlers);
+      await launchApp(page, baseURL!);
+      await page.getByRole("navigation").getByRole("link", { name: "Me", exact: true }).click();
+      const row = page.getByRole("button", { name: /^Reminders\b/ });
+      await expect(row).toContainText("On, at 7:00 AM");
+      await row.click();
+      await expect(page.getByRole("dialog", { name: "Reminders" }).getByText("Reminders are on for this device.")).toBeVisible();
+      // The Sheet reads the session's one push hook: opening Me did not subscribe a second time.
+      expect(fakeApi.requests.filter((r) => r.method === "PUT" && r.path === "/push/subscription")).toHaveLength(1);
+    });
+  });
+
   test.describe("mid-onboarding", () => {
     test("runs after the fallback delay when no page reports a first load", async ({ page, baseURL, fakeApi }) => {
       fakeApi.use(onboardingHandlers);

@@ -36,9 +36,12 @@ export const tabs = {
     allocationTime: (page: Page) => page.getByRole("combobox", { name: "Allocation time", exact: true }),
   },
   me: {
-    heading: (page: Page) => h1(page, "About you"),
+    /** Me's one h1 is the person's name, in the row that links to the edit screen. */
+    heading: (page: Page) => page.getByRole("heading", { level: 1 }),
     /** The parts of Me, each a region named by its heading. */
-    history: (page: Page) => page.getByRole("region", { name: "My Completions", exact: true }),
+    history: (page: Page) => page.getByRole("region", { name: "History", exact: true }),
+    /** The History row, a link to My Completions. */
+    completionsRow: (page: Page) => page.getByRole("link", { name: /^My Completions/ }),
     plan: (page: Page) => page.getByRole("region", { name: "How the plan knows you", exact: true }),
     /** A row of Me: one native button that opens a Sheet, named by the row's title (and its current value). */
     row: (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\b`) }),
@@ -52,6 +55,7 @@ export const tabs = {
     kitchenLike: (page: Page) => page.getByRole("radiogroup", { name: "Kitchen", exact: true }).getByRole("radio", { name: "Like", exact: true }),
     bending: (page: Page) => page.getByRole("switch", { name: "Bending" }),
     day: (page: Page, name: string) => page.getByRole("radiogroup", { name, exact: true }),
-    signedInAs: (page: Page, email: string) => page.getByText(`Signed in as ${email}.`),
+    /** Who the Account Sheet says is signed in. */
+    signedInAs: (page: Page, email: string) => tabs.me.sheet(page, "Account").getByText(email, { exact: true }),
   },
 };

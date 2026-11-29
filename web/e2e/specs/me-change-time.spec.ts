@@ -7,8 +7,8 @@ import { RESIDENT_EMAIL, signedInResident, thirtyDayHistory } from "../mocks/sam
 import { seedSession } from "../mocks/session";
 import { launchApp, visit } from "../pages/launch";
 
-// What this covers, in pt-BR and at the largest text size: the "Change time" action on Me's Completions and
-// on Today's Done cards, which opens a Sheet. Saving closes it and sends at once, with Desfazer in a toast that
+// What this covers, in pt-BR and at the largest text size: the "Change time" action on Minhas conclusões (the clock
+// icon at the end of each row, reached from Me's History row) and on Today's Done cards, which opens a Sheet. Saving closes it and sends at once, with Desfazer in a toast that
 // writes the old time back (and, refused, says why in an error toast); a Completion moves from today to
 // yesterday and Today's Done list loses it; the server's day wins when the device zone differs from the Home's;
 // every error code shows its calm message in a toast and leaves the Completion where it was; a value outside the
@@ -22,8 +22,9 @@ const LOCALES = [
     me: "Eu",
     completions: "Minhas conclusões",
     home: "Lar",
-    change: "Mudar hora",
-    label: "Quando você fez?",
+    change: "Mudar horário",
+    label: "Concluída às",
+    title: "Mudar horário",
     save: "Salvar",
     undo: "Desfazer",
     changed: `Hora de ${"Deep clean the shower"} alterada.`,
@@ -63,7 +64,8 @@ const patches = (requests: { method: string; path: string; body: unknown }[]) =>
 // The largest text size: the root font size doubled, so every rem grows with it.
 const largestText = (page: Page) => page.addInitScript(() => void document.addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = "200%")));
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-const dayList = (page: Page, heading: string): Locator => page.getByRole("heading", { name: heading, level: 4 }).locator("xpath=following-sibling::ul");
+const dayList = (page: Page, heading: string): Locator =>
+  page.getByRole("heading", { name: heading, level: 2 }).locator("xpath=ancestor::*[@data-slot='section-heading']/following-sibling::ul");
 
 for (const l of LOCALES) {
   test.describe(l.locale, () => {
@@ -78,13 +80,16 @@ for (const l of LOCALES) {
 
     async function openMe(page: Page, baseURL: string | undefined) {
       await launchApp(page, baseURL!);
+      await openCompletions(page);
+    }
+    async function openCompletions(page: Page) {
       await nav(page, l.me).click();
-      // Today stays on screen while Me's chunk loads, and its Done card has the same Change time button.
-      await expect(page.getByRole("region", { name: l.completions })).toBeVisible();
+      await page.getByRole("link", { name: new RegExp(`^${l.completions}`) }).click();
+      await expect(page.getByRole("heading", { name: l.completions, level: 1 })).toBeVisible();
     }
     const card = (page: Page, chore: string) => page.getByRole("listitem").filter({ hasText: chore });
-    const changeOf = (page: Page, chore: string) => card(page, chore).getByRole("button", { name: l.change });
-    const dialogOf = (page: Page) => page.getByRole("dialog", { name: l.change });
+    const changeOf = (page: Page, chore: string) => card(page, chore).getByRole("button", { name: new RegExp(`^${l.change}.*: ${chore}$|^${l.change}$`) });
+    const dialogOf = (page: Page) => page.getByRole("dialog", { name: l.title });
 
     const undo = (page: Page) => page.getByRole("button", { name: l.undo });
     // Radix also writes the toast into a visually hidden live region, so only the one on screen counts.
@@ -143,7 +148,7 @@ for (const l of LOCALES) {
       await expect(dialogOf(page)).toHaveCount(0);
       await expect(page.getByText(SHOWER, { exact: true })).toHaveCount(0);
 
-      await nav(page, l.me).click();
+      await openCompletions(page);
       await expect(dayList(page, l.yesterday).getByRole("listitem").filter({ hasText: SHOWER })).toHaveCount(1);
     });
 
