@@ -4,11 +4,13 @@ import {
   authState,
   confirmNeedsEmail,
   isShellPath,
+  ME_COMPLETIONS_PATH,
   isWelcomePath,
   normalizePath,
   residentIdFromPath,
   residentPath,
   safeWantedPath,
+  SHELL_SUBPATHS,
   stepFromPath,
   stepPath,
 } from "./routes";
@@ -119,6 +121,12 @@ describe("isShellPath", () => {
   it("accepts the edit screen under Me, with a trailing slash, search or hash", () => {
     expect(isShellPath("/me/edit")).toBe(true);
     expect(isShellPath("/me/edit/?a=1#b")).toBe(true);
+  });
+
+  it("accepts Minhas conclusões under Me, with a trailing slash, search or hash", () => {
+    expect(SHELL_SUBPATHS).toContain(ME_COMPLETIONS_PATH);
+    expect(isShellPath("/me/completions")).toBe(true);
+    expect(isShellPath("/me/completions/?a=1#b")).toBe(true);
   });
 
   it.each(["/me/other", "/finances", "/finances/gastos", "/me/edit/more", "/chores/edit", "/signin", "/welcome/home", "/nope", "/mex"])("rejects %s", (path) => {

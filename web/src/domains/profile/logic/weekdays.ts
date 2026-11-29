@@ -1,5 +1,5 @@
 import type { Weekday } from "../api/api";
-import type { Locale } from "../../../shared/i18n";
+import type { Locale, MessageKey } from "../../../shared/i18n";
 
 /** The ISO week the screen shows, Monday first. The API's own order starts on Sunday. */
 export const DISPLAY_WEEKDAYS: readonly Weekday[] = [
@@ -32,3 +32,19 @@ export function weekdayLabel(day: Weekday, locale: Locale, width: "long" | "shor
   if (!format) formats.set(key, (format = new Intl.DateTimeFormat(locale, { weekday: width, timeZone: "UTC" })));
   return format.format(new Date(Date.UTC(2024, 0, 1 + DAYS_AFTER_MONDAY[day])));
 }
+
+const PLURAL_KEYS = {
+  monday: "weekday.plural.monday",
+  tuesday: "weekday.plural.tuesday",
+  wednesday: "weekday.plural.wednesday",
+  thursday: "weekday.plural.thursday",
+  friday: "weekday.plural.friday",
+  saturday: "weekday.plural.saturday",
+  sunday: "weekday.plural.sunday",
+} as const satisfies Record<Weekday, MessageKey>;
+
+/** The catalog key of the weekday's plural name ("sextas", "Fridays"), for lists such as "Low on Fridays and Sundays". */
+export const weekdayPluralKey = (day: Weekday): MessageKey => PLURAL_KEYS[day];
+
+/** The weekday's name as the Baseline rows write it: "segunda" for "segunda-feira", else the long name. */
+export const weekdayTitle = (day: Weekday, locale: Locale): string => weekdayLabel(day, locale).replace(/-feira$/, "");

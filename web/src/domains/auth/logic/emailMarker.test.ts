@@ -12,8 +12,8 @@ describe("splitAtEmail", () => {
   });
 
   it("works for the sentences in the catalogs, in both languages", () => {
-    const en = translate("en-US", "signedIn.as", { email: EMAIL_MARKER });
-    expect(splitAtEmail(en)).toEqual(["Signed in as ", "."]);
+    const en = translate("en-US", "confirm.intro", { email: EMAIL_MARKER });
+    expect(splitAtEmail(en)).toEqual(["We sent a code to ", "."]);
     const pt = translate("pt-BR", "confirm.intro", { email: EMAIL_MARKER });
     expect(splitAtEmail(pt)[0]).toBe("Enviamos um código para ");
     expect(splitAtEmail(pt)[1]).toBe(".");
