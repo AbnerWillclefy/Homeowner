@@ -68,7 +68,7 @@ for (const l of LOCALES) {
       test("is one link: the initials, the name as the h1, the email and a pencil, and no Streak line", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
         const link = headerLink(page);
-        await expect(link).toHaveAccessibleName(`Abner Lima, ${RESIDENT_EMAIL}. ${l.edit}`);
+        await expect(link).toHaveAccessibleName(`Abner Lima ${RESIDENT_EMAIL} ${l.edit}`);
         await expect(link.getByText("AL", { exact: true })).toBeVisible();
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");
         await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

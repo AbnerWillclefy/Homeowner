@@ -19,12 +19,14 @@ function Loaded({ me }: { me: Me }) {
   const { t } = useI18n();
   return (
     <div className="relative">
-      <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} aria-label={t("me.header.link", { name: me.name, email: me.email })} className={`${ROW} rounded-md text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
+      <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} className={`${ROW} rounded-md text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
         <Avatar size="lg" resident={me} />
         <span className="flex min-w-0 flex-1 flex-col">
           <h1 className="page-title my-0 truncate">{me.name}</h1>
           <span className="body truncate text-text-muted">{me.email}</span>
         </span>
+        {/* The name comes from the visible text plus this, so a label never drifts from what is shown (axe label-content-name-mismatch). */}
+        <span className="sr-only">{t("me.header.link")}</span>
         <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-hover">
           <Pencil size={16} />
         </span>
