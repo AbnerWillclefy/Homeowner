@@ -1,47 +1,36 @@
-import { SkeletonBar, SkeletonCard, SkeletonPill, SkeletonTile } from "../../../shared/ui/Skeleton";
+import { SkeletonBar, SkeletonCard, SkeletonTile } from "../../../shared/ui/Skeleton";
 
-/** The shape of a Task card: the Category tile and two text bars, a fact bar, and a right-aligned button. */
-function TaskCardSkeleton() {
+/** The shape of a Task card: a tile and two text bars, a why bar, and one or two 3rem button bars. */
+function TaskCardSkeleton({ buttons, title, meta, why }: { buttons: 1 | 2; title: string; meta: string; why: string }) {
   return (
-    <SkeletonCard data-skeleton="task">
-      <div className="flex items-center gap-3">
-        <SkeletonTile />
+    <SkeletonCard data-skeleton="task" className="gap-4">
+      <div className="flex items-center gap-4">
+        <SkeletonTile className="size-10" />
         <div className="flex flex-1 flex-col gap-2">
-          <SkeletonBar className="h-3.5 w-1/3" />
-          <SkeletonBar className="h-5 w-2/3" />
+          <SkeletonBar className={`h-4 ${title}`} />
+          <SkeletonBar className={`h-3 ${meta}`} />
         </div>
       </div>
-      <SkeletonBar className="h-4 w-1/2" />
-      <div className="flex justify-end">
-        <SkeletonPill />
+      <SkeletonBar className={`h-3 ${why}`} />
+      <div className="flex gap-2">
+        {Array.from({ length: buttons }, (_, i) => (
+          <SkeletonBar key={i} className="h-12 flex-1 rounded-md" />
+        ))}
       </div>
     </SkeletonCard>
   );
 }
 
-/** The one muted line of `DaySummary`: one text line high (1.5rem), and the 16px the tab body leaves below it. */
-function SummarySkeleton() {
-  return (
-    <div data-skeleton="summary" className="mb-4">
-      <SkeletonBar className="h-6 w-3/4" />
-    </div>
-  );
-}
-
 /**
- * What Today's Day Plan section shows while its first load runs: three Task cards under the page header (which
- * Today draws itself). With `summary` the one-line summary sits above them, as it does on a planned day; Today's
- * whole-page skeleton passes it, a Retry's does not.
+ * What Today's Day Plan section shows while its first load runs, as the TodayLoading artboard draws it: the
+ * "Suas tarefas" heading bar, then a Task card with two buttons and one with a single button.
  */
-export function DayPlanSkeleton({ summary = false }: { summary?: boolean }) {
+export function DayPlanSkeleton() {
   return (
-    <div aria-hidden="true" data-testid="day-plan-skeleton">
-      {summary && <SummarySkeleton />}
-      <div className="flex flex-col gap-3">
-        <TaskCardSkeleton />
-        <TaskCardSkeleton />
-        <TaskCardSkeleton />
-      </div>
+    <div aria-hidden="true" data-testid="day-plan-skeleton" className="flex flex-col gap-4">
+      <SkeletonBar className="mt-2 h-6 w-34 rounded-sm" />
+      <TaskCardSkeleton buttons={2} title="w-3/5" meta="w-2/5" why="w-[85%]" />
+      <TaskCardSkeleton buttons={1} title="w-1/2" meta="w-[35%]" why="w-[70%]" />
     </div>
   );
 }

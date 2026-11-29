@@ -34,6 +34,8 @@ export const STATES = [
   "me-restrictions", // the Restrictions Sheet
   "me-appearance", // the Appearance and language Sheet
   "me-account", // the Account Sheet, with Sign out
+  "catalog-questions", // the Catalog's questions, from the Chores screen's + menu
+  "catalog-review", // the suggested Chores, after answering with the first questions' defaults
 ] as const;
 export type State = (typeof STATES)[number];
 
@@ -79,8 +81,8 @@ export const SCREENS: Record<string, Entry> = {
   Chores: at("/chores", ["chores"]),
   ChoreSheet: at("/chores?edit=louca", ["chores"]),
   ChoresEmpty: at("/chores", ["chores"], { data: "no-chores" }),
-  CatalogQuestions: none("The Catalog's questions open from the Chores screen's Do Catálogo menu item; today it lists entries with no questions."),
-  CatalogReview: none("The Catalog's suggestions open from the Chores screen's Do Catálogo menu item; today it lists entries with no review step."),
+  CatalogQuestions: at("/chores", ["catalog", "chores"], { state: "catalog-questions" }),
+  CatalogReview: at("/chores", ["catalog", "chores"], { state: "catalog-review" }),
   // Lar
   Home: at("/home", ["home", "residents"]),
   Resident: at("/home/residents/resident-2", ["residents"]),

@@ -73,6 +73,16 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     return sends.current.size > 0 ? Promise.allSettled([...sends.current]).then(() => undefined) : undefined;
   }, [dispatch]);
 
+  const undo = useCallback(
+    (id: number) => {
+      dispatch({ type: "undo", id });
+      const toastId = toastOf.current.get(id);
+      if (toastId !== undefined) toast.dismiss(toastId);
+      toastOf.current.delete(id);
+    },
+    [dispatch, toast],
+  );
+
   const another = useCallback(() => dispatch({ type: "another" }), [dispatch]);
 
   // A tab is a route; a Sheet on the same route does not change the path.
@@ -98,6 +108,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   }, [dispatch]);
 
   const pending = useMemo(() => (state.held ? [...state.sending, state.held] : state.sending), [state]);
-  const value = useMemo<Undo>(() => ({ pending, start, flush, another }), [pending, start, flush, another]);
+  const held = state.held;
+  const value = useMemo<Undo>(() => ({ pending, held, undo, start, flush, another }), [pending, held, undo, start, flush, another]);
   return <UndoContext.Provider value={value}>{children}</UndoContext.Provider>;
 }

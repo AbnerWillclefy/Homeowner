@@ -172,7 +172,7 @@ export const ptBR: Messages = {
   "completion.changeTime.offline": "Sem conexão agora. Confira e tente de novo.",
   "completion.changeTime.error": "Não foi possível salvar a hora. Tente de novo em instantes.",
   "me.header.loadFailed": "Não foi possível carregar seu nome.",
-  "me.header.link": "{name}, {email}. Editar nome e foto",
+  "me.header.link": "Editar nome e foto",
   "me.header.retry": "Tentar de novo",
   "me.edit.heading": "Nome e foto",
   "me.edit.back": "Eu",
@@ -293,7 +293,7 @@ export const ptBR: Messages = {
   "chores.empty.subtitle": "Nenhum afazer ainda",
   "chores.empty.title": "O que precisa ser feito no seu lar?",
   "chores.empty.message":
-    "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Escolha do catálogo e revise antes de salvar.",
+    "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Responda 3 perguntas e sugerimos uma lista para você revisar.",
   "chores.empty.suggest": "Sugerir afazeres",
   "chores.empty.scratch": "Criar um do zero",
   "chores.noResults.title": "Nenhum afazer encontrado",
@@ -417,11 +417,22 @@ export const ptBR: Messages = {
   "dayplan.mine.empty.noBaseline.link": "Definir a energia base",
   "dayplan.mine.empty": "Nada para você hoje. Aproveite o dia.",
   "dayplan.mine.heading": "Suas tarefas",
-  "dayplan.others.heading": "Tarefas dos outros moradores",
+  "dayplan.others.heading": "Dos outros",
+  "dayplan.others.progress": {
+    one: "{name} · {done} de {total} feita",
+    other: "{name} · {done} de {total} feitas",
+  },
+  "dayplan.others.progress.all": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
+  "dayplan.others.row.done": "{category} · {name} · concluída {time}",
+  "dayplan.others.row.committed": "{category} · {name} · assumida",
+  "dayplan.others.row.proposed": "{category} · {name} · proposta",
   "dayplan.others.someone": "Um morador",
   "dayplan.summary.source.llm": "Escrito pelo assistente",
   "dayplan.summary.source.template": "Resumo padrão dos motivos de hoje",
   "dayplan.pool.heading": "Ainda por fazer",
+  "dayplan.pool.caption": "Ninguém pegou",
+  "dayplan.pool.caption.done": "Se sobrar energia",
+  "dayplan.pool.dueToday": "vence hoje",
   "dayplan.pool.empty":
     "Nenhuma outra tarefa em aberto. Tudo está planejado ou feito.",
   "dayplan.task.effort": "Esforço: {level}",
@@ -462,6 +473,7 @@ export const ptBR: Messages = {
     one: "Aceitar {count} tarefa",
     other: "Aceitar todas as {count} tarefas",
   },
+  "dayplan.action.acceptAll.short": "Aceitar todas",
   "dayplan.action.refuse": "Recusar",
   "dayplan.action.refuse.named": "Recusar {task}",
   "dayplan.action.take": "Pegar",
@@ -509,7 +521,10 @@ export const ptBR: Messages = {
   "dayplan.task.suggestTwoPerson.action.named": "Tornar {task} para duas pessoas",
   "dayplan.done.heading": "Concluídas hoje",
   "dayplan.done.at": "Concluída às {time}",
-  "dayplan.done.atTogether": "Concluída às {time}, em dupla",
+  "dayplan.done.row": "{category} · {time}",
+  "dayplan.done.undo.named": "Desfazer conclusão de {task}",
+  "dayplan.allDone.title": "Tudo feito por hoje",
+  "dayplan.allDone.text": "O resto fica para quem tiver energia, ou para amanhã. Descansar também conta.",
   "dayplan.action.failed.offline":
     "Parece que você está sem internet, então isso não foi enviado. Confira sua conexão e tente de novo.",
   "dayplan.action.failed.error":
@@ -646,9 +661,19 @@ export const ptBR: Messages = {
   "today.hero.plan.low": "Plano das {time}, pensado para energia baixa.",
   "today.hero.plan.normal": "Plano das {time}, pensado para energia normal.",
   "today.hero.plan.energized": "Plano das {time}, pensado para energia alta.",
+  "today.hero.streakGrew": { one: "Sua sequência foi para {count} dia.", other: "Sua sequência foi para {count} dias." },
+  "today.greeting.morning": "Bom dia, {name}",
+  "today.greeting.afternoon": "Boa tarde, {name}",
+  "today.greeting.evening": "Boa noite, {name}",
+  "today.meanwhile.heading": "Enquanto isso",
+  "today.meanwhile.checkedIn": "{name} já fez o check-in",
+  "today.meanwhile.tasks": { one: "{count} tarefa para hoje", other: "{count} tarefas para hoje" },
+  "today.offline.banner": "Sem conexão. Mostrando o plano de {time}.",
+  "today.offline.actions": "Sem conexão, as ações voltam quando a internet voltar.",
   "today.hero.hint": "Seu plano das {time} se ajusta à resposta.",
   "today.hero.restrictions": "Alguma restrição só hoje?",
   "today.hero.energy": "Energia: {level}. Mudar",
+  "today.hero.energy.offline": "Energia: {level}",
   "today.hero.unavailable": "Energia indisponível.",
   "today.hero.retry": "Tentar de novo",
 
@@ -896,22 +921,31 @@ export const ptBR: Messages = {
   "catalog.review.removed": "{name} foi removido.",
   "catalog.review.edited": "{name} foi atualizado.",
   "catalog.review.item.invalid":
-    "Corrija este afazer antes de criar o seu lar.",
+    "Corrija este afazer antes de salvar.",
   "catalog.review.tooMany":
     "São afazeres demais para criar de uma vez. Remova alguns e tente de novo.",
   "catalog.review.lists.loading": "Preparando a edição dos afazeres...",
   "catalog.review.lists.error":
     "Algo deu errado ao carregar as listas necessárias para editar afazeres. Tente de novo em instantes.",
   "chores.catalog.heading": "Adicionar do Catálogo",
-  "chores.catalog.loading": "Carregando o Catálogo...",
-  "chores.catalog.load.offline":
-    "O Homeowner não consegue acessar o serviço, então o Catálogo não pôde ser carregado. Confira sua conexão e tente de novo.",
-  "chores.catalog.load.error":
-    "Algo deu errado ao carregar o Catálogo. Tente de novo em instantes.",
-  "chores.catalog.perRoom": "Um por cômodo ou área",
-  "chores.catalog.add": "Adicionar",
-  "chores.catalog.add.label": "Adicionar {name}",
-  "chores.catalog.close": "Fechar o Catálogo",
+  "chores.catalog.saved": {
+    one: "{count} afazer adicionado.",
+    other: "{count} afazeres adicionados.",
+  },
+  "catalog.review.submit": {
+    one: "Adicionar {count} afazer",
+    other: "Adicionar {count} afazeres",
+  },
+  "catalog.save.partial": {
+    one: "{count} afazer não foi salvo: {names}. Os outros já foram adicionados e não serão criados de novo. Toque em Tentar de novo.",
+    other: "{count} afazeres não foram salvos: {names}. Os outros já foram adicionados e não serão criados de novo. Toque em Tentar de novo.",
+  },
+  "catalog.save.offline":
+    "Nenhum afazer foi salvo porque o Homeowner não consegue falar com o serviço. Confira a sua conexão e tente de novo.",
+  "catalog.save.error":
+    "Algo deu errado e nenhum afazer foi salvo. Tente de novo daqui a pouco.",
+  "catalog.save.refused":
+    "Nenhum afazer foi salvo. Corrija os que estão marcados e tente de novo.",
   "catalog.clean_kitchen": "Limpar a cozinha",
   "catalog.wash_dishes": "Lavar a louça",
   "catalog.load_dishwasher": "Colocar e tirar a louça da lava-louças",

@@ -6,6 +6,8 @@ import type { SendResult } from "./pendingWrite";
 export interface UndoableWrite {
   /** Names the data `apply` is for (for example `dayplan`), so a screen overlays only its own writes. */
   scope: string;
+  /** Names what the write is about (such as `done:<taskId>`), so a row can tell it is the one held and offer Desfazer itself. */
+  key?: string;
   /** The toast's words: what was done. */
   titleKey: MessageKey;
   titleParams?: Record<string, string | number>;
@@ -26,6 +28,10 @@ export interface HeldWrite extends UndoableWrite {
 export interface Undo {
   /** The writes shown as done and not yet answered: the held one and those being sent. */
   pending: readonly HeldWrite[];
+  /** The one write not yet sent, which Desfazer can still drop; the ones in `pending` that are being sent cannot be undone. */
+  held: HeldWrite | null;
+  /** Desfazer from outside the toast: drops the held write `id` and closes its toast. A write already sent is left alone. */
+  undo(id: number): void;
   start(write: UndoableWrite): void;
   /** Sends the held write now and resolves when every send has ended; undefined when none is running. For sign-out. */
   flush(): Promise<void> | undefined;

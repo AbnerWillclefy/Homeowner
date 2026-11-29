@@ -35,15 +35,16 @@ const UNSET: CheckIn = { date: "2026-10-11", checkedIn: false, level: null, rest
 const LOW: CheckIn = { date: "2026-10-11", checkedIn: true, level: "low", restrictions: [] };
 const done = (id: string) => ({ id, choreName: id, completedAt: "2026-10-11T10:00:00Z" }) as never;
 
-function show(locale: Locale, state: Shell["checkIn"]["state"], plan = dayPlan()) {
+function show(locale: Locale, state: Shell["checkIn"]["state"], plan = dayPlan(), { todayGrew = false, offline = false } = {}) {
   const openCheckIn = vi.fn();
   const save = vi.fn();
   const reload = vi.fn();
-  const shell = { checkIn: { state, save, reload }, openCheckIn, heroRef: { current: null } } as unknown as Shell;
+  const streak = { streak: { current: 7, todayGrew }, loading: false };
+  const shell = { checkIn: { state, save, reload }, streak, openCheckIn, heroRef: { current: null } } as unknown as Shell;
   const i18n: I18n = { locale, setLocale: () => {}, t: (key, params) => translate(locale, key, params) };
   act(() =>
     root.render(
-      createElement(I18nContext.Provider, { value: i18n }, createElement(ShellContext.Provider, { value: shell }, createElement(TodayHero, { plan }))),
+      createElement(I18nContext.Provider, { value: i18n }, createElement(ShellContext.Provider, { value: shell }, createElement(TodayHero, { plan, offline }))),
     ),
   );
   return { openCheckIn, save, reload };
@@ -97,6 +98,26 @@ describe.each(["pt-BR", "en-US"] as const)("TodayHero in %s", (locale) => {
     show(locale, { kind: "ready", checkIn: LOW }, { ...dayPlan({ mine: [] }), doneToday: [done("d")] });
     expect(container.textContent).toContain(pt ? "1 de 1 feita" : "1 of 1 done");
     expect(container.textContent).not.toContain("1 de 1 feitas");
+  });
+
+  it("says the Streak went up once everything of yours is done and today counted", () => {
+    const allDone = { ...dayPlan({ mine: [] }), doneToday: [done("d")] };
+    show(locale, { kind: "ready", checkIn: LOW }, allDone, { todayGrew: true });
+    expect(container.textContent).toContain(pt ? "Sua sequência foi para 7 dias." : "Your Streak went up to 7 days.");
+    expect(container.textContent).not.toContain(pt ? "pensado para energia baixa" : "made for low Energy");
+  });
+
+  it("keeps the plan line while Tasks remain, even if today counted", () => {
+    show(locale, { kind: "ready", checkIn: LOW }, { ...dayPlan({ mine: [task("a")] }), doneToday: [done("d")] }, { todayGrew: true });
+    expect(container.textContent).toContain(pt ? "pensado para energia baixa" : "made for low Energy");
+  });
+
+  it("offline turns the Energy chip off, so it cannot open the Check-in", () => {
+    const { openCheckIn } = show(locale, { kind: "ready", checkIn: LOW }, dayPlan({ mine: [task("a")] }), { offline: true });
+    const chip = byName("button", pt ? "Energia: baixa" : "Energy: low") as HTMLButtonElement;
+    expect(chip.disabled).toBe(true);
+    act(() => chip.click());
+    expect(openCheckIn).not.toHaveBeenCalled();
   });
 
   it("shows no figure and no bar when there is nothing to count, never 0 of 0", () => {

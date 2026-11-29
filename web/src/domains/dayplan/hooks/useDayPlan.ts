@@ -178,6 +178,7 @@ export function useDayPlan() {
       setChanged((n) => n + 1);
       undoable({
         scope: SCOPE,
+        key: `${action}:${task.id}`,
         titleKey: action === "done" ? "dayplan.undo.done" : "dayplan.undo.refuse",
         apply: (data) =>
           data ? (action === "done" ? doneInPlan(data as DayPlan, task.id, completedAt) : refusedInPlan(data as DayPlan, task.id)) : data,
@@ -210,5 +211,5 @@ export function useDayPlan() {
   /** Accepts, declines or cancels a Swap offer. Resolves when the action ends. */
   const answerSwap = useCallback((action: SwapAction, swapId: string) => act({ action, swapId }), [act]);
 
-  return { state, refreshing, reload, run, acceptAll, offerSwap: offer, answerSwap, acting, notice, changed };
+  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acceptAll, offerSwap: offer, answerSwap, acting, notice, changed };
 }

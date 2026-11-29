@@ -138,9 +138,10 @@ for (const l of LOCALES) {
       await launchApp(page, baseURL!);
       const done = card(page, SHOWER);
       await expect(done).toBeVisible();
-      // On the bottom row of the card, below the time line.
-      const [timeLine, button] = await Promise.all([done.locator("p").last().boundingBox(), changeOf(page, SHOWER).boundingBox()]);
-      expect(button!.y).toBeGreaterThan(timeLine!.y + timeLine!.height - 1);
+      // At the end of the card's one head row, beside the name rather than on a row of its own.
+      const [name, button] = await Promise.all([done.getByText(SHOWER, { exact: true }).boundingBox(), changeOf(page, SHOWER).boundingBox()]);
+      expect(button!.x).toBeGreaterThan(name!.x + name!.width - 1);
+      expect(button!.y).toBeLessThan(name!.y + name!.height);
 
       await changeOf(page, SHOWER).click();
       await dialogOf(page).getByLabel(l.label).fill("2030-01-14T18:00");

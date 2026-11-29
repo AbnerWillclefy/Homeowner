@@ -2,6 +2,7 @@ import { StreakButton } from "../../domains/streak/components/StreakButton";
 import { MicButton } from "../../domains/voice/components/MicButton";
 import { useMicHidden } from "../../domains/voice/hooks/useMicHidden";
 import { recognitionCtor } from "../../domains/voice/logic/speech";
+import { useOnline } from "../../shared/useOnline";
 import { useShell } from "./ShellContext";
 
 /**
@@ -16,12 +17,14 @@ export function TodayTools() {
   const { streak, note } = useShell();
   // Set after a "service not allowed" error (Siri off in Safari): the mic stays away until the app reloads.
   const micHidden = useMicHidden();
+  // Voice needs the API, so the mic is away while offline.
+  const online = useOnline();
   return (
     <div data-testid="today-tools" className="flex max-w-[45vw] flex-wrap items-center justify-end gap-2">
       <div data-slot="streak" className="flex min-h-11 min-w-16 items-center justify-end">
         <StreakButton streak={streak.streak} loading={streak.loading} paused={note === "drained"} />
       </div>
-      {recognitionCtor(window) && !micHidden && (
+      {recognitionCtor(window) && !micHidden && online && (
         <div data-slot="voice" className="flex h-11 min-w-11 items-center justify-end">
           <MicButton />
         </div>
