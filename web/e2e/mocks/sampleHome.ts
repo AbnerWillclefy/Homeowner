@@ -38,7 +38,7 @@ function plannedDay(): DayPlan {
     allocator: "template",
     energy: 8,
     mine: [task("task-1", dishes, "due"), task("task-2", mop, "due")],
-    others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")] }],
+    others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")], done: [] }],
     pool: [task("task-4", trash, "no_energy_left")],
     doneToday: [],
     swaps: { incoming: [], outgoing: [] },

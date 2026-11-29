@@ -40,7 +40,7 @@ function sample(names: Record<string, string>, checkedIn: boolean): FakeState {
   const trash = plan.others[0]!.tasks[0]!;
   const as = (t: PlanTask, reason: string, windowEnd = t.windowEnd): PlanTask => ({ ...t, reason, windowEnd, choreName: names[t.choreId] ?? t.choreName });
   plan.mine = [as(dishes, "liked"), as(trash, "deadline_today", "2030-01-15")];
-  plan.others = [{ residentId: "resident-2", tasks: [as(mop, "lateness")] }];
+  plan.others = [{ residentId: "resident-2", tasks: [as(mop, "lateness")], done: [] }];
   plan.pool = [];
   if (!checkedIn) state.checkIn = uncheckedDay();
   return state;
