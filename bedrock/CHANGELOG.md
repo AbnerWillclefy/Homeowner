@@ -4,6 +4,10 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `Input` takes `icon` (a decorative icon at the start of the field, which indents its text).
+
+- Core: `Dialog` grows five optional props, all defaulting to today's behaviour: `icon` (a danger tile above the title, `data-slot="dialog-icon"`), `description` as a node (it was a string; the paragraph and a list fit), `layout` (`stacked` is full width buttons, confirm first, then Cancel), `pending` (passing it, true or false, hands closing to the caller: confirm no longer closes the Dialog; while true the confirm button shows its spinner, both buttons are disabled and Escape is ignored) and `returnFocusRef` (like `Sheet`'s). Cancel keeps the first focus.
+
 - Home: `TaskCard`'s `why` is optional (no why row without it) and it takes `note` (a muted line under the actions); `effort` is optional and a `done` card's meta is a check and its caption alone, as on the Hoje artboard. Core: `EmptyState` takes `compact` (16px by 24px padding).
 
 - Core: `Field`'s hint and error zero the host's paragraph margins; `Stepper`'s value is `section-title` (18px/24px, 600) with `min-w-8`.

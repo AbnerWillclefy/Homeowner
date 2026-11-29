@@ -5,7 +5,8 @@ import type { State } from "./screens";
 // Each opener takes the loaded screen to its state, by role and by the pt-BR catalog's own words, so a reworded
 // button follows the catalog. No `expect` here: screens.test.ts imports this file under Vitest, not Playwright.
 
-const dialog = (page: Page) => page.getByRole("dialog");
+// A Bedrock Dialog is an alertdialog; a Sheet is a dialog.
+const dialog = (page: Page) => page.getByRole("dialog").or(page.getByRole("alertdialog"));
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 
 /** Runs in the page. Resolves once the open dialog's box is the same on three frames in a row and its finite animations are over. */

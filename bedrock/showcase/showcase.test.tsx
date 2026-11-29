@@ -55,6 +55,7 @@ describe("showcase accessibility", () => {
     for (const [opener, closer, role] of [
       ["Open filters", "Close", "dialog"],
       ["Delete account", "Cancel", "alertdialog"],
+      ["Leave home", "Cancel", "alertdialog"],
       ["More actions", null, wide ? "menu" : "dialog"],
     ] as const) {
       await user.click(screen.getByRole("button", { name: opener }));

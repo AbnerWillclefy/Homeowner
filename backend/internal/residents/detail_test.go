@@ -1,6 +1,7 @@
 package residents_test
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -270,7 +271,7 @@ func TestDetailHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 
 	for _, viewer := range []*apitest.Client{a, b} {
 		res := detailOf(t, viewer, ownID(t, a))
-		wantKeys(t, "body", res.Body, "avatarTone", "date", "days", "doneLast30Days", "doneLast7Days", "id", "initials", "name", "photoUrl", "streak", "you")
+		wantKeys(t, "body", res.Body, "avatarTone", "date", "days", "doneLast30Days", "doneLast7Days", "id", "initials", "joinedAt", "name", "photoUrl", "streak", "you")
 		days := daysOf(t, res)
 		if len(days) != 1 {
 			t.Fatalf("days = %s, want 1", res.Raw)
@@ -348,5 +349,34 @@ func TestDetailWindowIsTodayAndTwentyNineLocalDatesBackInANonUTCHome(t *testing.
 	late := apitest.TaskList(t, daysOf(t, res)[0]["completions"])
 	if len(late) != 1 || late[0]["completedAt"] != "2026-03-27T02:30:00Z" {
 		t.Errorf("the 26th = %v, want the Completion at 02:30 UTC on the 27th", late)
+	}
+}
+
+func TestDetailHasJoinedAtAsTheHomeLocalDateTheResidentJoined(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, zone string
+		createdAt  time.Time
+		want       string
+	}{
+		{"joined today", "UTC", apitest.StartTime, apitest.StartTime.Format(time.DateOnly)},
+		{"joined in another month", "UTC", time.Date(2025, time.November, 20, 15, 0, 0, 0, time.UTC), "2025-11-20"},
+		{"home zone is behind UTC", "America/Sao_Paulo", time.Date(2025, time.December, 1, 2, 0, 0, 0, time.UTC), "2025-11-30"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			app := apitest.Start(t)
+			c := app.SignInAs("a@example.com")
+			if r := c.Post("/home", apitest.HomeBody(tc.zone, "07:00")); r.Status != http.StatusCreated {
+				t.Fatalf("POST /home = %d %s", r.Status, r.Raw)
+			}
+			id := ownID(t, c)
+			if _, err := app.DB.Exec(context.Background(), `UPDATE residents SET created_at = $1 WHERE id = $2`, tc.createdAt, id); err != nil {
+				t.Fatal(err)
+			}
+			if got := detailOf(t, c, id).Body["joinedAt"]; got != tc.want {
+				t.Errorf("joinedAt = %v, want %s", got, tc.want)
+			}
+		})
 	}
 }

@@ -27,8 +27,10 @@ export const tabs = {
   },
   home: {
     heading: (page: Page) => h1(page, "Your Home"),
-    /** The header's line: when plans are made, and the zone. */
-    summary: (page: Page) => page.getByText(/^Plans are made at .*America\/Sao Paulo time\.$/),
+    /** The header's subtitle: when plans are made, and the zone's city. */
+    subtitle: (page: Page) => page.getByText(/^Plan every day at .* · Sao Paulo$/),
+    /** The Afazeres row of the Lar list: a link to Chores. */
+    choresRow: (page: Page) => page.getByRole("link", { name: /^Chores/ }),
     /** The Rows of the Home tab; each opens a Sheet (the last one a Dialog). */
     settingsRow: (page: Page) => page.getByRole("button", { name: /^Home settings/ }),
     invite: (page: Page) => page.getByRole("button", { name: /^Invite a Resident/ }),

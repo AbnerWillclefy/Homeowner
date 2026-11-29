@@ -1,30 +1,31 @@
+import { Dialog, List, Row } from "@homeowner/bedrock";
 import { ChevronRight, LogOut } from "lucide-react";
 import { useRef } from "react";
-import { AppDialog } from "../../../shared/ui/AppDialog";
-import { List, Row } from "@homeowner/bedrock";
-import { RowTile } from "../../../shared/ui/RowTile";
 import { useI18n } from "../../../shared/i18n";
-import { ButtonRow } from "../../../shared/ui/ButtonRow";
-import { Button } from "../../../shared/ui/Button";
-import { LEAVE_FAILURE_KEY } from "../logic/failureMessages";
+import { RowTile } from "../../../shared/ui/RowTile";
 import { useLeaveHome } from "../hooks/useLeaveHome";
+import { LEAVE_FAILURE_KEY } from "../logic/failureMessages";
+import { leaveWording } from "../logic/leaveWording";
 
 interface Props {
   /** The Resident is out of the Home: the screen falls back to the create form. */
   onLeft(): void;
+  /** The other Residents, or null while the list is not known: it decides whether the Dialog names who can invite them back. */
+  housemates: readonly { name: string }[] | null;
 }
 
 /**
- * The "Leave this Home" Row, which asks first (the one confirm Dialog left on the Home tab). The dialog says what is removed and what stays, because leaving
- * cannot be undone for the last Resident. Focus starts on Cancel, the safe choice; focus returns to the
- * Row on close.
+ * The "Leave this Home" Row, which asks first, in a Bedrock `Dialog`: an icon tile, what comes back and what stays, then
+ * full width "Sair do lar" over "Cancelar". It says what is removed and what stays, because leaving cannot be undone,
+ * and warns the last Resident that the Home goes too. Focus starts on Cancel, the safe choice, and returns to the Row on
+ * close. While the request runs the buttons are disabled and Escape is ignored; a failure shows inside the Dialog, which
+ * stays open for another try.
  */
-export function LeaveHome({ onLeft }: Props) {
+export function LeaveHome({ onLeft, housemates }: Props) {
   const { t } = useI18n();
   const { state, open, cancel, confirm } = useLeaveHome(onLeft);
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
-  const leaving = state.kind === "leaving";
+  const wording = leaveWording(housemates);
 
   return (
     <>
@@ -40,45 +41,34 @@ export function LeaveHome({ onLeft }: Props) {
           <button ref={openerRef} type="button" aria-haspopup="dialog" onClick={open} />
         </Row>
       </List>
-      <AppDialog
+      <Dialog
         open={state.kind !== "closed"}
-        onDismiss={cancel}
+        onOpenChange={(next) => !next && cancel()}
         returnFocusRef={openerRef}
-        // Destructive action: land on Cancel, not on the title.
-        initialFocusRef={cancelRef}
+        icon={LogOut}
+        layout="stacked"
+        pending={state.kind === "leaving"}
         title={t("home.leave.title")}
         description={
           <>
-            <p>{t("home.leave.removes")}</p>
-            <p>{t("home.leave.stays")}</p>
-            <p className="font-semibold">{t("home.leave.last")}</p>
+            <p className="m-0">{t(wording.key, wording.params)}</p>
+            <ul className="m-0 flex list-disc flex-col gap-2 ps-4 [&_li]:m-0">
+              <li>{t("home.leave.removes")}</li>
+              <li>{t("home.leave.stays")}</li>
+            </ul>
+            {wording.last && <p className="m-0 font-semibold">{t("home.leave.last")}</p>}
           </>
         }
+        cancelLabel={t("home.leave.cancel")}
+        confirmLabel={t("home.leave.confirm")}
+        onConfirm={() => void confirm()}
       >
         {state.kind === "confirming" && state.failed && (
-          <p role="alert" className="text-danger">
+          <p role="alert" className="m-0 text-danger">
             {t(LEAVE_FAILURE_KEY[state.failed])}
           </p>
         )}
-        <ButtonRow
-          className="mt-4"
-          start={
-            <Button ref={cancelRef} variant="secondary" disabled={leaving} onClick={cancel}>
-              {t("home.leave.cancel")}
-            </Button>
-          }
-          end={
-            <Button
-              variant="danger"
-              pending={leaving}
-              leadingIcon={<LogOut aria-hidden="true" className="size-4" />}
-              onClick={() => void confirm()}
-            >
-              {t("home.leave.confirm")}
-            </Button>
-          }
-        />
-      </AppDialog>
+      </Dialog>
     </>
   );
 }

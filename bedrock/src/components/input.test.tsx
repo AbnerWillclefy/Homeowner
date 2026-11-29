@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { Lock } from "lucide-react";
 import { expect, it } from "vitest";
 import { Input } from "./input";
 
@@ -70,4 +71,18 @@ it("keeps the caller's own description ahead of the hint and the error", () => {
   );
   expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toMatch(/^rules .+-error$/);
   expect(screen.getByRole("textbox", { description: "At least 8 characters Too short." })).toBeTruthy();
+});
+
+it("icon draws a decorative icon before the text and indents the field", () => {
+  render(<Input label="Link" icon={Lock} readOnly value="x" />);
+  const field = screen.getByRole("textbox", { name: "Link" });
+  expect(field.className).toContain("ps-12");
+  expect(field.parentElement!.querySelector("svg[aria-hidden]")).not.toBeNull();
+});
+
+it("without an icon the field is not wrapped or indented", () => {
+  render(<Input label="Link" />);
+  const field = screen.getByRole("textbox", { name: "Link" });
+  expect(field.className).not.toContain("ps-12");
+  expect(field.parentElement!.querySelector("svg")).toBeNull();
 });

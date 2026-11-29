@@ -132,6 +132,7 @@ const COMPLETION = {
 };
 const DETAIL = {
   date: "2026-10-19",
+  joinedAt: "2026-09-03",
   id: "r1",
   you: false,
   name: "Ana",
@@ -140,6 +141,7 @@ const DETAIL = {
   avatarTone: "mint",
   streak: 11,
   doneLast30Days: 2,
+  doneLast7Days: 1,
   days: [{ date: "2026-10-19", completions: [COMPLETION, { ...COMPLETION, id: "c2", with: [] }] }],
 };
 
@@ -152,6 +154,7 @@ describe("getResident", () => {
       kind: "ok",
       resident: {
         date: "2026-10-19",
+        joinedAt: "2026-09-03",
         id: "r1",
         you: false,
         name: "Ana",
@@ -160,6 +163,7 @@ describe("getResident", () => {
         avatarTone: "mint",
         streak: 11,
         doneLast30Days: 2,
+        doneLast7Days: 1,
         days: [
           {
             date: "2026-10-19",
@@ -204,7 +208,10 @@ describe("getResident", () => {
     ["a Completion without a Chore name", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, choreName: 3 }] }] }],
     ["a negative Streak", { ...DETAIL, streak: -1 }],
     ["a fractional count", { ...DETAIL, doneLast30Days: 1.5 }],
-    ["a missing doneLast30Days, even with the old doneLast7Days", { ...DETAIL, doneLast30Days: undefined, doneLast7Days: 2 }],
+    ["a missing doneLast30Days", { ...DETAIL, doneLast30Days: undefined }],
+    ["a missing doneLast7Days", { ...DETAIL, doneLast7Days: undefined }],
+    ["a missing joinedAt", { ...DETAIL, joinedAt: undefined }],
+    ["a joinedAt that is not a date", { ...DETAIL, joinedAt: "September" }],
     ["a missing date", { ...DETAIL, date: undefined }],
     ["a missing name", { ...DETAIL, name: undefined }],
     ["you is not a boolean", { ...DETAIL, you: "no" }],

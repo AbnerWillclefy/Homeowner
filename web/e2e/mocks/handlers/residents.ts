@@ -13,6 +13,11 @@ function windowStart(today: string): string {
   return new Date(Date.parse(`${today}T00:00:00Z`) - 29 * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** The seven local dates ending at today, as the API's `doneLast7Days`: today and 6 before. */
+function weekStart(today: string): string {
+  return new Date(Date.parse(`${today}T00:00:00Z`) - 6 * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** Completions in the window grouped into days, newest day first and oldest first within a day. */
 function groupByDay(completions: FakeCompletion[], timeZone: string) {
   const from = windowStart(FAKE_TODAY);
@@ -28,14 +33,16 @@ function groupByDay(completions: FakeCompletion[], timeZone: string) {
     if (last?.date === date) last.completions.push(row);
     else days.push({ date, completions: [row] });
   }
-  return { days, count: inWindow.length };
+  const week = weekStart(FAKE_TODAY);
+  return { days, count: inWindow.length, lastWeek: inWindow.filter(({ date }) => date >= week).length };
 }
 
 /** `GET /home/residents/{id}`'s body for one Resident. */
 function detailOf(resident: FakeResident, timeZone: string) {
-  const { days, count } = groupByDay(resident.completions ?? [], timeZone);
+  const { days, count, lastWeek } = groupByDay(resident.completions ?? [], timeZone);
   return {
     date: FAKE_TODAY,
+    joinedAt: resident.joinedAt ?? FAKE_TODAY,
     id: resident.id,
     you: resident.you,
     name: resident.name,
@@ -43,6 +50,7 @@ function detailOf(resident: FakeResident, timeZone: string) {
     ...avatarFor(resident.name),
     streak: resident.streak ?? 0,
     doneLast30Days: count,
+    doneLast7Days: lastWeek,
     days,
   };
 }
@@ -53,7 +61,7 @@ function detailOf(resident: FakeResident, timeZone: string) {
  * that does not care about housemates still gets a valid answer. 404 without a Home.
  *
  * `GET /home/residents/{id}`: one of those Residents with their Streak, the number of Completions in the last 30
- * local days and those Completions grouped by day (from `FakeResident.completions`, in the Home's time zone). An
+ * and the last 7 local days, the date they joined and those Completions grouped by day (from `FakeResident.completions`, in the Home's time zone). An
  * id that is not in the list is `404 resident not found`, like the API; 404 `no home` without a Home.
  *
  * `PATCH /home/completions/{id}`: moves one of the caller's Completions (see the rules below), against the clock
