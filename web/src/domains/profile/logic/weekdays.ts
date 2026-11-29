@@ -43,7 +43,7 @@ const PLURAL_KEYS = {
   sunday: "weekday.plural.sunday",
 } as const satisfies Record<Weekday, MessageKey>;
 
-/** The catalog key of the weekday's plural name ("sextas", "Fridays"), for lists such as "Low on Fridays and Sundays". */
+/** The catalog key of the weekday's plural with its preposition ("às sextas", "aos sábados"; "Fridays" in English), for lists such as "Low on Fridays and Sundays". */
 export const weekdayPluralKey = (day: Weekday): MessageKey => PLURAL_KEYS[day];
 
 /** The weekday's name as the Baseline rows write it: "segunda" for "segunda-feira", else the long name. */
