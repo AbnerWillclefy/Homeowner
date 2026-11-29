@@ -3,6 +3,7 @@ import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { hold } from "../mocks/hold";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
+import { chooseCategory, deleteFromMenu } from "../pages/choreSheet";
 import { launchApp } from "../pages/launch";
 import { shell } from "../pages/shell";
 import { tabs } from "../pages/tabs";
@@ -31,7 +32,7 @@ test("a create, an edit and a delete update the list with no new GET /home/chore
   await page.getByRole("menuitem", { name: "New Chore" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Clean the windows");
-  await dialog.getByLabel("Category").selectOption({ index: 1 });
+  await chooseCategory(page, 1);
   await dialog.getByRole("button", { name: "Add Chore" }).click();
   await expect(tabs.chores.chore(page, "Clean the windows")).toBeVisible();
   await expect(dialog).toHaveCount(0);
@@ -39,14 +40,14 @@ test("a create, an edit and a delete update the list with no new GET /home/chore
 
   await tabs.chores.row(page, "Clean the windows").click();
   await page.getByRole("dialog").getByLabel("Name").fill("Clean every window");
-  await page.getByRole("dialog").getByRole("button", { name: "Save Chore" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(tabs.chores.chore(page, "Clean every window")).toBeVisible();
   await expect(tabs.chores.chore(page, "Clean the windows")).toHaveCount(0);
   expect(reads()).toBe(readsBefore);
 
   // The delete is held for Undo: the row is gone at once, and closing the Toast sends it with no read of the list.
   await tabs.chores.row(page, "Clean every window").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete Chore" }).click();
+  await deleteFromMenu(page);
   await expect(tabs.chores.chore(page, "Clean every window")).toHaveCount(0);
   await page.getByRole("listitem").filter({ hasText: "deleted." }).getByRole("button", { name: "Dismiss message" }).click();
   await expect.poll(() => fakeApi.requests.filter((r) => r.method === "DELETE").length).toBe(1);
