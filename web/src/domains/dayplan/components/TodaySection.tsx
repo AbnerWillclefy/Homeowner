@@ -233,6 +233,7 @@ function PlanView({
         offers={plan.planned ? plan.swaps.incoming : []}
         direction="incoming"
         acting={acting}
+        offline={offline}
         onAnswer={onAnswer}
       />
 
@@ -273,6 +274,7 @@ function PlanView({
         offers={plan.planned ? plan.swaps.outgoing : []}
         direction="outgoing"
         acting={acting}
+        offline={offline}
         onAnswer={onAnswer}
       />
 
