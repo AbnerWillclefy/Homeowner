@@ -1,27 +1,28 @@
 import { useId } from "react";
 import { List, SectionHeading } from "@homeowner/bedrock";
-import { Ban, Heart, Zap } from "lucide-react";
+import { BatteryMedium, Heart, ShieldAlert } from "lucide-react";
 import { useI18n } from "../../../shared/i18n";
-import { IconTile } from "../../../shared/ui/IconTile";
 import { useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLoading";
+import { RowTile } from "../../../shared/ui/RowTile";
 import { SheetRow } from "../../../shared/ui/SheetRow";
 import { useProfile } from "../hooks/useProfile";
+import { baselineCaption, preferenceCaption } from "../logic/captions";
 import { demandLabel, labelText } from "../logic/labels";
-import { BaselineFields, PreferenceFields, ProfileStatus, RestrictionFields } from "./ProfileSections";
+import { BaselineFields, PreferenceFields, ProfileStatus } from "./ProfileSections";
 import { ProfileSkeleton } from "./ProfileSkeleton";
-
-const TILE = "bg-surface-sunken text-text-muted";
+import { RestrictionsBody } from "./RestrictionsBody";
 
 /**
- * The first part of Me, "how the plan knows you": the Baseline, Preferences and Restrictions as rows, each opening a
- * Sheet with the same fields onboarding shows one step at a time. Each control saves on its own as soon as it
- * changes, and its toast offers Desfazer, which writes the old value of that control back.
+ * The first part of Me, "how the plan knows you": the Baseline, Preferences and Restrictions as rows with the
+ * current choice under each name, each opening a Sheet with the same fields onboarding shows one step at a time.
+ * Each control saves on its own as soon as it changes, and its toast offers Desfazer, which writes the old value
+ * of that control back.
  *
  * While the details load, only the skeleton shows; when they fail, only the alert and Retry. Never empty rows. It is
  * a section of its own: the rows MePage places after it never wait on it.
  */
 export function MeProfile() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const headingId = useId();
   const { state, refreshing, retry, setBaseline, setPreference, setRestricted } = useProfile();
 
@@ -31,7 +32,7 @@ export function MeProfile() {
   useReportFetching(refreshing);
 
   return (
-    <section aria-labelledby={headingId} className="mt-0 flex flex-col gap-4">
+    <section aria-labelledby={headingId} className="mt-0 flex flex-col gap-2">
       <SectionHeading variant="label" id={headingId} title={t("me.group.plan")} />
       {showSkeleton && <ProfileSkeleton />}
       {/* Load problems only; each save or undo is a toast, announced once by the toast region. */}
@@ -40,32 +41,37 @@ export function MeProfile() {
       {state.kind === "ready" && (
         <List>
           <SheetRow
-            icon={<IconTile icon={Zap} className={TILE} />}
+            icon={<RowTile icon={BatteryMedium} />}
             title={t("profile.baseline.heading")}
+            caption={baselineCaption(state.profile.baseline, t, locale)}
             subtitle={t("profile.baseline.hint")}
+            size="full"
           >
             <BaselineFields baseline={state.profile.baseline} onSave={setBaseline} />
+            <p className="caption mt-2 mb-4 text-text-muted">{t("me.baseline.saveNote")}</p>
           </SheetRow>
           <SheetRow
-            icon={<IconTile icon={Heart} className={TILE} />}
+            icon={<RowTile icon={Heart} />}
             title={t("profile.preferences.heading")}
+            caption={preferenceCaption(state.profile.preferences, state.categories, t, locale)}
             subtitle={t("profile.preferences.hint")}
+            size="full"
           >
             <PreferenceFields profile={state.profile} categories={state.categories} onChange={setPreference} />
           </SheetRow>
           <SheetRow
-            icon={<IconTile icon={Ban} className={TILE} />}
+            icon={<RowTile icon={ShieldAlert} />}
             title={t("profile.restrictions.heading")}
             caption={
               state.profile.restrictions.length === 0
                 ? t("me.restrictions.none")
                 : state.profile.restrictions.length === 1
-                  ? labelText(t, demandLabel(state.profile.restrictions[0]))
+                  ? labelText(t, demandLabel(state.profile.restrictions[0]!))
                   : t("me.restrictions.count", { count: state.profile.restrictions.length })
             }
             subtitle={t("profile.restrictions.hint")}
           >
-            <RestrictionFields restrictions={state.profile.restrictions} demands={state.demands} onChange={setRestricted} />
+            <RestrictionsBody restrictions={state.profile.restrictions} demands={state.demands} onChange={setRestricted} />
           </SheetRow>
         </List>
       )}

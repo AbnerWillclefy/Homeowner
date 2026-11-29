@@ -1,7 +1,6 @@
-import { Sheet } from "@homeowner/bedrock";
+import { Button, Sheet } from "@homeowner/bedrock";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
 import { useUndoable } from "../../../shared/undo/useUndoable";
 import { useMoveCompletion } from "../hooks/useMoveCompletion";
 import { completionBounds, parsePicked, toLocalInput } from "../logic/completionTimeBounds";
@@ -50,7 +49,7 @@ export function ChangeTimeSheet({
       title={t("completion.changeTime")}
       subtitle={completion.choreName}
       closeLabel={t("dayplan.task.sheet.close")}
-      footer={<Button type="submit" form={formId}>{t("completion.changeTime.save")}</Button>}
+      footer={<Button type="submit" form={formId} size="lg" className="w-full">{t("completion.changeTime.save")}</Button>}
     >
       {/* Mounted only while open, so the bounds and the value start fresh each time. */}
       <ChangeTimeForm id={formId} completion={completion} today={today} timeZone={timeZone} onMoved={onMoved} onClose={() => setOpen(false)} />
