@@ -6,21 +6,34 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
-// What this covers, in pt-BR and English: the Me tab's rows (Baseline, Preferences, Restrictions, Language,
-// Appearance, Account), each opening a Sheet and not a collapsible card; focus back on the row when the Sheet
-// closes; every change sent at once with Desfazer in a toast that writes the old value back (a Baseline day, a
-// Restriction, Appearance, Language); and the toast on a lasting Restriction that says its Responsibilities do not
-// come back. Labels are per locale because rows are found by role and name.
+// What this covers, in pt-BR and English: the Me tab's rows (Baseline, Preferences, Restrictions, one for Appearance
+// and language, Reminders, Account), each opening a Sheet and not a collapsible card; each row's caption (the
+// artboard's own: Low on Friday and Sunday, "Altura"); focus back on the row when the Sheet closes; every change sent
+// at once with Desfazer in a toast that writes the old value back (a Baseline day, a Restriction, Appearance,
+// Language); the toast on a lasting Restriction that says its Responsibilities do not come back; the Restrictions
+// Sheet's "{count} Chores need this" captions; the icon-only Preference choice keeping its names; and the Lembretes
+// row. Labels are per locale because rows are found by role and name.
 
 const LOCALES = [
   {
     locale: "pt-BR",
     me: "Eu",
-    rows: ["Energia base", "Preferências", "Restrições", "Idioma", "Aparência", "Conta"],
+    rows: ["Energia base", "Preferências", "Restrições", "Aparência e idioma", "Lembretes", "Conta"],
     baseline: "Energia base",
     restrictions: "Restrições",
-    appearance: "Aparência",
+    preferences: "Preferências",
+    appearance: "Aparência e idioma",
+    theme: "Aparência",
     language: "Idioma",
+    reminders: "Lembretes",
+    captions: { "Energia base": "Varia com o dia", Preferências: "Gosta de Cozinha", Restrições: "Abaixar-se", "Aparência e idioma": "Sistema · Português" },
+    noChoreCaption: "Nenhum afazer exige",
+    bendingCaption: "1 afazer exige",
+    remindersOff: "Desligados",
+    enable: "Ativar lembretes",
+    kitchenGroup: "Cozinha",
+    like: "Gosto",
+    dislike: "Não gosto",
     monday: "segunda-feira",
     low: "Baixa",
     normal: "Normal",
@@ -32,17 +45,28 @@ const LOCALES = [
     added: "Restrição adicionada. As responsabilidades removidas não voltam.",
     dark: "Escuro",
     otherLanguage: "English",
-    otherLanguageRow: "Language",
+    otherLanguageRow: "Appearance and language",
     ownLanguage: "Português",
   },
   {
     locale: "en-US",
     me: "Me",
-    rows: ["Baseline", "Preferences", "Restrictions", "Language", "Appearance", "Account"],
+    rows: ["Baseline", "Preferences", "Restrictions", "Appearance and language", "Reminders", "Account"],
     baseline: "Baseline",
     restrictions: "Restrictions",
-    appearance: "Appearance",
+    preferences: "Preferences",
+    appearance: "Appearance and language",
+    theme: "Appearance",
     language: "Language",
+    reminders: "Reminders",
+    captions: { Baseline: "Varies by day", Preferences: "Likes Kitchen", Restrictions: "Bending", "Appearance and language": "System · English" },
+    noChoreCaption: "No Chore needs this",
+    bendingCaption: "1 Chore needs this",
+    remindersOff: "Off",
+    enable: "Enable reminders",
+    kitchenGroup: "Kitchen",
+    like: "Like",
+    dislike: "Dislike",
     monday: "Monday",
     low: "Low",
     normal: "Normal",
@@ -54,7 +78,7 @@ const LOCALES = [
     added: "Restriction added. Responsibilities it removed do not come back.",
     dark: "Dark",
     otherLanguage: "Português",
-    otherLanguageRow: "Idioma",
+    otherLanguageRow: "Aparência e idioma",
     ownLanguage: "English",
   },
 ] as const;
@@ -86,6 +110,30 @@ for (const l of LOCALES) {
       }
       await tabs.me.open(page, l.baseline);
       await expect(page.getByRole("dialog")).toHaveCount(1);
+    });
+
+    test("each row says what it holds, in one line under its name", async ({ page }) => {
+      for (const [name, caption] of Object.entries(l.captions)) await expect(tabs.me.row(page, name)).toContainText(caption);
+    });
+
+    test("every Restriction names how many Chores need it, and a Preference choice keeps its names as icons", async ({ page }) => {
+      await tabs.me.open(page, l.restrictions);
+      await expect(page.getByRole("switch", { name: l.bending })).toHaveAccessibleDescription(l.bendingCaption);
+      await expect(page.getByRole("switch", { name: l.heights })).toHaveAccessibleDescription(l.noChoreCaption);
+      await page.keyboard.press("Escape");
+
+      await tabs.me.open(page, l.preferences);
+      const kitchen = page.getByRole("radiogroup", { name: l.kitchenGroup, exact: true });
+      await expect(kitchen.getByRole("radio", { name: l.like, exact: true })).toBeChecked();
+      await expect(kitchen.getByRole("radio")).toHaveText(["", "", ""]);
+      const box = (await kitchen.getByRole("radio", { name: l.dislike, exact: true }).boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    });
+
+    test("the Reminders row opens its Sheet, and with no subscription says Off", async ({ page }) => {
+      await expect(tabs.me.row(page, l.reminders)).toContainText(l.remindersOff);
+      await tabs.me.open(page, l.reminders);
+      await expect(tabs.me.sheet(page, l.reminders).getByRole("button", { name: l.enable })).toBeVisible();
     });
 
     test("Escape closes the Sheet and focus returns to its row", async ({ page }) => {
@@ -165,13 +213,15 @@ for (const l of LOCALES) {
     });
 
     test("Language switches at once, and Desfazer, now worded in the new language, writes the old one back", async ({ page }) => {
-      await tabs.me.open(page, l.language);
+      await tabs.me.open(page, l.appearance);
       await page.getByRole("radio", { name: l.otherLanguage, exact: true }).click();
       await expect(tabs.me.sheet(page, l.otherLanguageRow)).toBeVisible();
+      // Focus stays on the pressed segment while every label is reworded at once.
+      await expect(page.getByRole("radio", { name: l.otherLanguage, exact: true })).toBeFocused();
 
       const undo = otherUndo(l.locale);
       await undoButton(page, undo).click();
-      await expect(tabs.me.sheet(page, l.language)).toBeVisible();
+      await expect(tabs.me.sheet(page, l.appearance)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", l.locale);
     });
   });

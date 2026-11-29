@@ -75,7 +75,7 @@ const SCREENS: LazyScreen[] = [
     open: async (page) => {
       await visit(page, "/me/edit");
     },
-    loaded: (page) => page.getByRole("heading", { name: "Your name", level: 1 }),
+    loaded: (page) => page.getByRole("heading", { name: "Name and photo", level: 1 }),
   },
 ];
 

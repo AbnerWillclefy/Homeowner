@@ -53,7 +53,7 @@ export function MyCompletionsPage({ timeZone }: { timeZone: string }) {
             timeZone={timeZone}
             headingLevel="h2"
             empty={<EmptyState kind="done" icon={History} title={t("me.completions.none")} message={t("me.completions.empty")} />}
-            action={(completion) => <ChangeTimeAction completion={completion} today={state.detail.date} timeZone={timeZone} />}
+            action={(completion) => <ChangeTimeAction compact completion={completion} today={state.detail.date} timeZone={timeZone} />}
           />
         )}
       </div>

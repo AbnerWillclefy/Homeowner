@@ -25,7 +25,7 @@ const LOCALES = [
     tenBack: "sábado, 5 de janeiro",
     twentyNineBack: "segunda-feira, 17 de dezembro",
     shower: "9:02",
-    vacuumMeta: "Pisos · 9:15, com Bruna Souza",
+    vacuumMeta: "Pisos · 9:15 · com Bruna Souza",
     stoveMeta: "Cozinha · 19:40",
     trashMeta: "Lixo · 23:30",
     empty: "Nada concluído nos últimos 30 dias.",

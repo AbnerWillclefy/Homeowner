@@ -29,6 +29,14 @@ describe("pairsHome", () => {
     expect(byName("Passar pano no chão")?.demands).toEqual(["bending"]);
   });
 
+  it("is the Me artboard's Resident: Low on Friday and Sunday, likes Roupas and Cozinha, Altura, five Completions", () => {
+    const state = pairsHome();
+    expect(Object.entries(state.profile.baseline).filter(([, points]) => points === 4).map(([day]) => day).sort()).toEqual(["friday", "sunday"]);
+    expect(Object.entries(state.profile.preferences).filter(([, p]) => p === "like").map(([c]) => c).sort()).toEqual(["kitchen", "laundry"]);
+    expect(state.profile.restrictions).toEqual(["heights"]);
+    expect(state.residents?.find((r) => r.you)?.completions).toHaveLength(5);
+  });
+
   it("has an empty `mine` and a streak of 7 that grew today for `done`", () => {
     const state = pairsHome("done");
     expect(state.dayPlan?.mine).toEqual([]);

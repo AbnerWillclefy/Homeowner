@@ -21,9 +21,8 @@ describe("the artboard mapping", () => {
     for (const state of used) expect(STATES).toContain(state);
   });
 
-  it("has no screen for Completions until #948 builds it", () => {
-    const entry = SCREENS["Completions"];
-    expect(entry && "none" in entry ? entry.none : "").toContain("#948");
+  it("maps Completions to the Minhas conclusões route", () => {
+    expect(SCREENS["Completions"]).toMatchObject({ path: "/me/completions", domains: ["residents"] });
   });
 
   it("gives every Sheet artboard a state with an opener", () => {
@@ -64,7 +63,7 @@ describe("changedArtboards", () => {
   });
 
   it("leaves the tabs out when the frame change comes with a domain's screens", () => {
-    expect(changedArtboards(["web/src/app/logic/routes.ts", "web/src/domains/push/x.ts"])).toEqual(["OnboardReminders"]);
+    expect(changedArtboards(["web/src/app/logic/routes.ts", "web/src/domains/push/x.ts"])).toEqual(["Me", "OnboardReminders"]);
   });
 
   it("shoots Main when only shared code changed", () => {

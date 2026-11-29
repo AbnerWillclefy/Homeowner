@@ -31,7 +31,7 @@ export const STATES = [
   "me-baseline", // the Baseline Sheet, from its row on Me
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
-  "me-appearance", // the Appearance Sheet (Language is a row of its own, which the artboard joins to it)
+  "me-appearance", // the Appearance and language Sheet
   "me-account", // the Account Sheet, with Sign out
 ] as const;
 export type State = (typeof STATES)[number];
@@ -87,12 +87,12 @@ export const SCREENS: Record<string, Entry> = {
   HomeSettings: at("/home", ["home"], { state: "home-settings" }),
   LeaveDialog: at("/home", ["home"], { state: "leave" }),
   // Eu
-  Me: at("/me", ["profile", "settings"]),
+  Me: at("/me", ["profile", "settings", "residents", "push"]),
   NameEdit: at("/me/edit", ["profile"]),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
-  Completions: none("The Minhas conclusões screen the Me row opens does not exist yet; #948 builds it and maps this entry to its route."),
+  Completions: at("/me/completions", ["residents"]),
   AppearanceSheet: at("/me", ["settings"], { state: "me-appearance" }),
   AccountSheet: at("/me", ["auth"], { state: "me-account" }),
   // Entrada
