@@ -19,7 +19,7 @@ Agreed Brazilian Portuguese equivalents for the terms in [GLOSSARY.md](../GLOSSA
 | Me | Eu (the tab and in sentences: "na aba Eu") | perfil, minha conta | The English "Me" tab (`nav.me`). "Eu" is unverified as a title and in "na aba Eu"; the native speaker should confirm. `noProfileWord.test.ts` fails if "perfil" returns to any value. |
 | Resident | morador | membro, proprietário, dono | Plural "moradores". A User who lives in a Home; all Residents have equal say. Used in `home.leave.*` and `invite.*`. |
 | Invite | convite | código de convite, link de entrada | A single-use link a Resident shares; valid for seven days ("sete dias"). Used in `invite.*`. |
-| Allocation | alocação | agendamento, distribuição | The daily run that proposes Tasks. "Allocation time" is "horário da alocação" (the time of day it runs). Used in `home.allocationTime.label`. |
+| Allocation | alocação | agendamento, distribuição | The daily run that proposes Tasks. "Allocation time" is "horário do plano" (the time of day it runs; the artboards write it so). Used in `home.allocationTime.label`. |
 | Streak | sequência | combo, corrente | Used in `streak.*`. GLOSSARY.md avoids Combo and Chain, so their calques are avoided too. The header button's name is "Sequência: 3 dias"; the dialog title "Your Streak" is "Sua sequência"; the rule lines say "assumir" for Committing to a Task ("Assumir tarefas e não concluir nenhuma quebra a sequência.") and "esgotado" for a Drained day. Awaiting native-speaker review. |
 | Task | tarefa | atribuição, ocorrência, instância | Plural "tarefas" in running text. Used in `dayplan.*`. |
 | Day Plan | plano do dia | agenda, cronograma, programação, lista diária | Used in `home.leave.removes`. |

@@ -90,10 +90,12 @@ export interface ResidentDay {
   completions: ResidentCompletion[];
 }
 
-/** `GET /home/residents/{id}`: one Resident, their Streak and their last 30 days. */
+/** `GET /home/residents/{id}`: one Resident, their Streak, the day they joined and their last 30 days. */
 export interface ResidentDetail {
   /** Today in the Home's time zone, YYYY-MM-DD: the day the headings are counted from. */
   date: string;
+  /** The Home-local date the Resident joined, YYYY-MM-DD. */
+  joinedAt: string;
   id: string;
   you: boolean;
   name: string;
@@ -102,6 +104,8 @@ export interface ResidentDetail {
   avatarTone: string;
   streak: number;
   doneLast30Days: number;
+  /** The Completions of the last 7 local days, the count the Resident page shows. */
+  doneLast7Days: number;
   /** Only the days that have Completions, newest first. */
   days: ResidentDay[];
 }
@@ -155,13 +159,15 @@ function parseDay(value: unknown): ResidentDay | null {
 /** Strict: a page built on a half-understood answer would mislead, so anything off is an error with Retry. */
 function parseDetail(body: unknown): ResidentDetail | null {
   if (!isRecord(body)) return null;
-  const { date, id, you, name, photoUrl, initials, avatarTone, streak, doneLast30Days, days } = body;
+  const { date, joinedAt, id, you, name, photoUrl, initials, avatarTone, streak, doneLast30Days, doneLast7Days, days } = body;
   if (typeof date !== "string" || typeof id !== "string" || typeof name !== "string" || typeof you !== "boolean") return null;
-  if (!isCount(streak) || !isCount(doneLast30Days) || !Array.isArray(days)) return null;
+  if (typeof joinedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(joinedAt)) return null;
+  if (!isCount(streak) || !isCount(doneLast30Days) || !isCount(doneLast7Days) || !Array.isArray(days)) return null;
   const parsedDays = parseAll(days, parseDay);
   if (parsedDays === null) return null;
   return {
     date,
+    joinedAt,
     id,
     you,
     name,
@@ -170,6 +176,7 @@ function parseDetail(body: unknown): ResidentDetail | null {
     avatarTone: typeof avatarTone === "string" ? avatarTone : "",
     streak,
     doneLast30Days,
+    doneLast7Days,
     days: parsedDays,
   };
 }

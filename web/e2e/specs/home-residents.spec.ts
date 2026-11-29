@@ -18,9 +18,11 @@ const LOCALES = [
     invite: "Convidar um morador",
     settings: "Ajustes do lar",
     leave: "Sair deste lar",
+    chores: "Afazeres",
     you: "Você",
     streak: "11 dias",
-    done: "3 concluídas hoje",
+    done: "3 de 4 feitas hoje",
+    doneCount: "3 concluídas hoje",
     error: "Algo deu errado ao carregar os moradores. Tente novamente em instantes.",
     retry: "Tentar novamente",
     me: "Eu",
@@ -31,9 +33,11 @@ const LOCALES = [
     invite: "Invite a Resident",
     settings: "Home settings",
     leave: "Leave this Home",
+    chores: "Chores",
     you: "You",
     streak: "11 days",
-    done: "3 done today",
+    done: "3 of 4 done today",
+    doneCount: "3 done today",
     error: "Something went wrong loading the Residents. Try again in a moment.",
     retry: "Try again",
     me: "Me",
@@ -74,6 +78,9 @@ for (const l of LOCALES) {
       // Strictly increasing: a row that moved up or sat level with another would fail.
       expect(tops).toEqual([...tops].sort((a, b) => a - b));
       expect(new Set(tops).size).toBe(4);
+      // Afazeres follows the settings row in the Lar list.
+      const chores = page.getByRole("main").getByRole("link", { name: new RegExp(`^${l.chores}`) });
+      expect((await chores.boundingBox())!.y).toBeGreaterThan(tops[2]!);
     });
 
     test("rows show the name, Streak and done-today count, in the API's order, and 'You' opens Me", async ({ page }) => {
@@ -95,13 +102,22 @@ for (const l of LOCALES) {
       await expect(page).toHaveURL((url) => url.pathname === "/me");
     });
 
-    test("the settings Row opens a Sheet with the two settings, and Escape closes it back to the Row", async ({ page }) => {
+    test("without a Day Plan the caption is the count alone", async ({ page, fakeApi }) => {
+      fakeApi.override("GET /home/day-plan", json(500, { error: "internal error" }));
+      await visit(page, "/home");
+      const items = regionOf(page, l.residents).getByRole("listitem").filter({ has: page.getByRole("link") });
+      await expect(items.nth(1)).toContainText(l.doneCount);
+      await expect(items.nth(1)).not.toContainText(l.done);
+    });
+
+    test("the settings Row opens a Sheet with the form, and Escape closes it back to the Row", async ({ page }) => {
       await visit(page, "/home");
       const row = rowNamed(page, l.settings);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await row.click();
       const sheet = page.getByRole("dialog");
       await expect(sheet.getByRole("combobox")).toHaveCount(2);
+      await expect(sheet.getByRole("textbox")).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
       await expect(row).toBeFocused();

@@ -6,7 +6,7 @@ import { seedSession } from "../mocks/session";
 import { visit } from "../pages/launch";
 
 // What this covers, in pt-BR: a housemate's page at /home/residents/:id under the Home tab. The header
-// (name, Streak, last-30-days count), the day groups (Today, Yesterday, then the weekday, from the Home's date and
+// (name, since line, Streak, last-7-days count in one card), the day groups (Today, Yesterday, then the weekday, from the Home's date and
 // zone: 02:30Z is still the evening before in Sao Paulo), the oldest Completion first, the "with" line and no
 // actions, the empty state, not found, an error with Retry, the skeleton and its steady layout, a deep link and
 // reload that keep the Home tab highlighted, your own id going to Me, and Back returning to /home.
@@ -16,8 +16,10 @@ const LOCALES = [
     locale: "pt-BR",
     back: "Seu lar",
     streak: "dias de sequência",
-    done30: "Tarefas concluídas em 30 dias",
-    recent: "Concluídas há pouco",
+    done7: "concluídas em 7 dias",
+    since: "No lar desde setembro de 2029",
+    private: "Energia, preferências e restrições de cada morador ficam privadas.",
+    recent: "Concluídas recentemente",
     today: "Hoje",
     yesterday: "Ontem",
     // Intl writes the weekday in lower case; the heading capitalises its first letter with CSS.
@@ -47,6 +49,7 @@ state.residents = [
     name: "Ana Souza",
     photoUrl: null,
     streak: 11,
+    joinedAt: "2029-09-10",
     completions: [
       // Out of order on purpose: the page shows the oldest of a day first, and 02:30Z is 23:30 the day before.
       { id: "c3", choreName: "Take out the trash", category: "trash", completedAt: "2030-01-15T02:30:00Z" },
@@ -83,12 +86,14 @@ for (const l of LOCALES) {
       await seedSession(page, { email: RESIDENT_EMAIL });
     });
 
-    test("shows the name, Streak, the 30-day count and the days newest first with their headings", async ({ page }) => {
+    test("shows the name, since line, Streak, the 7-day count and the days newest first with their headings", async ({ page }) => {
       await visit(page, "/home/residents/resident-2");
       await expect(page.getByRole("heading", { name: "Ana Souza", level: 1 })).toBeVisible();
       await expect(page.getByText(l.streak, { exact: true })).toBeVisible();
-      await expect(page.getByText(l.done30, { exact: true })).toBeVisible();
-      // The Streak is 11 and five Completions fall in the window (the old one is out).
+      await expect(page.getByText(l.done7, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.since, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.private, { exact: true })).toBeVisible();
+      // The Streak is 11 and five Completions fall in the last 7 days (the old one is out of the 30).
       await expect(page.getByText("11", { exact: true })).toBeVisible();
       await expect(page.getByText("5", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: l.recent, level: 2 })).toBeVisible();
@@ -114,8 +119,8 @@ for (const l of LOCALES) {
       await visit(page, "/home/residents/resident-5");
       await expect(page.getByRole("heading", { name: "Carla Lima", level: 1 })).toBeVisible();
       await expect(page.getByRole("heading", { level: 3 })).toHaveText([l.today, l.tenBack, l.twentyNineBack]);
-      await expect(page.getByText(l.done30, { exact: true })).toBeVisible();
-      await expect(page.getByText("3", { exact: true })).toBeVisible();
+      // Of her three days in the window only today's Completion is in the last 7 days.
+      await expect(page.getByText("1", { exact: true })).toBeVisible();
       await expect(page.getByText("Old chore")).toHaveCount(0);
     });
 
@@ -123,7 +128,7 @@ for (const l of LOCALES) {
       await visit(page, "/home/residents/resident-5");
       await expect(page.getByRole("heading", { name: "Carla Lima", level: 1 })).toBeVisible();
       await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-      await expect(page.getByText(l.done30, { exact: true })).toBeVisible();
+      await expect(page.getByText(/^concluídas? em 7 dias$/)).toBeVisible();
       await expect(page.getByRole("heading", { level: 3, name: l.twentyNineBack })).toBeVisible();
       const clipped = await page.locator("main *").evaluateAll(
         (nodes) =>
@@ -146,7 +151,7 @@ for (const l of LOCALES) {
       await expect(page.getByRole("listitem").filter({ hasText: " · " }).getByRole("link")).toHaveCount(0);
       // Nothing private about the other Resident is in the page.
       const body = await page.locator("main").evaluate((main) => main.textContent ?? "");
-      expect(body).not.toMatch(/Energy|Energia|Baseline|Check-in|Preference|Preferência|Restriction|Restrição/);
+      expect(body.replace(l.private, "")).not.toMatch(/Energy|Energia|Baseline|Check-in|Preference|Preferência|Restriction|Restrição/);
     });
 
     test("an empty week shows a neutral line, and the name and Streak still show", async ({ page }) => {
@@ -154,7 +159,7 @@ for (const l of LOCALES) {
       await expect(page.getByRole("heading", { name: "jrocha", level: 1 })).toBeVisible();
       await expect(page.getByText(l.empty)).toBeVisible();
       // Zero reads in the same voice as any number (pt-BR counts 0 as singular).
-      await expect(page.getByText(/^(Tarefas? concluídas? em 30 dias|Tasks done in 30 days)$/)).toBeVisible();
+      await expect(page.getByText(/^concluídas? em 7 dias$/)).toBeVisible();
       // The page's two zeros: the Streak button is Today's, not here.
       await expect(page.getByText("0", { exact: true })).toHaveCount(2);
       await expect(page.getByRole("heading", { level: 3 })).toHaveCount(0);

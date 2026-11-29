@@ -2,17 +2,20 @@ import { Row } from "@homeowner/bedrock";
 import { ChevronRight, Flame } from "lucide-react";
 import { Link } from "react-router";
 import { useI18n } from "../../../shared/i18n";
+import type { DayPlan } from "../../dayplan/api/api";
 import type { Resident } from "../api/api";
 import { rowTarget } from "../logic/rowTarget";
+import { todayProgress } from "../logic/todayProgress";
 import { Avatar } from "./Avatar";
 
 /**
- * One Resident of the Home's list, as a Bedrock `Row`: Avatar, name, and a line with the current Streak and the Tasks
- * done today (cut to one line, as the design draws it; the Resident's page has them whole). The whole row is one link
+ * One Resident of the Home's list, as a Bedrock `Row`: Avatar, name, and a line with the current Streak and "1 of 4
+ * done today" (just the count while there is no `plan` to total; cut to one line, as the design draws it). The whole row is one link
  * and the touch target; the caller's own row carries a "You" tag. No colour or order marks anyone as ahead or behind.
  */
-export function ResidentRow({ resident }: { resident: Resident }) {
+export function ResidentRow({ resident, plan }: { resident: Resident; plan: DayPlan | null }) {
   const { t } = useI18n();
+  const progress = todayProgress(resident, plan);
   return (
     <Row
       asChild
@@ -28,8 +31,10 @@ export function ResidentRow({ resident }: { resident: Resident }) {
       }
       caption={
         <>
-          <Flame aria-hidden="true" size={14} className="inline align-text-bottom" /> {t("home.residents.streak", { count: resident.streak })} ·{" "}
-          {t("home.residents.doneToday", { count: resident.doneToday })}
+          <Flame aria-hidden="true" size={14} className="inline align-text-bottom text-warning" /> {t("home.residents.streak", { count: resident.streak })} ·{" "}
+          {progress
+            ? t("home.residents.progress", { count: progress.total, done: progress.done, total: progress.total })
+            : t("home.residents.doneToday", { count: resident.doneToday })}
         </>
       }
       trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
