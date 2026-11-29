@@ -8,6 +8,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 - Core: `Dialog` grows five optional props, all defaulting to today's behaviour: `icon` (a danger tile above the title, `data-slot="dialog-icon"`), `description` as a node (it was a string; the paragraph and a list fit), `layout` (`stacked` is full width buttons, confirm first, then Cancel), `pending` (passing it, true or false, hands closing to the caller: confirm no longer closes the Dialog; while true the confirm button shows its spinner, both buttons are disabled and Escape is ignored) and `returnFocusRef` (like `Sheet`'s). Cancel keeps the first focus.
 
+- Home: `TaskCard`'s `why` is optional (no why row without it) and it takes `note` (a muted line under the actions); `effort` is optional and a `done` card's meta is a check and its caption alone, as on the Hoje artboard. Core: `EmptyState` takes `compact` (16px by 24px padding).
+
 - Core: `Field`'s hint and error zero the host's paragraph margins; `Stepper`'s value is `section-title` (18px/24px, 600) with `min-w-8`.
 
 - Core: `Field`'s label and input zero the host's margins and the column gap is 8px; `EmptyState`'s title and message zero the host's paragraph margins; `Checkbox`'s row is 56px tall with a 16px gap; `Select` options draw the icon and label in a row with an 8px gap; `SegmentedControl` items are `body-strong` (14px, 500) and the selected one rings with `--border-strong`.

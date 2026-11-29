@@ -8,6 +8,7 @@ import { LEVELS, type Level } from "../../checkin/api/api";
 import { LEVEL_BARS, LEVEL_KEYS } from "../../checkin/logic/labels";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import type { DayPlan } from "../api/api";
+import { dayView } from "../logic/dayView";
 import { heroCounts } from "../logic/heroCounts";
 
 // The plan line names the level as the hero shows it; one sentence per level, so pt-BR agreement holds.
@@ -26,9 +27,9 @@ const PLAN_KEYS = {
  * bar, and `TodaySection` says why the day is empty. When the Check-in could not be read it says so, with Retry. The
  * section is the focus target of the dialog that opens by itself (`heroRef`).
  */
-export function TodayHero({ plan }: { plan: DayPlan | null }) {
+export function TodayHero({ plan, offline = false }: { plan: DayPlan | null; /** The browser has no connection: the Energy chip cannot open the Check-in. */ offline?: boolean }) {
   const { t, locale } = useI18n();
-  const { checkIn, openCheckIn, heroRef } = useShell();
+  const { checkIn, openCheckIn, heroRef, streak } = useShell();
   const state = checkIn.state;
   if (state.kind === "loading") return null;
 
@@ -80,6 +81,8 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
   }
 
   const { done, total } = plan ? heroCounts(plan) : { done: 0, total: 0 };
+  // Everything of yours is done and today counted toward the Streak: the line says so instead of repeating the plan.
+  const grew = plan !== null && dayView(plan, null) === "all-done" && streak.streak?.todayGrew === true;
   const name = t(LEVEL_KEYS[today.level].label);
   return section(
     <Card variant="hero" className="gap-4 p-4">
@@ -94,7 +97,8 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
           className="border-transparent bg-[rgb(0_0_0/0.24)]"
           level={LEVEL_BARS[today.level]}
           name={name}
-          label={t("today.hero.energy", { level: name.toLocaleLowerCase(locale) })}
+          label={t(offline ? "today.hero.energy.offline" : "today.hero.energy", { level: name.toLocaleLowerCase(locale) })}
+          disabled={offline}
           onClick={(event) => openCheckIn(event.currentTarget)}
         />
       </div>
@@ -104,7 +108,11 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
           <ProgressBar value={done} max={total} tone="brand" label={t("today.hero.label")} valueText={t("today.hero.progress", { count: total, done, total })} />
         </div>
       )}
-      {plan && <span className="text-text-muted">{t(PLAN_KEYS[today.level], { time: formatAllocationTime(plan.allocationTime, locale) })}</span>}
+      {plan && (
+        <span className="text-text-muted">
+          {grew && streak.streak ? t("today.hero.streakGrew", { count: streak.streak.current }) : t(PLAN_KEYS[today.level], { time: formatAllocationTime(plan.allocationTime, locale) })}
+        </span>
+      )}
     </Card>,
   );
 }

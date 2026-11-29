@@ -7,6 +7,8 @@ type EmptyStateProps = {
   icon: LucideIcon;
   title: string;
   message: string;
+  /** Pads it 16px by 24px instead of 24px by 48px, for a state that sits among other content on a screen. */
+  compact?: boolean;
 } & (
   // A `secondaryAction` (a quieter way in, such as "Create from scratch") draws both buttons large and full width.
   | { kind?: "first-use"; action?: EmptyAction; secondaryAction?: EmptyAction }
@@ -16,7 +18,7 @@ type EmptyStateProps = {
 );
 
 /** What shows when there is no data yet. The title is a paragraph, not a heading, so it fits any page outline. */
-export function EmptyState({ icon: Icon, title, message, kind = "first-use", action, secondaryAction }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, message, kind = "first-use", compact, action, secondaryAction }: EmptyStateProps) {
   const done = kind === "done";
   const wide = !!secondaryAction;
   const button = (a: EmptyAction, variant: "primary" | "secondary") => (
@@ -25,7 +27,7 @@ export function EmptyState({ icon: Icon, title, message, kind = "first-use", act
     </Button>
   );
   return (
-    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+    <div className={`flex flex-col items-center gap-4 text-center ${compact ? "px-4 py-6" : "px-6 py-12"}`}>
       <span className={`flex size-12 items-center justify-center rounded-full ${done ? "bg-positive-soft text-positive" : "bg-brand-soft text-brand"}`}>
         <Icon className="size-6" aria-hidden />
       </span>

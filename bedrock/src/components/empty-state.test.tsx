@@ -23,3 +23,11 @@ it("keeps a lone action at its natural width", () => {
   render(<EmptyState icon={SearchX} title="T" message="M" action={{ label: "Only", onClick: () => {} }} />);
   expect(screen.getByRole("button", { name: "Only" }).className).not.toContain("w-full");
 });
+
+it("compact pads the state 16px by 24px, and the default 24px by 48px", () => {
+  const { container, rerender } = render(<EmptyState icon={SearchX} title="T" message="M" />);
+  expect(container.firstElementChild?.className).toContain("px-6 py-12");
+  rerender(<EmptyState compact icon={SearchX} title="T" message="M" />);
+  expect(container.firstElementChild?.className).toContain("px-4 py-6");
+  expect(container.firstElementChild?.className).not.toContain("py-12");
+});

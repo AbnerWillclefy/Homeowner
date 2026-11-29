@@ -33,6 +33,7 @@ export default function EmptyStateSection({ locale }: { locale: Locale }) {
       <EmptyState icon={PiggyBank} title={t.first[0]} message={t.first[1]} />
       <EmptyState kind="no-results" icon={SearchX} title={t.none[0]} message={t.none[1]} action={{ label: t.none[2], onClick: () => {} }} />
       <EmptyState kind="done" icon={CircleCheck} title={t.done[0]} message={t.done[1]} />
+      <EmptyState compact kind="done" icon={CircleCheck} title={t.done[0]} message={t.done[1]} />
     </Section>
   );
 }
