@@ -6,6 +6,7 @@ import { expect, test } from "../fixtures";
 import { hold } from "../mocks/hold";
 import { json } from "../mocks/api";
 import { withoutBoot } from "../mocks/handlers/boot";
+import { catalogHandlers } from "../mocks/handlers/catalog";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
 import { homeHandlers } from "../mocks/handlers/home";
@@ -60,6 +61,7 @@ for (const name of names) {
         // Nothing signed in answers.
       } else {
         fakeApi.use(signedInHandlers);
+        fakeApi.use(catalogHandlers);
       }
       if (data === "invite" || data === "signed-out-invite") {
         fakeApi.on("GET /invites/abc123", () => json(200, {}));

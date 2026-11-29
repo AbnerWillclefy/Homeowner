@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { CatalogEntry, Proposal } from "../api/api";
+import type { Proposal } from "../api/api";
 import type { ChoreWire } from "../../chores/api/api";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
-import { afterQuestions, errorsStillApply, formFromEntry, itemsFromProposals, keepLocally, previewOf, splitSaveErrors, toWire } from "./review";
+import { afterQuestions, errorsStillApply, itemsFromProposals, keepLocally, previewOf, splitSaveErrors, toWire } from "./review";
 
 const english: Translate = (key) => String(enUS[key]);
 
@@ -135,28 +135,5 @@ describe("keepLocally", () => {
       kind: "invalid",
       fields: { intervalDays: "invalid" },
     });
-  });
-});
-
-describe("formFromEntry", () => {
-  const entry: CatalogEntry = { id: "clean_oven", perRoom: false, name: "Clean the oven", ...FIELDS, category: "kitchen", intervalDays: 90, buildsUp: false };
-
-  it("pre-fills the form from the entry with the localized name", () => {
-    expect(formFromEntry(entry, english)).toEqual({
-      name: "Clean the oven",
-      category: "kitchen",
-      demands: ["bending"],
-      baseEffort: 3,
-      importance: "essential",
-      people: 1,
-      intervalDays: "90",
-      allowedWeekdays: [],
-      buildsUp: false,
-      responsible: "",
-    });
-  });
-
-  it("uses the API's name for an entry the app does not know", () => {
-    expect(formFromEntry({ ...entry, id: "clean_sauna", name: "Clean the sauna" }, english).name).toBe("Clean the sauna");
   });
 });

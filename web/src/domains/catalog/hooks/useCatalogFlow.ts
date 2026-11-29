@@ -1,0 +1,145 @@
+import { useMemo, useState } from "react";
+import { proposeChores } from "../api/api";
+import { createChore, type Chore, type Failure } from "../../chores/api/api";
+import type { FieldCodes } from "../../home/api/api";
+import { useI18n } from "../../../shared/i18n";
+import { guardOnce } from "../../../shared/ui/guardOnce";
+import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
+import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
+import { initialAnswers, toRequestBody, type AnswersState } from "../logic/answers";
+import { afterQuestions, errorsStillApply, itemsFromProposals, type ReviewItem, type Reviewed } from "../logic/review";
+import { saveReviewed, unsaved } from "../logic/saveReviewed";
+
+export type Step = "questions" | "review";
+
+/** What the questionnaire step is doing. A failure keeps the typed answers. */
+export type SuggestStatus =
+  | { kind: "idle" }
+  | { kind: "working" }
+  /** Changed answers would discard edits; waiting for the Resident to say so. */
+  | { kind: "confirming" }
+  | { kind: "invalid"; fields: FieldCodes }
+  | { kind: "failed"; reason: Failure["kind"] };
+
+/** What saving the review did. `partial` and `failed` keep the unsaved items on screen for a retry. */
+export type SaveStatus =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  /** Some saved, some did not: the names of those that did not. */
+  | { kind: "partial"; names: string[] }
+  /** Nothing saved: the connection, the session or the server. */
+  | { kind: "failed"; reason: Failure["kind"] }
+  /** Nothing saved, and every item was refused as invalid; the items show why. */
+  | { kind: "refused" };
+
+interface Handlers {
+  /** A Chore was created: the Chores list takes it in. */
+  onCreated(chore: Chore): void;
+  /** Every reviewed Chore is saved (or the Resident kept none). */
+  onDone(count: number): void;
+}
+
+/**
+ * The Catalog questions, then the review, then one `POST /home/chores` per kept Chore. Proposals are advice: nothing
+ * is written until the last step. After a partial failure the items that saved leave the list, so Retry only
+ * sends the ones that did not.
+ */
+export function useCatalogFlow({ onCreated, onDone }: Handlers) {
+  const { t } = useI18n();
+  const [step, setStep] = useState<Step>("questions");
+  const [answers, setAnswersState] = useState<AnswersState>(initialAnswers);
+  const [suggest, setSuggest] = useState<SuggestStatus>({ kind: "idle" });
+  const [items, setItems] = useState<ReviewItem[]>([]);
+  const [reviewed, setReviewed] = useState<Reviewed | null>(null);
+  const [itemErrors, setItemErrors] = useState<Record<number, FieldCodes>>({});
+  const [save, setSave] = useState<SaveStatus>({ kind: "idle" });
+  // How many were created by earlier attempts, so the last one reports the whole total.
+  const [alreadySaved, setAlreadySaved] = useState(0);
+
+  function setAnswers(next: AnswersState) {
+    setAnswersState(next);
+    setSuggest((current) => (current.kind === "working" ? current : { kind: "idle" }));
+  }
+
+  // Guarded, so a double Enter on the questionnaire asks the Catalog once.
+  const { run: propose } = useSubmitOnce(async (key: string) => {
+    setSuggest({ kind: "working" });
+    const result = await proposeChores(toRequestBody(answers));
+    if (result.kind === "ok") {
+      setItems(itemsFromProposals(result.proposals, t));
+      setReviewed({ proposedFor: key, edited: false });
+      setItemErrors({});
+      setSave({ kind: "idle" });
+      setAlreadySaved(0);
+      setSuggest({ kind: "idle" });
+      setStep("review");
+    } else if (result.kind === "invalid") {
+      setSuggest({ kind: "invalid", fields: result.fields });
+    } else {
+      setSuggest({ kind: "failed", reason: result.kind });
+    }
+  });
+
+  /** Continue from the questionnaire: keep the reviewed list, ask before discarding edits, or propose. */
+  function continueFromQuestions() {
+    if (suggest.kind === "working") return;
+    const key = JSON.stringify(toRequestBody(answers));
+    const next = afterQuestions(key, reviewed);
+    if (next === "review") setStep("review");
+    else if (next === "confirm") setSuggest({ kind: "confirming" });
+    else void propose(key);
+  }
+
+  function confirmRegenerate() {
+    void propose(JSON.stringify(toRequestBody(answers)));
+  }
+
+  function cancelRegenerate() {
+    setSuggest({ kind: "idle" });
+  }
+
+  function changeItems(next: ReviewItem[]) {
+    setItemErrors((errors) => errorsStillApply(errors, items, next));
+    setItems(next);
+    setReviewed((current) => (current ? { ...current, edited: true } : current));
+  }
+
+  const stable = useStableHandlers({ getItems: () => items, getSaved: () => alreadySaved, onCreated, onDone });
+  // The guard ignores a second tap in the same tick; a finished save re-arms it, so Retry sends again.
+  const submit = useMemo(
+    () =>
+      guardOnce(async () => {
+        const current = stable.getItems();
+        setSave({ kind: "saving" });
+        const report = await saveReviewed(current, createChore);
+        for (const { chore } of report.saved) stable.onCreated(chore);
+        const total = stable.getSaved() + report.saved.length;
+        if (report.failed.length === 0) return stable.onDone(total);
+        const rest = unsaved(current, report);
+        setAlreadySaved(total);
+        setItems(rest.items);
+        setItemErrors(rest.errors);
+        const kinds = report.failed.map((f) => f.result.kind);
+        if (total > 0) setSave({ kind: "partial", names: rest.items.map((item) => item.form.name) });
+        else if (kinds.every((kind) => kind === "invalid")) setSave({ kind: "refused" });
+        else setSave({ kind: "failed", reason: kinds.find((kind) => kind === "offline" || kind === "not-signed-in") ?? "error" });
+      }),
+    [stable],
+  );
+
+  return {
+    step,
+    setStep,
+    answers,
+    setAnswers,
+    suggest,
+    continueFromQuestions,
+    confirmRegenerate,
+    cancelRegenerate,
+    items,
+    itemErrors,
+    changeItems,
+    save,
+    submit: () => submit(),
+  };
+}
