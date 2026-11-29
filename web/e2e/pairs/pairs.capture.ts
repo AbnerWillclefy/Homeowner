@@ -44,7 +44,8 @@ for (const name of names) {
   test.describe(name, () => {
     test.use({ fakeState: pairsHome(data, entry.stored) });
 
-    test("pair", async ({ page, baseURL, fakeApi, context }) => {
+    // The Cognito fake answers the Forgot password opener; the other screens never call it.
+    test("pair", async ({ page, baseURL, fakeApi, context, fakeCognito: _ }) => {
       // The fake plans 2030-01-15, so the app's clock reads that day too.
       await page.clock.setFixedTime(new Date("2030-01-15T10:30:00-03:00"));
       // A speech recognition that listens to nothing, so the microphone is in Today's header as on the artboards.
@@ -62,7 +63,7 @@ for (const name of names) {
         fakeApi.use(signedInHandlers);
       }
       if (data === "invite" || data === "signed-out-invite") {
-        fakeApi.on("GET /invites/abc123", () => json(200, {}));
+        fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
         fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
         fakeApi.on("POST /invites/abc123/accept", (_, state) => json(200, state.home));
       }

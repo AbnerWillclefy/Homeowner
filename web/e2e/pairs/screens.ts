@@ -23,11 +23,12 @@ export const STATES = [
   "streak", // the Streak Sheet
   "voice", // the voice Sheet
   "start-choice", // the start choice, after joining through an Invite
-  "invite-rating", // the rating step, after joining through an Invite
+  "invite-rating", // the rating page, after joining through an Invite
   "leave", // the Leave Home confirm
   "invite-sheet", // the Sheet of the Invite row on Home
   "home-settings", // the Sheet of the Home settings row on Home
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
+  "forgot-code", // the second step of Forgot password, with the rule error on the new password
   "me-baseline", // the Baseline Sheet, from its row on Me
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
@@ -99,12 +100,13 @@ export const SCREENS: Record<string, Entry> = {
   SignIn: at("/signin", ["auth"], { data: "signed-out" }),
   SignUp: at("/signup", ["auth"], { data: "signed-out" }),
   Confirm: at("/signup", ["auth"], { data: "signed-out", state: "confirm-email" }),
-  ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out" }),
+  ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out", state: "forgot-code" }),
   OnboardHome: onboard("home", ["home", "catalog"]),
   OnboardBaseline: onboard("baseline", ["profile"], "home"),
   OnboardRestrictions: onboard("restrictions", ["profile"], "baseline"),
   OnboardPreferences: onboard("preferences", ["profile"], "restrictions"),
   OnboardReminders: onboard("finish", ["push"], "preferences"),
+  // The signed-out visitor with an Invite link is sent to /invite.
   InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes

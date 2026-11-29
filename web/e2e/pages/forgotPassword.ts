@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
 export const forgotPassword = {
-  heading: (page: Page) => page.getByRole("heading", { name: "Reset your password", level: 2 }),
-  code: (page: Page) => page.getByLabel("Code from the email"),
+  heading: (page: Page) => page.getByRole("heading", { name: "Forgot password", level: 1 }),
+  code: (page: Page) => page.getByLabel("Code"),
   // exact: the show-password button is named "Show password" and would match a loose "New password".
   newPassword: (page: Page) => page.getByLabel("New password", { exact: true }),
 
@@ -13,11 +13,10 @@ export const forgotPassword = {
     await page.getByRole("button", { name: "Send code", exact: true }).click();
   },
 
-  /** The code step names this address and says to check the spam folder. */
+  /** The code step names the address the code was sent to. */
   async expectCodeStepFor(page: Page, email: string): Promise<void> {
-    const sent = page.getByText("we sent a code to it");
-    await expect(sent).toContainText(email);
-    await expect(sent).toContainText("check your spam folder");
+    await expect(page.getByRole("status").filter({ hasText: "Code sent to" })).toContainText(email);
+    await expect(page.getByText("Step 2 of 2")).toBeVisible();
     await expect(forgotPassword.code(page)).toBeVisible();
   },
 
@@ -25,6 +24,6 @@ export const forgotPassword = {
   async reset(page: Page, code: string, password: string): Promise<void> {
     await forgotPassword.code(page).fill(code);
     await forgotPassword.newPassword(page).fill(password);
-    await page.getByRole("button", { name: "Change password", exact: true }).click();
+    await page.getByRole("button", { name: "Save new password", exact: true }).click();
   },
 };

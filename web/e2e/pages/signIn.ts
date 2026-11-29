@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { expectFormError } from "./form";
 
 export const signIn = {
-  heading: (page: Page) => page.getByRole("heading", { name: "Sign in", level: 2 }),
+  heading: (page: Page) => page.getByRole("heading", { name: "Sign in", level: 1 }),
   email: (page: Page) => page.getByLabel("Email"),
   // exact: the show-password button is named "Show password" and would match a loose "Password".
   password: (page: Page) => page.getByLabel("Password", { exact: true }),
@@ -27,14 +27,14 @@ export const signIn = {
     await signIn.submit(page).click();
   },
 
-  /** The link-styled button under the form that opens the sign-up screen. */
+  /** The secondary button at the foot that opens the sign-up screen. */
   async openSignUp(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Sign up", exact: true }).click();
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
   },
 
-  /** The link-styled button under the password field that opens the reset flow. */
+  /** The link-styled button in the password field's label row that opens the reset flow. */
   async openForgotPassword(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Forgot password?", exact: true }).click();
+    await page.getByRole("button", { name: "Forgot password", exact: true }).click();
   },
 
   expectError: expectFormError,

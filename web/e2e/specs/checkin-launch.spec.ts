@@ -10,7 +10,7 @@ import { launchApp, visit } from "../pages/launch";
 // What this covers: the Check-in Sheet opening by itself on Today when the day has no Check-in. It opens on a cold
 // start; its ✕ and Escape close it, the hero card keeps asking the Energy question and gets focus back, and it stays closed on
 // the same day (switching tabs, resuming) until the next launch; a new Home day opens it again; a saved Check-in
-// or any tab but Today never opens it; it waits behind the Invite, the rating step and the start choice. Each
+// or any tab but Today never opens it; it waits behind the Invite, the rating page and the start choice. Each
 // test runs in pt-BR.
 
 const LOCALES = [
@@ -183,8 +183,8 @@ for (const l of LOCALES) {
       await expect(page.getByRole("dialog")).toHaveCount(0);
     });
 
-    test("it waits behind the Invite, the rating step and the start choice, then opens", async ({ page, baseURL, fakeApi }) => {
-      fakeApi.on("GET /invites/abc123", () => json(200, {}));
+    test("it waits behind the Invite, the rating page and the start choice, then opens", async ({ page, baseURL, fakeApi }) => {
+      fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
       fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
       fakeApi.on("POST /invites/abc123/accept", (_, state) => json(200, state.home));
       await visit(page, new URL("/#invite=abc123", baseURL!).toString());
@@ -194,9 +194,10 @@ for (const l of LOCALES) {
       await expect(page.getByRole("dialog")).toHaveCount(1);
       await page.getByRole("button", { name: l.join, exact: true }).click();
 
-      // Then the rating step, alone.
-      await expect(page.getByRole("dialog", { name: l.ratingHeading })).toBeVisible();
-      await expect(page.getByRole("dialog")).toHaveCount(1);
+      // Then the rating page, alone: it takes the place of the tabs, so no dialog is open.
+      await expect(page.getByRole("heading", { name: l.ratingHeading, level: 1 })).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByRole("navigation")).toHaveCount(0);
       await page.getByRole("button", { name: l.ratingDone, exact: true }).click();
 
       // Then the start choice, alone.
@@ -213,7 +214,9 @@ for (const l of LOCALES) {
       test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: null } });
 
       test("goes past the Home step, not to Create Home from a cached answer", async ({ page, baseURL, fakeApi }) => {
-        fakeApi.on("GET /invites/abc123", () => json(200, {}));
+        fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
+        fakeApi.on("GET /home/chores", () => json(200, { chores: [] }));
+        fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
         fakeApi.on("POST /invites/abc123/accept", (_, state) => {
           state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
           return json(200, state.home);
