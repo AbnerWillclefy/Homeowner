@@ -104,10 +104,10 @@ for (const l of LOCALES) {
       await expect(received.getByText(l.swapped)).toBeVisible();
       await expect(mineCards(page).getByText("Wash the dishes")).toHaveCount(0);
 
-      const bruna = page.locator("section").filter({ has: page.getByRole("heading", { level: 4, name: "Bruna Souza" }) });
-      const given = bruna.getByRole("listitem").filter({ hasText: "Wash the dishes" });
+      // Bruna's side is a compact row of "Dos outros" (it no longer says why), now holding the dishes.
+      const given = page.getByRole("listitem").filter({ has: page.getByText("Wash the dishes", { exact: true }) }).filter({ hasText: "Bruna Souza" });
       await expect(given).toBeVisible();
-      await expect(given.getByText(l.swapped)).toBeVisible();
+      await expect(given.getByRole("link")).toHaveAttribute("href", "/home/residents/resident-2");
       await noAlertText(page);
     });
 
@@ -222,15 +222,15 @@ for (const l of LOCALES) {
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
 
-      // Another Resident's Task and the pool's: the menu has the edit link, and no Swap.
-      for (const [index, chore] of [[0, "Take out the trash"], [1, "Take out the trash"]] as const) {
-        await page.getByRole("button", { name: chore, exact: true }).nth(index).click();
-        await page.getByRole("dialog", { name: chore }).getByRole("button", { name: `${l.more}${chore}` }).click();
-        await expect(page.getByRole("dialog", { name: new RegExp(`^${l.more}`) }).getByRole("button", { name: l.edit, exact: true })).toBeVisible();
-        await expect(swapItem(page)).toHaveCount(0);
-        await page.keyboard.press("Escape");
-        await page.keyboard.press("Escape");
-      }
+      // The pool's Task: the menu has the edit link, and no Swap. Another Resident's Task is a row that opens their page, with no Sheet.
+      await expect(page.getByRole("listitem").filter({ hasText: "Bruna Souza" }).getByRole("button")).toHaveCount(0);
+      const chore = "Take out the trash";
+      await page.getByRole("button", { name: new RegExp(`^${chore}\\.`) }).click();
+      await page.getByRole("dialog", { name: chore }).getByRole("button", { name: `${l.more}${chore}` }).click();
+      await expect(page.getByRole("dialog", { name: new RegExp(`^${l.more}`) }).getByRole("button", { name: l.edit, exact: true })).toBeVisible();
+      await expect(swapItem(page)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
     });
 
     test("offering replaces the Task's Sheet with the Swap Sheet, sends the offer, and moves the offer under Your offers", async ({ page, baseURL, fakeApi }) => {

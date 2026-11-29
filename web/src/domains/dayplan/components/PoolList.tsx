@@ -78,7 +78,7 @@ function PoolRow({
   return (
     <>
       <Row
-        className="relative"
+        className="relative isolate"
         leading={<ChoreIcon category={category} />}
         title={task.choreName}
         caption={

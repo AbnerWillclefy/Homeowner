@@ -170,19 +170,19 @@ for (const l of LOCALES) {
 
     test("taking a Task from the pool keeps the scroll position", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      // Taking adds a card to Your Tasks, above the screen. Chromium's scroll anchoring then moves `scrollY` by that
-      // card's height to keep what the Resident is looking at still, so the exact check is that Pool 1, the card
-      // above the one taken, stays at the same place on screen. The heading's focus must not scroll anything more.
+      // Taking adds a card to Your Tasks, above the screen, and takes a row out of the pool. Chromium's scroll anchoring
+      // then moves `scrollY` to keep what the Resident is looking at still, so the exact check is that Pool 3, the row
+      // below the one taken, stays at the same place on screen. The heading's focus must not scroll anything more.
       // Within a pixel: the browser keeps whole-pixel scroll offsets while the rem-based layout has fractions.
-      const pool1 = listItem(page, "Pool 1");
+      const pool3 = listItem(page, "Pool 3");
       const take = byName(page, l.take("Pool 2"));
       await take.evaluate((element) => element.scrollIntoView({ block: "center" }));
-      const top = await topOf(pool1);
+      const top = await topOf(pool3);
       await take.click();
       await expect(take).toHaveCount(0);
       await expect(byName(page, l.done("Pool 2"))).toBeVisible();
       await expect(page.locator("#today-heading")).toBeFocused();
-      expect(Math.abs((await topOf(pool1)) - top)).toBeLessThan(1);
+      expect(Math.abs((await topOf(pool3)) - top)).toBeLessThan(1);
     });
 
     test("a stale answer keeps the scroll position too", async ({ page, baseURL, fakeApi }) => {
@@ -251,9 +251,9 @@ for (const l of LOCALES) {
       expect(await scrollY(page)).toBe(before);
     });
 
-    // A card's action button and its menu sit on their own layer (z-10) so the card's stretched opener stays below
-    // them. Scrolled under the bottom bar, they must still be painted below it.
-    for (const button of [l.take("Pool 2"), l.more("Pool 2")]) {
+    // A row's Pegar sits on its own layer (z-10) so the row's stretched opener stays below it. Scrolled under the
+    // bottom bar, it must still be painted below it.
+    for (const button of [l.take("Pool 2")]) {
       test(`the bottom bar covers ${button} when it scrolls under it`, async ({ page, baseURL }) => {
         await launchApp(page, baseURL!);
         const target = byName(page, button);
@@ -269,19 +269,21 @@ for (const l of LOCALES) {
     test("focus that is still inside the section stays where it is",async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
       // Pool 1's name button opens its Sheet, so it is not disabled while an action runs.
-      const opener = page.getByRole("button", { name: "Pool 1", exact: true });
+      const opener = page.getByRole("button", { name: /^Pool 1\./ });
       await opener.evaluate((element) => element.scrollIntoView({ block: "center" }));
       await opener.focus();
-      const pool1 = listItem(page, "Pool 1");
-      const top = await topOf(pool1);
+      const pool3 = listItem(page, "Pool 3");
+      const top = await topOf(pool3);
       // A click from the page's own script, so the pointer does not move focus to the button.
-      // Pool 2 sits below Pool 1, but taking it adds a card to Your Tasks, above the screen, which Chromium's scroll
-      // anchoring answers by moving `scrollY`: Pool 1 itself stays at the same place on screen.
+      // Taking Pool 2 adds a card to Your Tasks, above the screen, and takes a row out of the pool; Chromium's scroll
+      // anchoring answers by moving `scrollY`, which keeps the rows within a row's height of where they were.
       await byName(page, l.take("Pool 2")).evaluate((element) => (element as HTMLElement).click());
       await expect(byName(page, l.take("Pool 2"))).toHaveCount(0);
       await expect(byName(page, l.done("Pool 2"))).toBeVisible();
       await expect(opener).toBeFocused();
-      expect(Math.abs((await topOf(pool1)) - top)).toBeLessThan(1);
+      // The page does not jump: Pool 3 stays within a row of where it was, and the focused opener is still on screen.
+      expect(Math.abs((await topOf(pool3)) - top)).toBeLessThan(64);
+      await expect(opener).toBeInViewport();
     });
   });
 }

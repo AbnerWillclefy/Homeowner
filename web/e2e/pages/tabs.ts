@@ -9,7 +9,9 @@ export const tabs = {
     // Today's title is "Today", the tab's h1.
     heading: (page: Page) => h1(page, "Today"),
     mine: (page: Page) => h1(page, "Today"),
-    others: (page: Page) => h2(page, "Other Residents' Tasks"),
+    others: (page: Page) => h2(page, "From others"),
+    /** The "From others" heading's caption: who has done how many of the others' Tasks. */
+    othersProgress: (page: Page, text: string) => page.getByText(text, { exact: true }),
     pool: (page: Page) => h2(page, "Still to do"),
     task: (page: Page, name: string) => page.getByText(name, { exact: true }),
     empty: (page: Page) => page.getByText("Nothing for you today. Enjoy the day."),

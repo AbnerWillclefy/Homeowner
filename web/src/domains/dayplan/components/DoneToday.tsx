@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Button, List, Row, SectionHeading } from "@homeowner/bedrock";
 import { ChoreIcon, TaskCard } from "@homeowner/bedrock/home";
 import { useI18n } from "../../../shared/i18n";
-import { sectionTitle } from "../../../shared/i18n/sectionTitle";
 import { useHeldWrite } from "../../../shared/undo/useUndoable";
 import { choreCategory } from "../../chores/logic/choreCategory";
 import { categoryLabel, labelText } from "../../profile/logic/labels";
@@ -40,7 +39,7 @@ export function DoneToday({
     if (!refreshing) setMovedId(null);
   }, [refreshing]);
   if (done.length === 0) return null;
-  const heading = <SectionHeading variant="label" title={sectionTitle(t, t("dayplan.done.heading"), done.length)} />;
+  const heading = <SectionHeading variant="label" title={t("dayplan.done.heading")} />;
 
   if (rows) {
     return (

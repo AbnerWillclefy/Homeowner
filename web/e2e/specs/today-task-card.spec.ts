@@ -128,7 +128,11 @@ for (const l of LOCALES) {
       expect(posts(fakeApi.requests, "accept")).toHaveLength(1);
     });
 
-    test("a Committed card has Concluir alone, and a pool card Pegar with Concluir in its menu", async ({ page, baseURL, fakeApi }) => {
+    // A pool Task is a compact row: its open button is named by the Chore and then what the row says.
+    const poolRow = (page: Page, chore: string) => page.getByRole("listitem").filter({ has: page.getByText(chore, { exact: true }) }).last();
+    const openPool = (page: Page, chore: string) => poolRow(page, chore).getByRole("button", { name: new RegExp(`^${chore}\\.`) });
+
+    test("a Committed card has Concluir alone, and a pool row Pegar with Concluir in its Sheet's menu", async ({ page, baseURL, fakeApi }) => {
       fakeApi.state.dayPlan!.mine[0]!.committed = true;
       await launchApp(page, baseURL!);
       const dishes = card(page, DISHES);
@@ -136,16 +140,17 @@ for (const l of LOCALES) {
       await expect(dishes.getByRole("button", { name: l.refuse(DISHES) })).toHaveCount(0);
       await expect(dishes.getByText(l.committed, { exact: true })).toBeVisible();
 
-      const pool = card(page, TRASH).last();
+      const pool = poolRow(page, TRASH);
       await expect(pool.getByRole("button", { name: l.take(TRASH) })).toBeVisible();
       await expect(pool.getByRole("button", { name: l.done(TRASH) })).toHaveCount(0);
-      await pool.getByRole("button", { name: l.more(TRASH) }).click();
+      await openPool(page, TRASH).click();
+      await page.getByRole("dialog", { name: TRASH }).getByRole("button", { name: l.more(TRASH) }).click();
       await expect(page.getByRole("dialog", { name: l.more(TRASH) }).getByRole("button", { name: l.doneItem, exact: true })).toBeVisible();
     });
 
     test("a pool Task's Sheet is headed without \"for you\"", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      await card(page, TRASH).last().getByRole("button", { name: TRASH, exact: true }).click();
+      await openPool(page, TRASH).click();
       const sheet = page.getByRole("dialog", { name: TRASH });
       await expect(sheet.getByText(l.why_other, { exact: true })).toBeVisible();
       await expect(sheet.getByText(l.why_heading, { exact: true })).toHaveCount(0);
