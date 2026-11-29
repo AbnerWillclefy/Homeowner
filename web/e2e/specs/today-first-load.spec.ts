@@ -4,7 +4,7 @@ import { json } from "../mocks/api";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { todayHandlers } from "../mocks/handlers/today";
 import { hold } from "../mocks/hold";
-import { RESIDENT_EMAIL, signedInResident, withExplanation } from "../mocks/sampleHome";
+import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
 import { withoutBoot } from "../mocks/handlers/boot";
 import { launchApp } from "../pages/launch";
@@ -19,7 +19,6 @@ const LOCALES = [
   {
     locale: "pt-BR",
     mine: "Hoje",
-    headline: "Um dia leve para você",
     streak: /^Sequência: /,
     hero: "Seu dia",
     // The fake's day is checked in, so the hero card shows the Energy chip ("Energia: normal. Mudar").
@@ -77,7 +76,7 @@ const cls = (page: Page) => page.evaluate(() => window.__cls);
 
 for (const l of LOCALES) {
   test.describe(l.locale, () => {
-    test.use({ locale: l.locale, fakeState: withExplanation(signedInResident(), "llm") });
+    test.use({ locale: l.locale, fakeState: signedInResident() });
 
     test.beforeEach(async ({ page, fakeApi }) => {
       fakeApi.use(signedInHandlers);
@@ -87,8 +86,6 @@ for (const l of LOCALES) {
     });
 
     const mine = (page: Page) => page.getByRole("heading", { level: 1, name: l.mine });
-    // The one muted summary line under the title: plain text, no longer a button.
-    const summary = (page: Page) => page.getByText(l.headline);
     const hero = (page: Page) => page.getByRole("region", { name: l.hero });
     const chip = (page: Page) => hero(page).getByRole("button", { name: l.chip });
     const streak = (page: Page) => page.getByRole("button", { name: l.streak });
@@ -118,14 +115,14 @@ for (const l of LOCALES) {
           // The Streak is not one of them; it is held the whole time and the bar keeps its box.
           held.checkIn.release();
           await page.waitForTimeout(150);
-          await expect(summary(page)).toHaveCount(0);
+          await expect(hero(page)).toHaveCount(0);
           await expect(task(page)).toHaveCount(0);
           await expect(skeleton(page)).toBeVisible();
           held.plan.release();
 
           await expect(task(page)).toBeVisible();
           // The same render brought everything, and took the skeleton away, while the flame still waits.
-          await expect(summary(page)).toBeVisible({ timeout: 0 });
+          await expect(hero(page)).toBeVisible({ timeout: 0 });
           await expect(task(page)).toBeVisible({ timeout: 0 });
           await expect(skeleton(page)).toHaveCount(0);
           await expect(streak(page)).toHaveCount(0);
@@ -137,20 +134,6 @@ for (const l of LOCALES) {
           await page.waitForTimeout(500);
           expect(await cls(page)).toBeLessThan(0.1);
         });
-
-        if (size.scale) {
-          test("the summary wraps onto a second line instead of being cut", async ({ page, baseURL }) => {
-            await launchApp(page, baseURL!);
-            const line = summary(page);
-            await expect(line).toBeVisible();
-            const box = await line.evaluate((el) => {
-              const style = getComputedStyle(el);
-              return { height: el.getBoundingClientRect().height, lineHeight: parseFloat(style.lineHeight), overflows: el.scrollWidth > el.clientWidth };
-            });
-            expect(box.height).toBeGreaterThanOrEqual(box.lineHeight * 2 - 1);
-            expect(box.overflows).toBe(false);
-          });
-        }
 
         test("the Check-in held: the skeleton holds the hero card's box, and the card fills it without moving the Tasks", async ({ page, baseURL }) => {
           const checkIn = hold(page, /\/home\/check-in$/);
@@ -181,7 +164,7 @@ for (const l of LOCALES) {
           await launchApp(page, baseURL!);
 
           await expect(mine(page)).toBeVisible();
-          await expect(summary(page)).toBeVisible();
+          await expect(task(page)).toBeVisible();
           await expect(skeleton(page)).toHaveCount(0);
           await page.waitForTimeout(400);
           await expect(streak(page)).toHaveCount(0);
@@ -196,7 +179,7 @@ for (const l of LOCALES) {
           await launchApp(page, baseURL!);
 
           await expect(mine(page)).toBeVisible();
-          await expect(summary(page)).toBeVisible();
+          await expect(task(page)).toBeVisible();
           await expect(streak(page)).toBeVisible();
           await expect(skeleton(page)).toHaveCount(0);
           await page.waitForTimeout(500);
@@ -216,7 +199,7 @@ for (const l of LOCALES) {
         await launchApp(page, baseURL!);
 
         await expect(mine(page)).toBeVisible();
-        await expect(summary(page)).toBeVisible();
+        await expect(task(page)).toBeVisible();
         await expect(task(page)).toBeVisible();
         await expect(streak(page)).toHaveCount(0);
         await expect(skeleton(page)).toHaveCount(0);

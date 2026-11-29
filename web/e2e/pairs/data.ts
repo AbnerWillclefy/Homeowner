@@ -45,17 +45,19 @@ function plan(done: boolean): DayPlan {
     allocator: "template",
     energy: 4, // the "low" Check-in below, as ENERGY_OF_LEVEL in mocks/handlers/today.ts
     mine: done ? [] : [task("louca", "2030-01-16", "fits_energy", false, { date: "2030-01-14", residentIds: ["resident-2"] }), task("lixo", "2030-01-16", "liked"), task("roupa", "2030-01-16", "deadline_today", true)],
-    others: [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)],
+    // TodayDone draws no "Dos outros": Ana's day is not on that artboard.
+    others: done ? [] : [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)],
       // Ana's two Completions of today, as her Resident page lists them (8:40 and 9:15 in UTC-3).
       done: [
         { id: "task-aspirar", choreName: "Aspirar a sala", completedAt: "2030-01-15T11:40:00Z", category: "floors", with: [] },
         { id: "task-fogao", choreName: "Limpar o fogão", completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] },
       ],
     }],
-    pool: done ? [] : [task("plantas", "2030-01-15", "no_energy_left"), task("areia", "2030-01-16", "no_energy_left")],
+    pool: done ? [task("plantas", "2030-01-15", "no_energy_left")] : [task("plantas", "2030-01-15", "no_energy_left"), task("areia", "2030-01-16", "no_energy_left")],
     doneToday: [
       { id: "task-pia", choreName: "Limpar a pia do banheiro", completedAt: "2030-01-15T12:02:00Z", category: "bathroom", with: [] },
-      ...(done ? ["louca", "lixo", "roupa"].map((id, i) => ({ id: `task-${id}`, choreName: CHORES.find(([c]) => c === id)![1], completedAt: `2030-01-15T12:1${i}:00Z`, category: CHORES.find(([c]) => c === id)![2], with: [] })) : []),
+      // TodayDone.dc.html's times in UTC-3: 10:24, 13:10 and 19:45.
+      ...(done ? ([["roupa", "13:24"], ["louca", "16:10"], ["lixo", "22:45"]] as const).map(([id, at]) => ({ id: `task-${id}`, choreName: CHORES.find(([c]) => c === id)![1], completedAt: `2030-01-15T${at}:00Z`, category: CHORES.find(([c]) => c === id)![2], with: [] })) : []),
     ],
     swaps: { incoming: [], outgoing: [] },
   };

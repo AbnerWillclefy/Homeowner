@@ -1,21 +1,22 @@
-import { Clock } from "lucide-react";
+import { CircleCheck, Clock } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { useShell } from "../../../app/components/ShellContext";
 import type { DayPlan, PlanTask } from "../api/api";
-import { pendingAction, type Acting, type SwapAction, type TaskAction, type TaskRole } from "../logic/actions";
+import { actionsFor, pendingAction, type Acting, type SwapAction, type TaskAction } from "../logic/actions";
 import { ME_PATH } from "../../../app/logic/routes";
-import { noTasksReason, type EnergyNote, type NoTasksReason } from "../../checkin/logic/state";
+import type { EnergyNote } from "../../checkin/logic/state";
+import type { NoTasksReason } from "../../checkin/logic/state";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
-import { SectionHeading } from "@homeowner/bedrock";
+import { Button, EmptyState, SectionHeading } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { sectionTitle } from "../../../shared/i18n/sectionTitle";
-import { Button } from "../../../shared/ui/Button";
+import { Button as RetryButton } from "../../../shared/ui/Button";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
-import { ResidentLabel } from "../../residents/components/ResidentLabel";
-import { DaySummary } from "./DaySummary";
-import { ChangeTimeAction } from "../../residents/components/ChangeTimeAction";
-import { DoneCard } from "./DoneCard";
+import { dayView } from "../logic/dayView";
+import { otherRows } from "../logic/others";
+import { DoneToday } from "./DoneToday";
+import { OthersList } from "./OthersList";
+import { PoolList } from "./PoolList";
 import { useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { DayPlanSkeleton } from "./DayPlanSkeleton";
 import { proposedCount, showAcceptAll } from "../logic/summaryCounts";
@@ -41,11 +42,14 @@ type SwapOffering = { task: PlanTask; opener: HTMLElement | null };
 export function TodaySection({
   day,
   note,
+  offline,
   headingId,
   headingRef,
 }: {
   day: Day;
   note: EnergyNote | null;
+  /** The browser has no connection, so every action is disabled. */
+  offline: boolean;
   /** The id of the page's header title, which names this section. */
   headingId: string;
   /** The header title's element: where focus returns after the plan changed. */
@@ -86,9 +90,9 @@ export function TodaySection({
             {t(LOAD_FAILURE_KEY[state.reason])}
           </p>
           {state.reason !== "not-signed-in" && (
-            <Button variant="secondary" onClick={reload}>
+            <RetryButton variant="secondary" onClick={reload}>
               {t("dayplan.retry")}
-            </Button>
+            </RetryButton>
           )}
         </>
       )}
@@ -98,6 +102,7 @@ export function TodaySection({
           plan={state.plan}
           refreshing={day.refreshing}
           note={note}
+          offline={offline}
           acting={acting}
           onAccept={acceptAll}
           onAction={run}
@@ -161,6 +166,7 @@ function PlanView({
   plan,
   refreshing,
   note,
+  offline,
   acting,
   onAccept,
   onAction,
@@ -173,6 +179,8 @@ function PlanView({
   /** The Day Plan is being read again behind what is on screen. */
   refreshing: boolean;
   note: EnergyNote | null;
+  /** The browser has no connection: every action waits, and the first card with actions says why. */
+  offline: boolean;
   acting: Acting;
   onAccept(): void;
   onAction(action: TaskAction, task: PlanTask): void;
@@ -182,39 +190,33 @@ function PlanView({
   onOfferChange(offer: SwapOffering | null): void;
 }) {
   const { t, locale } = useI18n();
-  // The chip's note picks the reason for an empty list, so the two can never disagree.
-  const reason = note && noTasksReason(note);
-  // Every button waits while anything runs; only the pressed one shows its spinner.
-  const busy = acting !== null;
+  // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
+  const busy = acting !== null || offline;
   const proposed = proposedCount(plan);
-  const othersWithTasks = plan.others.filter((other) => other.tasks.length > 0); // #944 renders `done`; until then a name with no Tasks is noise
-  // Change time needs the Home's zone for its bounds; without it the Done cards stay plain records.
+  const view = dayView(plan, note);
+  const allDone = view === "all-done";
+  const others = otherRows(plan.others);
   const { home } = useShell();
   const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
-  // The Done card just moved: it stays, dimmed and busy, until the Day Plan read behind it answers.
-  const [movedId, setMovedId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!refreshing) setMovedId(null);
-  }, [refreshing]);
-  const card = (task: PlanTask, role: TaskRole) => (
+  // Said once, on the first card that has buttons, so it is not repeated down the list.
+  const noteOn = offline ? plan.mine.find((task) => actionsFor(task, "mine").primary.length > 0)?.id : undefined;
+  const card = (task: PlanTask) => (
     <TaskCard
       key={task.id}
       task={task}
-      role={role}
+      role="mine"
       today={plan.date}
       explanation={plan.explanation}
       busy={busy}
       pending={pendingAction(acting, task.id)}
+      note={task.id === noteOn ? t("today.offline.actions") : undefined}
       onAction={onAction}
-      onSwap={
-        role === "mine" && canOfferFor(plan, task) ? (_task, opener) => onOfferChange({ task, opener }) : undefined
-      }
+      onSwap={canOfferFor(plan, task) ? (_task, opener) => onOfferChange({ task, opener }) : undefined}
     />
   );
 
   return (
     <div className="flex flex-col gap-4">
-      {plan.planned && <DaySummary plan={plan} />}
       {!plan.planned && !plan.rejected && (
         <p role="status" className="my-0 flex items-center gap-2 font-semibold text-muted">
           <Clock aria-hidden="true" size={18} className="shrink-0" />
@@ -231,10 +233,14 @@ function PlanView({
         offers={plan.planned ? plan.swaps.incoming : []}
         direction="incoming"
         acting={acting}
+        offline={offline}
         onAnswer={onAnswer}
       />
 
-      {plan.planned && (
+      {plan.planned && allDone && (
+        <EmptyState compact kind="done" icon={CircleCheck} title={t("dayplan.allDone.title")} message={t("dayplan.allDone.text")} />
+      )}
+      {plan.planned && !allDone && (
         <div className="flex flex-col gap-3">
           <SectionHeading
             variant="title"
@@ -243,83 +249,46 @@ function PlanView({
               showAcceptAll(plan) && (
                 <Button
                   variant="ghost"
+                  size="sm"
+                  aria-label={t("dayplan.action.acceptAll", { count: proposed })}
                   disabled={busy}
-                  pending={acting?.action === "acceptAll"}
+                  loading={acting?.action === "acceptAll"}
                   onClick={onAccept}
                 >
-                  {t("dayplan.action.acceptAll", { count: proposed })}
+                  {t("dayplan.action.acceptAll.short")}
                 </Button>
               )
             }
           />
-          {plan.mine.length > 0 ? (
-            <ul className={LIST}>{plan.mine.map((task) => card(task, "mine"))}</ul>
+          {view === "tasks" ? (
+            <ul className={LIST}>{plan.mine.map(card)}</ul>
           ) : (
-            <EmptyMine reason={reason} />
+            <EmptyMine reason={view === "unknown" ? null : view} />
           )}
         </div>
       )}
 
-      {plan.doneToday.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <SectionHeading variant="label" title={sectionTitle(t, t("dayplan.done.heading"), plan.doneToday.length)} />
-          <ul className={LIST}>
-            {plan.doneToday.map((done) => (
-              <DoneCard
-                key={done.id}
-                done={done}
-                action={
-                  timeZone !== null && done.completionId !== undefined ? (
-                    <ChangeTimeAction
-                      completion={{ id: done.completionId, choreName: done.choreName, completedAt: done.completedAt }}
-                      today={plan.date}
-                      timeZone={timeZone}
-                      onMoved={() => setMovedId(done.id)}
-                    />
-                  ) : undefined
-                }
-                busy={refreshing && movedId === done.id}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
+      <DoneToday done={plan.doneToday} rows={allDone} today={plan.date} timeZone={timeZone} refreshing={refreshing} offline={offline} />
 
       <OfferGroup
         offers={plan.planned ? plan.swaps.outgoing : []}
         direction="outgoing"
         acting={acting}
+        offline={offline}
         onAnswer={onAnswer}
       />
 
-      {plan.planned && othersWithTasks.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <SectionHeading variant="title" title={t("dayplan.others.heading")} />
-          <div className="flex flex-col gap-4">
-            {othersWithTasks.map((other, index) => (
-              <section key={other.residentId} aria-labelledby={`resident-${index}`} className="mt-0">
-                <h4 id={`resident-${index}`} className="mt-0 mb-2 text-base font-bold">
-                  <ResidentLabel residentId={other.residentId} />
-                </h4>
-                <ul className={LIST}>
-                  {other.tasks.map((task) => card(task, "other"))}
-                </ul>
-              </section>
-            ))}
-          </div>
-        </div>
-      )}
+      {plan.planned && <OthersList rows={others} timeZone={timeZone} />}
 
-      <div className="flex flex-col gap-3">
-        <SectionHeading variant="title" title={sectionTitle(t, t("dayplan.pool.heading"), plan.pool.length)} />
-        {plan.pool.length === 0 ? (
-          <p className="my-0 text-muted">{t("dayplan.pool.empty")}</p>
-        ) : (
-          <ul className={LIST}>
-            {plan.pool.map((task) => card(task, "pool"))}
-          </ul>
-        )}
-      </div>
+      <PoolList
+        pool={plan.pool}
+        today={plan.date}
+        explanation={plan.explanation}
+        allDone={allDone}
+        busy={busy}
+        acting={acting}
+        onAction={onAction}
+      />
 
       {offer && (
         <SwapSheet
@@ -333,4 +302,3 @@ function PlanView({
     </div>
   );
 }
-

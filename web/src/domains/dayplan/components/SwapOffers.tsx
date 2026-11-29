@@ -19,6 +19,7 @@ interface Props {
   offers: SwapOffer[];
   direction: Direction;
   acting: Acting;
+  offline?: boolean;
   onAnswer(action: SwapAction, swapId: string): void;
 }
 
@@ -58,7 +59,7 @@ const DIRECTIONS: Record<
  * "Offers to you" waits on the Resident, so it sits above their own Tasks; "Your offers" waits on someone else,
  * so it sits below. Empty renders nothing.
  */
-export function OfferGroup({ offers, direction, acting, onAnswer }: Props) {
+export function OfferGroup({ offers, direction, acting, offline, onAnswer }: Props) {
   const { t } = useI18n();
   if (offers.length === 0) return null;
   return (
@@ -66,7 +67,7 @@ export function OfferGroup({ offers, direction, acting, onAnswer }: Props) {
       <SectionHeading variant="label" title={sectionTitle(t, t(DIRECTIONS[direction].heading), offers.length)} />
       <ul className={LIST}>
         {offers.map((offer) => (
-          <OfferCard key={offer.id} offer={offer} direction={direction} acting={acting} onAnswer={onAnswer} />
+          <OfferCard key={offer.id} offer={offer} direction={direction} acting={acting} offline={offline} onAnswer={onAnswer} />
         ))}
       </ul>
     </div>
@@ -91,10 +92,10 @@ function Side({ label, task }: { label: string; task: PlanTask }) {
 }
 
 /** One Swap offer. Declining and cancelling are plain answers, not failures: the card just leaves, with nothing in danger colours. */
-function OfferCard({ offer, direction, acting, onAnswer }: Omit<Props, "offers"> & { offer: SwapOffer }) {
+function OfferCard({ offer, direction, acting, offline, onAnswer }: Omit<Props, "offers"> & { offer: SwapOffer }) {
   const { t } = useI18n();
   const { offered, requested, hint, start, end } = DIRECTIONS[direction];
-  const busy = acting !== null;
+  const busy = acting !== null || !!offline;
   const pending = pendingSwap(acting, offer.id);
   const answer = (action: SwapAction, variant: "primary" | "secondary") => (
     <Button

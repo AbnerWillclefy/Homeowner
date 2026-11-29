@@ -52,7 +52,7 @@ test.describe("signed in with a Home", () => {
 
     boot.release();
     await expect(tabs.today.mine(page)).toBeVisible();
-    await expect(page.getByText("Bruna Souza")).toBeVisible();
+    await expect(tabs.today.othersProgress(page, "Bruna Souza · 0 of 1 done")).toBeVisible();
 
     expect(count(fakeApi, "/boot")).toBe(1);
     for (const path of ALL_READS) expect(count(fakeApi, path), path).toBe(0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueWhen, formatDay, formatDayTitle, formatTime } from "./format";
+import { dueWhen, formatDay, formatDayTitle, formatTime, readAtTime } from "./format";
 
 describe("formatDay", () => {
   it("writes a calendar date the way the locale does, whatever the device's time zone", () => {
@@ -45,5 +45,13 @@ describe("formatDayTitle", () => {
 
   it("returns text it cannot read as it came", () => {
     expect(formatDayTitle("soon", "pt-BR")).toBe("soon");
+  });
+});
+
+describe("readAtTime", () => {
+  it("writes the instant in the Home's zone, not the machine's", () => {
+    const at = Date.parse("2026-10-11T13:42:00Z");
+    expect(readAtTime(at, "pt-BR", "America/Sao_Paulo")).toBe("10:42");
+    expect(readAtTime(at, "pt-BR", "Asia/Tokyo")).toBe("22:42");
   });
 });

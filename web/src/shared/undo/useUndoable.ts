@@ -1,7 +1,7 @@
 import { useCallback, useContext, useMemo, useRef } from "react";
 import type { MessageKey } from "../i18n";
 import { useToast } from "../ui/useToast";
-import { UndoContext, type Undo, type UndoableWrite } from "./undoContext";
+import { UndoContext, type HeldWrite, type Undo, type UndoableWrite } from "./undoContext";
 
 function useUndo(): Undo {
   const value = useContext(UndoContext);
@@ -100,4 +100,10 @@ export function useUndoable() {
 /** Sends the held write now; resolves when it has ended. Outside an `UndoProvider` there is nothing to send. */
 export function useUndoFlush(): () => Promise<void> | undefined {
   return useContext(UndoContext)?.flush ?? (() => undefined);
+}
+
+/** The held write and a way to undo it from a row, for a screen that shows Desfazer beside the thing it holds. Outside a provider nothing is held. */
+export function useHeldWrite(): { held: Pick<HeldWrite, "id" | "key"> | null; undo(id: number): void } {
+  const value = useContext(UndoContext);
+  return { held: value?.held ?? null, undo: value?.undo ?? (() => undefined) };
 }

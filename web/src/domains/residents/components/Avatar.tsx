@@ -2,12 +2,12 @@ import { Avatar as BedrockAvatar } from "@homeowner/bedrock";
 import { avatarTone, type AvatarSource } from "../logic/avatarView";
 import type { ChoreTone } from "../../chores/logic/choreCategory";
 
-type Size = "md" | "lg";
+type Size = "sm" | "md" | "lg";
 
 interface Props {
   /** Who to draw, or null for the neutral placeholder (the list is loading, or the Resident is unknown). */
   resident: AvatarSource | null;
-  /** `md` sits in a list row; `lg` leads a screen about one person. */
+  /** `sm` sits at the end of a compact row, `md` in a list row; `lg` leads a screen about one person. */
   size?: Size;
 }
 

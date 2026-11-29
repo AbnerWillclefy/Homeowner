@@ -4,23 +4,15 @@ import { RESIDENT_EMAIL, signedInResident, withExplanation } from "../mocks/samp
 import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
-// What this covers: the lean Today. Under its page header ("Today", with the Streak and mic at its end, then the hero card) it opens with the day's summary
-// as one muted line (plain text, not a control), then the Tasks. The summary names its source as visually hidden
-// text, shows nothing before planning or on a rejected run, and wraps at 320px with a long headline. The greeting,
-// the Energy card and the Check-in card are gone. Each test runs in pt-BR.
-
-const LONG_HEADLINE = {
-  "en-US": "A very long headline that goes on and on about why today looks the way it does for everybody here",
-  "pt-BR": "Um título muito comprido que continua explicando por que o dia de hoje está desenhado desta maneira para todos",
-};
+// What this covers: the lean Today. Under its page header ("Hoje", with the Streak and mic at its end, then the hero card) it goes straight to the
+// Tasks: the day's explanation is not a line on Today any more (the Task's Sheet tells it), and nothing is shown before planning or on a rejected
+// run. The greeting, the Energy card and the Check-in card are gone once checked in. Today holds at 320px. Each test runs in pt-BR.
 
 const LOCALES = [
   {
     locale: "pt-BR",
     headline: "Um dia leve para você",
     detail: "Duas tarefas pequenas, o resto pode esperar.",
-    llm: "Escrito pelo assistente",
-    template: "Resumo padrão dos motivos de hoje",
     mine: "Hoje",
     gone: [/Bom dia|Boa tarde|Boa noite/, "Como você está hoje?", "Mudar", /^Energia \d/],
   },
@@ -35,19 +27,13 @@ for (const l of LOCALES) {
       await seedSession(page, { email: RESIDENT_EMAIL });
     });
 
-    const summary = (page: import("@playwright/test").Page) => page.locator("p", { hasText: l.headline });
-
-    test("the title comes first, then the summary line, then the Tasks", async ({ page, baseURL }) => {
+    test("the title comes first, then the Tasks, with no summary line between", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      await expect(summary(page)).toBeVisible();
+      const task = page.getByText("Wash the dishes", { exact: true });
+      await expect(task).toBeVisible();
       const heading = await page.getByRole("heading", { level: 1, name: new RegExp(l.mine) }).boundingBox();
-      const line = await summary(page).boundingBox();
-      const task = await page.getByText("Wash the dishes", { exact: true }).boundingBox();
-      expect(heading!.y).toBeLessThan(line!.y);
-      expect(line!.y).toBeLessThan(task!.y);
-      // The summary is a line of text, not a control, and not a heading.
-      await expect(page.getByRole("button", { name: l.headline })).toHaveCount(0);
-      await expect(page.getByRole("heading", { name: l.headline })).toHaveCount(0);
+      expect(heading!.y).toBeLessThan((await task.boundingBox())!.y);
+      await expect(page.getByText(l.headline)).toHaveCount(0);
       await expect(page.getByText(l.detail, { exact: true })).toHaveCount(0);
     });
 
@@ -64,26 +50,9 @@ for (const l of LOCALES) {
 
     test("the greeting, the date, the Energy card and the Check-in card are gone", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      await expect(summary(page)).toBeVisible();
+      await expect(page.getByText("Wash the dishes", { exact: true })).toBeVisible();
       for (const text of l.gone) await expect(page.getByText(text)).toHaveCount(0);
       await expect(page.getByRole("region", { name: "Check-in" })).toHaveCount(0);
-    });
-
-    test("the model-written text names its source as hidden text", async ({ page, baseURL }) => {
-      await launchApp(page, baseURL!);
-      await expect(summary(page)).toBeVisible();
-      await expect(summary(page)).toContainText(l.llm);
-      await expect(summary(page).getByText(l.llm)).toHaveClass(/sr-only/);
-    });
-
-    test.describe("standard text", () => {
-      test.use({ fakeState: withExplanation(signedInResident(), "template") });
-
-      test("names its source as hidden text", async ({ page, baseURL }) => {
-        await launchApp(page, baseURL!);
-        await expect(summary(page)).toBeVisible();
-        await expect(summary(page).getByText(l.template)).toHaveClass(/sr-only/);
-      });
     });
 
     test.describe("before planning", () => {
@@ -112,15 +81,12 @@ for (const l of LOCALES) {
       });
     });
 
-    test.describe("320px with a long headline", () => {
-      test.use({
-        viewport: { width: 320, height: 640 },
-        fakeState: withExplanation(signedInResident(), "llm", LONG_HEADLINE),
-      });
+    test.describe("320px", () => {
+      test.use({ viewport: { width: 320, height: 640 } });
 
-      test("wraps the headline without scrolling sideways", async ({ page, baseURL }) => {
+      test("holds without scrolling sideways", async ({ page, baseURL }) => {
         await launchApp(page, baseURL!);
-        await expect(page.locator("p", { hasText: LONG_HEADLINE[l.locale] })).toBeVisible();
+        await expect(page.getByText("Wash the dishes", { exact: true })).toBeVisible();
         const overflows = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
         expect(overflows).toBe(false);
       });
