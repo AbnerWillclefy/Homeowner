@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryClient, renderWithQueryClient, type Rendered } from "../../../shared/query/testing";
 import { dayPlan, task } from "../testing/fixtures";
 import { undoHarness } from "../../../shared/undo/testing";
+import { useHeldWrite } from "../../../shared/undo/useUndoable";
 import type { ActionResult, DayPlanResult } from "../api/api";
 
 const getDayPlan = vi.fn<() => Promise<DayPlanResult>>();
@@ -32,7 +33,9 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 describe("useDayPlan over the query cache", () => {
   let rendered: Rendered | undefined;
   let day!: ReturnType<typeof useDayPlan>;
+  let row!: ReturnType<typeof useHeldWrite>;
   const Probe = () => {
+    row = useHeldWrite();
     day = useDayPlan();
     return null;
   };
@@ -169,6 +172,19 @@ describe("useDayPlan over the query cache", () => {
       await settle();
       expect(planIds(shownPlan().mine)).toEqual(["a", "b"]);
       expect(refuseTask).not.toHaveBeenCalled();
+    });
+
+    it("lets a row undo the held done by its key, which drops the write and closes the toast", async () => {
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      expect(row.held?.key).toBe("done:a");
+      await act(async () => row.undo(row.held!.id));
+      await settle();
+      expect(row.held).toBeNull();
+      expect(harness.toasts[0]!.dismissed).toBe(true);
+      expect(planIds(shownPlan().mine)).toEqual(["a", "b"]);
+      expect(completeTask).not.toHaveBeenCalled();
     });
 
     it("sends the refuse once when the toast closes, and shows the server's answer", async () => {
