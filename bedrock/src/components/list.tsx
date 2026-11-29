@@ -51,13 +51,13 @@ export function Row({ leading, title, badge, caption, trailing, asChild, classNa
   );
   if (!asChild)
     return (
-      <li data-slot="row" className={cn(grid, className)} {...props}>
+      <li data-slot="row" className={cn("m-0", grid, className)} {...props}>
         {body}
       </li>
     );
   // The grid sits on the child, so the whole row is the target; the li only holds it.
   return (
-    <li data-slot="row" className={className} {...props}>
+    <li data-slot="row" className={cn("m-0", className)} {...props}>
       <Slot.Root className={cn(grid, interactive)}>
         <Slot.Slottable>{children}</Slot.Slottable>
         {body}

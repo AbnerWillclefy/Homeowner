@@ -46,7 +46,7 @@ export function StreakDialog({ streak }: { streak: Streak }) {
       )}
       <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
         {RULES.map(({ key, icon: Icon, tile }) => (
-          <li key={key} className="body flex items-center gap-4 py-2">
+          <li key={key} className="body m-0 flex items-center gap-4 py-2">
             <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-md ${tile}`}>
               <Icon className="size-4" />
             </span>

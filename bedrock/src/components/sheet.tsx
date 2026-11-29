@@ -33,7 +33,7 @@ type SheetProps = {
 };
 
 /** The round filled icon button the artboards draw for the ✕ and the ⋯. */
-const ROUND = "size-control-md rounded-full px-0";
+const ROUND = "size-control-sm! rounded-full px-0 bg-surface-hover border-transparent";
 const overlay = "fixed inset-0 z-(--z-overlay) bg-scrim";
 const content = "fixed z-(--z-overlay) flex flex-col bg-surface-raised text-text shadow-(--shadow-overlay) outline-none";
 
@@ -89,7 +89,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
             )}
           </header>
           {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} py-2`}>{children}</div>}
-          {footer && <footer className={`flex flex-col gap-2 ${inset} pt-2 pb-4 tablet:pb-6`}>{footer}</footer>}
+          {footer && <footer className={`flex flex-col gap-2 ${inset} ${children ? "pt-2" : "pt-4"} pb-8 tablet:pb-6`}>{footer}</footer>}
         </T.Content>
       </T.Portal>
     </T.Root>

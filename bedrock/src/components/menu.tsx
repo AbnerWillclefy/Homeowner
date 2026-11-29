@@ -46,7 +46,7 @@ export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, p
     <Button
       variant={primary ? "primary" : filled ? "secondary" : "ghost"}
       size={primary ? "lg" : "sm"}
-      className={primary ? "rounded-full px-0 size-control-lg" : filled ? "rounded-full px-0 size-control-md" : undefined}
+      className={primary ? "rounded-full px-0 size-control-lg" : filled ? "size-control-sm! rounded-full px-0 bg-surface-hover border-transparent" : undefined}
     >
       <TriggerIcon className="size-4" aria-hidden />
       <span className="sr-only">{label}</span>

@@ -67,7 +67,7 @@ export function SwapSheet({
         </Button>
       }
     >
-      <div className="flex flex-col gap-6 pb-4 [overflow-wrap:anywhere]">
+      <div className="flex flex-col gap-4 pb-4 [overflow-wrap:anywhere]">
         <div className="flex flex-col gap-2">
           <span className="label text-text-muted">{t("dayplan.swap.sheet.give")}</span>
           <List>
