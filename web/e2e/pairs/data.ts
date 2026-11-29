@@ -71,7 +71,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   // Local times of 2030-01-15 (UTC-3) as the Resident artboard lists them: "Hoje" and "Ontem".
   state.residents = [
     {
-      id: "resident-1", you: true, name: "Abner", photoUrl: null, streak: 6, doneToday: 1,
+      id: "resident-1", you: true, name: "Abner", photoUrl: null, streak: 6, doneToday: 1, joinedAt: "2029-09-10",
       // Completions.dc.html's days: today, yesterday and the Sunday before.
       completions: [
         { id: "c-pia", choreName: "Limpar a pia do banheiro", category: "bathroom", completedAt: "2030-01-15T12:02:00Z" },
@@ -82,7 +82,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
       ],
     },
     {
-      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, checkedInToday: true,
+      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, checkedInToday: true, joinedAt: "2029-09-10",
       completions: [
         { id: "c-fogao", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2030-01-15T12:15:00Z" },
         { id: "c-aspirar", choreName: "Aspirar a sala", category: "floors", completedAt: "2030-01-15T11:40:00Z" },

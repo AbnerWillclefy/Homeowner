@@ -17,6 +17,8 @@ export interface UndoableChange {
   titleParams?: Record<string, string | number>;
   /** Said when either write fails. */
   failedKey: MessageKey;
+  /** True when the screen already shows why the send failed (a field error), so no Toast repeats it. Read after the send. */
+  failedQuietly?: boolean;
   /** Shows the new value at once. */
   apply(): void;
   /** Shows the old value again. */
@@ -61,7 +63,7 @@ export function useUndoable() {
         change.apply();
         if (!(await settle(change.send))) {
           change.revert();
-          return fail();
+          return change.failedQuietly ? undefined : fail();
         }
         // A write held while the send was in flight would lose its toast to this one, so it is sent first.
         another();

@@ -48,6 +48,8 @@ export interface FakeState {
   streakTodayGrew?: boolean;
   /** The seven days `GET /home/streak` answers as `week`. Absent means a week ending FAKE_TODAY, all paused but today. */
   streakWeek?: { date: string; state: "grew" | "paused" | "broken" | "open" }[];
+  /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
+  invitesMade?: number;
   /** The commands `GET /home/voice` says are left today. Absent means 20, the daily limit. */
   voiceRemaining?: number;
 }
@@ -97,6 +99,8 @@ export type FakeResident = Pick<Resident, "id" | "you" | "name" | "photoUrl"> &
   Partial<Pick<Resident, "streak" | "doneToday" | "checkedInToday">> & {
     /** What the Resident completed, as `GET /home/residents/{id}` groups it by the Home's local day. Absent means nothing. */
     completions?: FakeCompletion[];
+    /** The Home-local date they joined, YYYY-MM-DD, as the detail's `joinedAt`. Absent means today (FAKE_TODAY). */
+    joinedAt?: string;
   };
 
 /** A Completion the fake stores; the handler groups these by local day, oldest first within a day. */

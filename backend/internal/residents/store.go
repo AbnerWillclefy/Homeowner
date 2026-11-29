@@ -25,10 +25,10 @@ func (s *Store) Find(ctx context.Context, homeID, residentID string) (Member, er
 	var displayName *string
 	var email string
 	err := s.db.QueryRow(ctx, `
-		SELECT r.id, u.id, u.display_name, u.email, u.photo_key
+		SELECT r.id, u.id, u.display_name, u.email, u.photo_key, r.created_at
 		FROM residents r JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.home_id = $2`, residentID, homeID).
-		Scan(&m.ID, &m.UserID, &displayName, &email, &m.PhotoKey)
+		Scan(&m.ID, &m.UserID, &displayName, &email, &m.PhotoKey, &m.JoinedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Member{}, ErrNotFound
 	}
@@ -153,6 +153,8 @@ type Member struct {
 	UserID   string
 	Name     string
 	PhotoKey *string
+	// JoinedAt is when the Resident joined; only Find fills it.
+	JoinedAt time.Time
 	// CheckedIn says the Resident checked in on the date Roster was asked for.
 	// Only whether: the Energy level is never selected.
 	CheckedIn bool
