@@ -5,20 +5,22 @@ type DescriptionListItem = { label: string; value: ReactNode; total?: boolean };
 
 type DescriptionListProps = {
   items: DescriptionListItem[];
+  /** Rows separated by hairlines, with the values in strong weight, as the Task Sheet draws its facts. */
+  divided?: boolean;
   className?: string;
 };
 
 /** Takes nodes as values so Finance's Amount slots in without Core importing it. */
-export function DescriptionList({ items, className }: DescriptionListProps) {
+export function DescriptionList({ items, divided, className }: DescriptionListProps) {
   // An empty <dl> is invalid, so render nothing.
   if (items.length === 0) return null;
   return (
-    <dl className={cn("body m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 tabular-nums", className)}>
+    <dl className={cn("body m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 tabular-nums", divided ? "gap-y-0" : "gap-y-2", className)}>
       {items.map(({ label, value, total }, index) => (
         // Index key: labels can repeat. The div keeps dt and dd paired and lets the total's border span both columns.
-        <div key={index} className={cn("col-span-2 grid grid-cols-subgrid", total && "body-strong border-t border-border pt-2 text-text")}>
+        <div key={index} className={cn("col-span-2 grid grid-cols-subgrid", divided && "py-2 not-first:border-t not-first:border-border", total && "body-strong border-t border-border pt-2 text-text")}>
           <dt className={cn("truncate", !total && "text-text-muted")}>{label}</dt>
-          <dd className="m-0 flex items-center justify-end gap-2 whitespace-nowrap text-right">{value}</dd>
+          <dd className={cn("m-0 flex items-center justify-end gap-2 whitespace-nowrap text-right", divided && "body-strong")}>{value}</dd>
         </div>
       ))}
     </dl>

@@ -26,7 +26,7 @@ export function Checkbox({ label, hideLabel, className, ...props }: CheckboxProp
           <Check className="size-4" strokeWidth={3} aria-hidden="true" />
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Root>
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "body text-text"}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "body m-0 text-text"}>
         {label}
       </label>
     </div>

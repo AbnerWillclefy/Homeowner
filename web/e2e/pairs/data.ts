@@ -2,7 +2,7 @@ import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
 import type { FakeState } from "../mocks/api";
 import { uncheckedDay } from "../mocks/handlers/today";
-import { signedInResident } from "../mocks/sampleHome";
+import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
 
 // The sample household of the artboards (Main wins where two disagree): Chore and Resident names, the Energy and
@@ -75,6 +75,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   ];
   state.chores = data === "no-chores" ? [] : CHORES.map(chore);
   state.dayPlan = plan(data === "done");
+  withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"
   state.streakTodayGrew = data === "done";
   // Sunday the 9th to today; Saturday the 12th was a paused day. Streak.dc.html's week.

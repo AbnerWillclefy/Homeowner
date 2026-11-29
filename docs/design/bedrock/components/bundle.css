@@ -176,7 +176,7 @@
 /* Sheet / side panel */
 .br-overlay { position: relative; background: var(--scrim); border-radius: var(--radius-lg); overflow: hidden; display: flex; }
 .br-sheet { background: var(--surface-raised); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-24); min-width: 0; }
-.br-sheet--bottom { margin-top: auto; width: 100%; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-top: var(--space-8); }
+.br-sheet--bottom { margin-top: auto; width: 100%; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-top: var(--space-8); padding-inline: var(--space-16); }
 .br-sheet--side { margin-left: auto; width: min(var(--panel-width), 100%); border-radius: var(--radius-xl) 0 0 var(--radius-xl); }
 .br-sheet__grab { width: 40px; height: 4px; border-radius: var(--radius-full); background: var(--border-strong); margin: 0 auto var(--space-8); }
 .br-sheet__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-16); }
