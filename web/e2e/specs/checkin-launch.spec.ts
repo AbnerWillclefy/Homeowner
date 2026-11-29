@@ -215,7 +215,7 @@ for (const l of LOCALES) {
       test("goes past the Home step, not to Create Home from a cached answer", async ({ page, baseURL, fakeApi }) => {
         fakeApi.on("GET /invites/abc123", () => json(200, {}));
         fakeApi.on("POST /invites/abc123/accept", (_, state) => {
-          state.home = { id: "home-2", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
+          state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
           return json(200, state.home);
         });
         await visit(page, new URL("/#invite=abc123", baseURL!).toString());

@@ -129,7 +129,7 @@ export function homeHandlers(api: FakeApi): void {
       if ("fields" in result) return invalidHome(result.fields);
       if (state.home !== null) return json(409, { error: "already a resident" });
 
-      const home: Home = { id: "home-1", ...result.home };
+      const home: Home = { id: "home-1", ...result.home, name: result.home.name ?? "" };
       state.home = home;
       state.chores = result.chores.map((chore, index) => ({
         id: `chore-${index + 1}`,
