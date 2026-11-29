@@ -30,7 +30,7 @@ export function OthersList({ rows, timeZone }: { rows: OtherRow[]; timeZone: str
   const nameOf = (id: string) => residents.byResidentId(id)?.name ?? t("dayplan.others.someone");
   const progress =
     caption.residentId === null
-      ? t("dayplan.others.progress.all", caption)
+      ? t("dayplan.others.progress.all", { done: caption.done, total: caption.total, count: caption.total })
       : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
 

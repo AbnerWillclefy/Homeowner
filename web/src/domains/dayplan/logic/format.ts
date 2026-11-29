@@ -32,6 +32,6 @@ export function formatDayTitle(day: string, locale: string): string {
 }
 
 /** When the plan on screen was read (`dataUpdatedAt`, epoch milliseconds) as a clock time in the Home's zone. */
-export function readAtTime(updatedAt: number, locale: string, timeZone: string): string {
+export function readAtTime(updatedAt: number, locale: string, timeZone?: string): string {
   return formatTime(new Date(updatedAt).toISOString(), locale, timeZone);
 }

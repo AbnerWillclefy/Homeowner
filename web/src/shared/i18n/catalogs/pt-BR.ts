@@ -673,6 +673,7 @@ export const ptBR: Messages = {
   "today.hero.hint": "Seu plano das {time} se ajusta à resposta.",
   "today.hero.restrictions": "Alguma restrição só hoje?",
   "today.hero.energy": "Energia: {level}. Mudar",
+  "today.hero.energy.offline": "Energia: {level}",
   "today.hero.unavailable": "Energia indisponível.",
   "today.hero.retry": "Tentar de novo",
 

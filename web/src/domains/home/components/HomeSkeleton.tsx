@@ -27,14 +27,18 @@ export function HomeSkeleton() {
 /** Today's header: a title bar in the row the tools' 2.75rem slots make, so the real header takes its place without moving. */
 function TodayHeaderSkeleton() {
   return (
-    <div className="mb-6 flex min-h-11 items-center">
-      <SkeletonBar className="h-8 w-2/3" />
+    <div className="mb-6 flex min-h-11 items-center justify-between gap-4">
+      <SkeletonBar className="h-8 w-1/2" />
+      <div className="flex items-center gap-2">
+        <SkeletonBar className="h-10 w-16" />
+        <SkeletonBar className="size-10" />
+      </div>
     </div>
   );
 }
 
 /**
- * Today's final layout, for the wait before the Home answers: the header (a title), the hero card's box, the one-line summary and the
+ * Today's final layout, for the wait before the Home answers: the header (a title and the tools' placeholders), the hero card's box and the
  * Task cards. Once the Home is known `HomeDay` draws the real header and this skeleton's cards. Spaced as `HomeDay` spaces
  * them, by structure and `rem`, so pt-BR and the largest text size grow it as they grow the page.
  */
@@ -43,7 +47,7 @@ export function TodaySkeleton() {
     <div aria-hidden="true">
       <TodayHeaderSkeleton />
       <HeroSkeleton />
-      <DayPlanSkeleton summary />
+      <DayPlanSkeleton />
     </div>
   );
 }

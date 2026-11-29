@@ -664,6 +664,7 @@ export const enUS = {
   "today.hero.hint": "Your {time} plan adjusts to your answer.",
   "today.hero.restrictions": "Any Restriction just for today?",
   "today.hero.energy": "Energy: {level}. Change",
+  "today.hero.energy.offline": "Energy: {level}",
   "today.hero.unavailable": "Energy unavailable.",
   "today.hero.retry": "Try again",
 
