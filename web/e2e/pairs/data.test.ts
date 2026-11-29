@@ -19,6 +19,8 @@ describe("pairsHome", () => {
     expect(state.streakWeek?.map((d) => d.state)).toEqual(["grew", "grew", "grew", "paused", "grew", "grew", "open"]);
     expect(state.streakWeek?.map((d) => d.date)[0]).toBe("2030-01-09");
     expect(state.voiceRemaining).toBe(4);
+    expect(state.dayPlan?.others[0]?.done.map((d) => [d.choreName, d.completedAt])).toEqual([["Aspirar a sala", "2030-01-15T11:40:00Z"], ["Limpar o fogão", "2030-01-15T12:15:00Z"]]);
+    expect(state.residents?.find((r) => r.name === "Ana")?.checkedInToday).toBe(true);
   });
 
   it("gives the Responsible Chores their Residents and the Demands their ids", () => {

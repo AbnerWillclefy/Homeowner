@@ -17,6 +17,8 @@ export interface Resident {
   streak: number;
   /** How many Tasks they completed today. */
   doneToday: number;
+  /** Whether they saved today's Check-in. Absent from an older API, which reads as false. */
+  checkedInToday: boolean;
 }
 
 export type ResidentsResult =
@@ -32,7 +34,7 @@ const count = (value: unknown): number => (typeof value === "number" && Number.i
 /** A row the app cannot use is dropped, so one bad row never hides the others. A missing photoUrl is null. */
 function parseResident(row: unknown): Resident | null {
   if (typeof row !== "object" || row === null) return null;
-  const { id, you, name, photoUrl, initials, avatarTone, streak, doneToday } = row as Record<string, unknown>;
+  const { id, you, name, photoUrl, initials, avatarTone, streak, doneToday, checkedInToday } = row as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || typeof you !== "boolean") return null;
   return {
     id,
@@ -43,6 +45,7 @@ function parseResident(row: unknown): Resident | null {
     avatarTone: typeof avatarTone === "string" ? avatarTone : "",
     streak: count(streak),
     doneToday: count(doneToday),
+    checkedInToday: checkedInToday === true,
   };
 }
 
