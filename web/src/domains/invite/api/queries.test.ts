@@ -16,7 +16,7 @@ describe("inviteQuery", () => {
     expect(inviteQuery("abc").queryKey).toEqual(["invites", "abc"]);
   });
 
-  it.each([{ kind: "valid" }, { kind: "not-found" }, { kind: "used" }, { kind: "expired" }] as const)(
+  it.each([{ kind: "valid", expiresAt: "2030-01-22T03:00:00Z" }, { kind: "not-found" }, { kind: "used" }, { kind: "expired" }] as const)(
     "returns %o as data",
     async (result) => {
       lookupInvite.mockResolvedValue(result);

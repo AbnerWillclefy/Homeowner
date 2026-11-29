@@ -3,8 +3,8 @@ import type { OnboardingScreen } from "../../domains/onboarding/logic/screens";
 import { effectiveStep } from "../../domains/onboarding/logic/steps";
 import type { OnboardingState } from "../../domains/onboarding/logic/onboardingState";
 import {
+  INVITE_PATH,
   SIGN_IN_PATH,
-  SIGN_UP_PATH,
   TODAY_PATH,
   isAuthPath,
   isShellPath,
@@ -56,8 +56,10 @@ export function resolveRoute(input: RouteInput): RouteDecision {
   if (input.auth === "loading") return { kind: "wait" };
 
   if (input.auth === "signed-out") {
+    // /invite shows a pending Invite; without one there is nothing to show, so it is sign-in.
+    if (path === INVITE_PATH && !input.hasPendingInvite) return redirect(SIGN_IN_PATH);
     if (isAuthPath(path)) return render;
-    return redirect(input.hasPendingInvite ? SIGN_UP_PATH : SIGN_IN_PATH);
+    return redirect(input.hasPendingInvite ? INVITE_PATH : SIGN_IN_PATH);
   }
 
   // Signed in on an auth screen: decide for the place they were headed, in one hop.

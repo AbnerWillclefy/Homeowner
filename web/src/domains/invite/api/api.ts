@@ -14,7 +14,8 @@ export type CreateInviteResult =
   | { kind: "too-many" }
   | Failure;
 
-export type LookupInviteResult = { kind: "valid" } | { kind: DeadInvite } | { kind: "offline" } | { kind: "error" };
+/** `expiresAt` is the RFC 3339 instant the link stops working: all a signed-out caller may learn of an Invite. */
+export type LookupInviteResult = { kind: "valid"; expiresAt: string } | { kind: DeadInvite } | { kind: "offline" } | { kind: "error" };
 
 export type AcceptInviteResult =
   | { kind: "ok"; home: Home }
@@ -56,13 +57,18 @@ export async function createInvite(): Promise<CreateInviteResult> {
   }
 }
 
-/** Whether an Invite can still be used. Needs no session, and never uses the Invite up. */
+/** Whether an Invite can still be used, and until when. Needs no session, and never uses the Invite up. */
 export async function lookupInvite(token: string): Promise<LookupInviteResult> {
   try {
     const response = await httpClient.get(`/invites/${encodeURIComponent(token)}`);
     const dead = deadInvite(response);
     if (dead) return { kind: dead };
-    return response.status === 200 ? { kind: "valid" } : { kind: "error" };
+    if (response.status !== 200) return { kind: "error" };
+    const body: unknown = response.data;
+    if (!isRecord(body) || body.valid !== true || typeof body.expiresAt !== "string" || Number.isNaN(Date.parse(body.expiresAt))) {
+      return { kind: "error" };
+    }
+    return { kind: "valid", expiresAt: body.expiresAt };
   } catch {
     return { kind: "offline" };
   }
