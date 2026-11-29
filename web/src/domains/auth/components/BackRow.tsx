@@ -3,11 +3,11 @@ import { ChevronLeft } from "lucide-react";
 /**
  * The way back on a signed-out screen (the design's `hm-back`): 48px tall, a chevron and the name of where it goes.
  * A button, not a link: the screens go back through the router with the state that carries `from` and the e-mail.
- * The negative bottom margin leaves 16px to the heading in a column that spaces its blocks by 24.
+ * The negative top margin centres the 48px row at the artboard's 32px under the layout's `pt-4`; the negative bottom margin leaves 16px to the heading in a column that spaces its blocks by 24.
  */
 export function BackRow({ label, onClick }: { label: string; onClick(): void }) {
   return (
-    <div className="-mb-2">
+    <div className="-mt-2 -mb-2">
       <button
         type="button"
         onClick={onClick}

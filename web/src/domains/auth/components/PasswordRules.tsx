@@ -19,7 +19,7 @@ export function PasswordRules({ id, rules }: Props) {
       {rules.map((rule) => {
         const Icon = rule.met ? Check : Circle;
         return (
-          <li key={rule.id} className={`caption flex items-center gap-2 ${rule.met ? "text-positive" : "text-text-muted"}`}>
+          <li key={rule.id} className={`caption m-0 flex items-center gap-2 ${rule.met ? "text-positive" : "text-text-muted"}`}>
             <Icon aria-hidden="true" size={16} className="shrink-0" />
             <span aria-hidden="true">{ruleLabel(t, rule)}</span>
             <span className="sr-only">{ruleStatus(t, rule)}</span>

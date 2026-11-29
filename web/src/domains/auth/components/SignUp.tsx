@@ -58,7 +58,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
   }
 
   return (
-    <section aria-labelledby="signup-heading" className="flex flex-1 flex-col gap-6">
+    <section aria-labelledby="signup-heading" className="mt-0 flex flex-1 flex-col gap-6">
       <BackRow label={t("signIn.heading")} onClick={onHaveLogin} />
         <PageHeader id="signup-heading" title={t("signUp.heading")} subtitle={t("signUp.hint")} wrapSubtitle />
         <form
@@ -90,10 +90,10 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
             <div role="status" aria-atomic="true" className="sr-only">
               {announcementText(t, change)}
             </div>
-            <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
-            <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>
+            <Button type="submit" size="lg" className="w-full" loading={busy}>
               {t("signUp.submit")}
             </Button>
+            <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
           </div>
         </form>
     </section>

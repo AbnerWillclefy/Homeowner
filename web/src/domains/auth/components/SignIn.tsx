@@ -73,10 +73,10 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
           error={fieldMessage(t, problem, "password", config.passwordPolicy)}
         />
         <div className="flex flex-col">
-          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
-          <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>
+          <Button type="submit" size="lg" className="w-full" loading={busy}>
             {t("signIn.submit")}
           </Button>
+          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
         </div>
       </form>
       <div className="mt-auto flex flex-col gap-2">
