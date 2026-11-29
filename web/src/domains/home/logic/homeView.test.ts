@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { homeView } from "./homeView";
 
-const home = { id: "h1", timezone: "UTC", allocationTime: "06:00" };
+const home = { id: "h1", name: "", timezone: "UTC", allocationTime: "06:00" };
 
 describe("homeView", () => {
   it("is loading while loading", () => {

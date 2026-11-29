@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useI18n } from "../../../shared/i18n";
 import { RowTile } from "../../../shared/ui/RowTile";
 import { useUndoable } from "../../../shared/undo/useUndoable";
-import { updateHome, type Home, type HomeSettings } from "../api/api";
+import { updateHome, type Home } from "../api/api";
 import { browserTimezones } from "../logic/browserTimezones";
 import { settingsChange } from "../logic/settingsChange";
 import { timezoneOptions } from "../logic/timezones";
@@ -28,7 +28,7 @@ export function HomeSettingsRow({ home, onShow }: Props) {
   const openerRef = useRef<HTMLButtonElement>(null);
   const zones = useMemo(() => timezoneOptions(browserTimezones(), home.timezone).map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") })), [home.timezone]);
 
-  const change = (field: keyof HomeSettings) => (value: string) => {
+  const change = (field: "timezone" | "allocationTime") => (value: string) => {
     if (value === home[field]) return;
     // The Sheet is modal, so its Toast could not be reached while it stays open: it closes, and the Toast offers Desfazer.
     setOpen(false);

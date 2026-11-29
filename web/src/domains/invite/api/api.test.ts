@@ -23,7 +23,7 @@ function stubFetch(response: Response | Error) {
   return fn;
 }
 
-const HOME = { id: "h1", timezone: "America/Sao_Paulo", allocationTime: "07:30" };
+const HOME = { id: "h1", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:30" };
 
 beforeEach(() => stubStorage(true));
 afterEach(() => vi.unstubAllGlobals());

@@ -5,12 +5,16 @@ import { parseFields, type FieldCodes } from "../../../shared/api/fieldErrors";
 
 /** What a Resident can change about their Home. `allocationTime` is "HH:MM", 24 hours, in the Home's zone. */
 export interface HomeSettings {
+  /** The Home's name. Optional to send, but a PUT that omits it clears it. */
+  name?: string;
   timezone: string;
   allocationTime: string;
 }
 
 export interface Home extends HomeSettings {
   id: string;
+  /** "" when the Home has no name. */
+  name: string;
 }
 
 export type { FieldCodes };
@@ -47,7 +51,7 @@ export function parseHome(body: unknown): Home | null {
   if (!isRecord(body)) return null;
   const { id, timezone, allocationTime } = body;
   if (typeof id !== "string" || typeof timezone !== "string" || typeof allocationTime !== "string") return null;
-  return { id, timezone, allocationTime };
+  return { id, name: typeof body["name"] === "string" ? body["name"] : "", timezone, allocationTime };
 }
 
 type Shared = { kind: "ok"; home: Home } | { kind: "invalid"; fields: FieldCodes } | Failure;
