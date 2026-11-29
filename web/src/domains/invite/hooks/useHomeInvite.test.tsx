@@ -26,8 +26,9 @@ describe("useHomeInvite", () => {
     expect(createInvite).not.toHaveBeenCalled();
 
     view.rerender(createElement(Probe, { residents: 2 }));
-    await act(async () => {});
+    await act(async () => {
+      await vi.waitFor(() => expect(view.container.textContent).toBe("tok"));
+    });
     expect(createInvite).toHaveBeenCalledTimes(1);
-    expect(view.container.textContent).toBe("tok");
   });
 });
