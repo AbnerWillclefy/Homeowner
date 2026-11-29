@@ -134,7 +134,7 @@ export function ChoreForm({
     // A segmented control already names itself (aria-label), so its visible label is not a second group name.
     if (segmented) {
       return (
-        <div className="flex flex-col gap-1">
+        <div role="group" data-slot="field" aria-describedby={error ? errorId : undefined} className="flex flex-col gap-2">
           <span aria-hidden className={LABEL}>
             {legend}
           </span>
@@ -145,8 +145,8 @@ export function ChoreForm({
       );
     }
     return (
-      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={error ? errorId : undefined}>
-        <legend className={`${LABEL} mb-1 p-0`}>{legend}</legend>
+      <fieldset data-slot="field" className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={error ? errorId : undefined}>
+        <legend className={`${LABEL} mb-2 p-0`}>{legend}</legend>
         {children}
         {caption}
         {errorLine}
@@ -250,30 +250,37 @@ export function ChoreForm({
                 ariaLabel: effortName(t, levelToEffort(id)),
               }))}
             />,
-            { segmented: true, caption: <span className="caption text-text-muted">{effortName(t, values.baseEffort)}</span> },
+            {
+              segmented: true,
+              caption: (
+                <>
+                  <span className="caption text-text-muted">{effortName(t, values.baseEffort)}</span>
+                  {/* The region is always present so a screen reader announces the suggestion when it appears. */}
+                  <div role="status">
+                    {showSuggestion && (
+                      <div className="flex flex-col items-start gap-2">
+                        <p className="body m-0">{t("chores.form.suggestion")}</p>
+                        <BedrockButton
+                          variant="secondary"
+                          onClick={() => {
+                            form.change({ people: 2 }, "people");
+                            setMoreOpen(true);
+                            // The button leaves with the suggestion, so keep focus in the form.
+                            moreRef.current?.focus();
+                          }}
+                        >
+                          {t("chores.form.suggestion.action")}
+                        </BedrockButton>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ),
+            },
           )}
 
-          {/* The region is always present so a screen reader announces the suggestion when it appears. */}
-          <div role="status">
-            {showSuggestion && (
-              <div className="flex flex-col items-start gap-2">
-                <p className="body m-0">{t("chores.form.suggestion")}</p>
-                <BedrockButton
-                  variant="secondary"
-                  onClick={() => {
-                    form.change({ people: 2 }, "people");
-                    setMoreOpen(true);
-                    // The button leaves with the suggestion, so keep focus in the form.
-                    moreRef.current?.focus();
-                  }}
-                >
-                  {t("chores.form.suggestion.action")}
-                </BedrockButton>
-              </div>
-            )}
-          </div>
-
           {/* The artboard's br-counter: the label on the left, the control on the right. */}
+          <div role="group" aria-label={t("chores.form.intervalDays.label")} aria-describedby={errorFor("intervalDays") ? `${idPrefix}-intervalDays-error` : undefined} className="flex flex-col">
           <div className="flex min-h-control-lg items-center justify-between gap-4">
             <span className="body text-text">{t("chores.form.intervalDays.label")}</span>
             <Stepper
@@ -288,10 +295,11 @@ export function ChoreForm({
             />
           </div>
           {errorFor("intervalDays") && (
-            <p role="alert" className="caption m-0 text-danger">
+            <p id={`${idPrefix}-intervalDays-error`} role="alert" className="caption m-0 text-danger">
               {errorFor("intervalDays")}
             </p>
           )}
+          </div>
 
           {group(
             "importance",
@@ -321,14 +329,16 @@ export function ChoreForm({
           {group(
             "demands",
             t("chores.form.demands.legend"),
-            demands.map((id) => (
+            <div className="flex flex-col [&>*+*]:border-t [&>*+*]:border-border">
+              {demands.map((id) => (
               <Checkbox
                 key={id}
                 label={text(demandLabel(id))}
                 checked={values.demands.includes(id)}
                 onCheckedChange={() => form.change({ demands: toggled(values.demands, id) }, "demands")}
               />
-            )),
+              ))}
+            </div>,
           )}
 
           <div>

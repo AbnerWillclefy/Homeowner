@@ -327,7 +327,7 @@ describe("ChoreForm fields", () => {
     expect(more().open).toBe(false);
   });
 
-  it("opens More options by itself for weekdays, for two people, and for an API error on either", () => {
+  it("opens More options by itself for a Chore with weekdays", () => {
     open({ allowedWeekdays: [1] });
     expect(more().open).toBe(true);
   });
@@ -341,6 +341,13 @@ describe("ChoreForm fields", () => {
     open({}, { initialErrors: { allowedWeekdays: "invalid" } });
     expect(more().open).toBe(true);
     expect(container().textContent).not.toContain("undefined");
+  });
+
+  it("opens More options when a save is refused on a field inside it", async () => {
+    open({}, { save: vi.fn(() => Promise.resolve({ kind: "invalid" as const, fields: { people: "invalid" } })) });
+    expect(more().open).toBe(false);
+    await submit();
+    expect(more().open).toBe(true);
   });
 
   it("offers a Switch for Builds up and checkboxes for Demands", () => {

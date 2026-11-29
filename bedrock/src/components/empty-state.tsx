@@ -29,8 +29,8 @@ export function EmptyState({ icon: Icon, title, message, kind = "first-use", act
       <span className={`flex size-12 items-center justify-center rounded-full ${done ? "bg-positive-soft text-positive" : "bg-brand-soft text-brand"}`}>
         <Icon className="size-6" aria-hidden />
       </span>
-      <p className="section-title">{title}</p>
-      <p className="body max-w-[360px] text-text-muted">{message}</p>
+      <p className="section-title m-0">{title}</p>
+      <p className="body m-0 max-w-[360px] text-text-muted">{message}</p>
       {(action || secondaryAction) && (
         <div className={`flex flex-col gap-2 ${wide ? "w-full" : ""}`}>
           {action && button(action, kind === "no-results" ? "secondary" : "primary")}

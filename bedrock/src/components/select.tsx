@@ -50,8 +50,10 @@ export function Select({ label, hideLabel, options, value, onValueChange, placeh
                 {options.map((o) => (
                   <RadixSelect.Item key={o.value} value={o.value} className={menuItemClass}>
                     <RadixSelect.ItemText>
-                      {o.icon}
-                      {o.label}
+                      <span className="inline-flex items-center gap-2">
+                        {o.icon}
+                        {o.label}
+                      </span>
                     </RadixSelect.ItemText>
                     <RadixSelect.ItemIndicator className="ml-auto">
                       <Check aria-hidden className="size-4 text-brand" />
