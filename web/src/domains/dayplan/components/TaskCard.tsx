@@ -2,16 +2,11 @@ import { useRef, useState } from "react";
 import { TaskCard as HomeTaskCard, type TaskAction as HomeAction } from "@homeowner/bedrock/home";
 import type { MenuItem } from "@homeowner/bedrock";
 import { Check } from "lucide-react";
-import { useShell } from "../../../app/components/ShellContext";
 import type { Explanation, PlanTask } from "../api/api";
-import { choreCategory } from "../../chores/logic/choreCategory";
-import { effortName } from "../../chores/logic/effortLevels";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { actionsFor, type TaskAction, type TaskRole } from "../logic/actions";
 import { categoryLabel, labelText } from "../../profile/logic/labels";
-import { dueWhen, formatDay } from "../logic/format";
-import { taskReasonText } from "../logic/reasons";
-import { taskEffortText } from "../logic/taskEffort";
+import { useTaskFacts } from "../hooks/useTaskFacts";
 import { TaskSheet } from "./TaskSheet";
 
 interface Props {
@@ -30,6 +25,8 @@ interface Props {
   /** This card's own action in flight, which shows the spinner; null when it is another card's or none. */
   pending: TaskAction | null;
   onAction(action: TaskAction, task: PlanTask): void;
+  /** Said under the actions, such as why they are disabled. */
+  note?: string;
   /**
    * Opens the Swap Sheet for this Task, given the card's open button, where focus returns. Pass it only when a Swap
    * can be offered (`canOfferFor`) on your own Task; without it the Task's Sheet menu has no Swap. Swap calls
@@ -53,27 +50,15 @@ const ACTION_LABELS: Record<TaskAction, { label: MessageKey; named: MessageKey }
  * Tapping the card opens its Sheet with the whole story. This only feeds the presentational card; which
  * actions a Task has is decided in `logic/actions.ts`.
  */
-export function TaskCard({ task, role, today, explanation, busy, pending, onAction, onSwap }: Props) {
-  const { t, locale } = useI18n();
-  const { residents } = useShell();
+export function TaskCard({ task, role, today, explanation, busy, pending, onAction, onSwap, note }: Props) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const item = useRef<HTMLLIElement>(null);
   // The card's name button opens the Sheet and gets focus back when it closes (iOS Safari does not focus a tapped button).
   const opener = useRef<HTMLElement | null>(null);
   const { primary, menu, committed } = actionsFor(task, role);
 
-  const category = choreCategory(task.category);
-  const date = formatDay(task.windowEnd, locale);
-  const due = {
-    past: t("dayplan.task.duePast", { date }),
-    today: t("dayplan.task.dueToday"),
-    later: t("dayplan.task.due", { date }),
-  }[dueWhen(task.windowEnd, today)];
-  const responsible = task.responsibleResidentId ? residents.byResidentId(task.responsibleResidentId) : undefined;
-  const reason = taskReasonText(t, task, role, responsible);
-  // The Effort component takes a level from 1 to 5; an Effort outside it (the API would refuse it) keeps its number in the name.
-  const effortLevel = Math.min(5, Math.max(1, Math.round(task.currentEffort))) as 1 | 2 | 3 | 4 | 5;
-  const effort = { level: effortLevel, name: effortName(t, task.currentEffort), label: taskEffortText(t, task.currentEffort, task.baseEffort) };
+  const { category, due, reason, effort } = useTaskFacts(task, role, today);
 
   const named = (action: TaskAction) => t(ACTION_LABELS[action].named, { task: task.choreName });
   const button = (action: TaskAction): HomeAction => ({
@@ -115,6 +100,7 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
             : undefined
         }
         actions={primary.map(button)}
+        note={primary.length > 0 ? note : undefined}
       />
       {/* Mounted only while open: it reads the Chores for the Demands, which no closed card should. */}
       {open && (

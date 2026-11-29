@@ -4,7 +4,7 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
-- Home: `TaskCard`'s `why` is optional (no why row without it) and it takes `note` (a muted line under the actions). Core: `EmptyState` takes `compact` (16px by 24px padding).
+- Home: `TaskCard`'s `why` is optional (no why row without it) and it takes `note` (a muted line under the actions); `effort` is optional and a `done` card's meta is a check and its caption alone, as on the Hoje artboard. Core: `EmptyState` takes `compact` (16px by 24px padding).
 
 - Core: `Field`'s hint and error zero the host's paragraph margins; `Stepper`'s value is `section-title` (18px/24px, 600) with `min-w-8`.
 

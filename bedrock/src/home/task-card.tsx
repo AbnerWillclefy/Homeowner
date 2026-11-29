@@ -1,4 +1,4 @@
-import { Sparkles, type LucideIcon } from "lucide-react";
+import { CircleCheck, Sparkles, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "../components/badge";
 import { Button, type ButtonProps } from "../components/button";
@@ -24,14 +24,15 @@ type TaskCardProps = {
   categoryLabel: string;
   /** The Chore's name, one line. */
   name: string;
-  effort: EffortProps;
+  /** Left out when `done`, which draws no Effort. */
+  effort?: EffortProps;
   /** Such as "Hoje" or "Concluída às 9:02". */
   caption?: string;
   /** The one-line why. Without it the card has no why row (a Task that is done). */
   why?: string;
   /** Such as "Assumida": a brand badge at the start of the caption. */
   status?: string;
-  /** Dashed, the name struck through. */
+  /** Dashed, the name struck through, and the meta row is a check and the caption alone (no Category, no Effort). */
   done?: boolean;
   /** Opens the whole Task. Without it the name is plain text. */
   onOpen?: () => void;
@@ -69,9 +70,18 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
           </h3>
           <p className="m-0 flex items-center gap-2 overflow-hidden whitespace-nowrap caption text-text-muted">
             {status && <Badge tone="brand" className="shrink-0">{status}</Badge>}
-            <span className="truncate">{categoryLabel}</span>
-            <Effort {...effort} />
-            {caption && <span className="truncate">{caption}</span>}
+            {done ? (
+              <>
+                <CircleCheck aria-hidden className="size-4 shrink-0" />
+                <span className="truncate">{caption}</span>
+              </>
+            ) : (
+              <>
+                <span className="truncate">{categoryLabel}</span>
+                {effort && <Effort {...effort} />}
+                {caption && <span className="truncate">{caption}</span>}
+              </>
+            )}
           </p>
         </div>
         {(menu || trailing) && <div className="relative z-10">{menu ? <Menu {...menu} /> : trailing}</div>}

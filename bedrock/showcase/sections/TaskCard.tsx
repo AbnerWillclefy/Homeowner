@@ -44,7 +44,7 @@ export default function TaskCardSection({ locale }: { locale: Locale }) {
           why={t.why} menu={menu} status={t.taken} onOpen={() => setOpened(t.clothes)}
           actions={[{ label: t.finish, onClick: none }]}
         />
-        <TaskCard category={kitchen} categoryLabel={t.kitchen} name={t.dishes} effort={light} caption={t.doneAt} done
+        <TaskCard category={kitchen} categoryLabel={t.kitchen} name={t.dishes} caption={t.doneAt} done
           actions={[{ label: t.undo, onClick: none, variant: "ghost" }]} />
         <TaskCard category={laundry} categoryLabel={t.laundry} name={t.longName} effort={light} why={t.why} trailing={<Avatar size="sm" initials="AN" />} />
         <TaskCard category={kitchen} categoryLabel={t.kitchen} name={t.dishes} effort={light} why={t.why} actions={[{ label: t.take, onClick: none, variant: "secondary" }]} />

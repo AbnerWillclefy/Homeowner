@@ -74,9 +74,11 @@ it("TaskCard writes its status at the start of the caption row, not above the ac
 
 it("TaskCard without a why draws no why row, and writes its note under the actions", () => {
   const { container, rerender } = render(
-    <TaskCard category={kitchen} categoryLabel="Cozinha" name="Lavar a louça" effort={{ level: 2, name: "Leve", label: "Esforço: leve" }} done />,
+    <TaskCard category={kitchen} categoryLabel="Cozinha" name="Lavar a louça" caption="Concluída às 9:02" done />,
   );
   expect(container.querySelector("article svg.lucide-sparkles")).toBeNull();
+  // A done card's meta is the check and the caption alone.
+  expect(container.querySelector("article p")?.textContent).toBe("Concluída às 9:02");
   rerender(
     <TaskCard
       category={kitchen} categoryLabel="Cozinha" name="Lavar a louça" why="Leve." note="Sem conexão."
