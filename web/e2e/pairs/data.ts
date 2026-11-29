@@ -45,7 +45,13 @@ function plan(done: boolean): DayPlan {
     allocator: "template",
     energy: 4, // the "low" Check-in below, as ENERGY_OF_LEVEL in mocks/handlers/today.ts
     mine: done ? [] : [task("louca", "2030-01-16", "fits_energy", false, { date: "2030-01-14", residentIds: ["resident-2"] }), task("lixo", "2030-01-16", "liked"), task("roupa", "2030-01-16", "deadline_today", true)],
-    others: [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)] }],
+    others: [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)],
+      // Ana's two Completions of today, as her Resident page lists them (8:40 and 9:15 in UTC-3).
+      done: [
+        { id: "task-aspirar", choreName: "Aspirar a sala", completedAt: "2030-01-15T11:40:00Z", category: "floors", with: [] },
+        { id: "task-fogao", choreName: "Limpar o fogão", completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] },
+      ],
+    }],
     pool: done ? [] : [task("plantas", "2030-01-15", "no_energy_left"), task("areia", "2030-01-16", "no_energy_left")],
     doneToday: [
       { id: "task-pia", choreName: "Limpar a pia do banheiro", completedAt: "2030-01-15T12:02:00Z", category: "bathroom", with: [] },
@@ -74,7 +80,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
       ],
     },
     {
-      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2,
+      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, checkedInToday: true,
       completions: [
         { id: "c-fogao", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2030-01-15T12:15:00Z" },
         { id: "c-aspirar", choreName: "Aspirar a sala", category: "floors", completedAt: "2030-01-15T11:40:00Z" },

@@ -55,7 +55,7 @@ const PLAN = {
   allocator: "baseline",
   energy: 5,
   mine: [{ ...TASK, reason: "fits_energy" }],
-  others: [{ residentId: "r2", tasks: [{ ...TASK, id: "t2", reason: "deadline_today" }] }],
+  others: [{ residentId: "r2", tasks: [{ ...TASK, id: "t2", reason: "deadline_today" }], done: [] }],
   pool: [{ ...TASK, id: "t3", reason: "no_energy_left" }],
   doneToday: [],
   swaps: { incoming: [], outgoing: [] },
@@ -125,6 +125,24 @@ describe("getDayPlan", () => {
     stubFetch(Response.json({ ...PLAN, mine: null, others: null, pool: null }));
     const result = await getDayPlan();
     expect(result.kind === "ok" && [result.plan.mine, result.plan.others, result.plan.pool]).toEqual([[], [], []]);
+  });
+
+  it("reads what another Resident completed today, and an absent or odd done as empty", async () => {
+    const entry = { id: "d1", choreName: "Aspirar a sala", category: "floors", completedAt: "2026-10-11T11:40:00Z", with: ["r3"] };
+    const bare = { id: "d2", choreName: "Lavar a louça", completedAt: "2026-10-11T12:00:00Z" };
+    const tasks = PLAN.others[0]!.tasks;
+    stubFetch(
+      Response.json({
+        ...PLAN,
+        others: [
+          { residentId: "r2", tasks, done: [entry, bare, { id: 1 }, null] },
+          { residentId: "r3", tasks },
+          { residentId: "r4", tasks, done: "x" },
+        ],
+      }),
+    );
+    const result = await getDayPlan();
+    expect(result.kind === "ok" && result.plan.others.map((o) => o.done)).toEqual([[entry, { ...bare, with: [] }], [], []]);
   });
 
   it("keeps a Task's Category when the API sends one", async () => {

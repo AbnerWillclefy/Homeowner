@@ -84,10 +84,27 @@ func (s *Store) lastDoneByChore(ctx context.Context, open []tasks.Open) (map[str
 	return out, rows.Err()
 }
 
-// ResidentTasks are the Tasks one Resident was given.
+// ResidentTasks are the Tasks one Resident was given, and what they already
+// did today.
 type ResidentTasks struct {
 	ResidentID string     `json:"residentId"`
 	Tasks      []TaskView `json:"tasks"`
+	// Done are the Completions of this Resident dated the Home's date, oldest
+	// first. Never null. A Resident who finished everything they were given
+	// is still listed, with empty Tasks.
+	Done []OtherDone `json:"done"`
+}
+
+// OtherDone is a Completion of another Resident. It has no completion id: only
+// the Resident on a Completion can move it.
+type OtherDone struct {
+	ID          string    `json:"id"`
+	ChoreName   string    `json:"choreName"`
+	Category    string    `json:"category"`
+	CompletedAt time.Time `json:"completedAt"`
+	// With is the ids of the other Residents on the Completion, sorted, so a
+	// two-person Completion names the partner under each holder. Never null.
+	With []string `json:"with"`
 }
 
 // View is a Home's Day Plan for a local date, seen by one Resident.
@@ -109,7 +126,8 @@ type View struct {
 	// Energy is the caller's Energy the plan was made with; null before the
 	// plan, and 0 when they have no Baseline for the weekday.
 	Energy *int `json:"energy"`
-	// Mine are the caller's Tasks; Others only lists Residents with Tasks.
+	// Mine are the caller's Tasks; Others lists the other Residents with Tasks
+	// or with Completions today.
 	Mine   []TaskView      `json:"mine"`
 	Others []ResidentTasks `json:"others"`
 	// Pool is every open Task that is not assigned today.
@@ -260,10 +278,13 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 			if !seen {
 				i = len(v.Others)
 				at[g.resident] = i
-				v.Others = append(v.Others, ResidentTasks{ResidentID: g.resident, Tasks: []TaskView{}})
+				v.Others = append(v.Others, ResidentTasks{ResidentID: g.resident, Tasks: []TaskView{}, Done: []OtherDone{}})
 			}
 			v.Others[i].Tasks = append(v.Others[i].Tasks, tv)
 		}
+	}
+	if err := s.addOthersDone(ctx, &v, homeID, residentID, date); err != nil {
+		return View{}, err
 	}
 	if v.Swaps, err = s.liveSwaps(ctx, homeID, residentID, run.id, date, open); err != nil {
 		return View{}, err
@@ -416,6 +437,51 @@ func (s *Store) doneToday(ctx context.Context, residentID string, date time.Time
 		out = []DoneView{}
 	}
 	return out, nil
+}
+
+// addOthersDone fills Others[].Done in one query over the Home's other
+// Residents. A Resident with Completions but no Task left is appended after the
+// others, in the order of their first Completion.
+func (s *Store) addOthersDone(ctx context.Context, v *View, homeID, residentID string, date time.Time) error {
+	rows, err := s.db.Query(ctx, `
+		SELECT cr.resident_id::text, t.id, c.name, c.category, k.completed_at,
+				COALESCE((SELECT array_agg(o.resident_id::text ORDER BY o.resident_id::text)
+					FROM completion_residents o
+					WHERE o.completion_id = k.id AND o.resident_id <> cr.resident_id), '{}')
+		FROM completions k
+		JOIN completion_residents cr ON cr.completion_id = k.id
+		JOIN residents r ON r.id = cr.resident_id
+		JOIN tasks t ON t.id = k.task_id
+		JOIN chores c ON c.id = t.chore_id
+		WHERE r.home_id = $1 AND cr.resident_id <> $2 AND k.completed_on = $3
+		ORDER BY k.completed_at, t.id, cr.resident_id`, homeID, residentID, date)
+	if err != nil {
+		return fmt.Errorf("day plan: load others' completions: %w", err)
+	}
+	type row struct {
+		resident string
+		OtherDone
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (x row, err error) {
+		return x, r.Scan(&x.resident, &x.ID, &x.ChoreName, &x.Category, &x.CompletedAt, &x.With)
+	})
+	if err != nil {
+		return fmt.Errorf("day plan: load others' completions: %w", err)
+	}
+	at := map[string]int{}
+	for i, o := range v.Others {
+		at[o.ResidentID] = i
+	}
+	for _, x := range list {
+		i, seen := at[x.resident]
+		if !seen {
+			i = len(v.Others)
+			at[x.resident] = i
+			v.Others = append(v.Others, ResidentTasks{ResidentID: x.resident, Tasks: []TaskView{}, Done: []OtherDone{}})
+		}
+		v.Others[i].Done = append(v.Others[i].Done, x.OtherDone)
+	}
+	return nil
 }
 
 // commitment is a Resident's promise of a Task.

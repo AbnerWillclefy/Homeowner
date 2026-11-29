@@ -22,8 +22,8 @@ function accept(plan: DayPlan, offer: SwapOffer): FakeReply | undefined {
   if (!received || !given) return notFound();
   plan.mine.push(received);
   if (group) group.tasks.push({ ...given, committed: true });
-  else plan.others.push({ residentId: offer.residentId, tasks: [{ ...given, committed: true }] });
-  plan.others = plan.others.filter((other) => other.tasks.length > 0);
+  else plan.others.push({ residentId: offer.residentId, tasks: [{ ...given, committed: true }], done: [] });
+  plan.others = plan.others.filter((other) => other.tasks.length > 0 || other.done.length > 0);
   const touched = taskIds(offer);
   const untouched = (other: SwapOffer) => !taskIds(other).some((id) => touched.includes(id));
   plan.swaps.incoming = plan.swaps.incoming.filter(untouched);

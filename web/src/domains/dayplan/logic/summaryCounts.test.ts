@@ -6,7 +6,7 @@ import { proposedCount, showAcceptAll, summaryCounts } from "./summaryCounts";
 function plan(parts: { mine?: string[]; others?: Record<string, string[]>; pool?: string[] }): DayPlan {
   return dayPlan({
     mine: (parts.mine ?? []).map(task),
-    others: Object.entries(parts.others ?? {}).map(([residentId, ids]) => ({ residentId, tasks: ids.map(task) })),
+    others: Object.entries(parts.others ?? {}).map(([residentId, ids]) => ({ residentId, tasks: ids.map(task), done: [] })),
     pool: (parts.pool ?? []).map(task),
   });
 }

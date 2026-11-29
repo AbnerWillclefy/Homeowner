@@ -145,3 +145,32 @@ func TestBootOnboardingSaysWhetherTheHomeWasJoinedByInvite(t *testing.T) {
 		}
 	}
 }
+
+func TestBootCarriesWhatOthersDidAndWhoCheckedIn(t *testing.T) {
+	t.Parallel()
+	_, a, _ := apitest.DuoHome(t, 2, 3)
+	apitest.CheckIn(t, a, "normal")
+
+	b := getBoot(t, a, "")
+	var plan struct {
+		Others []struct {
+			Done []json.RawMessage `json:"done"`
+		} `json:"others"`
+	}
+	var roster struct {
+		Residents []struct {
+			CheckedInToday *bool `json:"checkedInToday"`
+		} `json:"residents"`
+	}
+	if err := json.Unmarshal(b.Sections["/home/day-plan"].Body, &plan); err != nil || len(plan.Others) != 1 || plan.Others[0].Done == nil {
+		t.Fatalf("day-plan others[].done: %v %s", err, b.Sections["/home/day-plan"].Body)
+	}
+	if err := json.Unmarshal(b.Sections["/home/residents"].Body, &roster); err != nil || len(roster.Residents) != 2 {
+		t.Fatalf("residents: %v %s", err, b.Sections["/home/residents"].Body)
+	}
+	for _, r := range roster.Residents {
+		if r.CheckedInToday == nil {
+			t.Fatalf("a row has no checkedInToday: %s", b.Sections["/home/residents"].Body)
+		}
+	}
+}

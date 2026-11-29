@@ -187,6 +187,7 @@ function PlanView({
   // Every button waits while anything runs; only the pressed one shows its spinner.
   const busy = acting !== null;
   const proposed = proposedCount(plan);
+  const othersWithTasks = plan.others.filter((other) => other.tasks.length > 0); // #944 renders `done`; until then a name with no Tasks is noise
   // Change time needs the Home's zone for its bounds; without it the Done cards stay plain records.
   const { home } = useShell();
   const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
@@ -291,11 +292,11 @@ function PlanView({
         onAnswer={onAnswer}
       />
 
-      {plan.planned && plan.others.length > 0 && (
+      {plan.planned && othersWithTasks.length > 0 && (
         <div className="flex flex-col gap-3">
           <SectionHeading variant="title" title={t("dayplan.others.heading")} />
           <div className="flex flex-col gap-4">
-            {plan.others.map((other, index) => (
+            {othersWithTasks.map((other, index) => (
               <section key={other.residentId} aria-labelledby={`resident-${index}`} className="mt-0">
                 <h4 id={`resident-${index}`} className="mt-0 mb-2 text-base font-bold">
                   <ResidentLabel residentId={other.residentId} />

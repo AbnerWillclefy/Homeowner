@@ -59,9 +59,23 @@ export interface CompletedTask {
   completionId?: string;
 }
 
+/** A Task another Resident completed today. It carries no Completion id: only its owner can move it. */
+export interface OtherDone {
+  id: string;
+  choreName: string;
+  /** An instant, RFC 3339. */
+  completedAt: string;
+  /** The Chore's Category id. Optional and read leniently, as on `PlanTask`. */
+  category?: string;
+  /** The other Residents' ids on the Completion: empty for a one-person Task. */
+  with: string[];
+}
+
 export interface ResidentTasks {
   residentId: string;
   tasks: PlanTask[];
+  /** What this Resident completed today, oldest first. Always an array: an absent or odd `done` reads as empty. */
+  done: OtherDone[];
 }
 
 /** The Home's Day Plan for today, seen by the signed-in Resident. */
@@ -78,7 +92,7 @@ export interface DayPlan {
   mine: PlanTask[];
   others: ResidentTasks[];
   pool: PlanTask[];
-  /** The caller's Tasks completed today, oldest first. */
+  /** The caller's Tasks completed today, oldest first. The other Residents' are in `others[].done`. */
   doneToday: CompletedTask[];
   /** The Swap offers the caller is part of. Always present: an absent or odd `swaps` reads as no offers. */
   swaps: { incoming: SwapOffer[]; outgoing: SwapOffer[] };
@@ -173,6 +187,15 @@ function parseCompleted(body: unknown): CompletedTask | null {
   return done;
 }
 
+/** Lenient like `parseCompleted`: an entry that cannot be read is dropped, never an error for the plan. */
+function parseOtherDone(value: unknown): OtherDone[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item): OtherDone[] => {
+    const done = parseCompleted(item);
+    return done ? [{ id: done.id, choreName: done.choreName, completedAt: done.completedAt, ...(done.category !== undefined && { category: done.category }), with: done.with }] : [];
+  });
+}
+
 function parseDone(value: unknown): CompletedTask[] | null {
   if (value === null || value === undefined) return [];
   if (!Array.isArray(value)) return null;
@@ -196,7 +219,7 @@ function parseOthers(value: unknown): ResidentTasks[] | null {
     if (!isRecord(item) || typeof item.residentId !== "string") return null;
     const tasks = parseTasks(item.tasks);
     if (!tasks) return null;
-    others.push({ residentId: item.residentId, tasks });
+    others.push({ residentId: item.residentId, tasks, done: parseOtherDone(item.done) });
   }
   return others;
 }

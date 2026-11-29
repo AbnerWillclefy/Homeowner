@@ -13,7 +13,7 @@ describe("heroCounts", () => {
   it("counts a two-person Task the caller holds once, and leaves other Residents' Tasks and the pool out", () => {
     const plan = dayPlan({
       mine: [task("x")],
-      others: [{ residentId: "r2", tasks: [task("x"), task("y")] }],
+      others: [{ residentId: "r2", tasks: [task("x"), task("y")], done: [] }],
       pool: [task("z")],
     });
     expect(heroCounts(plan)).toEqual({ done: 0, total: 1 });
