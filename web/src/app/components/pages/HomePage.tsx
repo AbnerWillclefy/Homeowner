@@ -38,7 +38,7 @@ export function HomePage() {
                 </p>
               )}
               <ResidentsCard>
-                <InviteShare home={current} residents={residents.state.kind === "ready" ? residents.state.residents.length : 0} />
+                <InviteShare home={current} residents={residents.state.kind === "ready" ? residents.state.residents.length : null} />
               </ResidentsCard>
               <section aria-labelledby="home-group-heading" className="mt-0 flex flex-col gap-2">
                 <SectionHeading variant="label" id="home-group-heading" title={t("home.group.home")} />

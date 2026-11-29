@@ -38,7 +38,7 @@ export class CreateInviteFailure extends Error {
  * (ADR 0013). The Residents count is in the key too: someone using the link changes it, and an Invite is single-use, so
  * the used one must not be shown again.
  */
-export const homeInviteKey = (homeId: string, residents: number) => ["home", homeId, "invite", residents] as const;
+export const homeInviteKey = (homeId: string, residents: number | null) => ["home", homeId, "invite", residents] as const;
 
 /** An Invite is valid 7 days (`invites.Validity`); the cache keeps it that long, so reopening the Sheet never makes another. */
 const INVITE_VALIDITY_MS = 7 * 86_400_000;
@@ -52,7 +52,7 @@ const INVITE_VALIDITY_MS = 7 * 86_400_000;
  *
  * shortcut: the Invite lives in memory only, so a reload makes a new one; add a server-side "current invite" if the 10-open limit bites.
  */
-export const homeInviteQuery = (homeId: string, residents: number) =>
+export const homeInviteQuery = (homeId: string, residents: number | null) =>
   queryOptions({
     queryKey: homeInviteKey(homeId, residents),
     queryFn: async () => {
