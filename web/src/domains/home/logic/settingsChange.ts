@@ -4,7 +4,9 @@ import type { UndoableChange } from "../../../shared/undo/useUndoable";
 import { fieldErrorKey } from "./fieldErrors";
 import { SETTINGS_FAILURE_KEY } from "./failureMessages";
 
-const TITLE_KEY: Record<keyof HomeSettings, MessageKey> = {
+type Field = "timezone" | "allocationTime";
+
+const TITLE_KEY: Record<Field, MessageKey> = {
   timezone: "home.settings.undo.timezone",
   allocationTime: "home.settings.undo.allocationTime",
 };
@@ -22,9 +24,9 @@ interface Deps {
  * this restores exactly the state the Toast describes (and also any change to the other field made since; in practice
  * the next change replaces this Toast).
  */
-export function settingsChange(previous: Home, field: keyof HomeSettings, value: string, { update, show }: Deps): UndoableChange {
+export function settingsChange(previous: Home, field: Field, value: string, { update, show }: Deps): UndoableChange {
   const next: Home = { ...previous, [field]: value };
-  const settingsOf = ({ timezone, allocationTime }: Home): HomeSettings => ({ timezone, allocationTime });
+  const settingsOf = ({ name, timezone, allocationTime }: Home): HomeSettings => ({ name, timezone, allocationTime });
   let refusal: MessageKey = SETTINGS_FAILURE_KEY.error;
   const write = async (settings: HomeSettings) => {
     const result = await update(settings);

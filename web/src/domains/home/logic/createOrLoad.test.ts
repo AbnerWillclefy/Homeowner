@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CreateHomeResult, GetHomeResult, Home } from "../api/api";
 import { createOrLoad } from "./createOrLoad";
 
-const HOME: Home = { id: "h1", timezone: "Europe/Lisbon", allocationTime: "08:00" };
+const HOME: Home = { id: "h1", name: "", timezone: "Europe/Lisbon", allocationTime: "08:00" };
 const SETTINGS = { timezone: "Europe/Lisbon", allocationTime: "08:00" };
 
 function deps(create: CreateHomeResult, get: GetHomeResult = { kind: "ok", home: HOME }) {

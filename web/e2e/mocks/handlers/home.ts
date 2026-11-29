@@ -116,7 +116,8 @@ function parseHome(body: unknown, state: FakeState): { home: HomeSettings; chore
   const chores = raw.filter(isChoreWire);
   // Unreachable once the errors above are empty; keeps the narrowing honest.
   if (chores.length !== raw.length) return { fields: { chores: "invalid" } };
-  return { home: { timezone, allocationTime }, chores };
+  const name = typeof record["name"] === "string" ? record["name"].trim() : "";
+  return { home: { name, timezone, allocationTime }, chores };
 }
 
 /** `POST /home` creates the Home and the reviewed Chores together, as one step of onboarding; `PUT /home` replaces its settings. */
@@ -156,8 +157,9 @@ export function homeHandlers(api: FakeApi): void {
       const fields = settingsErrors(isRecord(request.body) ? request.body : {});
       if (Object.keys(fields).length > 0) return invalidHome(fields);
       if (state.home === null) return json(404, { error: "no home" });
-      const { timezone, allocationTime } = request.body as HomeSettings;
-      state.home = { ...state.home, timezone, allocationTime };
+      const { name, timezone, allocationTime } = request.body as HomeSettings;
+      // Like the API, an omitted name clears it.
+      state.home = { ...state.home, name: typeof name === "string" ? name.trim() : "", timezone, allocationTime };
       return json(200, state.home);
     }),
   );

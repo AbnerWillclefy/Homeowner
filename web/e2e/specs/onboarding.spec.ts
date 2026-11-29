@@ -106,7 +106,7 @@ test("a new User walks onboarding, creates the Home first and lands on Today", a
   expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([
     { timezone: "Europe/Lisbon", allocationTime: "07:30", chores: expectedChores() },
   ]);
-  expect(fakeApi.state.home).toEqual({ id: "home-1", timezone: "Europe/Lisbon", allocationTime: "07:30" });
+  expect(fakeApi.state.home).toEqual({ id: "home-1", name: "", timezone: "Europe/Lisbon", allocationTime: "07:30" });
   expect(fakeApi.state.chores.map((chore) => chore.name)).toEqual(REVIEW_NAMES);
 
   // One day missing: Next says so and does not leave the step or tell the server it is done.
