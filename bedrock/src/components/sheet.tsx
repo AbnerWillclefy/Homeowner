@@ -72,7 +72,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
           {...keep}
           {...(subtitle ? {} : { "aria-describedby": undefined })}>
           {!wide && <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
-          <header className={`flex items-start justify-between gap-3 ${inset} pt-4 pb-2 tablet:pt-6`}>
+          <header className={`flex items-start justify-between gap-4 ${inset} pt-4 pb-2 tablet:pt-6`}>
             {leading}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <T.Title className="section-title m-0">{title}</T.Title>
