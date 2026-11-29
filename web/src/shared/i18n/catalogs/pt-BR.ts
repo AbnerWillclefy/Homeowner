@@ -446,6 +446,7 @@ export const ptBR: Messages = {
   "dayplan.task.sheet.state.other": "de outro morador",
   "dayplan.task.sheet.state.pool": "ainda por fazer",
   "dayplan.task.sheet.why": "Por que hoje, para você",
+  "dayplan.task.sheet.why.other": "Por que hoje",
   "dayplan.task.sheet.demands.none": "Nenhuma",
   "dayplan.task.sheet.row.effort": "Esforço",
   "dayplan.task.sheet.row.due": "Prazo",

@@ -67,6 +67,7 @@ export function StartChoice({ onDecided }: Props) {
         )
       }
     >
+      {(done || planning || state.kind === "failed") && (
       <div className="pb-4">
         {done && (
           <div role="status" className="flex flex-col items-center gap-4 py-4 text-center">
@@ -90,6 +91,7 @@ export function StartChoice({ onDecided }: Props) {
           </p>
         )}
       </div>
+      )}
     </Sheet>
   );
 }

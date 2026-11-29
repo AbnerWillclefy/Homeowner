@@ -16,6 +16,8 @@ type MenuProps = {
   items: MenuItem[];
   /** The trigger's icon; the ellipsis when omitted. */
   icon?: LucideIcon;
+  /** Draws the trigger as a round filled icon button, as a Sheet's header does beside its ✕. */
+  filled?: boolean;
   /** Draws the trigger as a screen's primary action: a round brand button, as `PageHeader`'s `action` does on a phone. */
   primary?: boolean;
 };
@@ -32,7 +34,7 @@ const rowClass =
  * Rare actions behind an icon button: a dropdown from the tablet breakpoint up,
  * the same items in the Sheet below it.
  */
-export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, primary }: MenuProps) {
+export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, primary, filled }: MenuProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
   const wide = useMediaQuery("(min-width: 768px)");
   const [open, setOpen] = useState(false);
@@ -42,9 +44,9 @@ export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, p
 
   const trigger = (
     <Button
-      variant={primary ? "primary" : "ghost"}
+      variant={primary ? "primary" : filled ? "secondary" : "ghost"}
       size={primary ? "lg" : "sm"}
-      className={primary ? "rounded-full px-0 size-control-lg" : undefined}
+      className={primary ? "rounded-full px-0 size-control-lg" : filled ? "rounded-full px-0 size-control-md" : undefined}
     >
       <TriggerIcon className="size-4" aria-hidden />
       <span className="sr-only">{label}</span>

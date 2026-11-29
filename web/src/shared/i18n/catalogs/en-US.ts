@@ -436,6 +436,7 @@ export const enUS = {
   "dayplan.task.sheet.state.other": "another Resident's",
   "dayplan.task.sheet.state.pool": "still to do",
   "dayplan.task.sheet.why": "Why today, for you",
+  "dayplan.task.sheet.why.other": "Why today",
   "dayplan.task.sheet.demands.none": "None",
   "dayplan.task.sheet.row.effort": "Effort",
   "dayplan.task.sheet.row.due": "Due",

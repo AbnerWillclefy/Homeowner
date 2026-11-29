@@ -87,7 +87,7 @@ export function TaskSheet({
     onClose();
   };
   const items: MenuItem[] = [
-    ...(onSwap ? [{ label: t("dayplan.swap.sheet.title"), icon: ArrowLeftRight, onSelect: onSwap }] : []),
+    ...(onSwap ? [{ label: t("dayplan.swap.sheet.title"), icon: ArrowLeftRight, disabled: busy, onSelect: onSwap }] : []),
     { label: t("dayplan.task.sheet.edit"), icon: Pencil, onSelect: () => navigate(`${CHORES_PATH}?${EDIT_PARAM}=${encodeURIComponent(task.choreId)}`) },
     ...actions.menu.map((action) => ({ label: t(ACTION_LABEL[action]), icon: Check, disabled: busy, onSelect: () => run(action) })),
   ];
@@ -134,14 +134,14 @@ export function TaskSheet({
       closeLabel={t("dayplan.task.sheet.close")}
       returnFocusRef={returnFocusRef}
       leading={<ChoreIcon category={category} size="lg" />}
-      tools={<Menu label={t("dayplan.task.menu", { task: task.choreName })} closeLabel={t("dayplan.task.sheet.close")} items={items} />}
+      tools={<Menu filled label={t("dayplan.task.menu", { task: task.choreName })} closeLabel={t("dayplan.task.sheet.close")} items={items} />}
       footer={actions.primary.length > 0 ? <div className="flex gap-2">{actions.primary.map(named)}</div> : undefined}
     >
       <div className="flex flex-col gap-4 pb-4 [overflow-wrap:anywhere]">
         <Card variant="compact" className="gap-2">
           <CardLabel className="flex items-center gap-2">
             <Sparkles className="size-4" aria-hidden />
-            {t("dayplan.task.sheet.why")}
+            {t(role === "mine" ? "dayplan.task.sheet.why" : "dayplan.task.sheet.why.other")}
           </CardLabel>
           {reason && <p className="body my-0">{reason}</p>}
           {explanation && source && (
@@ -152,7 +152,7 @@ export function TaskSheet({
           )}
         </Card>
 
-        <DescriptionList items={rows} />
+        <DescriptionList divided items={rows} />
 
         {task.suggestTwoPerson && task.people !== 2 && role !== "other" && (
           <p className="my-0 flex flex-wrap items-center gap-x-2 text-sm">

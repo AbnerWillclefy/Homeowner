@@ -112,6 +112,7 @@ export function CheckInDialog({
         {demands.length > 0 && (
           <fieldset className="m-0 min-w-0 border-0 p-0" disabled={saving}>
             <legend className={LEGEND}>{t("checkin.restrictions.legend")}</legend>
+            <div className="divide-y divide-border">
             {demands.map((id) => (
               <Checkbox
                 key={id}
@@ -120,6 +121,7 @@ export function CheckInDialog({
                 onCheckedChange={() => setForm((current) => ({ ...current, restrictions: toggledRestriction(current.restrictions, id) }))}
               />
             ))}
+            </div>
             <span className="caption text-text-muted">{t("checkin.restrictions.hint")}</span>
           </fieldset>
         )}

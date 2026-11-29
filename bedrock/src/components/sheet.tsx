@@ -16,7 +16,8 @@ type SheetProps = {
   subtitle?: string;
   /** Read by screen readers on the close button. */
   closeLabel: string;
-  children: ReactNode;
+  /** Nothing to draw (an empty body) leaves the body band out. */
+  children?: ReactNode;
   /** The primary action, pinned to the bottom and full width. */
   footer?: ReactNode;
   /** Drawn before the title block (a large icon). */
@@ -31,6 +32,8 @@ type SheetProps = {
   size?: "auto" | "full";
 };
 
+/** The round filled icon button the artboards draw for the ✕ and the ⋯. */
+const ROUND = "size-control-md rounded-full px-0";
 const overlay = "fixed inset-0 z-(--z-overlay) bg-scrim";
 const content = "fixed z-(--z-overlay) flex flex-col bg-surface-raised text-text shadow-(--shadow-overlay) outline-none";
 
@@ -47,6 +50,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
   const panel = wide
     ? "inset-y-0 right-0 w-panel max-w-full rounded-l-xl motion-safe:duration-(--duration-slow) motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-right motion-safe:data-[state=open]:ease-standard motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=closed]:ease-exit"
     : `inset-x-0 bottom-0 ${size === "full" ? "h-[92dvh] max-h-[92dvh]" : "max-h-[90dvh]"} rounded-t-xl motion-reduce:transition-none! motion-reduce:animate-none!`;
+  const inset = wide ? "px-6" : "px-4";
   const keep = dismissible ? {} : { onEscapeKeyDown: (event: Event) => event.preventDefault(), onInteractOutside: (event: Event) => event.preventDefault() };
 
   return (
@@ -68,24 +72,24 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
           {...keep}
           {...(subtitle ? {} : { "aria-describedby": undefined })}>
           {!wide && <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
-          <header className="flex items-start justify-between gap-4 p-6 pb-2">
+          <header className={`flex items-start justify-between gap-3 ${inset} pt-4 pb-2 tablet:pt-6`}>
             {leading}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <T.Title className="section-title">{title}</T.Title>
-              {subtitle && <T.Description className="body text-text-muted">{subtitle}</T.Description>}
+              <T.Title className="section-title m-0">{title}</T.Title>
+              {subtitle && <T.Description className="body m-0 text-text-muted">{subtitle}</T.Description>}
             </div>
             {tools}
             {closeButton && (
               <T.Close asChild>
-                <Button variant="ghost" size="sm" disabled={!dismissible}>
+                <Button variant="secondary" size="sm" className={ROUND} disabled={!dismissible}>
                   <X className="size-4" aria-hidden />
                   <span className="sr-only">{closeLabel}</span>
                 </Button>
               </T.Close>
             )}
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-2">{children}</div>
-          {footer && <footer className="flex flex-col gap-2 p-6 pt-2">{footer}</footer>}
+          {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} py-2`}>{children}</div>}
+          {footer && <footer className={`flex flex-col gap-2 ${inset} pt-2 pb-4 tablet:pb-6`}>{footer}</footer>}
         </T.Content>
       </T.Portal>
     </T.Root>
