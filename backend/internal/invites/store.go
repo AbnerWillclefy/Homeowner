@@ -156,8 +156,8 @@ func (s *Store) Accept(ctx context.Context, userID, token string, confirmLeave b
 		return homes.Membership{}, fmt.Errorf("create resident: %w", err)
 	}
 	err = tx.QueryRow(ctx, `
-		SELECT id, timezone, to_char(allocation_time, 'HH24:MI') FROM homes WHERE id = $1`, homeID).
-		Scan(&m.Home.ID, &m.Home.Timezone, &m.Home.AllocationTime)
+		SELECT id, name, timezone, to_char(allocation_time, 'HH24:MI') FROM homes WHERE id = $1`, homeID).
+		Scan(&m.Home.ID, &m.Home.Name, &m.Home.Timezone, &m.Home.AllocationTime)
 	if err != nil {
 		return homes.Membership{}, fmt.Errorf("load home: %w", err)
 	}

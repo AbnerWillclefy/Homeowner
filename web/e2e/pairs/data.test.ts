@@ -19,6 +19,8 @@ describe("pairsHome", () => {
     expect(state.streakWeek?.map((d) => d.state)).toEqual(["grew", "grew", "grew", "paused", "grew", "grew", "open"]);
     expect(state.streakWeek?.map((d) => d.date)[0]).toBe("2030-01-09");
     expect(state.voiceRemaining).toBe(4);
+    expect(state.dayPlan?.others[0]?.done.map((d) => [d.choreName, d.completedAt])).toEqual([["Aspirar a sala", "2030-01-15T11:40:00Z"], ["Limpar o fogão", "2030-01-15T12:15:00Z"]]);
+    expect(state.residents?.find((r) => r.name === "Ana")?.checkedInToday).toBe(true);
   });
 
   it("gives the Responsible Chores their Residents and the Demands their ids", () => {
@@ -27,6 +29,14 @@ describe("pairsHome", () => {
     expect(byName("Aspirar a sala")?.responsibleResidentId).toBe("resident-2");
     expect(byName("Limpar o box")?.demands).toEqual(["strong_chemicals"]);
     expect(byName("Passar pano no chão")?.demands).toEqual(["bending"]);
+  });
+
+  it("is the Me artboard's Resident: Low on Friday and Sunday, likes Roupas and Cozinha, Altura, five Completions", () => {
+    const state = pairsHome();
+    expect(Object.entries(state.profile.baseline).filter(([, points]) => points === 4).map(([day]) => day).sort()).toEqual(["friday", "sunday"]);
+    expect(Object.entries(state.profile.preferences).filter(([, p]) => p === "like").map(([c]) => c).sort()).toEqual(["kitchen", "laundry"]);
+    expect(state.profile.restrictions).toEqual(["heights"]);
+    expect(state.residents?.find((r) => r.you)?.completions).toHaveLength(5);
   });
 
   it("has an empty `mine` and a streak of 7 that grew today for `done`", () => {

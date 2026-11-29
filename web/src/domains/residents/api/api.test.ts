@@ -32,6 +32,7 @@ const ROW = {
   avatarTone: "kitchen",
   streak: 3,
   doneToday: 2,
+  checkedInToday: true,
 };
 const body = (residents: unknown[]) => ({ date: "2026-10-19", residents });
 
@@ -63,6 +64,13 @@ describe("getResidents", () => {
       [0, 0, "", ""],
       [0, 0, "A", "kitchen"],
     ]);
+  });
+
+  it("reads checkedInToday as true only when the API says true", async () => {
+    const { checkedInToday: _c, ...absent } = ROW;
+    stubFetch(Response.json(body([ROW, absent, { ...ROW, id: "r3", checkedInToday: false }, { ...ROW, id: "r4", checkedInToday: "yes" }])));
+    const result = await getResidents();
+    expect(result.kind === "ok" && result.residents.map((r) => r.checkedInToday)).toEqual([true, false, false, false]);
   });
 
   it("drops malformed rows and keeps the good ones", async () => {

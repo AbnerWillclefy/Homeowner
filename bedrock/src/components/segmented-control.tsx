@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { cn } from "../lib/cn";
 
@@ -6,14 +7,16 @@ export type SegmentedControlProps = {
   label: string;
   /** 2 to 5 short options. */
   /** `ariaLabel` names an item whose text is only a digit, such as "Muito leve" for 1. */
-  options: { value: string; label: string; ariaLabel?: string }[];
+  options: { value: string; label: string; ariaLabel?: string; icon?: LucideIcon }[];
   value: string;
   onValueChange: (value: string) => void;
   /** Full width, items share the space. */
   block?: boolean;
+  /** Draws only each option's `icon` in a 44px item; the label stays its accessible name. Every option needs an icon. */
+  iconOnly?: boolean;
 };
 
-export function SegmentedControl({ label, options, value, onValueChange, block }: SegmentedControlProps) {
+export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly }: SegmentedControlProps) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -32,7 +35,6 @@ export function SegmentedControl({ label, options, value, onValueChange, block }
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
-          aria-label={o.ariaLabel}
           // Phone: 38 + 4px padding + 1px border on each side = 48 overall.
           // shortcut: active pill fades instead of sliding, add a measured sliding indicator if design asks
           className={cn(
@@ -41,9 +43,13 @@ export function SegmentedControl({ label, options, value, onValueChange, block }
             "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus",
             "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
             block && "flex-1",
+            o.icon && "inline-flex items-center justify-center gap-2",
+            iconOnly && "w-11 flex-none px-0",
           )}
+          aria-label={o.ariaLabel ?? (iconOnly ? o.label : undefined)}
         >
-          {o.label}
+          {o.icon && <o.icon aria-hidden className="size-4 shrink-0" />}
+          {!(iconOnly && o.icon) && o.label}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

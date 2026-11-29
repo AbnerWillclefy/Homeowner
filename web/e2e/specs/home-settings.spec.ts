@@ -6,7 +6,7 @@ import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
 import { visit } from "../pages/launch";
 
-// What this covers: the Home settings Sheet. Choosing a value sends `PUT /home` at once, with both fields, and a Toast
+// What this covers: the Home settings Sheet. Choosing a value sends `PUT /home` at once, with the whole settings and the Home's name, and a Toast
 // offers Desfazer, which sends the whole previous settings back. A refused write puts the old value back. The time
 // picker lists every 15 minutes. Leave still asks first, in a Dialog.
 
@@ -23,7 +23,7 @@ const open = async (page: Page, name: string) => {
 
 for (const l of LOCALES) {
   test.describe(l.locale, () => {
-    test.use({ locale: l.locale, viewport: { width: 390, height: 844 }, fakeState: signedInResident() });
+    test.use({ locale: l.locale, viewport: { width: 390, height: 844 }, fakeState: { ...signedInResident(), home: { ...signedInResident().home!, name: "Nosso lar" } } });
 
     test.beforeEach(async ({ page, fakeApi }) => {
       fakeApi.use(signedInHandlers);
@@ -45,13 +45,13 @@ for (const l of LOCALES) {
       await sheet.getByRole("combobox", { name: l.time, exact: true }).click();
       await page.getByRole("option", { name: l.at0645, exact: true }).click();
 
-      await expect.poll(() => puts(fakeApi.requests)).toEqual([{ timezone: "America/Sao_Paulo", allocationTime: "06:45" }]);
+      await expect.poll(() => puts(fakeApi.requests)).toEqual([{ name: "Nosso lar", timezone: "America/Sao_Paulo", allocationTime: "06:45" }]);
       await expect(sheet).toHaveCount(0);
       await expect(page.getByText(l.changed, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: l.undo }).click();
 
       await expect.poll(() => puts(fakeApi.requests).length).toBe(2);
-      expect(puts(fakeApi.requests)[1]).toEqual({ timezone: "America/Sao_Paulo", allocationTime: "07:00" });
+      expect(puts(fakeApi.requests)[1]).toEqual({ name: "Nosso lar", timezone: "America/Sao_Paulo", allocationTime: "07:00" });
       expect(fakeApi.state.home?.allocationTime).toBe("07:00");
       await expect((await open(page, l.settings)).getByRole("combobox", { name: l.time, exact: true })).toContainText(l.at0700);
     });

@@ -5,13 +5,15 @@ import { useI18n } from "../i18n";
 
 /**
  * One row of a Bedrock `List` that opens a Sheet with `children`: the whole row is the button, with a chevron.
- * The Sheet's body mounts only while it is open. Focus goes back to the row when the Sheet closes.
+ * The Sheet's body and footer mount only while it is open. Focus goes back to the row when the Sheet closes.
  */
 export function SheetRow({
   icon,
   title,
   caption,
   subtitle,
+  size,
+  footer,
   children,
 }: {
   icon: ReactNode;
@@ -20,6 +22,10 @@ export function SheetRow({
   caption?: string;
   /** The Sheet's line under its title. */
   subtitle?: string;
+  /** `full` for a Sheet that fills the phone (a long list). Default is the content's height. */
+  size?: "auto" | "full";
+  /** The Sheet's pinned bottom button. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -45,6 +51,8 @@ export function SheetRow({
         }}
         title={title}
         subtitle={subtitle}
+        size={size}
+        footer={open ? footer : undefined}
         closeLabel={t("me.sheet.close")}
       >
         {open && children}

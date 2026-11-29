@@ -1,9 +1,8 @@
-import { KeyRound } from "lucide-react";
+import { Button, DescriptionList, type DescriptionListItem } from "@homeowner/bedrock";
+import { KeyRound, LogOut } from "lucide-react";
 import { useI18n } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
-import { IconTile } from "../../../shared/ui/IconTile";
+import { RowTile } from "../../../shared/ui/RowTile";
 import { SheetRow } from "../../../shared/ui/SheetRow";
-import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 
 interface Props {
   email: string | null;
@@ -11,30 +10,30 @@ interface Props {
   onSignOut(): void;
 }
 
-/** The account row of Me: its Sheet says who is signed in and has Sign out. */
+/** The account row of Me: its Sheet says who is signed in, reassures that the data stays, and has Sign out at the foot. */
 export function AccountRow({ email, offline, onSignOut }: Props) {
   const { t } = useI18n();
-  const [before, after] = splitAtEmail(t("signedIn.as", { email: EMAIL_MARKER }));
+  const items: DescriptionListItem[] = [{ label: t("me.account.signedInAs"), value: email ?? t("signedIn.emailFallback") }];
+  // The "Lar" row waits for the Home to have a name (#959): the API has none yet.
   return (
     <SheetRow
-      icon={<IconTile icon={KeyRound} className="bg-surface-sunken text-text-muted" />}
+      icon={<RowTile icon={KeyRound} />}
       title={t("me.account.title")}
       caption={t("me.account.caption")}
+      footer={
+        <Button variant="secondary" size="lg" icon={LogOut} className="w-full text-danger" onClick={onSignOut}>
+          {t("signedIn.signOut")}
+        </Button>
+      }
     >
-      <div className="flex flex-col gap-4 pb-4">
-        <p className="my-0">
-          {before}
-          <strong>{email ?? t("signedIn.emailFallback")}</strong>
-          {after}
-        </p>
+      <div className="flex flex-col gap-4 pb-2">
+        <DescriptionList items={items} />
+        <p className="body my-0 text-text-muted">{t("me.account.keep")}</p>
         {offline && (
-          <p role="status" className="my-0 text-muted">
+          <p role="status" className="my-0 text-text-muted">
             {t("signedIn.offline")}
           </p>
         )}
-        <Button variant="secondary" fullWidth onClick={onSignOut}>
-          {t("signedIn.signOut")}
-        </Button>
       </div>
     </SheetRow>
   );

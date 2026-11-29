@@ -94,7 +94,7 @@ export const shownName = ({ email, displayName }: { email: string; displayName?:
 
 /** A Resident the fake stores. The fake adds `initials` and `avatarTone` from the name, as the API does. */
 export type FakeResident = Pick<Resident, "id" | "you" | "name" | "photoUrl"> &
-  Partial<Pick<Resident, "streak" | "doneToday">> & {
+  Partial<Pick<Resident, "streak" | "doneToday" | "checkedInToday">> & {
     /** What the Resident completed, as `GET /home/residents/{id}` groups it by the Home's local day. Absent means nothing. */
     completions?: FakeCompletion[];
   };

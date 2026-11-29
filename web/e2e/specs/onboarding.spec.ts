@@ -106,7 +106,7 @@ test("a new User walks onboarding, creates the Home first and lands on Today", a
   expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([
     { timezone: "Europe/Lisbon", allocationTime: "07:30", chores: expectedChores() },
   ]);
-  expect(fakeApi.state.home).toEqual({ id: "home-1", timezone: "Europe/Lisbon", allocationTime: "07:30" });
+  expect(fakeApi.state.home).toEqual({ id: "home-1", name: "", timezone: "Europe/Lisbon", allocationTime: "07:30" });
   expect(fakeApi.state.chores.map((chore) => chore.name)).toEqual(REVIEW_NAMES);
 
   // One day missing: Next says so and does not leave the step or tell the server it is done.
@@ -278,7 +278,7 @@ test.describe("a User who joins by Invite after the first answer was `home`", ()
   test("counts 4 screens: the Baseline is Step 1 of 4, not Step 2 of 5", async ({ page, baseURL, fakeApi }) => {
     fakeApi.on("GET /invites/abc123", () => json(200, {}));
     fakeApi.on("POST /invites/abc123/accept", (_, state) => {
-      state.home = { id: "home-2", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
+      state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
       return json(200, state.home);
     });
     // beforeEach already opened the app at "/", so going to "/#invite=…" from there only changes the hash and the

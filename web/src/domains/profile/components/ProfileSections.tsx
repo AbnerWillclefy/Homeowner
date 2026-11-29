@@ -1,17 +1,31 @@
 import { PREFERENCES, type Baseline, type Preference, type Profile as ProfileData, type Weekday } from "../api/api";
 import { ChoreIcon } from "@homeowner/bedrock/home";
 import { SegmentedControl, Switch } from "@homeowner/bedrock";
+import { ArrowDownToLine, Circle, Dumbbell, ShieldAlert, ThumbsDown, ThumbsUp, TriangleAlert, type LucideIcon } from "lucide-react";
 import { choreCategory } from "../../chores/logic/choreCategory";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { Button } from "../../../shared/ui/Button";
+import { RowTile } from "../../../shared/ui/RowTile";
 import { BASELINE_LEVELS, levelLabelKey, levelToPoints, pointsToLevel, type BaselineLevel } from "../logic/baselineLevels";
 import { categoryLabel, demandLabel, labelText } from "../logic/labels";
 import { preferenceCategories } from "../logic/preferenceCategories";
 import type { ProfileProblem, ProfileState } from "../hooks/useProfile";
-import { DISPLAY_WEEKDAYS, weekdayLabel } from "../logic/weekdays";
+import { DISPLAY_WEEKDAYS, weekdayLabel, weekdayTitle } from "../logic/weekdays";
 
 // Rows split by a hairline, the same in every part.
-const ROWS = "flex flex-col divide-y divide-border/30";
+const ROWS = "flex flex-col divide-y divide-border";
+// The Baseline and Preference rows also have a line above the first one, as the artboards draw them.
+const LINED = "border-t border-border";
+
+// A tile (`hm-icotile`) for each Demand the API knows; one it does not know gets the shield.
+const DEMAND_ICON: Record<string, LucideIcon> = {
+  heavy_lifting: Dumbbell,
+  bending: ArrowDownToLine,
+  heights: TriangleAlert,
+  strong_chemicals: ShieldAlert,
+};
+
+const PREFERENCE_ICON: Record<Preference, LucideIcon> = { like: ThumbsUp, neutral: Circle, dislike: ThumbsDown };
 
 // The three parts of Me (Baseline, Preferences, Restrictions), as bodies without a heading. The Me tab and each onboarding
 // step wrap them in their own heading, and both feed them from one useProfile() call.
@@ -58,7 +72,7 @@ export function BaselineFields({
   onSave(day: Weekday, points: number | null): void;
 }) {
   return (
-    <div className={ROWS}>
+    <div className="flex flex-col">
       {DISPLAY_WEEKDAYS.map((day) => (
         <BaselineRow key={day} day={day} saved={baseline[day]} onSave={onSave} />
       ))}
@@ -77,7 +91,7 @@ export function PreferenceFields({
 }) {
   const { t } = useI18n();
   return (
-    <div className={ROWS}>
+    <div className="flex flex-col">
       {preferenceCategories(categories).map((id) => (
         <PreferenceChoice key={id} id={id} name={labelText(t, categoryLabel(id))} profile={profile} onChange={onChange} />
       ))}
@@ -88,23 +102,32 @@ export function PreferenceFields({
 export function RestrictionFields({
   restrictions,
   demands,
+  counts,
   onChange,
 }: {
   restrictions: readonly string[];
   demands: readonly string[];
+  /** How many Chores demand each id (`demandCounts`); without it the rows have no caption. */
+  counts?: Readonly<Record<string, number>>;
   onChange(demand: string, restricted: boolean): void;
 }) {
   const { t } = useI18n();
   return (
     <div className={ROWS}>
-      {demands.map((id) => (
-        <Switch
-          key={id}
-          label={labelText(t, demandLabel(id))}
-          checked={restrictions.includes(id)}
-          onCheckedChange={(checked) => onChange(id, checked)}
-        />
-      ))}
+      {demands.map((id) => {
+        const Icon = DEMAND_ICON[id] ?? ShieldAlert;
+        const count = counts?.[id] ?? 0;
+        return (
+          <Switch
+            key={id}
+            label={labelText(t, demandLabel(id))}
+            caption={counts === undefined ? undefined : count === 0 ? t("me.restrictions.demandedByNone") : t("me.restrictions.demandedBy", { count })}
+            leading={<RowTile icon={Icon} />}
+            checked={restrictions.includes(id)}
+            onCheckedChange={(checked) => onChange(id, checked)}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -123,9 +146,9 @@ function BaselineRow({
   // rollback shows the previous level again. Nothing is selected for an unset day (value "").
   const current = pointsToLevel(saved);
   return (
-    <div className="flex items-center gap-2 py-2">
-      <span aria-hidden="true" className="w-12 shrink-0 font-semibold first-letter:uppercase">
-        {weekdayLabel(day, locale, "short")}
+    <div className={`flex min-h-14 items-center gap-2 ${LINED}`}>
+      <span aria-hidden="true" className="body min-w-[4.5rem] shrink-0 first-letter:uppercase">
+        {weekdayTitle(day, locale)}
       </span>
       <div className="min-w-0 flex-1">
         <SegmentedControl
@@ -152,17 +175,21 @@ function PreferenceChoice({
   onChange(category: string, preference: Preference): void;
 }) {
   const { t } = useI18n();
+  const current = profile.preferences[id] ?? "neutral";
   return (
-    <div className="flex flex-col gap-2 py-2">
-      <span aria-hidden="true" className="flex items-center gap-3 font-semibold [overflow-wrap:anywhere]">
-        <ChoreIcon category={choreCategory(id)} />
-        {name}
+    <div className={`flex min-h-16 items-center justify-between gap-4 py-2 ${LINED}`}>
+      <span aria-hidden="true" className="flex min-w-0 items-center gap-4">
+        <ChoreIcon category={choreCategory(id)} size="lg" />
+        <span className="flex min-w-0 flex-col">
+          <span className="body-strong [overflow-wrap:anywhere]">{name}</span>
+          <span className="caption text-text-muted">{t(PREFERENCE_KEY[current])}</span>
+        </span>
       </span>
       <SegmentedControl
-        block
+        iconOnly
         label={name}
-        options={PREFERENCES.map((value) => ({ value, label: t(PREFERENCE_KEY[value]) }))}
-        value={profile.preferences[id] ?? "neutral"}
+        options={PREFERENCES.map((value) => ({ value, label: t(PREFERENCE_KEY[value]), icon: PREFERENCE_ICON[value] }))}
+        value={current}
         onValueChange={(value) => onChange(id, value as Preference)}
       />
     </div>

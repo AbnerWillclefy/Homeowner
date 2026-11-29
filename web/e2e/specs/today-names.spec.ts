@@ -26,8 +26,8 @@ function housemates(): FakeState {
   const [dishes, mop] = plan.mine as [(typeof plan.mine)[number], (typeof plan.mine)[number]];
   plan.mine = [dishes, { ...mop, with: ["resident-2"] }];
   plan.others = [
-    { residentId: "resident-2", tasks: [{ ...dishes, id: "task-5", choreName: "Water the plants", with: ["resident-1"] }] },
-    { residentId: "resident-3", tasks: [{ ...dishes, id: "task-6", choreName: "Sweep the porch" }] },
+    { residentId: "resident-2", tasks: [{ ...dishes, id: "task-5", choreName: "Water the plants", with: ["resident-1"] }], done: [] },
+    { residentId: "resident-3", tasks: [{ ...dishes, id: "task-6", choreName: "Sweep the porch" }], done: [] },
   ];
   return state;
 }

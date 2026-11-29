@@ -7,9 +7,10 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
-// What this covers, in pt-BR: the Me header (Avatar initials, name, email, Streak), the "Add your name and
-// photo" link and the edit pencil, the edit route (saving, clearing, the length message before and after the
-// request), no Streak line without a Home, and a failed GET /me that leaves the rows below working.
+// What this covers, in pt-BR: the Me header, one link to the edit route (Avatar initials, the name as the page's h1,
+// the email, a pencil), with no Streak line (it lives in Today's header); the edit route "Nome e foto" (saving,
+// clearing, the length message before and after the request, Back returning focus to the header row); no History
+// section without a Home; and a failed GET /me that leaves the rows below working, with the h1 still there.
 
 const LONG_NAME = "Abcdefghijklmnopqrstuvwxyzabcdefghijklmn"; // 40 characters, no break opportunity
 const TOO_LONG = "a".repeat(41);
@@ -20,13 +21,11 @@ const LOCALES = [
     locale: "pt-BR",
     me: "Eu",
     today: "Hoje",
-    addLink: "Adicione seu nome e foto",
     edit: "Editar nome e foto",
     nameLabel: "Nome",
     save: "Salvar",
-    back: "Voltar",
+    back: "Eu",
     tooLong: "O nome pode ter no máximo 40 caracteres. Encurte e salve de novo.",
-    streak: "Sequência de 5 dias",
     loadFailed: "Não foi possível carregar seu nome.",
     retry: "Tentar de novo",
     baseline: "Energia base",
@@ -44,6 +43,8 @@ function resident(name: string | null): FakeState {
   return state;
 }
 
+const headerLink = (page: Page) => page.getByRole("link", { name: /Editar nome e foto$/ });
+const back = (page: Page, name: string) => page.getByRole("main").getByRole("link", { name, exact: true });
 const nav = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name, exact: true });
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
@@ -64,42 +65,47 @@ for (const l of LOCALES) {
     test.describe("with a name", () => {
       test.use({ fakeState: resident("Abner Lima") });
 
-      test("shows the initials, name, email and Streak, and a pencil instead of the add link", async ({ page, baseURL }) => {
+      test("is one link: the initials, the name as the h1, the email and a pencil, and no Streak line", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
-        await expect(page.getByText("AL", { exact: true })).toBeVisible();
-        await expect(page.getByText("Abner Lima", { exact: true })).toBeVisible();
-        await expect(page.getByText(RESIDENT_EMAIL, { exact: true }).first()).toBeVisible();
-        await expect(page.getByText(l.streak, { exact: true })).toBeVisible();
-        await expect(page.getByRole("link", { name: l.addLink })).toHaveCount(0);
+        const link = headerLink(page);
+        await expect(link).toHaveAccessibleName(`Abner Lima, ${RESIDENT_EMAIL}. ${l.edit}`);
+        await expect(link.getByText("AL", { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+        await expect(link.getByText(RESIDENT_EMAIL, { exact: true })).toBeVisible();
+        await expect(page.getByText(/Streak|Sequência/)).toHaveCount(0);
 
-        const pencil = page.getByRole("link", { name: l.edit });
-        const box = (await pencil.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(44);
+        const box = (await link.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
+        await link.click();
+        await expect(page).toHaveURL(/\/me\/edit$/);
+        await expect(page.getByRole("heading", { level: 1, name: "Nome e foto" })).toBeVisible();
       });
 
       test("keeps Me highlighted on the edit screen and Back returns without saving", async ({ page, baseURL, fakeApi }) => {
         await openMe(page, baseURL);
-        await page.getByRole("link", { name: l.edit }).click();
+        await headerLink(page).click();
         await expect(page).toHaveURL(/\/me\/edit$/);
         await expect(nav(page, l.me)).toHaveAttribute("aria-current", "page");
         await page.getByLabel(l.nameLabel, { exact: true }).fill("Someone else");
-        await page.getByRole("link", { name: l.back }).click();
+        await back(page, l.back).click();
         await expect(page).toHaveURL(/\/me$/);
         await expect(page.getByText("Abner Lima", { exact: true })).toBeVisible();
+        // Back returns focus to the row that opened the screen.
+        await expect(headerLink(page)).toBeFocused();
         expect(fakeApi.requests.some((r) => r.method === "PUT" && r.path === "/me/name")).toBe(false);
       });
 
       test("saving a name returns to Me, and Today opens at the Tasks without a reload", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
         await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
-        await page.getByRole("link", { name: l.edit }).click();
+        await headerLink(page).click();
         await page.getByLabel(l.nameLabel, { exact: true }).fill("  Bia Costa  ");
         await expect(page.getByText("9/40", { exact: true })).toBeVisible();
         await page.getByRole("button", { name: l.save }).click();
 
         await expect(page).toHaveURL(/\/me$/);
-        await expect(page.getByText("Bia Costa", { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bia Costa");
         await expect(page.getByText("BC", { exact: true })).toBeVisible();
         await nav(page, l.today).click();
         await expect(page.getByRole("heading", { level: 1, name: /^Hoje$|^Today$/ })).toBeVisible();
@@ -107,22 +113,21 @@ for (const l of LOCALES) {
         expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
       });
 
-      test("clearing the name falls back to the email's local part and brings the add link back", async ({ page, baseURL, fakeApi }) => {
+      test("clearing the name falls back to the email's local part", async ({ page, baseURL, fakeApi }) => {
         await openMe(page, baseURL);
-        await page.getByRole("link", { name: l.edit }).click();
+        await headerLink(page).click();
         await page.getByLabel(l.nameLabel, { exact: true }).fill("   ");
         await page.getByRole("button", { name: l.save }).click();
 
         await expect(page).toHaveURL(/\/me$/);
-        await expect(page.getByText(LOCAL_PART, { exact: true }).first()).toBeVisible();
-        await expect(page.getByRole("link", { name: l.addLink })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(LOCAL_PART);
         const put = fakeApi.requests.find((r) => r.method === "PUT" && r.path === "/me/name");
         expect(put?.body).toEqual({ name: null });
       });
 
       test("a name over 40 characters is stopped before any request", async ({ page, baseURL, fakeApi }) => {
         await openMe(page, baseURL);
-        await page.getByRole("link", { name: l.edit }).click();
+        await headerLink(page).click();
         await page.getByLabel(l.nameLabel, { exact: true }).fill(TOO_LONG);
         await expect(page.getByRole("alert").filter({ hasText: l.tooLong })).toBeVisible();
         await expect(page.getByRole("button", { name: l.save })).toBeDisabled();
@@ -136,7 +141,7 @@ for (const l of LOCALES) {
       test("the API's too_long answer is shown in plain words and keeps what was typed", async ({ page, baseURL, fakeApi }) => {
         fakeApi.override("PUT /me/name", json(400, { error: "too_long" }));
         await openMe(page, baseURL);
-        await page.getByRole("link", { name: l.edit }).click();
+        await headerLink(page).click();
         await page.getByLabel(l.nameLabel, { exact: true }).fill(LONG_NAME);
         await page.getByRole("button", { name: l.save }).click();
         await expect(page.getByRole("alert").filter({ hasText: l.tooLong })).toBeVisible();
@@ -155,14 +160,10 @@ for (const l of LOCALES) {
     test.describe("with nothing set", () => {
       test.use({ fakeState: resident(null) });
 
-      test("shows the email's local part, the add link, and the link opens the edit route", async ({ page, baseURL }) => {
+      test("shows the email's local part as the name, and the same link opens the edit route", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
-        await expect(page.getByText(LOCAL_PART, { exact: true }).first()).toBeVisible();
-        await expect(page.getByRole("link", { name: l.edit })).toHaveCount(0);
-        const add = page.getByRole("link", { name: l.addLink });
-        await expect(add).toBeVisible();
-        expect(((await add.boundingBox())!).height).toBeGreaterThanOrEqual(44);
-        await add.click();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(LOCAL_PART);
+        await headerLink(page).click();
         await expect(page).toHaveURL(/\/me\/edit$/);
         await expect(page.getByLabel(l.nameLabel, { exact: true })).toHaveValue("");
       });
@@ -173,8 +174,7 @@ for (const l of LOCALES) {
 
       test("has no Streak line", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
-        await expect(page.getByText("Abner Lima", { exact: true })).toBeVisible();
-        await expect(page.getByText(l.streak, { exact: true })).toHaveCount(0);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");
         await expect(page.getByText(/Streak|Sequência/)).toHaveCount(0);
       });
 
@@ -182,8 +182,8 @@ for (const l of LOCALES) {
         await openMe(page, baseURL);
         await expect(page.getByRole("heading", { name: /^(How the plan knows you|Como o plano te conhece)$/, level: 2 })).toBeVisible();
         await expect(page.getByRole("heading", { name: "App", level: 2 })).toBeVisible();
-        await expect(page.getByRole("heading", { name: /^(My Completions|Minhas conclusões)$/ })).toHaveCount(0);
-        await expect(page.getByRole("region", { name: /^(My Completions|Minhas conclusões)$/ })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: /^(History|Histórico)$/ })).toHaveCount(0);
+        await expect(page.getByRole("link", { name: /^(My Completions|Minhas conclusões)/ })).toHaveCount(0);
       });
     });
 
@@ -200,12 +200,14 @@ for (const l of LOCALES) {
         });
         await openMe(page, baseURL);
         await expect(page.getByRole("alert").filter({ hasText: l.loadFailed })).toBeVisible();
+        // The page still has its one h1, off screen, while the name cannot load.
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(l.me);
         await tabs.me.open(page, l.baseline);
         await page.keyboard.press("Escape");
 
         broken = false;
         await page.getByRole("button", { name: l.retry }).click();
-        await expect(page.getByText("Abner Lima", { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");
       });
 
       test("the edit screen shows Retry too, and Retry brings the form back", async ({ page, baseURL, fakeApi }) => {
@@ -216,7 +218,7 @@ for (const l of LOCALES) {
           return json(200, { id, email, displayName: displayName ?? null, name: displayName ?? email, photoUrl: photoUrl ?? null });
         });
         await openMe(page, baseURL);
-        await page.getByRole("link", { name: l.edit }).click();
+        await headerLink(page).click();
         await expect(page.getByLabel(l.nameLabel, { exact: true })).toBeVisible();
 
         // Reloading on the edit route makes the app ask for /me again, now failing.

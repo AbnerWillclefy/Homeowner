@@ -48,8 +48,8 @@ function detailOf(resident: FakeResident, timeZone: string) {
 }
 
 /**
- * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, Streak
- * and done-today count, and no emails or user ids. Without `state.residents` it lists only the caller, so a spec
+ * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, Streak,
+ * done-today count and Check-in flag, and no emails or user ids. Without `state.residents` it lists only the caller, so a spec
  * that does not care about housemates still gets a valid answer. 404 without a Home.
  *
  * `GET /home/residents/{id}`: one of those Residents with their Streak, the number of Completions in the last 30
@@ -78,6 +78,7 @@ export function residentsHandlers(api: FakeApi): void {
         ...avatarFor(resident.name),
         streak: resident.streak ?? 0,
         doneToday: resident.doneToday ?? 0,
+        checkedInToday: resident.checkedInToday ?? false,
       }));
       return json(200, { date: FAKE_TODAY, residents });
     }),

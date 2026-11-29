@@ -31,6 +31,10 @@ type residentView struct {
 	// today (a two-person Completion counts for both).
 	Streak    int `json:"streak"`
 	DoneToday int `json:"doneToday"`
+	// CheckedInToday says whether they made today's Check-in, in the Home's
+	// zone. It is a boolean derived from the Check-in: the Energy level it holds
+	// is never sent, not even for the caller.
+	CheckedInToday bool `json:"checkedInToday"`
 }
 
 // detailResponse is GET /home/residents/{id} on the wire: one Resident, their

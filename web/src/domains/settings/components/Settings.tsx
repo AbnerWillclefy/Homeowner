@@ -1,6 +1,7 @@
 import { SegmentedControl } from "@homeowner/bedrock";
-import { Languages, Palette, Settings2 } from "lucide-react";
-import { IconTile } from "../../../shared/ui/IconTile";
+import { Settings2, SunMoon } from "lucide-react";
+import type { ReactNode } from "react";
+import { RowTile } from "../../../shared/ui/RowTile";
 import { SheetRow } from "../../../shared/ui/SheetRow";
 import { useUndoable } from "../../../shared/undo/useUndoable";
 import { SectionCard } from "../../../shared/ui/SectionCard";
@@ -84,7 +85,7 @@ export function LanguageSetting() {
 
 /**
  * Both settings under one Settings heading, for the onboarding screens. The signed-out screens use
- * `SettingsCard` instead; the Me tab uses `LanguageRow` and `ThemeRow`.
+ * `SettingsCard` instead; the Me tab uses `AppearanceRow`.
  */
 export function Settings() {
   const { t } = useI18n();
@@ -121,17 +122,30 @@ export function SettingsCard({ headingLevel }: { headingLevel?: 3 | 4 }) {
 }
 
 const LOCAL_OK = () => Promise.resolve({ kind: "ok" });
-const TILE = "bg-surface-sunken text-text-muted";
+
+/** One setting of the Sheet: its label, the control, and a line under it. */
+function Choice({ label, caption, children }: { label: string; caption?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span aria-hidden="true" className="label text-text-muted">
+        {label}
+      </span>
+      {children}
+      {caption && <span className="caption text-text-muted">{caption}</span>}
+    </div>
+  );
+}
 
 /**
- * Appearance as a row of Me that opens a Sheet. The choice applies at once and is local (`homeowner.theme`), and
- * its toast's Desfazer writes the old choice back; there is no request, so nothing can fail.
+ * Appearance and Language as one row of Me that opens a Sheet. Both choices apply at once and are local
+ * (`homeowner.theme` and the stored language), so there is no request and nothing can fail; each one's toast
+ * offers Desfazer, which writes the old choice back.
  */
-export function ThemeRow() {
-  const { t } = useI18n();
+export function AppearanceRow() {
+  const { t, locale, setLocale } = useI18n();
   const { choice, setChoice } = useTheme();
   const { undoableChange } = useUndoable();
-  function pick(next: string) {
+  function pickTheme(next: string) {
     if (!isThemeChoice(next) || next === choice) return;
     const before = choice;
     void undoableChange({
@@ -144,28 +158,7 @@ export function ThemeRow() {
       sendRevert: LOCAL_OK,
     });
   }
-  return (
-    <SheetRow
-      icon={<IconTile icon={Palette} className={TILE} />}
-      title={t("settings.appearance.label")}
-      caption={t(CHOICE_KEY[choice])}
-    >
-      <SegmentedControl
-        block
-        label={t("settings.appearance.label")}
-        options={THEME_CHOICES.map((value) => ({ value, label: t(CHOICE_KEY[value]) }))}
-        value={choice}
-        onValueChange={pick}
-      />
-    </SheetRow>
-  );
-}
-
-/** Language as a row of Me that opens a Sheet; local like `ThemeRow`, and Desfazer writes the old language back. */
-export function LanguageRow() {
-  const { t, locale, setLocale } = useI18n();
-  const { undoableChange } = useUndoable();
-  function pick(next: string) {
+  function pickLanguage(next: string) {
     if (!isLocale(next) || next === locale) return;
     const before = locale;
     void undoableChange({
@@ -180,17 +173,31 @@ export function LanguageRow() {
   }
   return (
     <SheetRow
-      icon={<IconTile icon={Languages} className={TILE} />}
-      title={t("settings.language.label")}
-      caption={LANGUAGE_NAME[locale]}
+      icon={<RowTile icon={SunMoon} />}
+      title={t("settings.appearanceLanguage.label")}
+      caption={`${t(CHOICE_KEY[choice])} · ${LANGUAGE_NAME[locale]}`}
     >
-      <SegmentedControl
-        block
-        label={t("settings.language.label")}
-        options={LOCALES.map((tag) => ({ value: tag, label: LANGUAGE_NAME[tag] }))}
-        value={locale}
-        onValueChange={pick}
-      />
+      <div className="flex flex-col gap-4 pb-4">
+        <Choice label={t("settings.appearance.label")} caption={t("settings.appearance.caption")}>
+          <SegmentedControl
+            block
+            label={t("settings.appearance.label")}
+            options={THEME_CHOICES.map((value) => ({ value, label: t(CHOICE_KEY[value]) }))}
+            value={choice}
+            onValueChange={pickTheme}
+          />
+        </Choice>
+        <Choice label={t("settings.language.label")}>
+          <SegmentedControl
+            block
+            label={t("settings.language.label")}
+            options={LOCALES.map((tag) => ({ value: tag, label: LANGUAGE_NAME[tag] }))}
+            value={locale}
+            onValueChange={pickLanguage}
+          />
+        </Choice>
+        <span className="caption text-text-muted">{t("settings.language.caption")}</span>
+      </div>
     </SheetRow>
   );
 }

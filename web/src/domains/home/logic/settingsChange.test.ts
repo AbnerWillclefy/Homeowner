@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Home, HomeSettings, UpdateHomeResult } from "../api/api";
 import { settingsChange } from "./settingsChange";
 
-const previous: Home = { id: "home-1", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
+const previous: Home = { id: "home-1", name: "Nosso lar", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
 
-function setup(result: UpdateHomeResult | ((s: HomeSettings) => UpdateHomeResult) = (s) => ({ kind: "ok", home: { id: "home-1", ...s } })) {
+function setup(result: UpdateHomeResult | ((s: HomeSettings) => UpdateHomeResult) = (s) => ({ kind: "ok", home: { id: "home-1", name: "", ...s } })) {
   const sent: HomeSettings[] = [];
   const shown: Home[] = [];
   const update = async (settings: HomeSettings) => {
@@ -20,7 +20,7 @@ describe("settingsChange", () => {
     const change = settingsChange(previous, "allocationTime", "06:45", deps);
     change.apply();
     await change.send();
-    expect(sent).toEqual([{ timezone: "America/Sao_Paulo", allocationTime: "06:45" }]);
+    expect(sent).toEqual([{ name: "Nosso lar", timezone: "America/Sao_Paulo", allocationTime: "06:45" }]);
     expect(shown.map((h) => h.allocationTime)).toEqual(["06:45", "06:45"]);
   });
 
@@ -31,7 +31,7 @@ describe("settingsChange", () => {
     // The timezone is changed afterwards; the time's undo must still carry the zone it captured.
     await settingsChange({ ...previous, allocationTime: "06:45" }, "timezone", "Europe/Lisbon", deps).send();
     await time.sendRevert();
-    expect(sent.at(-1)).toEqual({ timezone: "America/Sao_Paulo", allocationTime: "07:00" });
+    expect(sent.at(-1)).toEqual({ name: "Nosso lar", timezone: "America/Sao_Paulo", allocationTime: "07:00" });
   });
 
   it("revert puts the previous Home back on screen", () => {

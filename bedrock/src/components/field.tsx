@@ -10,6 +10,7 @@ export function Field({
   hideLabel,
   hint,
   error,
+  labelEnd,
   children,
 }: {
   label: string;
@@ -17,17 +18,29 @@ export function Field({
   hideLabel?: boolean;
   hint?: string;
   error?: string;
+  /** Drawn at the end of the label's row, outside the `<label>` (a character counter). */
+  labelEnd?: ReactNode;
   children: (control: ControlProps) => ReactNode;
 }) {
   const uid = useId();
   const hintId = `${uid}-hint`;
   const errorId = `${uid}-error`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
+  const labelEl = (
+    <label id={`${uid}-label`} htmlFor={uid} className={cn("label m-0 text-text-muted", hideLabel && "sr-only")}>
+      {label}
+    </label>
+  );
   return (
     <div data-slot="field" className="flex flex-col gap-2">
-      <label id={`${uid}-label`} htmlFor={uid} className={cn("label m-0 text-text-muted", hideLabel && "sr-only")}>
-        {label}
-      </label>
+      {labelEnd ? (
+        <div className="flex items-baseline justify-between gap-2">
+          {labelEl}
+          <span className="caption shrink-0 text-text-muted">{labelEnd}</span>
+        </div>
+      ) : (
+        labelEl
+      )}
       {children({ id: uid, "aria-labelledby": `${uid}-label`, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {error ? (
         <p id={errorId} role="alert" className="caption flex items-start gap-1 text-danger">

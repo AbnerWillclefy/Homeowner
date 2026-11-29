@@ -38,7 +38,7 @@ function plannedDay(): DayPlan {
     allocator: "template",
     energy: 8,
     mine: [task("task-1", dishes, "due"), task("task-2", mop, "due")],
-    others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")] }],
+    others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")], done: [] }],
     pool: [task("task-4", trash, "no_energy_left")],
     doneToday: [],
     swaps: { incoming: [], outgoing: [] },
@@ -51,7 +51,7 @@ export function signedInResident(): FakeState {
     ...initialState(),
     user: { id: "user-1", email: RESIDENT_EMAIL },
     onboardingStored: "done",
-    home: { id: "home-1", timezone: "America/Sao_Paulo", allocationTime: "07:00" },
+    home: { id: "home-1", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" },
     profile: {
       baseline: { sunday: 4, monday: 8, tuesday: 8, wednesday: 14, thursday: 4, friday: 8, saturday: 14 },
       preferences: { kitchen: "like" },
@@ -90,7 +90,7 @@ export function secondResident(): FakeState {
   const state = signedInResident();
   const plants: Chore = { ...CHORES[0]!, id: "chore-4", name: "Water the plants", category: "outdoor" };
   state.user = { id: "user-2", email: SECOND_RESIDENT_EMAIL, displayName: "Beto Bezerra" };
-  state.home = { id: "home-2", timezone: "America/Manaus", allocationTime: "06:30" };
+  state.home = { id: "home-2", name: "", timezone: "America/Manaus", allocationTime: "06:30" };
   state.chores = [plants];
   state.residents = [{ id: "resident-3", you: true, name: "Beto Bezerra", photoUrl: null }];
   state.dayPlan = { ...plannedDay(), allocationTime: "06:30", mine: [task("task-5", plants, "due")], others: [], pool: [] };

@@ -45,7 +45,13 @@ function plan(done: boolean): DayPlan {
     allocator: "template",
     energy: 4, // the "low" Check-in below, as ENERGY_OF_LEVEL in mocks/handlers/today.ts
     mine: done ? [] : [task("louca", "2030-01-16", "fits_energy", false, { date: "2030-01-14", residentIds: ["resident-2"] }), task("lixo", "2030-01-16", "liked"), task("roupa", "2030-01-16", "deadline_today", true)],
-    others: [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)] }],
+    others: [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)],
+      // Ana's two Completions of today, as her Resident page lists them (8:40 and 9:15 in UTC-3).
+      done: [
+        { id: "task-aspirar", choreName: "Aspirar a sala", completedAt: "2030-01-15T11:40:00Z", category: "floors", with: [] },
+        { id: "task-fogao", choreName: "Limpar o fogão", completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] },
+      ],
+    }],
     pool: done ? [] : [task("plantas", "2030-01-15", "no_energy_left"), task("areia", "2030-01-16", "no_energy_left")],
     doneToday: [
       { id: "task-pia", choreName: "Limpar a pia do banheiro", completedAt: "2030-01-15T12:02:00Z", category: "bathroom", with: [] },
@@ -59,11 +65,22 @@ function plan(done: boolean): DayPlan {
 export function pairsHome(data: Data = "default", stored?: string): FakeState {
   const state = signedInResident();
   state.user = { ...state.user, displayName: "Abner", email: "abner@exemplo.com" };
+  state.home = { ...state.home!, name: "Nosso lar" };
   // Local times of 2030-01-15 (UTC-3) as the Resident artboard lists them: "Hoje" and "Ontem".
   state.residents = [
-    { id: "resident-1", you: true, name: "Abner", photoUrl: null, streak: 6, doneToday: 1, completions: [{ id: "c-pia", choreName: "Limpar a pia do banheiro", category: "bathroom", completedAt: "2030-01-15T12:02:00Z" }] },
     {
-      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2,
+      id: "resident-1", you: true, name: "Abner", photoUrl: null, streak: 6, doneToday: 1,
+      // Completions.dc.html's days: today, yesterday and the Sunday before.
+      completions: [
+        { id: "c-pia", choreName: "Limpar a pia do banheiro", category: "bathroom", completedAt: "2030-01-15T12:02:00Z" },
+        { id: "c-roupa", choreName: "Lavar a roupa", category: "laundry", completedAt: "2030-01-14T21:30:00Z" },
+        { id: "c-lixo", choreName: "Tirar o lixo", category: "trash", completedAt: "2030-01-14T10:50:00Z" },
+        { id: "c-plantas", choreName: "Regar as plantas", category: "outdoor", completedAt: "2030-01-13T13:15:00Z" },
+        { id: "c-dobrar", choreName: "Dobrar a roupa", category: "laundry", completedAt: "2030-01-13T19:40:00Z" },
+      ],
+    },
+    {
+      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, checkedInToday: true,
       completions: [
         { id: "c-fogao", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2030-01-15T12:15:00Z" },
         { id: "c-aspirar", choreName: "Aspirar a sala", category: "floors", completedAt: "2030-01-15T11:40:00Z" },
@@ -73,6 +90,12 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
       ],
     },
   ];
+  // Me.dc.html: Low on Friday and Sunday, Normal on the other days, likes Roupas and Cozinha, and the Altura Restriction.
+  state.profile = {
+    baseline: { sunday: 4, monday: 8, tuesday: 8, wednesday: 8, thursday: 8, friday: 4, saturday: 8 },
+    preferences: { laundry: "like", kitchen: "like", bathroom: "dislike" },
+    restrictions: ["heights"],
+  };
   state.chores = data === "no-chores" ? [] : CHORES.map(chore);
   state.dayPlan = plan(data === "done");
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"

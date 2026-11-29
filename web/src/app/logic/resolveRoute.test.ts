@@ -106,6 +106,8 @@ const rows: Row[] = [
 
   // A screen under a tab (the edit screen under Me) is part of the shell, not an unknown path
   { name: "signed out on /me/edit goes to sign-in", input: input({ auth: "signed-out", pathname: "/me/edit" }), expected: to("/signin") },
+  { name: "done on /me/completions renders", input: input({ pathname: "/me/completions" }), expected: render },
+  { name: "signed out on /me/completions goes to sign-in", input: input({ auth: "signed-out", pathname: "/me/completions" }), expected: to("/signin") },
   { name: "done on /me/edit renders", input: input({ pathname: "/me/edit" }), expected: render },
   // The old Finances address is an unknown path now, so a stale link lands on Today.
   ...["/finances", "/finances/gastos", "/finances/gastos/groceries", "/finances/ajustes"].map((pathname) => ({

@@ -32,36 +32,50 @@ afterEach(() => {
   container.remove();
 });
 
-const render = (days: ResidentDay[]) =>
+const render = (days: ResidentDay[], timeZone = "America/Sao_Paulo", headingLevel: "h2" | "h3" = "h2") =>
   act(() =>
     root.render(
       createElement(
         I18nProvider,
         null,
-        createElement(CompletionDays, { days, today: "2030-01-15", timeZone: "America/Sao_Paulo", empty: "Nothing yet." }),
+        createElement(CompletionDays, { days, today: "2030-01-15", timeZone, empty: "Nothing yet.", headingLevel }),
       ),
     ),
   );
 
 describe("CompletionDays", () => {
-  it("shows the days newest first, in the order given, with no h3 or section of its own", () => {
+  it("shows a heading per day, newest first, in the order given, over one row per Completion", () => {
     render(DAYS);
-    expect(container.querySelector("h3")).toBeNull();
+    expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Today", "Yesterday"]);
+    expect(container.querySelectorAll("ul")).toHaveLength(2);
+    expect(container.querySelectorAll("li")).toHaveLength(2);
     expect(container.querySelector("section")).toBeNull();
-    expect([...container.querySelectorAll("h4")].map((h) => h.textContent)).toEqual(["Today", "Yesterday"]);
   });
 
-  it("names who a two-person Completion was done with", () => {
+  it("puts the headings at the level the screen asks for", () => {
+    render(DAYS, "America/Sao_Paulo", "h3");
+    expect([...container.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Today", "Yesterday"]);
+    expect(container.querySelector("h2")).toBeNull();
+  });
+
+  it("names the Chore, the Category and the time, and who a two-person Completion was done with", () => {
     render(DAYS);
     const items = [...container.querySelectorAll("li")].map((li) => li.textContent);
-    expect(items[0]).toContain("Kitchen · 12:00 PM, with Bruna");
+    expect(items[0]).toContain("Wash the dishes");
+    expect(items[0]).toContain("Kitchen · 12:00 PM · with Bruna");
+    expect(items[1]).toContain("Take out the trash");
     expect(items[1]).toContain("Kitchen · 12:00 PM");
     expect(items[1]).not.toContain("with");
   });
 
-  it("shows only the empty text when there are no Completions", () => {
+  it("writes the time in the Home's zone, not the device's", () => {
+    render(DAYS, "Asia/Tokyo");
+    expect([...container.querySelectorAll("li")][1]!.textContent).toContain("Kitchen · 12:00 AM");
+  });
+
+  it("shows only the empty content when there are no Completions", () => {
     render([]);
     expect(container.textContent).toBe("Nothing yet.");
-    expect(container.querySelector("h4")).toBeNull();
+    expect(container.querySelector("h2")).toBeNull();
   });
 });

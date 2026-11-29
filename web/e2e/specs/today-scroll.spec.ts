@@ -70,7 +70,7 @@ function tallDay(): DayPlan {
     allocator: "template",
     energy: 20,
     mine: MINE.map((name, i) => task(`m${i + 1}`, name, i >= 3 ? { committed: true } : {})),
-    others: [{ residentId: "resident-2", tasks: THEIRS.map((name, i) => task(`o${i + 1}`, name)) }],
+    others: [{ residentId: "resident-2", tasks: THEIRS.map((name, i) => task(`o${i + 1}`, name)), done: [] }],
     pool: POOL.map((name, i) => task(`p${i + 1}`, name, { reason: "no_energy_left", ...(i === 2 ? { suggestTwoPerson: true } : {}) })),
     doneToday: [],
     swaps: { incoming: [], outgoing: [] },

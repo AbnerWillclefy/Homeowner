@@ -10,11 +10,11 @@ const offer = (offered: string, requested: string): SwapOffer => ({
   offered: task(offered),
   requested: task(requested),
 });
-const ana = (...tasks: ReturnType<typeof task>[]) => [{ residentId: "ana", tasks }];
+const ana = (...tasks: ReturnType<typeof task>[]) => [{ residentId: "ana", tasks, done: [] }];
 
 describe("requestableTasks", () => {
   it("is every other Resident's one-person Task, with who holds it", () => {
-    const plan = dayPlan({ others: [...ana(task("a")), { residentId: "bia", tasks: [task("b")] }] });
+    const plan = dayPlan({ others: [...ana(task("a")), { residentId: "bia", tasks: [task("b")], done: [] }] });
     expect(requestableTasks(plan).map((r) => [r.task.id, r.holderId])).toEqual([["a", "ana"], ["b", "bia"]]);
   });
 
@@ -83,7 +83,7 @@ describe("soleHolder", () => {
   });
 
   it("is nothing with two Residents or with none", () => {
-    expect(soleHolder(requestableTasks(dayPlan({ others: [...ana(task("a")), { residentId: "bia", tasks: [task("b")] }] })))).toBeNull();
+    expect(soleHolder(requestableTasks(dayPlan({ others: [...ana(task("a")), { residentId: "bia", tasks: [task("b")], done: [] }] })))).toBeNull();
     expect(soleHolder([])).toBeNull();
   });
 });

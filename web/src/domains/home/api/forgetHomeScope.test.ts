@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createTestQueryClient } from "../../../shared/query/testing";
 import { forgetHomeScope, homeCreated, homeJoined, homeKey, homeLeft } from "./queries";
 
-const HOME = { id: "h1", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
+const HOME = { id: "h1", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
 
 function seeded(): QueryClient {
   const client = createTestQueryClient();

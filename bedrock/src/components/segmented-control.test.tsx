@@ -1,3 +1,4 @@
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { SegmentedControl } from "./segmented-control";
@@ -42,4 +43,30 @@ it("names an item by its ariaLabel when it has one", () => {
   render(<SegmentedControl label="L" value="1" onValueChange={() => {}} options={[{ value: "1", label: "1", ariaLabel: "Muito leve" }, { value: "2", label: "2" }]} />);
   expect(screen.getByRole("radio", { name: "Muito leve" }).textContent).toBe("1");
   expect(screen.getByRole("radio", { name: "2" })).toBeTruthy();
+});
+
+it("iconOnly draws the icon and keeps the label as the accessible name", () => {
+  render(
+    <SegmentedControl
+      iconOnly
+      label="L"
+      value="a"
+      onValueChange={() => {}}
+      options={[
+        { value: "a", label: "Like", icon: ThumbsUp },
+        { value: "b", label: "Dislike", icon: ThumbsDown },
+      ]}
+    />,
+  );
+  const like = screen.getByRole("radio", { name: "Like" });
+  expect(like.textContent).toBe("");
+  expect(like.querySelector("svg")).not.toBeNull();
+  expect(like.className).toContain("w-11");
+});
+
+it("an icon next to the label keeps the label as text", () => {
+  render(<SegmentedControl label="L" value="a" onValueChange={() => {}} options={[{ value: "a", label: "Like", icon: ThumbsUp }]} />);
+  const like = screen.getByRole("radio", { name: "Like" });
+  expect(like.textContent).toBe("Like");
+  expect(like.querySelector("svg")).not.toBeNull();
 });

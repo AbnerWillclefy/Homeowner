@@ -375,3 +375,22 @@ func TestInviteTokensNeverReachTheLogs(t *testing.T) {
 		t.Errorf("the log contains the Invite token:\n%s", app.Logs.String())
 	}
 }
+
+func TestAcceptingAnInviteAnswersTheHomesNameAndLookupRevealsNothing(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := app.SignInAs("a@example.com")
+	body := apitest.HomeBody("UTC", "07:00")
+	body["name"] = "Nosso lar"
+	a.Post("/home", body)
+	token := a.Post("/home/invites", nil).Body["token"].(string)
+
+	look := app.Get("/invites/" + token)
+	if len(look.Body) != 1 || look.Body["valid"] != true || strings.Contains(string(look.Raw), "Nosso") {
+		t.Fatalf("lookup = %s, want only the valid flag", look.Raw)
+	}
+	acc := apitest.AcceptInvite(app.SignInAs("b@example.com"), token, nil)
+	if acc.Status != http.StatusOK || acc.Body["name"] != "Nosso lar" {
+		t.Fatalf("accept = %d %s, want the Home's name", acc.Status, acc.Raw)
+	}
+}

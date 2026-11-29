@@ -22,7 +22,7 @@ describe("refusedInPlan", () => {
   });
 
   it("moves only the caller's copy of a two-person Task", () => {
-    const plan = dayPlan({ mine: [shared], others: [{ residentId: "r2", tasks: [shared] }] });
+    const plan = dayPlan({ mine: [shared], others: [{ residentId: "r2", tasks: [shared], done: [] }] });
     const next = refusedInPlan(plan, "s");
     expect(next.mine).toHaveLength(0);
     expect(next.others[0]!.tasks).toEqual([shared]);
@@ -45,7 +45,7 @@ describe("doneInPlan", () => {
   });
 
   it("keeps the partners of a two-person Task on the Completion and the Task under its partner", () => {
-    const plan = dayPlan({ mine: [shared], others: [{ residentId: "r2", tasks: [shared] }] });
+    const plan = dayPlan({ mine: [shared], others: [{ residentId: "r2", tasks: [shared], done: [] }] });
     const next = doneInPlan(plan, "s", NOW);
     expect(next.doneToday[0]!.with).toEqual(["r2"]);
     expect(next.others[0]!.tasks).toEqual([shared]);
@@ -65,7 +65,7 @@ describe("doneInPlan", () => {
   });
 
   it("returns the plan as it is for a Task that is in neither list", () => {
-    const plan = dayPlan({ others: [{ residentId: "r2", tasks: [task("o")] }] });
+    const plan = dayPlan({ others: [{ residentId: "r2", tasks: [task("o")], done: [] }] });
     expect(doneInPlan(plan, "o", NOW)).toBe(plan);
   });
 });

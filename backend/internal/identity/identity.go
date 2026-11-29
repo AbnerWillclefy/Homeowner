@@ -38,6 +38,7 @@ func ShownName(displayName *string, email string) string {
 // local wall-clock time "HH:MM" in Timezone.
 type Home struct {
 	ID             string
+	Name           string
 	Timezone       string
 	AllocationTime string
 }

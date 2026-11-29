@@ -8,7 +8,7 @@ vi.mock("./api", () => ({ getHome: () => getHome() }));
 
 const { homeKey, homeQuery } = await import("./queries");
 
-const HOME = { id: "h1", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
+const HOME = { id: "h1", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
 
 describe("homeQuery", () => {
   beforeEach(() => getHome.mockReset());
