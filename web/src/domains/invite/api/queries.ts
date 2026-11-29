@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { ApiFailure } from "../../../shared/query/ApiFailure";
-import { lookupInvite } from "./api";
+import { createInvite, lookupInvite, type CreateInviteResult } from "./api";
 
 /**
  * `GET /invites/{token}`: whether an Invite can be used. It runs signed out, and it is not under the Home's key,
@@ -20,4 +20,44 @@ export const inviteQuery = (token: string) =>
       if (result.kind === "offline" || result.kind === "error") throw new ApiFailure(result.kind);
       return result;
     },
+  });
+
+/** Why an Invite could not be made: `createInvite`'s failures other than success. */
+export class CreateInviteFailure extends Error {
+  readonly reason: Exclude<CreateInviteResult["kind"], "ok">;
+
+  constructor(reason: CreateInviteFailure["reason"]) {
+    super(reason);
+    this.name = "CreateInviteFailure";
+    this.reason = reason;
+  }
+}
+
+/** The Invite a Resident made from the Home tab, kept under the Home's key so a join or leave clears it (ADR 0013). */
+export const homeInviteKey = (homeId: string) => ["home", homeId, "invite"] as const;
+
+/** An Invite is valid 7 days (`invites.Validity`); the cache keeps it that long, so reopening the Sheet never makes another. */
+const INVITE_VALIDITY_MS = 7 * 86_400_000;
+
+/**
+ * The Invite the Sheet shows: made once by `POST /home/invites`, then reused while it is valid. The server keeps only
+ * the token's hash, so the link exists only here, and a Home holds at most 10 open Invites: opening the Sheet ten
+ * times must not use them up. `staleTime` runs to `expiresAt`, so a reopen reuses it and an expired one is made
+ * again; "Criar um link novo" replaces it (`fetchQuery` with `staleTime: 0`). Never retried: a POST that made an
+ * Invite must not make a second.
+ *
+ * shortcut: the Invite lives in memory only, so a reload makes a new one; add a server-side "current invite" if the 10-open limit bites.
+ */
+export const homeInviteQuery = (homeId: string) =>
+  queryOptions({
+    queryKey: homeInviteKey(homeId),
+    queryFn: async () => {
+      const made = await createInvite();
+      if (made.kind !== "ok") throw new CreateInviteFailure(made.kind);
+      return { token: made.token, expiresAt: made.expiresAt };
+    },
+    // Counted from when the answer arrived (`dataUpdatedAt`), which is how TanStack measures a staleTime.
+    staleTime: (query) => (query.state.data ? Math.max(0, Date.parse(query.state.data.expiresAt) - query.state.dataUpdatedAt) : 0),
+    gcTime: INVITE_VALIDITY_MS,
+    retry: false,
   });
