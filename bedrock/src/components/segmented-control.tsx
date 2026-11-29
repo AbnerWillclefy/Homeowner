@@ -14,9 +14,11 @@ export type SegmentedControlProps = {
   block?: boolean;
   /** Draws only each option's `icon` in a 44px item; the label stays its accessible name. Every option needs an icon. */
   iconOnly?: boolean;
+  /** Every item is inert; the selection stays as it was. */
+  disabled?: boolean;
 };
 
-export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly }: SegmentedControlProps) {
+export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly, disabled }: SegmentedControlProps) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -40,7 +42,7 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
           className={cn(
             "touch-target body-strong h-control-sm max-tablet:h-[38px] rounded-full px-4 text-text-muted outline-none",
             "motion-safe:transition-colors duration-(--duration-base) ease-standard",
-            "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus",
+            "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
             "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
             block && "flex-1",
             o.icon && "inline-flex items-center justify-center gap-2",

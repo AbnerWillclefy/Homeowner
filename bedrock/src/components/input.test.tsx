@@ -43,3 +43,20 @@ it("labelEnd sits in the label's row, outside the label", () => {
   expect(label.contains(end)).toBe(false);
   expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
 });
+
+it("end renders inside the field box, beside the input, which keeps its label", () => {
+  render(<Input label="Password" end={<button type="button">Show</button>} />);
+  const input = screen.getByRole("textbox", { name: "Password" });
+  const box = input.parentElement!;
+  expect(box.getAttribute("data-slot")).toBe("input-box");
+  expect(box.contains(screen.getByRole("button", { name: "Show" }))).toBe(true);
+  // The box carries the border, so the focus ring can follow focus-within.
+  expect(box.className).toContain("border");
+  expect(box.className).toContain("focus-within:outline-focus");
+  expect(input.className).toContain("border-0");
+});
+
+it("an error colours the box's border when there is an end", () => {
+  render(<Input label="Password" error="No." end={<span>x</span>} />);
+  expect(screen.getByRole("textbox").parentElement!.className).toContain("border-danger");
+});

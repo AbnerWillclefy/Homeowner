@@ -70,3 +70,13 @@ it("an icon next to the label keeps the label as text", () => {
   expect(like.textContent).toBe("Like");
   expect(like.querySelector("svg")).not.toBeNull();
 });
+
+it("disabled makes every item inert and keeps the selection", () => {
+  const onValueChange = vi.fn();
+  render(<SegmentedControl disabled label="L" value="a" onValueChange={onValueChange} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />);
+  const b = screen.getByRole("radio", { name: "B" });
+  expect((b as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(b);
+  expect(onValueChange).not.toHaveBeenCalled();
+  expect(screen.getByRole("radio", { name: "A" }).getAttribute("aria-checked")).toBe("true");
+});
