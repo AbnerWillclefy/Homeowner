@@ -27,11 +27,7 @@ export function SignedOutInvite({ token, onCreateAccount, onHaveLogin, onDismiss
   const { t, locale } = useI18n();
   const { data: found, isError: lookupFailed } = useQuery(inviteQuery(token));
 
-  const brand = (
-    <div>
-      <Logo />
-    </div>
-  );
+  const brand = <Logo />;
 
   if (found === undefined && !lookupFailed) {
     return (
