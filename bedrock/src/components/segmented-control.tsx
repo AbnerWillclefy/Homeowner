@@ -37,6 +37,7 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
+          disabled={disabled}
           // Phone: 38 + 4px padding + 1px border on each side = 48 overall.
           // shortcut: active pill fades instead of sliding, add a measured sliding indicator if design asks
           className={cn(
