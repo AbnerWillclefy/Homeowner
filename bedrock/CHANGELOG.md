@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `Menu` takes `presentation` (`auto`, today's behaviour, or `dropdown`, always the dropdown, for a Menu in a `Sheet`'s `tools`); `Select` options take `icon` (drawn before the label, and in the trigger once chosen); `SegmentedControl` options take `ariaLabel`; `EmptyState` takes `secondaryAction` and an `icon` on each action, drawing both buttons large and full width.
+
 - Core: `Sheet` draws the phone inset at 16px (24px on the side panel), zeroes its title and subtitle margins, draws the ✕ as a round filled button, leaves the body band out when it has no `children`; `Menu` takes `filled` for the same round button; `DescriptionList` takes `divided` (hairlines between rows, strong values); `Checkbox`'s label zeroes the host's label margin.
 
 - Core: `Sheet` grows five optional props, all defaulting to today's behaviour: `leading` (drawn before the title, a large icon), `tools` (drawn before the close button, a ⋯ `Menu`), `dismissible` (false while a write is in flight: no drag, Escape or outside tap, and a disabled close button), `closeButton` (false draws no ✕) and `size` (`full` is 92% of a phone's height). Opening a `Sheet` now moves focus to the panel itself in both trees (vaul left it on the opener), so a keyboard or screen reader starts at its title.

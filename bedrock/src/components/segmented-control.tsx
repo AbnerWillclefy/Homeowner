@@ -5,7 +5,8 @@ export type SegmentedControlProps = {
   /** The group's accessible name. */
   label: string;
   /** 2 to 5 short options. */
-  options: { value: string; label: string }[];
+  /** `ariaLabel` names an item whose text is only a digit, such as "Muito leve" for 1. */
+  options: { value: string; label: string; ariaLabel?: string }[];
   value: string;
   onValueChange: (value: string) => void;
   /** Full width, items share the space. */
@@ -31,6 +32,7 @@ export function SegmentedControl({ label, options, value, onValueChange, block }
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
+          aria-label={o.ariaLabel}
           // Phone: 38 + 4px padding + 1px border on each side = 48 overall.
           // shortcut: active pill fades instead of sliding, add a measured sliding indicator if design asks
           className={cn(

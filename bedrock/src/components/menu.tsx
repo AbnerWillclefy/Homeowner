@@ -20,6 +20,8 @@ type MenuProps = {
   filled?: boolean;
   /** Draws the trigger as a screen's primary action: a round brand button, as `PageHeader`'s `action` does on a phone. */
   primary?: boolean;
+  /** `auto` (default): a dropdown from the tablet breakpoint up, a Sheet below it. `dropdown`: always the dropdown, for a Menu inside a Sheet (a Sheet on a Sheet otherwise). */
+  presentation?: "auto" | "dropdown";
 };
 
 // Exported so other dropdowns (Select) look the same.
@@ -34,7 +36,7 @@ const rowClass =
  * Rare actions behind an icon button: a dropdown from the tablet breakpoint up,
  * the same items in the Sheet below it.
  */
-export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, primary, filled }: MenuProps) {
+export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, primary, filled, presentation = "auto" }: MenuProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
   const wide = useMediaQuery("(min-width: 768px)");
   const [open, setOpen] = useState(false);
@@ -53,7 +55,7 @@ export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, p
     </Button>
   );
 
-  if (!wide) {
+  if (!wide && presentation === "auto") {
     const row = (item: MenuItem) => (
       <li key={item.label}>
         <button

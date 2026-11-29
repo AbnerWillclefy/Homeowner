@@ -47,3 +47,10 @@ it("draws a leading icon and the secondary look only when given an icon", () => 
   expect(plain.querySelectorAll("svg")).toHaveLength(1);
   expect(plain.className).not.toContain("bg-surface-raised");
 });
+
+it("shows an option's icon in the trigger once it is chosen", () => {
+  render(<Select label="Account" value="a" options={[{ value: "a", label: "Alpha", icon: <svg data-testid="opt-icon" /> }]} />);
+  const trigger = screen.getByRole("combobox", { name: "Account" });
+  expect(trigger.querySelector("[data-testid=opt-icon]")).not.toBeNull();
+  expect(trigger.textContent).toContain("Alpha");
+});

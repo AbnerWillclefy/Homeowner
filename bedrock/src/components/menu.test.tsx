@@ -64,4 +64,12 @@ describe("Menu", () => {
     expect(trigger.className).toContain("bg-brand");
     expect(trigger.className).toContain("rounded-full");
   });
+
+  it('presentation="dropdown": a dropdown even at phone width, with no Sheet', async () => {
+    stubViewport(false);
+    render(<Menu label="Mais ações" closeLabel="Fechar" presentation="dropdown" items={[{ label: "Editar", onSelect: () => {} }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    expect(screen.getByRole("menuitem", { name: "Editar" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
