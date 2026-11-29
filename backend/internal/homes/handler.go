@@ -84,7 +84,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := h.clock.Now()
-	home, err := h.store.Create(r.Context(), identity.CurrentUser(r.Context()).ID, body.Timezone, body.AllocationTime, now, cs)
+	home, err := h.store.Create(r.Context(), identity.CurrentUser(r.Context()).ID, body.Name, body.Timezone, body.AllocationTime, now, cs)
 	if errors.Is(err, ErrAlreadyResident) {
 		httpx.WriteError(w, http.StatusConflict, "already a resident")
 		return
@@ -120,7 +120,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	home := identity.CurrentMembership(r.Context()).Home
-	err := h.store.UpdateSettings(r.Context(), home.ID, body.Timezone, body.AllocationTime, h.clock.Now())
+	err := h.store.UpdateSettings(r.Context(), home.ID, body.Name, body.Timezone, body.AllocationTime, h.clock.Now())
 	if errors.Is(err, ErrNoHome) {
 		httpx.WriteError(w, http.StatusNotFound, "no home")
 		return
@@ -129,6 +129,6 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "update home settings", err)
 		return
 	}
-	home.Timezone, home.AllocationTime = body.Timezone, body.AllocationTime
+	home.Name, home.Timezone, home.AllocationTime = body.Name, body.Timezone, body.AllocationTime
 	httpx.WriteJSON(w, http.StatusOK, NewResponse(home))
 }

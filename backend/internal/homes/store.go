@@ -45,7 +45,7 @@ const uniqueViolation = "23505"
 // ErrAlreadyResident and its Home is rolled back. inHome, if not nil, runs on
 // the open transaction once the Resident exists; if it fails, everything is
 // rolled back.
-func (s *Store) Create(ctx context.Context, userID, timezone, allocationTime string, now time.Time,
+func (s *Store) Create(ctx context.Context, userID, name, timezone, allocationTime string, now time.Time,
 	initial []chores.Fields) (Home, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -53,12 +53,12 @@ func (s *Store) Create(ctx context.Context, userID, timezone, allocationTime str
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	h := Home{Timezone: timezone, AllocationTime: allocationTime}
+	h := Home{Name: name, Timezone: timezone, AllocationTime: allocationTime}
 	err = tx.QueryRow(ctx, `
-		INSERT INTO homes (timezone, allocation_time, created_at, updated_at)
-		VALUES ($1, $2::time, $3, $3)
+		INSERT INTO homes (name, timezone, allocation_time, created_at, updated_at)
+		VALUES ($1, $2, $3::time, $4, $4)
 		RETURNING id`,
-		timezone, allocationTime, now).Scan(&h.ID)
+		name, timezone, allocationTime, now).Scan(&h.ID)
 	if err != nil {
 		return Home{}, fmt.Errorf("create home: %w", err)
 	}
@@ -92,9 +92,9 @@ func (s *Store) Create(ctx context.Context, userID, timezone, allocationTime str
 func (s *Store) ForUser(ctx context.Context, userID string) (Membership, error) {
 	var m Membership
 	err := s.db.QueryRow(ctx, `
-		SELECT h.id, r.id, h.timezone, to_char(h.allocation_time, 'HH24:MI')
+		SELECT h.id, r.id, h.name, h.timezone, to_char(h.allocation_time, 'HH24:MI')
 		FROM residents r JOIN homes h ON h.id = r.home_id
-		WHERE r.user_id = $1`, userID).Scan(&m.Home.ID, &m.ResidentID, &m.Home.Timezone, &m.Home.AllocationTime)
+		WHERE r.user_id = $1`, userID).Scan(&m.Home.ID, &m.ResidentID, &m.Home.Name, &m.Home.Timezone, &m.Home.AllocationTime)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Membership{}, ErrNoHome
 	}
@@ -104,11 +104,11 @@ func (s *Store) ForUser(ctx context.Context, userID string) (Membership, error) 
 	return m, nil
 }
 
-// UpdateSettings replaces the Home's timezone and Allocation time.
-func (s *Store) UpdateSettings(ctx context.Context, homeID, timezone, allocationTime string, now time.Time) error {
+// UpdateSettings replaces the Home's name, timezone and Allocation time.
+func (s *Store) UpdateSettings(ctx context.Context, homeID, name, timezone, allocationTime string, now time.Time) error {
 	tag, err := s.db.Exec(ctx, `
-		UPDATE homes SET timezone = $2, allocation_time = $3::time, updated_at = $4
-		WHERE id = $1`, homeID, timezone, allocationTime, now)
+		UPDATE homes SET name = $2, timezone = $3, allocation_time = $4::time, updated_at = $5
+		WHERE id = $1`, homeID, name, timezone, allocationTime, now)
 	if err != nil {
 		return fmt.Errorf("update home settings: %w", err)
 	}
