@@ -256,7 +256,7 @@ export function ChoreForm({
                 <>
                   <span className="caption text-text-muted">{effortName(t, values.baseEffort)}</span>
                   {/* The region is always present so a screen reader announces the suggestion when it appears. */}
-                  <div role="status">
+                  <div role="status" className="empty:-mt-2">
                     {showSuggestion && (
                       <div className="flex flex-col items-start gap-2">
                         <p className="body m-0">{t("chores.form.suggestion")}</p>
@@ -359,6 +359,7 @@ export function ChoreForm({
               {t("chores.form.more")}
               <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted motion-safe:transition-transform group-open:rotate-180" />
             </summary>
+            {moreOpen && (
             <div className="flex flex-col gap-4 pt-2">
               {group(
                 "allowedWeekdays",
@@ -391,6 +392,7 @@ export function ChoreForm({
                 { segmented: true },
               )}
             </div>
+            )}
           </details>
 
           {status.kind === "invalid" && (

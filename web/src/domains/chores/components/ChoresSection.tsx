@@ -1,6 +1,6 @@
 import { ChoreIcon } from "@homeowner/bedrock/home";
 import { List, Menu, EmptyState, SearchField, SectionHeading } from "@homeowner/bedrock";
-import { BookOpen, ListChecks, Plus, SearchX } from "lucide-react";
+import { Library, ListChecks, Plus, SearchX } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { CatalogEntry } from "../../catalog/api/api";
@@ -129,7 +129,7 @@ export function ChoresSection() {
                 closeLabel={t("chores.sheet.close")}
                 items={[
                   { label: t("chores.menu.new"), icon: Plus, onSelect: () => setEditing({ kind: "new" }) },
-                  { label: t("chores.menu.catalog"), icon: BookOpen, onSelect: () => setEditing({ kind: "catalog" }) },
+                  { label: t("chores.menu.catalog"), icon: Library, onSelect: () => setEditing({ kind: "catalog" }) },
                 ]}
               />
             </div>
@@ -160,7 +160,7 @@ export function ChoresSection() {
               icon={ListChecks}
               title={t("chores.empty.title")}
               message={t("chores.empty.message")}
-              action={{ label: t("chores.empty.suggest"), icon: BookOpen, onClick: () => setEditing({ kind: "catalog" }) }}
+              action={{ label: t("chores.empty.suggest"), icon: Library, onClick: () => setEditing({ kind: "catalog" }) }}
               secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new" }) }}
             />
           ) : (

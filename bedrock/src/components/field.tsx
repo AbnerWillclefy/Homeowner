@@ -43,12 +43,12 @@ export function Field({
       )}
       {children({ id: uid, "aria-labelledby": `${uid}-label`, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {error ? (
-        <p id={errorId} role="alert" className="caption flex items-start gap-1 text-danger">
+        <p id={errorId} role="alert" className="caption m-0 flex items-start gap-1 text-danger">
           <CircleAlert aria-hidden className="size-4 shrink-0" />
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="caption text-text-muted">
+        <p id={hintId} className="caption m-0 text-text-muted">
           {hint}
         </p>
       ) : null}

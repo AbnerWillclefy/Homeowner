@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `Field`'s hint and error zero the host's paragraph margins; `Stepper`'s value is `section-title` (18px/24px, 600) with `min-w-8`.
+
 - Core: `Field`'s label and input zero the host's margins and the column gap is 8px; `EmptyState`'s title and message zero the host's paragraph margins; `Checkbox`'s row is 56px tall with a 16px gap; `Select` options draw the icon and label in a row with an 8px gap; `SegmentedControl` items are `body-strong` (14px, 500) and the selected one rings with `--border-strong`.
 
 - Core: `Menu` takes `presentation` (`auto`, today's behaviour, or `dropdown`, always the dropdown, for a Menu in a `Sheet`'s `tools`); `Select` options take `icon` (drawn before the label, and in the trigger once chosen); `SegmentedControl` options take `ariaLabel`; `EmptyState` takes `secondaryAction` and an `icon` on each action, drawing both buttons large and full width.
