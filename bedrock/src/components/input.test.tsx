@@ -48,13 +48,13 @@ it("labelEnd sits in the label's row, outside the label", () => {
 it("icon draws a decorative icon before the text and indents the field", () => {
   render(<Input label="Link" icon={Lock} readOnly value="x" />);
   const field = screen.getByRole("textbox", { name: "Link" });
-  expect(field.className).toContain("ps-11");
+  expect(field.className).toContain("ps-12");
   expect(field.parentElement!.querySelector("svg[aria-hidden]")).not.toBeNull();
 });
 
 it("without an icon the field is not wrapped or indented", () => {
   render(<Input label="Link" />);
   const field = screen.getByRole("textbox", { name: "Link" });
-  expect(field.className).not.toContain("ps-11");
+  expect(field.className).not.toContain("ps-12");
   expect(field.parentElement!.querySelector("svg")).toBeNull();
 });

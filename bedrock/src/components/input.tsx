@@ -17,7 +17,7 @@ export function Input({ label, hideLabel, hint, error, labelEnd, icon: Icon, cla
   return (
     <Field label={label} hideLabel={hideLabel} hint={hint} error={error} labelEnd={labelEnd}>
       {(control) => {
-        const input = <input {...rest} {...control} className={cn(fieldClass(!!error), Icon && "ps-11", className)} />;
+        const input = <input {...rest} {...control} className={cn(fieldClass(!!error), Icon && "ps-12", className)} />;
         if (!Icon) return input;
         return (
           <div className="relative">

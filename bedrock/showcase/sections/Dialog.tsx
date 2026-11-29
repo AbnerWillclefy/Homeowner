@@ -39,7 +39,7 @@ export default function DialogSection({ locale }: { locale: Locale }) {
           description={
             <>
               <p className="m-0">{t.leaveText}</p>
-              <ul className="m-0 flex list-disc flex-col gap-2 ps-5 [&_li]:m-0">
+              <ul className="m-0 flex list-disc flex-col gap-2 ps-4 [&_li]:m-0">
                 <li>{t.leaveOne}</li>
                 <li>{t.leaveTwo}</li>
               </ul>
