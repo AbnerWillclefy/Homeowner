@@ -30,3 +30,8 @@ export function formatDayTitle(day: string, locale: string): string {
   const text = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(at);
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
+
+/** When the plan on screen was read (`dataUpdatedAt`, epoch milliseconds) as a clock time in the Home's zone. */
+export function readAtTime(updatedAt: number, locale: string, timeZone: string): string {
+  return formatTime(new Date(updatedAt).toISOString(), locale, timeZone);
+}
