@@ -287,7 +287,7 @@ export const enUS = {
   "chores.empty.subtitle": "No Chores yet",
   "chores.empty.title": "What needs doing in your Home?",
   "chores.empty.message":
-    "Each Chore becomes Tasks in the day's plan, shared by each Resident's energy. Pick from the Catalog and review before saving.",
+    "Each Chore becomes Tasks in the day's plan, shared by each Resident's energy. Answer 3 questions and we suggest a list for you to review.",
   "chores.empty.suggest": "Suggest Chores",
   "chores.empty.scratch": "Start from scratch",
   "chores.noResults.title": "No Chores found",
@@ -877,22 +877,31 @@ export const enUS = {
   "catalog.review.remove.cancel": "Keep it",
   "catalog.review.removed": "{name} was removed.",
   "catalog.review.edited": "{name} was updated.",
-  "catalog.review.item.invalid": "Fix this Chore before creating your Home.",
+  "catalog.review.item.invalid": "Fix this Chore before saving.",
   "catalog.review.tooMany":
     "That is more Chores than can be created at once. Remove some and try again.",
   "catalog.review.lists.loading": "Getting ready to edit Chores...",
   "catalog.review.lists.error":
     "Something went wrong loading the lists needed to edit Chores. Try again in a moment.",
   "chores.catalog.heading": "Add from the Catalog",
-  "chores.catalog.loading": "Loading the Catalog...",
-  "chores.catalog.load.offline":
-    "Homeowner cannot reach the service, so the Catalog could not be loaded. Check your connection and try again.",
-  "chores.catalog.load.error":
-    "Something went wrong loading the Catalog. Try again in a moment.",
-  "chores.catalog.perRoom": "Once per room or area",
-  "chores.catalog.add": "Add",
-  "chores.catalog.add.label": "Add {name}",
-  "chores.catalog.close": "Close the Catalog",
+  "chores.catalog.saved": {
+    one: "{count} Chore added.",
+    other: "{count} Chores added.",
+  },
+  "catalog.review.submit": {
+    one: "Add {count} Chore",
+    other: "Add {count} Chores",
+  },
+  "catalog.save.partial": {
+    one: "{count} Chore was not saved: {names}. The others are already added and will not be created again. Tap Try again.",
+    other: "{count} Chores were not saved: {names}. The others are already added and will not be created again. Tap Try again.",
+  },
+  "catalog.save.offline":
+    "No Chore was saved because Homeowner cannot reach the service. Check your connection and try again.",
+  "catalog.save.error":
+    "Something went wrong and no Chore was saved. Try again in a moment.",
+  "catalog.save.refused":
+    "No Chore was saved. Fix the ones marked and try again.",
   "catalog.clean_kitchen": "Clean the kitchen",
   "catalog.wash_dishes": "Wash the dishes",
   "catalog.load_dishwasher": "Load and unload the dishwasher",
