@@ -3,10 +3,8 @@ import { List, Menu, EmptyState, SearchField, SectionHeading } from "@homeowner/
 import { Library, ListChecks, Plus, SearchX } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import type { CatalogEntry } from "../../catalog/api/api";
 import { createChore, updateChore, type Chore } from "../api/api";
-import { CatalogPicker } from "../../catalog/components/CatalogPicker";
-import { formFromEntry } from "../../catalog/logic/review";
+import { CatalogFlow } from "../../catalog/components/CatalogFlow";
 import { useToast } from "../../../shared/ui/useToast";
 import { useI18n } from "../../../shared/i18n";
 import { Button } from "../../../shared/ui/Button";
@@ -28,22 +26,19 @@ import { useChores } from "../hooks/useChores";
 /** The query parameter that opens a Chore's edit form on arrival. */
 export const EDIT_PARAM = "edit";
 
-/** Which Sheet is open: none, a new Chore, the Chore with this id, or one of the two Catalog steps. */
+/** Which Sheet is open: none, a new Chore, the Chore with this id, or the Catalog's questions and review. */
 type Editing =
   | { kind: "none" }
   | { kind: "new" }
   | { kind: "edit"; id: string }
-  /** Choosing a Catalog Chore. */
-  | { kind: "catalog" }
-  /** A new Chore pre-filled from this Catalog entry, over the Catalog. */
-  | { kind: "fromCatalog"; entry: CatalogEntry };
+  | { kind: "catalog" };
 
 const CHIP =
   "inline-flex min-h-11 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-4 text-sm font-medium text-text aria-pressed:border-brand aria-pressed:bg-brand-soft";
 
 /**
  * A Home's Chores: a search, Category chips, then the Chores grouped by Category. "+" adds one by hand or from the
- * Catalog; a tap on a row opens its Sheet, where it is edited or deleted (with Desfazer). Search and chip are
+ * Catalog (questions, then a review of suggested Chores); a tap on a row opens its Sheet, where it is edited or deleted (with Desfazer). Search and chip are
  * local: they start over each time the tab opens. Rendered inside the Home section, so it only exists while the
  * signed-in User has a Home.
  */
@@ -79,7 +74,7 @@ export function ChoresSection() {
   }
 
   const close = () => {
-    if (editing.kind === "new" || editing.kind === "catalog" || editing.kind === "fromCatalog") focusAdd();
+    if (editing.kind === "new" || editing.kind === "catalog") focusAdd();
     setEditing({ kind: "none" });
     if (params.has(EDIT_PARAM)) setParams({}, { replace: true });
   };
@@ -227,22 +222,14 @@ export function ChoresSection() {
             />
           )}
 
-          {(editing.kind === "catalog" || editing.kind === "fromCatalog") && (
-            <CatalogPicker onPick={(entry) => setEditing({ kind: "fromCatalog", entry })} onClose={close} />
-          )}
-
-          {editing.kind === "fromCatalog" && (
-            <ChoreForm
-              inDialog
-              initial={formFromEntry(editing.entry, t)}
-              mode="create"
-              idKey={`catalog-${editing.entry.id}`}
-              categories={state.categories}
-              demands={state.demands}
-              save={createChore}
-              responsible={responsibleFor(null)}
-              onSaved={onSaved}
-              onCancel={() => setEditing({ kind: "catalog" })}
+          {editing.kind === "catalog" && (
+            <CatalogFlow
+              onCreated={upsert}
+              onDone={(count) => {
+                if (count > 0) toast.show({ messageKey: "chores.catalog.saved", params: { count }, tone: "success" });
+                close();
+              }}
+              onClose={close}
             />
           )}
 

@@ -305,7 +305,7 @@ export const ptBR: Messages = {
   "chores.empty.subtitle": "Nenhum afazer ainda",
   "chores.empty.title": "O que precisa ser feito no seu lar?",
   "chores.empty.message":
-    "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Escolha do catálogo e revise antes de salvar.",
+    "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Responda 3 perguntas e sugerimos uma lista para você revisar.",
   "chores.empty.suggest": "Sugerir afazeres",
   "chores.empty.scratch": "Criar um do zero",
   "chores.noResults.title": "Nenhum afazer encontrado",
@@ -905,22 +905,31 @@ export const ptBR: Messages = {
   "catalog.review.removed": "{name} foi removido.",
   "catalog.review.edited": "{name} foi atualizado.",
   "catalog.review.item.invalid":
-    "Corrija este afazer antes de criar o seu lar.",
+    "Corrija este afazer antes de salvar.",
   "catalog.review.tooMany":
     "São afazeres demais para criar de uma vez. Remova alguns e tente de novo.",
   "catalog.review.lists.loading": "Preparando a edição dos afazeres...",
   "catalog.review.lists.error":
     "Algo deu errado ao carregar as listas necessárias para editar afazeres. Tente de novo em instantes.",
   "chores.catalog.heading": "Adicionar do Catálogo",
-  "chores.catalog.loading": "Carregando o Catálogo...",
-  "chores.catalog.load.offline":
-    "O Homeowner não consegue acessar o serviço, então o Catálogo não pôde ser carregado. Confira sua conexão e tente de novo.",
-  "chores.catalog.load.error":
-    "Algo deu errado ao carregar o Catálogo. Tente de novo em instantes.",
-  "chores.catalog.perRoom": "Um por cômodo ou área",
-  "chores.catalog.add": "Adicionar",
-  "chores.catalog.add.label": "Adicionar {name}",
-  "chores.catalog.close": "Fechar o Catálogo",
+  "chores.catalog.saved": {
+    one: "{count} afazer adicionado.",
+    other: "{count} afazeres adicionados.",
+  },
+  "catalog.review.submit": {
+    one: "Adicionar {count} afazer",
+    other: "Adicionar {count} afazeres",
+  },
+  "catalog.save.partial": {
+    one: "{count} afazer não foi salvo: {names}. Os outros já foram adicionados e não serão criados de novo. Toque em Tentar de novo.",
+    other: "{count} afazeres não foram salvos: {names}. Os outros já foram adicionados e não serão criados de novo. Toque em Tentar de novo.",
+  },
+  "catalog.save.offline":
+    "Nenhum afazer foi salvo porque o Homeowner não consegue falar com o serviço. Confira a sua conexão e tente de novo.",
+  "catalog.save.error":
+    "Algo deu errado e nenhum afazer foi salvo. Tente de novo daqui a pouco.",
+  "catalog.save.refused":
+    "Nenhum afazer foi salvo. Corrija os que estão marcados e tente de novo.",
   "catalog.clean_kitchen": "Limpar a cozinha",
   "catalog.wash_dishes": "Lavar a louça",
   "catalog.load_dishwasher": "Colocar e tirar a louça da lava-louças",

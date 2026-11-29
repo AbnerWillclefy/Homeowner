@@ -65,7 +65,7 @@ test("the + menu offers a new Chore and the Catalog, and focus comes back to + w
   await expect(page.getByRole("menuitem")).toHaveText(["New Chore", "From the Catalog"]);
   await page.getByRole("menuitem", { name: "From the Catalog" }).click();
   await expect(page.getByRole("dialog", { name: "Add from the Catalog" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Close the Catalog" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(add).toBeFocused();
 
   await add.click();
@@ -140,7 +140,7 @@ test("a Home with no Chores shows the first-use state with a way to add one", as
   await expect(page.getByRole("button", { name: "Add a Chore", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Suggest Chores" }).click();
   await expect(page.getByRole("dialog", { name: "Add from the Catalog" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Close the Catalog" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Start from scratch" }).click();
   await expect(page.getByRole("dialog", { name: "Add a Chore" })).toBeVisible();
   expect(deletes(fakeApi.requests)).toBe(2);

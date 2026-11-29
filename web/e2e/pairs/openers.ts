@@ -52,6 +52,14 @@ const row = (title: string) => async (page: Page) => {
   await opened(page);
 };
 
+/** The Chores screen's "+" menu, then "Do Catálogo": the Catalog's questions. */
+async function questions(page: Page): Promise<void> {
+  await button(page, ptBR["chores.add"]).click();
+  // On a phone the menu is a drawer of buttons, on a desktop a menu of menuitems.
+  await page.getByRole("menuitem", { name: ptBR["chores.menu.catalog"] }).or(dialog(page).getByRole("button", { name: ptBR["chores.menu.catalog"] })).click();
+  await opened(page);
+}
+
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "check-in": opened,
   // The Sheet is closed with its ✕, as its artboard's "Fechar" link does.
@@ -106,6 +114,13 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await opened(page);
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
+  "catalog-questions": questions,
+  "catalog-review": async (page) => {
+    await questions(page);
+    await dialog(page).getByRole("button", { name: ptBR["catalog.questions.submit"], exact: true }).click();
+    await dialog(page).getByRole("heading", { name: ptBR["catalog.review.heading"] }).waitFor();
+    await opened(page);
+  },
   "confirm-email": async (page) => {
     await page.evaluate(() => {
       const state = { usr: { email: "ana@example.test" }, key: "pairs", idx: 1 };
