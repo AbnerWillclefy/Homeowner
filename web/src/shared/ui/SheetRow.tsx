@@ -14,7 +14,6 @@ export function SheetRow({
   subtitle,
   size,
   footer,
-  id,
   children,
 }: {
   icon: ReactNode;
@@ -27,8 +26,6 @@ export function SheetRow({
   size?: "auto" | "full";
   /** The Sheet's pinned bottom button. */
   footer?: ReactNode;
-  /** On the row's button, so a screen can put focus back on it by id. */
-  id?: string;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -44,7 +41,7 @@ export function SheetRow({
         caption={caption}
         trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
       >
-        <button ref={opener} id={id} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} />
+        <button ref={opener} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} />
       </Row>
       <Sheet
         open={open}

@@ -29,9 +29,9 @@ describe("baselineCaption", () => {
     ["en-US", week(), "Normal every day"],
     ["pt-BR", week({}, LOW), "Baixa todos os dias"],
     // The artboard's case: Low on Friday and Sunday, Normal on the other five days.
-    ["pt-BR", week({ friday: LOW, sunday: LOW }), "Baixa às sextas e domingos"],
+    ["pt-BR", week({ friday: LOW, sunday: LOW }), "Baixa às sextas e aos domingos"],
     ["en-US", week({ friday: LOW, sunday: LOW }), "Low on Fridays and Sundays"],
-    ["pt-BR", week({ saturday: HIGH }), "Alta às sábados"],
+    ["pt-BR", week({ saturday: HIGH }), "Alta aos sábados"],
     ["pt-BR", week({ monday: LOW, friday: HIGH }), "Varia com o dia"],
     ["en-US", week({ monday: LOW, friday: HIGH }), "Varies by day"],
     ["pt-BR", week({ monday: null }), "Falta definir 1 dia"],

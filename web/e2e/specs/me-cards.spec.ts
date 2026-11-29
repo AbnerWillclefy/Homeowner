@@ -112,6 +112,16 @@ for (const l of LOCALES) {
       await expect(page.getByRole("dialog")).toHaveCount(1);
     });
 
+    test("keeps Me in the artboard's order: the plan rows, the History row, then Appearance, Reminders and Account", async ({ page }) => {
+      const history = page.getByRole("link", { name: /^(My Completions|Minhas conclusões)/ });
+      const targets = [...l.rows.slice(0, 3).map((n) => tabs.me.row(page, n)), history, ...l.rows.slice(3).map((n) => tabs.me.row(page, n))];
+      expect(targets).toHaveLength(7);
+      const ys: number[] = [];
+      for (const target of targets) ys.push((await target.boundingBox())!.y);
+      expect(ys).toEqual([...ys].sort((a, b) => a - b));
+      expect(new Set(ys).size).toBe(7);
+    });
+
     test("each row says what it holds, in one line under its name", async ({ page }) => {
       for (const [name, caption] of Object.entries(l.captions)) await expect(tabs.me.row(page, name)).toContainText(caption);
     });
