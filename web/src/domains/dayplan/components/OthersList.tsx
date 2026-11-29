@@ -35,7 +35,7 @@ export function OthersList({ rows, timeZone }: { rows: OtherRow[]; timeZone: str
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <SectionHeading variant="title" title={t("dayplan.others.heading")} end={<span className="caption text-text-muted">{progress}</span>} />
       <List>
         {rows.map((row) => {

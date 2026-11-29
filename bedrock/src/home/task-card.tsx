@@ -88,7 +88,7 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
       </div>
       {why && (
         <p className="m-0 flex items-start gap-2 body text-text-muted">
-          <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <Sparkles aria-hidden className="mt-1 size-4 shrink-0" />
           <span className="line-clamp-1">{why}</span>
         </p>
       )}

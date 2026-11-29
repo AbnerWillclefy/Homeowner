@@ -67,9 +67,9 @@ export function DoneToday({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {heading}
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {done.map((item) => {
           const category = choreCategory(item.category);
           const busy = refreshing && movedId === item.id;

@@ -32,7 +32,7 @@ export function PoolList({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <SectionHeading
         variant="title"
         title={t("dayplan.pool.heading")}
