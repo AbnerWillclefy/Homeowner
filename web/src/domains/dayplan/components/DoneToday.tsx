@@ -21,6 +21,7 @@ export function DoneToday({
   today,
   timeZone,
   refreshing,
+  offline = false,
 }: {
   done: CompletedTask[];
   rows?: boolean;
@@ -30,6 +31,8 @@ export function DoneToday({
   timeZone: string | null;
   /** The Day Plan is being read again behind what is on screen. */
   refreshing: boolean;
+  /** The browser has no connection, so Change time is left out (Desfazer only drops a local held write). */
+  offline?: boolean;
 }) {
   const { t, locale } = useI18n();
   const { held, undo } = useHeldWrite();
@@ -84,7 +87,7 @@ export function DoneToday({
                     <Button variant="ghost" size="sm" aria-label={t("dayplan.done.undo.named", { task: item.choreName })} onClick={() => undo(held.id)}>
                       {t("undo.action")}
                     </Button>
-                  ) : timeZone !== null && item.completionId !== undefined ? (
+                  ) : !offline && timeZone !== null && item.completionId !== undefined ? (
                     <ChangeTimeAction
                       completion={{ id: item.completionId, choreName: item.choreName, completedAt: item.completedAt }}
                       today={today}

@@ -268,7 +268,7 @@ function PlanView({
         </div>
       )}
 
-      <DoneToday done={plan.doneToday} rows={allDone} today={plan.date} timeZone={timeZone} refreshing={refreshing} />
+      <DoneToday done={plan.doneToday} rows={allDone} today={plan.date} timeZone={timeZone} refreshing={refreshing} offline={offline} />
 
       <OfferGroup
         offers={plan.planned ? plan.swaps.outgoing : []}

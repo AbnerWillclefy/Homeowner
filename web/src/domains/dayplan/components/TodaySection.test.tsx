@@ -35,9 +35,9 @@ const RESIDENTS = [
   { id: "bia", you: false, name: "Bia", initials: "BI", avatarTone: "pets", photoUrl: null },
 ];
 
-function show(plan: DayPlan, { offline = false, note = null }: { offline?: boolean; note?: "energy" | null } = {}) {
+function show(plan: DayPlan, { offline = false, note = null, timezone }: { offline?: boolean; note?: "energy" | null; timezone?: string } = {}) {
   const shell = {
-    home: { state: { kind: "loading" } },
+    home: { state: timezone ? { kind: "ready", home: { timezone } } : { kind: "loading" } },
     residents: { byResidentId: (id: string) => RESIDENTS.find((r) => r.id === id) },
   } as unknown as Shell;
   const i18n: I18n = { locale: "en-US", setLocale: () => {}, t: (key, params) => translate("en-US", key, params) };
@@ -132,6 +132,17 @@ describe("TodaySection own Tasks", () => {
     expect(actions.every((b) => b.disabled)).toBe(true);
     expect(container.textContent?.match(/No connection, the actions return/g)).toHaveLength(1);
     expect(button(/Accept all 2 Tasks/)!.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("leaves Change time out offline and keeps it online", () => {
+    // The Change time Sheet reads a media query on mount; jsdom has none.
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    const sent = { ...done("d1", "09:02"), completionId: "c1" };
+    const plan = dayPlan({ mine, doneToday: [sent] });
+    show(plan, { offline: true, timezone: "America/Sao_Paulo" });
+    expect(button(/^Change time: Done d1/)).toBeUndefined();
+    show(plan, { timezone: "America/Sao_Paulo" });
+expect(button(/^Change time: Done d1/)).toBeTruthy();
   });
 
   it("enables them online, with no note", () => {
