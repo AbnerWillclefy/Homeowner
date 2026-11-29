@@ -287,7 +287,7 @@ export const enUS = {
   "chores.empty.subtitle": "No Chores yet",
   "chores.empty.title": "What needs doing in your Home?",
   "chores.empty.message":
-    "Answer 3 questions and we suggest a list for you to review.",
+    "Each Chore becomes Tasks in the day's plan, shared by each Resident's energy. Answer 3 questions and we suggest a list for you to review.",
   "chores.empty.suggest": "Suggest Chores",
   "chores.empty.scratch": "Start from scratch",
   "chores.noResults.title": "No Chores found",

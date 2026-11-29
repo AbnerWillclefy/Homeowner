@@ -89,7 +89,7 @@ export function CatalogFlow({ onCreated, onDone, onClose }: Props) {
         ) : (
           <ButtonRow
             start={
-              <Button variant="secondary" disabled={saving} onClick={() => flow.setStep("questions")}>
+              <Button variant="secondary" disabled={saving || flow.committed} onClick={() => flow.setStep("questions")}>
                 {t("home.create.back")}
               </Button>
             }

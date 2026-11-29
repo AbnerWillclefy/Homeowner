@@ -35,7 +35,7 @@ export type SaveStatus =
 interface Handlers {
   /** A Chore was created: the Chores list takes it in. */
   onCreated(chore: Chore): void;
-  /** Every reviewed Chore is saved (or the Resident kept none). */
+  /** Every reviewed Chore is saved. */
   onDone(count: number): void;
 }
 
@@ -140,6 +140,8 @@ export function useCatalogFlow({ onCreated, onDone }: Handlers) {
     itemErrors,
     changeItems,
     save,
+    /** Something saved: going back to the questions would propose the saved Chores again. */
+    committed: alreadySaved > 0,
     submit: () => submit(),
   };
 }

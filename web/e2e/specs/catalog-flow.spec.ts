@@ -1,4 +1,5 @@
 import { test, expect } from "../fixtures";
+import { fieldErrors } from "../mocks/api";
 import { catalogHandlers } from "../mocks/handlers/catalog";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
@@ -58,12 +59,25 @@ test("when one creation fails, the message names it and Retry creates only that 
   await expect(dialog.getByRole("alert").filter({ hasText: "1 Chore was not saved: Change the bed linen." })).toBeVisible();
   // Only the one that failed is left to retry.
   await expect(dialog.getByText("Clean the bathroom", { exact: true })).toHaveCount(0);
+  // Going back would propose the saved Chores again.
+  await expect(dialog.getByRole("button", { name: "Back" })).toBeDisabled();
   expect(posts(fakeApi.requests)).toHaveLength(4);
 
   await dialog.getByRole("button", { name: "Try again" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("4 Chores added.")).toBeVisible();
   expect(posts(fakeApi.requests)).toHaveLength(5);
   expect(posts(fakeApi.requests).map((r) => (r.body as { name: string }).name).slice(4)).toEqual(["Change the bed linen"]);
   for (const name of PROPOSED) await expect(tabs.chores.chore(page, name)).toBeVisible();
   expect(fakeApi.state.chores.map((c) => c.name).sort()).toEqual([...PROPOSED].sort());
+});
+
+test("when every creation is refused, the review says so and nothing is added", async ({ page, fakeApi }) => {
+  fakeApi.override("POST /home/chores", fieldErrors({ name: "required" }));
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Add 4 Chores" }).click();
+
+  await expect(dialog.getByRole("alert").filter({ hasText: "No Chore was saved. Fix the ones marked and try again." })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Back" })).toBeEnabled();
+  expect(fakeApi.state.chores).toHaveLength(0);
 });

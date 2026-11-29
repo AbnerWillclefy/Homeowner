@@ -293,7 +293,7 @@ export const ptBR: Messages = {
   "chores.empty.subtitle": "Nenhum afazer ainda",
   "chores.empty.title": "O que precisa ser feito no seu lar?",
   "chores.empty.message":
-    "Responda 3 perguntas e sugerimos uma lista para você revisar.",
+    "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Responda 3 perguntas e sugerimos uma lista para você revisar.",
   "chores.empty.suggest": "Sugerir afazeres",
   "chores.empty.scratch": "Criar um do zero",
   "chores.noResults.title": "Nenhum afazer encontrado",
