@@ -1,15 +1,14 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { Button, Input, PageHeader } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
-import { createSignInSubmitter } from "../logic/authSubmit";
-import type { CognitoFailure, SignInResult } from "../api/cognito";
-import { failureMessage, fieldError } from "../logic/failureText";
-import { Card } from "../../../shared/ui/Card";
-import { PageHeader } from "../../../shared/ui/PageHeader";
 import { FormError } from "../../../shared/ui/FormError";
-import { PasswordField } from "./PasswordField";
+import { Logo } from "../../../shared/ui/Logo";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
+import type { CognitoFailure, SignInResult } from "../api/cognito";
+import { fieldMessage, formMessage } from "../logic/failureText";
+import { createSignInSubmitter } from "../logic/authSubmit";
+import { PasswordField } from "./PasswordField";
 
 interface Props {
   /** Prefilled after confirming an email. */
@@ -40,50 +39,47 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
   }
 
   return (
-    <section aria-labelledby="signin-heading">
-      <PageHeader id="signin-heading" title={t("signIn.heading")}>
-        {t("signIn.hint")}
-      </PageHeader>
-      <Card>
-        <form onSubmit={submit}>
-          <label htmlFor="signin-email" className="mt-0">{t("signIn.emailLabel")}</label>
-          <input
-            id="signin-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            defaultValue={initialEmail}
-            required
-            {...fieldError(problem, "email", FORM)}
-          />
-          <label htmlFor="signin-password">{t("signIn.passwordLabel")}</label>
-          <PasswordField
-            id="signin-password"
-            name="password"
-            autoComplete="current-password"
-            required
-            {...fieldError(problem, "password", FORM)}
-          />
-          <p className="mt-1">
-            <Button variant="link" onClick={onForgotPassword}>
-              {t("signIn.forgotPassword")}
+    <section aria-labelledby="signin-heading" className="flex flex-1 flex-col gap-6">
+      <div className="mt-8">
+        <Logo />
+      </div>
+      <PageHeader id="signin-heading" title={t("signIn.heading")} subtitle={t("signIn.hint")} wrapSubtitle />
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <Input
+          label={t("signIn.emailLabel")}
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={initialEmail}
+          required
+          error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+        />
+        <PasswordField
+          label={t("signIn.passwordLabel")}
+          labelEnd={
+            <Button variant="ghost" size="sm" className="-me-2 h-auto min-h-0 px-2 text-brand max-tablet:h-auto pointer-coarse:h-auto" onClick={onForgotPassword}>
+              <span className="caption underline underline-offset-2">{t("signIn.forgotPassword")}</span>
             </Button>
-          </p>
-          <FormError form={FORM}>{problem && failureMessage(t, problem, config.passwordPolicy)}</FormError>
-          <Button type="submit" fullWidth className="mt-4" pending={busy}>
-            {t("signIn.submit")}
-          </Button>
-        </form>
-      </Card>
-      <p className="mt-4 text-center">
-        {t("signIn.newHere")}{" "}
-        <Button variant="link" onClick={onNeedsSignUp}>
+          }
+          name="password"
+          autoComplete="current-password"
+          required
+          error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+        />
+        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy)}</FormError>
+        <Button type="submit" size="lg" className="w-full" loading={busy}>
+          {t("signIn.submit")}
+        </Button>
+      </form>
+      <div className="mt-auto flex flex-col gap-2">
+        <p className="m-0 text-center text-text-muted">{t("signIn.newHere")}</p>
+        <Button variant="secondary" size="lg" className="w-full" onClick={onNeedsSignUp}>
           {t("signIn.newHereAction")}
         </Button>
-      </p>
+      </div>
     </section>
   );
 }

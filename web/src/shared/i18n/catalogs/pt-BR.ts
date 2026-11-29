@@ -653,46 +653,45 @@ export const ptBR: Messages = {
   "today.hero.retry": "Tentar de novo",
 
   // Cadastro
-  "signUp.heading": "Cadastrar-se",
-  "signUp.hint": "Crie uma conta e depois crie o seu lar ou entre em um.",
+  "signUp.heading": "Criar conta",
+  "signUp.hint": "Um login só seu. Quem mora com você cria o próprio.",
   "signUp.emailLabel": "E-mail",
   "signUp.passwordLabel": "Senha",
-  "signUp.confirmLabel": "Confirmar senha",
-  "signUp.mismatch": "As duas senhas não são iguais.",
-  "signUp.submit": "Cadastrar",
-  "signUp.haveLogin": "Já se cadastrou?",
-  "signUp.haveLoginAction": "Entrar",
+  "signUp.submit": "Criar conta",
 
   // Entrar
   "signIn.heading": "Entrar",
-  "signIn.hint": "Veja o que é seu para fazer hoje.",
+  "signIn.hint": "Divida os afazeres domésticos do seu lar de forma justa.",
   "signIn.confirmedNotice": "Seu e-mail foi confirmado. Entre para começar.",
-  "signIn.forgotPassword": "Esqueceu a senha?",
+  "signIn.forgotPassword": "Esqueci a senha",
   "signIn.passwordChangedNotice": "Senha alterada. Entre com a nova senha.",
   "signIn.emailLabel": "E-mail",
   "signIn.passwordLabel": "Senha",
   "signIn.submit": "Entrar",
-  "signIn.newHere": "Novo por aqui?",
-  "signIn.newHereAction": "Cadastrar-se",
+  "signIn.newHere": "Primeira vez aqui?",
+  "signIn.newHereAction": "Criar conta",
 
   // Confirmar e-mail
-  "confirm.heading": "Confirme seu e-mail",
-  "confirm.intro": "Enviamos um código para {email}.",
-  "confirm.codeLabel": "Código do e-mail",
+  "confirm.heading": "Confira seu e-mail",
+  "confirm.intro": "Mandamos um código de 6 dígitos para {email}.",
+  "confirm.codeLabel": "Código",
   "confirm.submit": "Confirmar",
-  "confirm.resend": "Enviar um novo código",
-  "confirm.useOtherEmail": "Usar outro e-mail",
+  "confirm.resend": "Mandar outro código",
   "confirm.resent": "Um novo código está a caminho. Use o e-mail mais recente.",
 
-  // Redefinir senha
-  "forgot.heading": "Redefinir senha",
+  // Esqueci a senha
+  "forgot.heading": "Esqueci a senha",
   "forgot.intro": "Informe o e-mail do seu login e enviaremos um código.",
+  "forgot.subtitle": "Mandamos um código para criar uma senha nova.",
+  "forgot.step.email": "E-mail",
+  "forgot.step.code": "Nova senha",
+  "forgot.progress": "Passo {step} de {total}",
   "forgot.send": "Enviar código",
-  "forgot.sent": "Se {email} tiver um login, enviamos um código para ele. Pode levar alguns minutos; veja também o spam.",
+  "forgot.sent": "Código enviado para {email}.",
   "forgot.newPasswordLabel": "Nova senha",
-  "forgot.submit": "Trocar senha",
+  "forgot.weakPassword": "Use {rules}",
+  "forgot.submit": "Salvar nova senha",
   "forgot.startAgain": "Começar de novo",
-  "forgot.back": "Voltar para entrar",
   "forgot.failure.expiredCode": "Esse código expirou. Toque em Começar de novo para receber outro.",
 
   // Conectado
@@ -752,6 +751,12 @@ export const ptBR: Messages = {
   // Invites: arriving from a link, joining, and sharing one
   "invite.checking": "Verificando seu convite...",
   "invite.signedOut.heading": "Você foi convidado para um lar",
+  "invite.signedOut.label": "Convite",
+  "invite.signedOut.title": "Para morar num lar",
+  "invite.signedOut.explain": "Os afazeres são divididos pela energia de cada um. Você só assume o que aceitar.",
+  "invite.signedOut.next": "Para entrar no lar, crie um login ou entre no seu. O convite fica guardado.",
+  "invite.signedOut.haveLogin": "Já tenho login",
+  "invite.signedOut.expiry": "Vale até {date}, para uma pessoa.",
   "invite.lookup.problem":
     "O Homeowner não conseguiu verificar seu convite agora. O link foi guardado, então você ainda pode entrar e tentar de novo.",
   "invite.dead.not_found":
@@ -780,6 +785,10 @@ export const ptBR: Messages = {
     "Você não está mais conectado. Entre de novo para continuar.",
   "invite.failure.retry": "Tentar de novo",
   "invite.rating.heading": "Avalie os afazeres mais pesados",
+  "invite.rating.joined": "Você entrou em {home}.",
+  "invite.rating.joinedUnnamed": "Você entrou no lar.",
+  "invite.rating.subtitle": "Assim o plano já começa sabendo o que te cansa. Cada resposta salva na hora.",
+  "invite.rating.preferenceOf": "Sua preferência por {chore}",
   "invite.rating.loading": "Carregando os afazeres...",
   "invite.rating.problem":
     "Não foi possível carregar os afazeres, então não há o que avaliar agora. Você pode pular esta etapa.",

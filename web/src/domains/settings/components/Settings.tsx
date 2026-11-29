@@ -1,10 +1,9 @@
 import { SegmentedControl } from "@homeowner/bedrock";
-import { Settings2, SunMoon } from "lucide-react";
+import { SunMoon } from "lucide-react";
 import type { ReactNode } from "react";
 import { RowTile } from "../../../shared/ui/RowTile";
 import { SheetRow } from "../../../shared/ui/SheetRow";
 import { useUndoable } from "../../../shared/undo/useUndoable";
-import { SectionCard } from "../../../shared/ui/SectionCard";
 import { isLocale, LANGUAGE_NAME, LOCALES, useI18n, type MessageKey } from "../../../shared/i18n";
 import { THEME_CHOICES, isThemeChoice, useTheme, type ThemeChoice } from "../../../shared/theme";
 
@@ -14,19 +13,12 @@ const CHOICE_KEY: Record<ThemeChoice, MessageKey> = {
   dark: "settings.appearance.dark",
 };
 
-// A select inside a row sizes to its options, not to the whole width.
-const IN_ROW = "mt-0 w-auto max-w-full";
-
-// A setting's name on the left and its select on the right, wrapping under it when the text is large.
-const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3";
-
-function AppearanceSelect({ className }: { className?: string }) {
+function AppearanceSelect() {
   const { t } = useI18n();
   const { choice, setChoice } = useTheme();
   return (
     <select
       id="settings-appearance"
-      className={className}
       value={choice}
       onChange={(event) => {
         if (isThemeChoice(event.target.value)) setChoice(event.target.value);
@@ -41,12 +33,11 @@ function AppearanceSelect({ className }: { className?: string }) {
   );
 }
 
-function LanguageSelect({ className }: { className?: string }) {
+function LanguageSelect() {
   const { locale, setLocale } = useI18n();
   return (
     <select
       id="settings-language"
-      className={className}
       value={locale}
       onChange={(event) => {
         if (isLocale(event.target.value)) setLocale(event.target.value);
@@ -84,8 +75,8 @@ export function LanguageSetting() {
 }
 
 /**
- * Both settings under one Settings heading, for the onboarding screens. The signed-out screens use
- * `SettingsCard` instead; the Me tab uses `AppearanceRow`.
+ * Both settings under one Settings heading, for the onboarding screens. The signed-out screens have no such
+ * control (the language and theme come from the device or what was stored); the Me tab uses `AppearanceRow`.
  */
 export function Settings() {
   const { t } = useI18n();
@@ -95,29 +86,6 @@ export function Settings() {
       <AppearanceSetting />
       <LanguageSetting />
     </section>
-  );
-}
-
-/** Appearance and Language on the signed-out screens: one titled card, a row each, the name on the left as its label. */
-export function SettingsCard({ headingLevel }: { headingLevel?: 3 | 4 }) {
-  const { t } = useI18n();
-  return (
-    <SectionCard id="settings-card-heading" icon={Settings2} title={t("settings.heading")} headingLevel={headingLevel}>
-      <div className="flex flex-col divide-y divide-border/30">
-        <div className={ROW}>
-          <label htmlFor="settings-appearance" className="mt-0">
-            {t("settings.appearance.label")}
-          </label>
-          <AppearanceSelect className={IN_ROW} />
-        </div>
-        <div className={ROW}>
-          <label htmlFor="settings-language" className="mt-0">
-            {t("settings.language.label")}
-          </label>
-          <LanguageSelect className={IN_ROW} />
-        </div>
-      </div>
-    </SectionCard>
   );
 }
 

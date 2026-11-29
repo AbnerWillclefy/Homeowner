@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
-import { CircleAlert, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
 
@@ -11,6 +11,7 @@ const bannerVariants = cva(
         danger: "bg-danger-soft",
         warning: "bg-warning-soft",
         neutral: "bg-surface-hover",
+        positive: "bg-surface-hover",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -21,6 +22,8 @@ const tones = {
   danger: { role: "alert", icon: CircleAlert, color: "text-danger" },
   warning: { role: "status", icon: TriangleAlert, color: "text-warning" },
   neutral: { role: "status", icon: Info, color: "text-text-muted" },
+  /** Something went right, for example a join; the surface is neutral and only the icon is green. */
+  positive: { role: "status", icon: CircleCheck, color: "text-positive" },
 } as const;
 
 type BannerProps = Omit<ComponentProps<"div">, "children" | "role"> & {

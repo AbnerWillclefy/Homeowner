@@ -15,8 +15,11 @@ export type InputProps = Omit<ComponentProps<"input">, "id"> & {
 export function Input({ label, hideLabel, hint, error, labelEnd, end, className, ...rest }: InputProps) {
   return (
     <Field label={label} hideLabel={hideLabel} hint={hint} error={error} labelEnd={labelEnd}>
-      {(control) =>
-        end ? (
+      {(control) => {
+        // The field's hint or error follows the caller's own description (a list of rules), never replaces it.
+        const describedBy = [rest["aria-describedby"], control["aria-describedby"]].filter(Boolean).join(" ") || undefined;
+        const props = { ...rest, ...control, "aria-describedby": describedBy };
+        return end ? (
           <div
             data-slot="input-box"
             className={cn(
@@ -24,13 +27,13 @@ export function Input({ label, hideLabel, hint, error, labelEnd, end, className,
               "flex items-center gap-1 pe-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
             )}
           >
-            <input {...rest} {...control} className={cn("body m-0 h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:inherit] text-text outline-none placeholder:text-text-muted disabled:opacity-(--opacity-disabled)", className)} />
+            <input {...props} className={cn("body m-0 h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:inherit] text-text outline-none placeholder:text-text-muted disabled:opacity-(--opacity-disabled)", className)} />
             {end}
           </div>
         ) : (
-          <input {...rest} {...control} className={cn(fieldClass(!!error), className)} />
-        )
-      }
+          <input {...props} className={cn(fieldClass(!!error), className)} />
+        );
+      }}
     </Field>
   );
 }

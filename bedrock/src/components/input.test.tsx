@@ -60,3 +60,14 @@ it("an error colours the box's border when there is an end", () => {
   render(<Input label="Password" error="No." end={<span>x</span>} />);
   expect(screen.getByRole("textbox").parentElement!.className).toContain("border-danger");
 });
+
+it("keeps the caller's own description ahead of the hint and the error", () => {
+  render(
+    <>
+      <p id="rules">At least 8 characters</p>
+      <Input label="Password" aria-describedby="rules" error="Too short." />
+    </>,
+  );
+  expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toMatch(/^rules .+-error$/);
+  expect(screen.getByRole("textbox", { description: "At least 8 characters Too short." })).toBeTruthy();
+});

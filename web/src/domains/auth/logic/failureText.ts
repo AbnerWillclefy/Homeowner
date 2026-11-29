@@ -1,4 +1,3 @@
-import { formErrorId } from "../../../shared/ui/formErrorId";
 import type { MessageKey, Translate } from "../../../shared/i18n";
 import type { CognitoFailure } from "../api/cognito";
 import { describeRules, type PasswordPolicy } from "./passwordPolicy";
@@ -38,21 +37,6 @@ export function failureField(failure: CognitoFailure): FailureField | null {
 }
 
 /**
- * The accessibility attributes for one input: invalid and pointing at the form's error when the failure is
- * about this field. `baseIds` are the field's own hints, kept ahead of the error in `aria-describedby`.
- */
-export function fieldError(
-  problem: CognitoFailure | null,
-  field: FailureField,
-  form: string,
-  baseIds?: string,
-): { "aria-invalid": true | undefined; "aria-describedby": string | undefined } {
-  const about = problem !== null && failureField(problem) === field;
-  const ids = [baseIds, about ? formErrorId(form) : undefined].filter(Boolean).join(" ");
-  return { "aria-invalid": about || undefined, "aria-describedby": ids || undefined };
-}
-
-/**
  * Plain wording for a failed Cognito call in the current language. Call it at render with the
  * failure kept in state, so a language switch changes the words. A refused password carries the
  * policy's rules, which depend on the language too.
@@ -61,4 +45,14 @@ export function failureMessage(t: Translate, failure: CognitoFailure, policy: Pa
   const params =
     failure.kind === "invalid-password" ? { rules: ruleSentence(t, describeRules(policy)) } : undefined;
   return t(failureKey(failure), params);
+}
+
+/** The wording for the failure when it is about this field, else undefined: the field's own error line. */
+export function fieldMessage(t: Translate, problem: CognitoFailure | null, field: FailureField, policy: PasswordPolicy): string | undefined {
+  return problem !== null && failureField(problem) === field ? failureMessage(t, problem, policy) : undefined;
+}
+
+/** The wording for a failure that belongs to no field (a refused sign-in, a lost connection): the form's alert. */
+export function formMessage(t: Translate, problem: CognitoFailure | null, policy: PasswordPolicy): string | undefined {
+  return problem !== null && failureField(problem) === null ? failureMessage(t, problem, policy) : undefined;
 }

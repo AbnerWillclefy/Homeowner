@@ -2,32 +2,26 @@ import { describe, expect, it } from "vitest";
 import { enUS } from "./en-US";
 
 // Characterisation: the en-US wording of the sign-up, confirm, sign-in and
-// signed-in screens is unchanged from the literals that were in the components
-// on main before they moved into the catalog.
+// signed-in screens, as the Entrada artboards (#950) word them.
 const expected: Record<string, string> = {
-  "signUp.heading": "Sign up",
+  "signUp.heading": "Create account",
   "signUp.emailLabel": "Email",
   "signUp.passwordLabel": "Password",
-  "signUp.confirmLabel": "Confirm password",
-  "signUp.mismatch": "The two passwords do not match.",
-  "signUp.submit": "Sign up",
-  "signUp.haveLogin": "Already signed up?",
-  "signUp.haveLoginAction": "Sign in",
+  "signUp.submit": "Create account",
 
   "signIn.heading": "Sign in",
   "signIn.confirmedNotice": "Your email is confirmed. Sign in to start.",
   "signIn.emailLabel": "Email",
   "signIn.passwordLabel": "Password",
   "signIn.submit": "Sign in",
-  "signIn.newHere": "New here?",
-  "signIn.newHereAction": "Sign up",
+  "signIn.newHere": "First time here?",
+  "signIn.newHereAction": "Create account",
 
-  "confirm.heading": "Confirm your email",
-  "confirm.intro": "We sent a code to {email}.",
-  "confirm.codeLabel": "Code from the email",
+  "confirm.heading": "Check your email",
+  "confirm.intro": "We sent a 6-digit code to {email}.",
+  "confirm.codeLabel": "Code",
   "confirm.submit": "Confirm",
-  "confirm.resend": "Send a new code",
-  "confirm.useOtherEmail": "Use a different email",
+  "confirm.resend": "Send another code",
   "confirm.resent": "A new code is on its way. Use the latest email.",
 
   "signedIn.emailFallback": "your email",
