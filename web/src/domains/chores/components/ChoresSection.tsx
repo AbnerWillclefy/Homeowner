@@ -1,5 +1,5 @@
 import { ChoreIcon } from "@homeowner/bedrock/home";
-import { List, Menu, EmptyState, SearchField } from "@homeowner/bedrock";
+import { List, Menu, EmptyState, SearchField, SectionHeading } from "@homeowner/bedrock";
 import { BookOpen, ListChecks, Plus, SearchX } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -156,17 +156,13 @@ export function ChoresSection() {
       {ready && (
         <>
           {state.chores.length === 0 ? (
-            <div className="flex flex-col items-stretch gap-2">
-              <EmptyState
-                icon={ListChecks}
-                title={t("chores.empty.title")}
-                message={t("chores.empty.message")}
-                action={{ label: t("chores.menu.catalog"), onClick: () => setEditing({ kind: "catalog" }) }}
-              />
-              <Button variant="secondary" onClick={() => setEditing({ kind: "new" })}>
-                {t("chores.menu.new")}
-              </Button>
-            </div>
+            <EmptyState
+              icon={ListChecks}
+              title={t("chores.empty.title")}
+              message={t("chores.empty.message")}
+              action={{ label: t("chores.empty.suggest"), icon: BookOpen, onClick: () => setEditing({ kind: "catalog" }) }}
+              secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new" }) }}
+            />
           ) : (
             <>
               <SearchField
@@ -201,9 +197,11 @@ export function ChoresSection() {
 
               {groups.map((group) => (
                 <section key={group.category} aria-labelledby={`chores-${group.category}`} className="mt-0 flex flex-col gap-2">
-                  <h2 id={`chores-${group.category}`} className="my-0 text-sm font-medium text-muted">
-                    {labelText(t, categoryLabel(group.category))} · {group.chores.length}
-                  </h2>
+                  <SectionHeading
+                    variant="label"
+                    id={`chores-${group.category}`}
+                    title={`${labelText(t, categoryLabel(group.category))} · ${group.chores.length}`}
+                  />
                   <List>
                     {group.chores.map((chore: Chore) => (
                       <ChoreItem key={chore.id} chore={chore} onOpen={() => setEditing({ kind: "edit", id: chore.id })} />

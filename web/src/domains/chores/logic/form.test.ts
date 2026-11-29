@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Chore } from "../api/api";
 import { effortToLevel, levelToEffort } from "./effortLevels";
-import { intervalForPreset, presetForText } from "./intervalPresets";
-import { emptyForm, formFromChore, toChoreInput, toggled, type ChoreFormState } from "./form";
+import { daysFromStepper, daysToStepper, emptyForm, formFromChore, toChoreInput, toggled, MAX_INTERVAL_DAYS, type ChoreFormState } from "./form";
 
 const FORM: ChoreFormState = {
   name: "Wash dishes",
@@ -106,24 +105,23 @@ describe("emptyForm", () => {
   });
 });
 
-describe("named levels and presets on the wire", () => {
-  it("sends the same numbers a named level and a preset stand for", () => {
+describe("named levels on the wire", () => {
+  it("sends the same numbers a named level and a monthly interval stand for", () => {
     const sent = toChoreInput({
       ...FORM,
       baseEffort: levelToEffort("very_heavy"),
-      intervalDays: String(intervalForPreset("monthly")),
+      intervalDays: "30",
     });
     expect(sent.baseEffort).toBe(5);
     expect(sent.intervalDays).toBe(30);
   });
 
-  it("opens an existing Chore on its level and preset", () => {
+  it("opens an existing Chore on its level and days", () => {
     const chore = { id: "c1", ...toChoreInput(FORM), baseEffort: 4, intervalDays: 10 } as unknown as Chore;
     const form = formFromChore(chore);
     expect(effortToLevel(form.baseEffort)).toBe("heavy");
-    expect(presetForText(form.intervalDays)).toBe("custom");
     expect(form.intervalDays).toBe("10");
-    expect(presetForText(formFromChore({ ...chore, intervalDays: 14 }).intervalDays)).toBe("every_2_weeks");
+    expect(formFromChore({ ...chore, intervalDays: null }).intervalDays).toBe("");
   });
 });
 
@@ -133,5 +131,26 @@ describe("toggled", () => {
     expect(toggled(list, 3)).toEqual([1, 2, 3]);
     expect(toggled(list, 1)).toEqual([2]);
     expect(list).toEqual([1, 2]);
+  });
+});
+
+describe("the stepper's days", () => {
+  it("reads a blank or odd text as 0, the one-off", () => {
+    for (const text of ["", "  ", "abc", "0", "-3", "7.5"]) expect(daysToStepper(text)).toBe(0);
+    expect(daysToStepper("3")).toBe(3);
+    expect(daysToStepper(" 14 ")).toBe(14);
+  });
+
+  it("writes 0 as blank (one-off) and any other number as its digits", () => {
+    expect(daysFromStepper(0)).toBe("");
+    expect(daysFromStepper(1)).toBe("1");
+    expect(daysFromStepper(MAX_INTERVAL_DAYS)).toBe("365");
+  });
+
+  it("a one-off Chore opens at 0 and saves null; 1 saves 1", () => {
+    const oneOff = { id: "c1", ...toChoreInput(FORM), intervalDays: null } as unknown as Chore;
+    expect(daysToStepper(formFromChore(oneOff).intervalDays)).toBe(0);
+    expect(toChoreInput({ ...FORM, intervalDays: daysFromStepper(0) }).intervalDays).toBeNull();
+    expect(toChoreInput({ ...FORM, intervalDays: daysFromStepper(1) }).intervalDays).toBe(1);
   });
 });

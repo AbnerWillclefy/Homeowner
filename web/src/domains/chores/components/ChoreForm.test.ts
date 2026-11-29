@@ -11,6 +11,12 @@ import type { Resident } from "../../residents/api/api";
 import { chore } from "../testing/fixtures";
 import { emptyForm } from "../logic/form";
 
+// jsdom lacks what Radix Select and Menu call when they open.
+Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+
 const api = vi.hoisted(() => ({ setResponsible: vi.fn(), clearResponsible: vi.fn(), updateChore: vi.fn() }));
 vi.mock("../api/api", async (original) => ({ ...(await original<typeof import("../api/api")>()), ...api }));
 
@@ -36,41 +42,54 @@ function props(over: Record<string, unknown> = {}) {
 
 beforeEach(() => vi.resetAllMocks());
 
+const keydown = (el: Element, key: string) => act(() => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+
+/** The Radix Select trigger named by its visible label. */
+const combo = (root: ParentNode, label: string) =>
+  [...root.querySelectorAll<HTMLButtonElement>("[role=combobox]")].find((el) => document.getElementById(el.getAttribute("aria-labelledby") ?? "")?.textContent === label)!;
+
+/** Opens a select the way a keyboard does and lists its options. */
+function optionsOf(trigger: HTMLElement): string[] {
+  keydown(trigger, "Enter");
+  return [...document.querySelectorAll("[role=option]")].map((o) => o.textContent ?? "");
+}
+
+/** Chooses an option of a select by its text, with the keyboard. */
+function pick(trigger: HTMLElement, option: string) {
+  optionsOf(trigger);
+  keydown([...document.querySelectorAll("[role=option]")].find((o) => o.textContent === option)!, "Enter");
+}
+
 describe("ChoreForm Responsible field", () => {
   const { render, container } = mountWithI18n();
-  const select = () => container().querySelector<HTMLSelectElement>("select[id$=-responsible]")!;
+  const select = () => combo(container(), "Responsible");
   const submit = () => act(async () => void container().querySelector("form")!.requestSubmit());
-  const choose = (value: string) =>
-    act(() => {
-      const el = select();
-      el.value = value;
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+  const choose = (name: string) => pick(select(), name);
+  const refusalAlert = () => document.getElementById(select().getAttribute("aria-describedby") ?? "");
 
   it("defaults to Nobody and lists the Residents", () => {
     render(createElement(ChoreForm, props()));
-    expect(select().value).toBe("");
-    expect([...select().options].map((o) => o.textContent)).toEqual(["Nobody", "Ana", "Bia"]);
+    expect(select().textContent).toContain("Nobody");
+    expect(optionsOf(select())).toEqual(["Nobody", "Ana", "Bia"]);
   });
 
   it("is absent where the form is given no field (onboarding)", () => {
     render(createElement(ChoreForm, props({ responsible: undefined })));
-    expect(select()).toBeNull();
+    expect(select()).toBeUndefined();
   });
 
   it("is disabled and shows only the current value while the Residents are not ready", () => {
     const withBia = { ...emptyForm(), responsible: "r2" };
     render(createElement(ChoreForm, props({ initial: withBia, responsible: { ...props().responsible, residents: null } })));
     expect(select().disabled).toBe(true);
-    expect(select().options).toHaveLength(2);
-    expect(select().value).toBe("r2");
+    expect(select().textContent).toContain("Someone");
   });
 
   it("saves the Chore, then the chosen Resident", async () => {
     api.setResponsible.mockResolvedValue({ kind: "ok" });
     const p = props();
     render(createElement(ChoreForm, p));
-    await choose("r2");
+    await choose("Bia");
     await submit();
     expect(p.save).toHaveBeenCalledTimes(1);
     expect(api.setResponsible).toHaveBeenCalledWith("c1", "r2");
@@ -87,7 +106,7 @@ describe("ChoreForm Responsible field", () => {
       responsible: { ...props().responsible, existing },
     });
     render(createElement(ChoreForm, p));
-    await choose("");
+    await choose("Nobody");
     await submit();
     expect(api.clearResponsible).toHaveBeenCalledWith("c1");
     expect(p.onSaved.mock.calls[0]![0].responsibleResidentId).toBeNull();
@@ -127,14 +146,13 @@ describe("ChoreForm Responsible field", () => {
     api.setResponsible.mockResolvedValue({ kind: "restricted", residentId: "r2", restrictedBy: ["heavy_lifting"], restrictedByChore: false });
     const p = props();
     render(createElement(ChoreForm, p));
-    await choose("r2");
+    await choose("Bia");
     await submit();
-    const alert = container().querySelector<HTMLElement>("#chore-form-t-responsible-error")!;
+    const alert = refusalAlert()!;
     expect(alert.getAttribute("role")).toBe("alert");
     expect(alert.textContent).toContain("Bia");
     expect(alert.textContent).toContain("Heavy lifting");
-    expect(select().getAttribute("aria-describedby")).toContain(alert.id);
-    expect(select().value).toBe("r2");
+    expect(select().textContent).toContain("Bia");
     expect(container().querySelector<HTMLInputElement>("input[type=text]")!.value).toBe("Lavar a louça");
     expect(p.onSaved).not.toHaveBeenCalled();
     expect(p.responsible.onStored).toHaveBeenCalledTimes(1);
@@ -144,9 +162,9 @@ describe("ChoreForm Responsible field", () => {
     api.setResponsible.mockResolvedValue({ kind: "unknown-resident" });
     const p = props();
     render(createElement(ChoreForm, p));
-    await choose("r2");
+    await choose("Bia");
     await submit();
-    expect(container().querySelector("#chore-form-t-responsible-error")!.textContent).toContain("no longer in the Home");
+    expect(refusalAlert()!.textContent).toContain("no longer in the Home");
     expect(p.responsible.reloadResidents).toHaveBeenCalledTimes(1);
   });
 
@@ -155,12 +173,12 @@ describe("ChoreForm Responsible field", () => {
     api.updateChore.mockResolvedValue({ kind: "ok", chore: chore("c1", "Lavar a louça") });
     const p = props();
     render(createElement(ChoreForm, p));
-    await choose("r2");
+    await choose("Bia");
     await submit();
     expect(api.setResponsible).toHaveBeenCalledTimes(1);
     await render(createElement(ChoreForm, { ...p, responsible: { ...p.responsible, residents: [RESIDENTS[0]!] } }));
-    expect(select().value).toBe("");
-    expect(container().querySelector("#chore-form-t-responsible-error")).not.toBeNull();
+    expect(select().textContent).toContain("Nobody");
+    expect(refusalAlert()!.getAttribute("role")).toBe("alert");
     await submit();
     expect(api.setResponsible).toHaveBeenCalledTimes(1);
     expect(p.onSaved).toHaveBeenCalledTimes(1);
@@ -169,24 +187,24 @@ describe("ChoreForm Responsible field", () => {
   it("drops the refusal when another Resident or Nobody is chosen", async () => {
     api.setResponsible.mockResolvedValue({ kind: "restricted", residentId: "r2", restrictedBy: ["heavy_lifting"], restrictedByChore: false });
     render(createElement(ChoreForm, props()));
-    await choose("r2");
+    await choose("Bia");
     await submit();
-    expect(container().querySelector("#chore-form-t-responsible-error")).not.toBeNull();
-    await choose("");
-    expect(container().querySelector("#chore-form-t-responsible-error")).toBeNull();
+    expect(refusalAlert()!.getAttribute("role")).toBe("alert");
+    await choose("Nobody");
+    expect(refusalAlert()?.getAttribute("role")).not.toBe("alert");
     expect(select().getAttribute("aria-invalid")).not.toBe("true");
   });
 });
 
 describe("ChoreForm Responsible field in pt-BR", () => {
-  it("is labelled Responsável and defaults to Ninguém", () => {
+  it("is labelled Responsável and carries the Resident-can-still-swap hint", () => {
     const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
     const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) => translate("pt-BR", key, params);
     const html = renderToStaticMarkup(
       createElement(I18nContext.Provider, { value: { locale: "pt-BR", setLocale: () => {}, t } }, createElement(ChoreForm, props())),
     );
     expect(html).toContain(">Responsável<");
-    expect(html).toMatch(/<option value="" selected="">Ninguém<\/option>|<option value="">Ninguém<\/option>/);
+    expect(html).toContain("Qualquer morador ainda pode pegar, concluir ou trocar.");
   });
 });
 
@@ -204,19 +222,32 @@ describe("ChoreForm in a Sheet", () => {
     open({ mode: "edit" });
     expect(sheet().getAttribute("aria-labelledby")).toBeTruthy();
     expect(sheet().textContent).toContain("Edit Chore");
-    const save = button("Save Chore");
+    const save = button("Save");
     expect(save.getAttribute("type")).toBe("submit");
     expect(sheet().querySelector("form")!.id).toBe(save.getAttribute("form"));
     expect(sheet().querySelector("form")!.contains(save)).toBe(false);
   });
 
-  it("offers Delete only when the caller can delete", () => {
+  const menuTrigger = () => [...sheet().querySelectorAll("button")].find((b) => b.textContent?.includes("More actions"));
+
+  it("puts Delete in the header menu, not the footer, and only when the caller can delete", () => {
     open();
+    expect(menuTrigger()).toBeUndefined();
     expect(button("Delete Chore")).toBeUndefined();
     const onDelete = vi.fn();
     open({ onDelete });
-    act(() => button("Delete Chore").click());
+    expect(button("Delete Chore")).toBeUndefined();
+    expect(sheet().querySelector("header")!.contains(menuTrigger()!)).toBe(true);
+    keydown(menuTrigger()!, "Enter");
+    expect(document.querySelector("[role=menu]")!.closest("[role=dialog]")).toBeNull();
+    keydown(document.querySelector("[role=menuitem]")!, "Enter");
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("has one footer button, Save", () => {
+    open({ mode: "edit", onDelete: () => {} });
+    expect(sheet().querySelectorAll("footer button")).toHaveLength(1);
+    expect(sheet().querySelector("footer button")!.textContent).toBe("Save");
   });
 
   it("closes through its close button when idle, and stays open while the write is out", async () => {
@@ -231,5 +262,104 @@ describe("ChoreForm in a Sheet", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(sheet()).not.toBeNull();
     await act(async () => answer({ kind: "ok", chore: chore("c1", "Lavar a louça") }));
+  });
+});
+
+describe("ChoreForm fields", () => {
+  const { render, container } = mountWithI18n();
+  const open = (initial: Partial<ReturnType<typeof emptyForm>> = {}, over: Record<string, unknown> = {}) => {
+    const p = props({ ...over, initial: { ...emptyForm(), name: "Lavar a louça", category: "kitchen", ...initial } });
+    render(createElement(ChoreForm, p));
+    return p;
+  };
+  const radio = (name: string) => [...container().querySelectorAll<HTMLElement>("[role=radio]")].find((r) => r.getAttribute("aria-label") === name || r.textContent === name)!;
+  const stepButton = (name: string) => container().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+  const shown = () => container().querySelector("output")!.textContent;
+  const submit = () => act(async () => void container().querySelector("form")!.requestSubmit());
+  const more = () => container().querySelector<HTMLDetailsElement>("details")!;
+
+  it("names each Effort digit by its level and shows the level under the control", () => {
+    open({ baseEffort: 4 });
+    expect(radio("Heavy").textContent).toBe("4");
+    expect(radio("Very light").textContent).toBe("1");
+    expect(container().textContent).toContain("Heavy");
+  });
+
+  it("saves the Effort and Importance chosen on their segmented controls", async () => {
+    const p = open();
+    act(() => radio("Very heavy").click());
+    act(() => radio("Essential").click());
+    await submit();
+    expect(p.save).toHaveBeenCalledWith(expect.objectContaining({ baseEffort: 5, importance: "essential" }));
+  });
+
+  it("opens a one-off Chore at 0 and saves null", async () => {
+    const p = open({ intervalDays: "" });
+    expect(shown()).toBe("One-off");
+    await submit();
+    expect(p.save).toHaveBeenCalledWith(expect.objectContaining({ intervalDays: null }));
+  });
+
+  it("goes from One-off to 1 with + and saves 1", async () => {
+    const p = open({ intervalDays: "" });
+    act(() => stepButton("More days").click());
+    expect(shown()).toBe("1");
+    await submit();
+    expect(p.save).toHaveBeenCalledWith(expect.objectContaining({ intervalDays: 1 }));
+  });
+
+  it("steps 1 down to One-off and stops there", () => {
+    open({ intervalDays: "1" });
+    act(() => stepButton("Fewer days").click());
+    expect(shown()).toBe("One-off");
+    act(() => stepButton("Fewer days").click());
+    expect(shown()).toBe("One-off");
+  });
+
+  it("stops at 365 days", () => {
+    open({ intervalDays: "365" });
+    act(() => stepButton("More days").click());
+    expect(shown()).toBe("365");
+  });
+
+  it("keeps More options closed for a Chore with no weekdays and one person", () => {
+    open();
+    expect(more().open).toBe(false);
+  });
+
+  it("opens More options by itself for weekdays, for two people, and for an API error on either", () => {
+    open({ allowedWeekdays: [1] });
+    expect(more().open).toBe(true);
+  });
+
+  it("opens More options for a Chore that takes two people", () => {
+    open({ people: 2 });
+    expect(more().open).toBe(true);
+  });
+
+  it("opens More options for an API field error on its fields", () => {
+    open({}, { initialErrors: { allowedWeekdays: "invalid" } });
+    expect(more().open).toBe(true);
+    expect(container().textContent).not.toContain("undefined");
+  });
+
+  it("offers a Switch for Builds up and checkboxes for Demands", () => {
+    open();
+    expect(container().querySelector("[role=switch]")).not.toBeNull();
+    expect(container().querySelector("input[type=checkbox]:not([aria-hidden])")).toBeNull();
+    expect(container().querySelector("[role=checkbox]")).not.toBeNull();
+  });
+
+  it("has no radios for the interval and no footer-style Delete inline", () => {
+    open({}, { onDelete: () => {} });
+    expect(container().querySelector("input[type=radio]")).toBeNull();
+    expect(container().textContent).not.toContain("Delete Chore");
+  });
+
+  it("lists the Categories as options and shows the chosen one in the trigger", () => {
+    open();
+    const trigger = combo(container(), "Category");
+    expect(trigger.textContent).toContain("Kitchen");
+    expect(trigger.querySelector("svg, span")).not.toBeNull();
   });
 });

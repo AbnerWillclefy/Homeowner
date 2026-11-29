@@ -1,33 +1,35 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+
 import { clearResponsible, setResponsible, updateChore, type Chore, type ChoreWire, type SaveChoreResult } from "../api/api";
 import type { Resident } from "../../residents/api/api";
 import type { FieldCodes } from "../../home/api/api";
 import { WEEKDAYS } from "../../profile/api/api";
-import { Button as BedrockButton, Sheet } from "@homeowner/bedrock";
+import { ChoreIcon } from "@homeowner/bedrock/home";
+import { Button as BedrockButton, Checkbox, Input, Menu, SegmentedControl, Select, Sheet, Stepper, Switch } from "@homeowner/bedrock";
+import { ChevronDown, Trash2 } from "lucide-react";
 import { ButtonRow } from "../../../shared/ui/ButtonRow";
 import { Card } from "../../../shared/ui/Card";
-import { useI18n, type MessageKey } from "../../../shared/i18n";
+import { useI18n } from "../../../shared/i18n";
 import { categoryLabel, demandLabel, importanceLabel, labelText, type Label } from "../../profile/logic/labels";
 import { DISPLAY_WEEKDAYS, weekdayLabel } from "../../profile/logic/weekdays";
 import { Button } from "../../../shared/ui/Button";
 import { choreFieldErrorKey } from "../logic/fieldErrors";
 import { SAVE_FAILURE_KEY } from "../logic/failureMessages";
-import { EFFORT_LEVELS, effortLevelKey, levelToEffort } from "../logic/effortLevels";
-import { toggled, type ChoreFormState } from "../logic/form";
-import { INTERVAL_PRESETS, intervalForPreset, presetForText, type IntervalPreset } from "../logic/intervalPresets";
+import { choreCategory } from "../logic/choreCategory";
+import { EFFORT_LEVELS, effortName, levelToEffort } from "../logic/effortLevels";
+import { MAX_INTERVAL_DAYS, daysFromStepper, daysToStepper, toggled, type ChoreFormState } from "../logic/form";
 import { suggestTwoPerson } from "../logic/suggestion";
 import { useChoreForm } from "../hooks/useChoreForm";
 import type { Responsibility } from "../logic/choreSubmit";
 import { restrictedMessage } from "../logic/failureMessages";
+import { intervalText } from "../logic/intervalText";
 
 const IMPORTANCES = ["essential", "normal", "nice_to_have"];
-const CHECK = "size-5 w-5 min-h-0 mt-0 shrink-0 accent-accent";
-const CHOICE = "flex items-center gap-3 min-h-11 mt-0 font-normal";
-
-interface RadioOption<V> {
-  value: V;
-  label: string;
-}
+/** Radix Select needs a non-empty value, so Nobody travels as this inside the select only. */
+const NOBODY = "none";
+/** The API fields whose controls live in "More options". */
+const MORE_FIELDS = ["allowedWeekdays", "people"];
+const LABEL = "label text-text-muted";
 
 /** What the Responsible field needs. Pass it only where there is a Home with Residents: onboarding has neither. */
 export interface ResponsibleProps {
@@ -61,7 +63,7 @@ interface Props {
   onCancel(): void;
   /** Show the form in a Sheet with Save pinned below it, instead of in a card. */
   inDialog?: boolean;
-  /** Offers Delete in the Sheet's footer. Only a form in a Sheet has one. */
+  /** Offers Delete in the Sheet header's ⋯ menu. Only a form in a Sheet has one. */
   onDelete?(): void;
 }
 
@@ -91,11 +93,13 @@ export function ChoreForm({
   const fieldErrors = status.kind === "invalid" ? status.fields : {};
   const idPrefix = `chore-form-${idKey}`;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  // An existing interval opens on its matching preset, or on Custom with its days typed in.
-  const initialPreset = presetForText(initial.intervalDays);
-  const [preset, setPreset] = useState<IntervalPreset>(initialPreset);
-  // The days typed under Custom, kept while a named preset is chosen.
-  const customText = useRef(initialPreset === "custom" ? initial.intervalDays : "");
+  const moreRef = useRef<HTMLElement>(null);
+  // "More options" holds what the design leaves out; it opens by itself when it holds something set or refused.
+  const moreErrors = MORE_FIELDS.some((field) => fieldErrors[field]);
+  const [moreOpen, setMoreOpen] = useState(initial.allowedWeekdays.length > 0 || initial.people === 2 || moreErrors);
+  useEffect(() => {
+    if (moreErrors) setMoreOpen(true);
+  }, [moreErrors]);
 
   // A Resident who left: the list shown may be old, so read it again.
   const reloadResidents = responsible?.reloadResidents;
@@ -118,69 +122,35 @@ export function ChoreForm({
   const categoryIds = values.category && !categories.includes(values.category) ? [values.category, ...categories] : categories;
   const showSuggestion = suggestTwoPerson(values.baseEffort, values.people);
 
-  /**
-   * The aria attributes and the notes for one field, wired by id. A field with a hint gets the hint line as its
-   * notes; its error line is shown by the group around it.
-   */
-  function field(name: string, hintKey?: MessageKey) {
+  /** A group of controls under a legend, with the API's error for the field below it. */
+  function group(name: string, legend: string, children: ReactNode, { segmented = false, caption }: { segmented?: boolean; caption?: ReactNode } = {}) {
     const error = errorFor(name);
-    const hintId = hintKey && `${idPrefix}-${name}-hint`;
-    const errorId = error && `${idPrefix}-${name}-error`;
-    return {
-      aria: {
-        "aria-invalid": error ? (true as const) : undefined,
-        "aria-describedby": [hintId, errorId].filter(Boolean).join(" ") || undefined,
-      },
-      notes: hintKey ? (
-        <p id={hintId} className="text-muted">
-          {t(hintKey)}
-        </p>
-      ) : (
-        error && (
-          <p id={errorId} role="alert" className="text-danger">
-            {error}
-          </p>
-        )
-      ),
-    };
-  }
-
-  function group(name: string, legendKey: MessageKey, children: ReactNode) {
-    const { aria, notes } = field(name);
-    return (
-      <fieldset className="mt-4 p-0 border-0" disabled={saving} aria-describedby={aria["aria-describedby"]}>
-        <legend className="font-semibold">{t(legendKey)}</legend>
-        {children}
-        {notes}
-      </fieldset>
+    const errorId = `${idPrefix}-${name}-error`;
+    const errorLine = error && (
+      <p id={errorId} role="alert" className="caption text-danger">
+        {error}
+      </p>
     );
-  }
-
-  const radioId = (groupName: string, value: number | string) => `${idPrefix}-${groupName}-${value}`;
-
-  /** A row of radio buttons sharing one name; each input has an id so other controls can focus it. */
-  function radios<V extends number | string>(
-    groupName: string,
-    options: RadioOption<V>[],
-    selected: V,
-    onSelect: (value: V) => void,
-  ) {
+    // A segmented control already names itself (aria-label), so its visible label is not a second group name.
+    if (segmented) {
+      return (
+        <div className="flex flex-col gap-1">
+          <span aria-hidden className={LABEL}>
+            {legend}
+          </span>
+          {children}
+          {caption}
+          {errorLine}
+        </div>
+      );
+    }
     return (
-      <div className="flex flex-wrap gap-x-4">
-        {options.map((option) => (
-          <label key={option.value} className={CHOICE}>
-            <input
-              id={radioId(groupName, option.value)}
-              type="radio"
-              name={`${idPrefix}-${groupName}`}
-              className={CHECK}
-              checked={selected === option.value}
-              onChange={() => onSelect(option.value)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={error ? errorId : undefined}>
+        <legend className={`${LABEL} mb-1 p-0`}>{legend}</legend>
+        {children}
+        {caption}
+        {errorLine}
+      </fieldset>
     );
   }
 
@@ -206,38 +176,12 @@ export function ChoreForm({
       ? restrictedMessage(t, refusalName(status.residentId), status, (id) => text(demandLabel(id)))
       : status.kind === "unknown-resident"
         ? t("chores.form.responsible.unknown")
-        : null;
-  const responsibleNotes = {
-    describedBy: `${idPrefix}-responsible-hint${refusal ? ` ${idPrefix}-responsible-error` : ""}`,
-    hint: (
-      <p id={`${idPrefix}-responsible-hint`} className="text-muted">
-        {t("chores.form.responsible.hint")}
-      </p>
-    ),
-    message: refusal && (
-      <p id={`${idPrefix}-responsible-error`} role="alert" className="text-danger">
-        {refusal}
-      </p>
-    ),
-  };
-
-  const name = field("name");
-  const category = field("category");
-  const interval = field("intervalDays", "chores.form.intervalDays.hint");
-
-  /** Picking a preset fills the days; the number typed under Custom is kept for when Custom is picked again. */
-  function choosePreset(next: IntervalPreset) {
-    if (preset === "custom") customText.current = values.intervalDays;
-    setPreset(next);
-    const days = intervalForPreset(next);
-    form.change({ intervalDays: days === null ? customText.current : String(days) }, "intervalDays");
-  }
-  const buildsUp = field("buildsUp");
+        : undefined;
 
   const heading = t(mode === "edit" ? "chores.form.edit.heading" : "chores.form.create.heading");
   const formId = `${idPrefix}-form`;
   const submit = (
-    <BedrockButton type="submit" form={formId} loading={saving} className={inDialog ? "w-full" : undefined}>
+    <BedrockButton type="submit" form={formId} size={inDialog ? "lg" : undefined} loading={saving} className={inDialog ? "w-full" : undefined}>
       {t(mode === "edit" ? "chores.form.submit.save" : "chores.form.submit.create")}
     </BedrockButton>
   );
@@ -245,6 +189,16 @@ export function ChoreForm({
     <Button variant="secondary" disabled={saving} onClick={onCancel}>
       {t("chores.form.cancel")}
     </Button>
+  );
+  // A dropdown, never the phone Sheet: this menu already sits in a Sheet.
+  const tools = onDelete && (
+    <Menu
+      filled
+      presentation="dropdown"
+      label={t("chores.form.menu")}
+      closeLabel={t("chores.sheet.close")}
+      items={[{ danger: true, label: t("chores.form.delete"), icon: Trash2, disabled: saving, onSelect: onDelete }]}
+    />
   );
 
   return (
@@ -255,215 +209,193 @@ export function ChoreForm({
       headingRef={headingRef}
       saving={saving}
       onCancel={onCancel}
-      footer={
-        <div className="flex flex-col gap-2">
-          {submit}
-          {onDelete && (
-            <BedrockButton variant="secondary" disabled={saving} onClick={onDelete} className="w-full text-danger">
-              {t("chores.form.delete")}
-            </BedrockButton>
-          )}
-        </div>
-      }
+      tools={tools}
+      footer={submit}
     >
       <form id={formId} onSubmit={form.submit} noValidate aria-busy={saving}>
-        <div>
-          <label htmlFor={`${idPrefix}-name`}>{t("chores.form.name.label")}</label>
-          <input
-            id={`${idPrefix}-name`}
+        <fieldset disabled={saving} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          <Input
+            label={t("chores.form.name.label")}
             type="text"
             autoComplete="off"
             value={values.name}
-            disabled={saving}
-            {...name.aria}
+            error={errorFor("name")}
             onChange={(event) => form.change({ name: event.target.value }, "name")}
           />
-          {name.notes}
-        </div>
-  
-        <div>
-          <label htmlFor={`${idPrefix}-category`}>{t("chores.form.category.label")}</label>
-          <select
-            id={`${idPrefix}-category`}
+
+          <Select
+            label={t("chores.form.category.label")}
+            placeholder={t("chores.form.category.placeholder")}
             value={values.category}
-            disabled={saving}
-            {...category.aria}
-            onChange={(event) => form.change({ category: event.target.value }, "category")}
-          >
-            <option value="">{t("chores.form.category.placeholder")}</option>
-            {categoryIds.map((id) => (
-              <option key={id} value={id}>
-                {text(categoryLabel(id))}
-              </option>
-            ))}
-          </select>
-          {category.notes}
-        </div>
-  
-        {group(
-          "baseEffort",
-          "chores.form.baseEffort.legend",
-          radios(
+            error={errorFor("category")}
+            onValueChange={(category) => form.change({ category }, "category")}
+            options={categoryIds.map((id) => ({
+              value: id,
+              label: text(categoryLabel(id)),
+              icon: <ChoreIcon size="sm" category={choreCategory(id)} />,
+            }))}
+          />
+
+          {group(
             "baseEffort",
-            EFFORT_LEVELS.map((level) => ({ value: levelToEffort(level), label: t(effortLevelKey(level)) })),
-            values.baseEffort,
-            (baseEffort) => form.change({ baseEffort }, "baseEffort"),
-          ),
-        )}
-  
-        {group(
-          "intervalDays",
-          "chores.form.interval.legend",
-          <>
-            {radios(
-              "interval",
-              [...INTERVAL_PRESETS, "custom" as const].map((id) => ({ value: id, label: t(`chores.interval.${id}`) })),
-              preset,
-              choosePreset,
-            )}
-            {preset === "custom" && (
-              <div>
-                <label htmlFor={`${idPrefix}-intervalDays`}>{t("chores.form.intervalDays.label")}</label>
-                <input
-                  id={`${idPrefix}-intervalDays`}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={values.intervalDays}
-                  {...interval.aria}
-                  onChange={(event) => form.change({ intervalDays: event.target.value }, "intervalDays")}
-                />
-                {interval.notes}
+            t("chores.form.baseEffort.legend"),
+            <SegmentedControl
+              block
+              label={t("chores.form.baseEffort.legend")}
+              value={String(values.baseEffort)}
+              onValueChange={(next) => form.change({ baseEffort: Number(next) }, "baseEffort")}
+              options={EFFORT_LEVELS.map((id) => ({
+                value: String(levelToEffort(id)),
+                label: String(levelToEffort(id)),
+                ariaLabel: effortName(t, levelToEffort(id)),
+              }))}
+            />,
+            { segmented: true, caption: <span className="caption text-text-muted">{effortName(t, values.baseEffort)}</span> },
+          )}
+
+          {/* The region is always present so a screen reader announces the suggestion when it appears. */}
+          <div role="status">
+            {showSuggestion && (
+              <div className="flex flex-col items-start gap-2">
+                <p className="body m-0">{t("chores.form.suggestion")}</p>
+                <BedrockButton
+                  variant="secondary"
+                  onClick={() => {
+                    form.change({ people: 2 }, "people");
+                    setMoreOpen(true);
+                    // The button leaves with the suggestion, so keep focus in the form.
+                    moreRef.current?.focus();
+                  }}
+                >
+                  {t("chores.form.suggestion.action")}
+                </BedrockButton>
               </div>
             )}
-          </>,
-        )}
-  
-        {group(
-          "allowedWeekdays",
-          "chores.form.allowedWeekdays.legend",
-          DISPLAY_WEEKDAYS.map((day) => {
-            const wire = WEEKDAYS.indexOf(day);
-            return (
-              <label key={day} className={CHOICE}>
-                <input
-                  type="checkbox"
-                  className={CHECK}
-                  checked={values.allowedWeekdays.includes(wire)}
-                  onChange={() => form.change({ allowedWeekdays: toggled(values.allowedWeekdays, wire) }, "allowedWeekdays")}
-                />
-                {weekdayLabel(day, locale)}
-              </label>
-            );
-          }),
-        )}
-  
-        <div>
-          <label className={CHOICE}>
-            <input
-              type="checkbox"
-              className={CHECK}
-              checked={values.buildsUp}
-              disabled={saving}
-              {...buildsUp.aria}
-              onChange={(event) => form.change({ buildsUp: event.target.checked }, "buildsUp")}
-            />
-            {t("chores.form.buildsUp.label")}
-          </label>
-          {buildsUp.notes}
-        </div>
-  
-        {group(
-          "importance",
-          "chores.form.importance.legend",
-          radios(
-            "importance",
-            IMPORTANCES.map((id) => ({ value: id, label: text(importanceLabel(id)) })),
-            values.importance,
-            (importance) => form.change({ importance }, "importance"),
-          ),
-        )}
-  
-        {group(
-          "people",
-          "chores.form.people.legend",
-          radios(
-            "people",
-            [
-              { value: 1, label: t("chores.form.people.one") },
-              { value: 2, label: t("chores.form.people.two") },
-            ],
-            values.people,
-            (people) => form.change({ people }, "people"),
-          ),
-        )}
-  
-        {/* The region is always present so a screen reader announces the suggestion when it appears. */}
-        <div role="status">{showSuggestion && <p>{t("chores.form.suggestion")}</p>}</div>
-        {showSuggestion && (
-          <Button
-            variant="secondary"
-            disabled={saving}
-            onClick={() => {
-              form.change({ people: 2 }, "people");
-              document.getElementById(radioId("people", 2))?.focus();
-            }}
-          >
-            {t("chores.form.suggestion.action")}
-          </Button>
-        )}
-  
-        {responsible && (
-          <div>
-            <label htmlFor={`${idPrefix}-responsible`}>{t("chores.form.responsible.label")}</label>
-            <select
-              id={`${idPrefix}-responsible`}
-              value={values.responsible}
-              disabled={saving || responsible.residents === null}
-              aria-describedby={responsibleNotes.describedBy}
-              aria-invalid={responsibleNotes.message ? true : undefined}
-              onChange={(event) => form.change({ responsible: event.target.value }, "responsible")}
-            >
-              <option value="">{t("chores.form.responsible.nobody")}</option>
-              {responsibleOptions.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            {responsibleNotes.hint}
-            {responsibleNotes.message}
           </div>
-        )}
 
-        {group(
-          "demands",
-          "chores.form.demands.legend",
-          demands.map((id) => (
-            <label key={id} className={CHOICE}>
-              <input
-                type="checkbox"
-                className={CHECK}
+          {/* The artboard's br-counter: the label on the left, the control on the right. */}
+          <div className="flex min-h-control-lg items-center justify-between gap-4">
+            <span className="body text-text">{t("chores.form.intervalDays.label")}</span>
+            <Stepper
+              label={t("chores.form.intervalDays.label")}
+              decrementLabel={t("chores.form.intervalDays.less")}
+              incrementLabel={t("chores.form.intervalDays.more")}
+              value={daysToStepper(values.intervalDays)}
+              min={0}
+              max={MAX_INTERVAL_DAYS}
+              format={(days) => (days === 0 ? intervalText(t, null) : String(days))}
+              onValueChange={(days) => form.change({ intervalDays: daysFromStepper(days) }, "intervalDays")}
+            />
+          </div>
+          {errorFor("intervalDays") && (
+            <p role="alert" className="caption m-0 text-danger">
+              {errorFor("intervalDays")}
+            </p>
+          )}
+
+          {group(
+            "importance",
+            t("chores.form.importance.legend"),
+            <SegmentedControl
+              block
+              label={t("chores.form.importance.legend")}
+              value={values.importance}
+              onValueChange={(importance) => form.change({ importance }, "importance")}
+              options={IMPORTANCES.map((id) => ({ value: id, label: text(importanceLabel(id)) }))}
+            />,
+            { segmented: true },
+          )}
+
+          {responsible && (
+            <Select
+              label={t("chores.form.responsible.label")}
+              value={values.responsible || NOBODY}
+              disabled={saving || responsible.residents === null}
+              hint={t("chores.form.responsible.hint")}
+              error={refusal}
+              onValueChange={(id) => form.change({ responsible: id === NOBODY ? "" : id }, "responsible")}
+              options={[{ value: NOBODY, label: t("chores.form.responsible.nobody") }, ...responsibleOptions.map(({ id, name }) => ({ value: id, label: name }))]}
+            />
+          )}
+
+          {group(
+            "demands",
+            t("chores.form.demands.legend"),
+            demands.map((id) => (
+              <Checkbox
+                key={id}
+                label={text(demandLabel(id))}
                 checked={values.demands.includes(id)}
-                onChange={() => form.change({ demands: toggled(values.demands, id) }, "demands")}
+                onCheckedChange={() => form.change({ demands: toggled(values.demands, id) }, "demands")}
               />
-              {text(demandLabel(id))}
-            </label>
-          )),
-        )}
-  
-        {status.kind === "invalid" && (
-          <p role="alert" className="text-danger">
-            {t("chores.form.invalid.summary")}
-          </p>
-        )}
-        {status.kind === "failed" && (
-          <p role="alert" className="text-danger">
-            {t(SAVE_FAILURE_KEY[status.reason])}
-          </p>
-        )}
-  
-        {!inDialog && <ButtonRow className="mt-4" start={cancel} end={submit} />}
+            )),
+          )}
+
+          <div>
+            <Switch
+              label={t("chores.form.buildsUp.label")}
+              checked={values.buildsUp}
+              onCheckedChange={(buildsUp) => form.change({ buildsUp }, "buildsUp")}
+            />
+            {errorFor("buildsUp") && (
+              <p role="alert" className="caption m-0 text-danger">
+                {errorFor("buildsUp")}
+              </p>
+            )}
+          </div>
+
+          <details open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
+            <summary ref={moreRef} className="body-strong flex min-h-control-lg cursor-pointer list-none items-center justify-between gap-2 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+              {t("chores.form.more")}
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted motion-safe:transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="flex flex-col gap-4 pt-2">
+              {group(
+                "allowedWeekdays",
+                t("chores.form.allowedWeekdays.legend"),
+                DISPLAY_WEEKDAYS.map((day) => {
+                  const wire = WEEKDAYS.indexOf(day);
+                  return (
+                    <Checkbox
+                      key={day}
+                      label={weekdayLabel(day, locale)}
+                      checked={values.allowedWeekdays.includes(wire)}
+                      onCheckedChange={() => form.change({ allowedWeekdays: toggled(values.allowedWeekdays, wire) }, "allowedWeekdays")}
+                    />
+                  );
+                }),
+              )}
+              {group(
+                "people",
+                t("chores.form.people.legend"),
+                <SegmentedControl
+                  block
+                  label={t("chores.form.people.legend")}
+                  value={String(values.people)}
+                  onValueChange={(people) => form.change({ people: Number(people) }, "people")}
+                  options={[
+                    { value: "1", label: t("chores.form.people.one") },
+                    { value: "2", label: t("chores.form.people.two") },
+                  ]}
+                />,
+                { segmented: true },
+              )}
+            </div>
+          </details>
+
+          {status.kind === "invalid" && (
+            <p role="alert" className="text-danger">
+              {t("chores.form.invalid.summary")}
+            </p>
+          )}
+          {status.kind === "failed" && (
+            <p role="alert" className="text-danger">
+              {t(SAVE_FAILURE_KEY[status.reason])}
+            </p>
+          )}
+
+          {!inDialog && <ButtonRow className="mt-4" start={cancel} end={submit} />}
+        </fieldset>
       </form>
     </ChoreFormFrame>
   );
@@ -476,17 +408,19 @@ interface FrameProps {
   headingRef: RefObject<HTMLHeadingElement | null>;
   saving: boolean;
   onCancel(): void;
+  /** The Sheet header's ⋯ menu; none inline. */
+  tools?: ReactNode;
   /** Pinned below the Sheet's body. Inline, the form shows its own buttons instead. */
   footer: ReactNode;
   children: ReactNode;
 }
 
 /** A Sheet that stays open while the write is out, so its answer shows inside it, or a card with the heading. */
-function ChoreFormFrame({ inDialog, heading, headingId, headingRef, saving, onCancel, footer, children }: FrameProps) {
+function ChoreFormFrame({ inDialog, heading, headingId, headingRef, saving, onCancel, tools, footer, children }: FrameProps) {
   const { t } = useI18n();
   if (inDialog) {
     return (
-      <Sheet open onOpenChange={(open) => !open && !saving && onCancel()} title={heading} closeLabel={t("chores.sheet.close")} footer={footer}>
+      <Sheet open onOpenChange={(open) => !open && !saving && onCancel()} title={heading} closeLabel={t("chores.sheet.close")} tools={tools} footer={footer} size="full">
         <div className="pb-4">{children}</div>
       </Sheet>
     );
