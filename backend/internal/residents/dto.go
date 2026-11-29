@@ -44,7 +44,9 @@ type residentView struct {
 // Check-ins, Preferences, Restrictions, email or user id.
 type detailResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
-	Date       string  `json:"date"`
+	Date string `json:"date"`
+	// JoinedAt is the Home-local date the Resident joined, as YYYY-MM-DD.
+	JoinedAt   string  `json:"joinedAt"`
 	ID         string  `json:"id"`
 	You        bool    `json:"you"`
 	Name       string  `json:"name"`

@@ -74,6 +74,10 @@ func (h *Handler) detail(ctx context.Context, m identity.Membership, id string) 
 	if err != nil {
 		return detailResponse{}, err
 	}
+	loc, err := time.LoadLocation(m.Home.Timezone)
+	if err != nil {
+		return detailResponse{}, err
+	}
 	readings, err := h.streaks.CurrentFor(ctx, []string{id}, today)
 	if err != nil {
 		return detailResponse{}, err
@@ -83,7 +87,7 @@ func (h *Handler) detail(ctx context.Context, m identity.Membership, id string) 
 		return detailResponse{}, err
 	}
 	return detailResponse{
-		Date: today.Time().Format(time.DateOnly), ID: member.ID, You: member.ID == m.ResidentID,
+		Date: today.Time().Format(time.DateOnly), JoinedAt: member.JoinedAt.In(loc).Format(time.DateOnly), ID: member.ID, You: member.ID == m.ResidentID,
 		Name: member.Name, PhotoURL: h.photoURL(member.PhotoKey),
 		Initials:       users.Initials(member.Name),
 		AvatarTone:     users.AvatarTone(member.UserID),
