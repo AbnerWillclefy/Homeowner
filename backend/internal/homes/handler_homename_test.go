@@ -41,7 +41,7 @@ func TestAHomeHasAnOptionalTrimmedName(t *testing.T) {
 	}
 }
 
-func TestAHomeWithoutANameReadsEmptyAndSettingsKeepIt(t *testing.T) {
+func TestAHomeWithoutANameReadsEmptyWithTheSameKeys(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	me := app.SignInAs("a@example.com")
