@@ -178,7 +178,7 @@ export const enUS = {
   "completion.changeTime.offline": "No connection right now. Check it and try again.",
   "completion.changeTime.error": "Could not save the time. Try again in a moment.",
   "me.header.loadFailed": "Could not load your name.",
-  "me.header.link": "{name}, {email}. Edit name and photo",
+  "me.header.link": "Edit name and photo",
   "me.header.retry": "Try again",
   "me.edit.heading": "Name and photo",
   "me.edit.back": "Me",

@@ -184,7 +184,7 @@ export const ptBR: Messages = {
   "completion.changeTime.offline": "Sem conexão agora. Confira e tente de novo.",
   "completion.changeTime.error": "Não foi possível salvar a hora. Tente de novo em instantes.",
   "me.header.loadFailed": "Não foi possível carregar seu nome.",
-  "me.header.link": "{name}, {email}. Editar nome e foto",
+  "me.header.link": "Editar nome e foto",
   "me.header.retry": "Tentar de novo",
   "me.edit.heading": "Nome e foto",
   "me.edit.back": "Eu",
