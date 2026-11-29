@@ -4,6 +4,7 @@ import { catalogHandlers } from "../mocks/handlers/catalog";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
+import { deleteFromMenu } from "../pages/choreSheet";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
@@ -95,7 +96,7 @@ test("opening another Chore starts its Sheet from that Chore's values", async ({
 
 test("delete shows the row gone at once, and Undo brings it back with no DELETE sent", async ({ page, fakeApi }) => {
   await tabs.chores.row(page, "Wash the dishes").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete Chore" }).click();
+  await deleteFromMenu(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Chores" })).toBeFocused();
   await expect(tabs.chores.chore(page, "Wash the dishes")).toHaveCount(0);
@@ -108,7 +109,7 @@ test("delete shows the row gone at once, and Undo brings it back with no DELETE 
 
 test("delete then closing the Toast sends one DELETE and the row stays gone", async ({ page, fakeApi }) => {
   await tabs.chores.row(page, "Wash the dishes").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete Chore" }).click();
+  await deleteFromMenu(page);
   await expect(page.getByText("Wash the dishes deleted. Its Tasks leave today's plan.", { exact: true })).toBeVisible();
   expect(deletes(fakeApi.requests)).toBe(0);
   await closeDeleteToast(page);
@@ -117,19 +118,30 @@ test("delete then closing the Toast sends one DELETE and the row stays gone", as
   await expect(tabs.chores.chore(page, "Mop the floors")).toBeVisible();
 });
 
+test("the stepper sets the days: from every day to 3 with +, and the row says so", async ({ page }) => {
+  await tabs.chores.row(page, "Wash the dishes").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "More days" }).click();
+  await dialog.getByRole("button", { name: "More days" }).click();
+  await expect(dialog.getByRole("status").filter({ hasText: "3" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(tabs.chores.row(page, "Wash the dishes")).toContainText("Every 3 days");
+});
+
 test("a Home with no Chores shows the first-use state with a way to add one", async ({ page, fakeApi }) => {
   for (const name of ["Wash the dishes", "Mop the floors", "Take out the trash"]) {
     await tabs.chores.row(page, name).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Delete Chore" }).click();
+    await deleteFromMenu(page);
   }
   // The held delete is sent when the next one starts, so two have gone and one is held until the Toast closes.
   await expect(tabs.chores.empty(page)).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a Chore", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "From the Catalog" }).click();
+  await page.getByRole("button", { name: "Suggest Chores" }).click();
   await expect(page.getByRole("dialog", { name: "Add from the Catalog" })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Close the Catalog" }).click();
-  await page.getByRole("button", { name: "New Chore" }).click();
+  await page.getByRole("button", { name: "Start from scratch" }).click();
   await expect(page.getByRole("dialog", { name: "Add a Chore" })).toBeVisible();
   expect(deletes(fakeApi.requests)).toBe(2);
 });
@@ -157,12 +169,22 @@ test.describe("pt-BR on a phone", () => {
     await page.getByRole("button", { name: "Fechar" }).click();
 
     await tabs.chores.row(page, "Wash the dishes").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Excluir afazer" }).click();
+    await deleteFromMenu(page, { menu: "Mais ações", item: "Excluir afazer" });
     await expect(tabs.chores.chore(page, "Wash the dishes")).toHaveCount(0);
     await page.getByRole("button", { name: "Desfazer" }).click();
     await expect(tabs.chores.chore(page, "Wash the dishes")).toBeVisible();
     await page.waitForTimeout(300);
     expect(deletes(fakeApi.requests)).toBe(0);
+  });
+
+  test("the stepper's days show in pt-BR: 3 dias a cada vez", async ({ page }) => {
+    await tabs.chores.row(page, "Wash the dishes").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Mais dias" }).click();
+    await dialog.getByRole("button", { name: "Mais dias" }).click();
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(tabs.chores.row(page, "Wash the dishes")).toContainText("A cada 3 dias");
   });
 
   test("a very long name and caption stay on one line each, and the row still opens the Sheet with the full name", async ({ page, fakeApi }) => {

@@ -4,7 +4,7 @@ import type { Locale, Translate } from "../../../shared/i18n";
 import { categoryLabel, demandLabel, importanceLabel, labelText, type Label } from "../../profile/logic/labels";
 import { DISPLAY_WEEKDAYS, weekdayLabel } from "../../profile/logic/weekdays";
 import { effortName } from "./effortLevels";
-import { intervalText } from "./intervalPresets";
+import { intervalText } from "./intervalText";
 
 /** The short facts about a Chore, in the order they are listed: Category, then its schedule facts. */
 export function choreFacts(chore: ChoreInput, t: Translate, locale: Locale): string[] {

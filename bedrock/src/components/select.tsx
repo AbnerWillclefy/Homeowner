@@ -1,5 +1,6 @@
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { Select as RadixSelect } from "radix-ui";
+import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Field, fieldClass } from "./field";
 import { menuContentClass, menuItemClass } from "./menu";
@@ -7,7 +8,8 @@ import { menuContentClass, menuItemClass } from "./menu";
 export type SelectProps = {
   label: string;
   hideLabel?: boolean;
-  options: { value: string; label: string }[];
+  /** `icon` is drawn before the label in the list and, through Radix, in the trigger once chosen. */
+  options: { value: string; label: string; icon?: ReactNode }[];
   value?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
@@ -47,7 +49,12 @@ export function Select({ label, hideLabel, options, value, onValueChange, placeh
               <RadixSelect.Viewport>
                 {options.map((o) => (
                   <RadixSelect.Item key={o.value} value={o.value} className={menuItemClass}>
-                    <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
+                    <RadixSelect.ItemText>
+                      <span className="inline-flex items-center gap-2">
+                        {o.icon}
+                        {o.label}
+                      </span>
+                    </RadixSelect.ItemText>
                     <RadixSelect.ItemIndicator className="ml-auto">
                       <Check aria-hidden className="size-4 text-brand" />
                     </RadixSelect.ItemIndicator>

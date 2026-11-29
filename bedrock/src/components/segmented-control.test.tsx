@@ -39,6 +39,12 @@ it("draws each item at 38px on a phone so the group is 48 with padding and borde
   expect(screen.getByRole("radio", { name: "A" }).className).toContain("max-tablet:h-[38px]");
 });
 
+it("names an item by its ariaLabel when it has one", () => {
+  render(<SegmentedControl label="L" value="1" onValueChange={() => {}} options={[{ value: "1", label: "1", ariaLabel: "Muito leve" }, { value: "2", label: "2" }]} />);
+  expect(screen.getByRole("radio", { name: "Muito leve" }).textContent).toBe("1");
+  expect(screen.getByRole("radio", { name: "2" })).toBeTruthy();
+});
+
 it("iconOnly draws the icon and keeps the label as the accessible name", () => {
   render(
     <SegmentedControl

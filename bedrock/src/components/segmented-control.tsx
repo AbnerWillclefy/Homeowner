@@ -6,7 +6,8 @@ export type SegmentedControlProps = {
   /** The group's accessible name. */
   label: string;
   /** 2 to 5 short options. */
-  options: { value: string; label: string; icon?: LucideIcon }[];
+  /** `ariaLabel` names an item whose text is only a digit, such as "Muito leve" for 1. */
+  options: { value: string; label: string; ariaLabel?: string; icon?: LucideIcon }[];
   value: string;
   onValueChange: (value: string) => void;
   /** Full width, items share the space. */
@@ -37,15 +38,15 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
           // Phone: 38 + 4px padding + 1px border on each side = 48 overall.
           // shortcut: active pill fades instead of sliding, add a measured sliding indicator if design asks
           className={cn(
-            "touch-target label h-control-sm max-tablet:h-[38px] rounded-full px-4 text-text-muted outline-none",
+            "touch-target body-strong h-control-sm max-tablet:h-[38px] rounded-full px-4 text-text-muted outline-none",
             "motion-safe:transition-colors duration-(--duration-base) ease-standard",
             "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus",
-            "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border)]",
+            "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
             block && "flex-1",
             o.icon && "inline-flex items-center justify-center gap-2",
             iconOnly && "w-11 flex-none px-0",
           )}
-          aria-label={iconOnly ? o.label : undefined}
+          aria-label={o.ariaLabel ?? (iconOnly ? o.label : undefined)}
         >
           {o.icon && <o.icon aria-hidden className="size-4 shrink-0" />}
           {!(iconOnly && o.icon) && o.label}

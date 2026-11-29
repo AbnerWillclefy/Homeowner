@@ -27,12 +27,12 @@ export function Field({
   const errorId = `${uid}-error`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
   const labelEl = (
-    <label id={`${uid}-label`} htmlFor={uid} className={cn("label text-text-muted", hideLabel && "sr-only")}>
+    <label id={`${uid}-label`} htmlFor={uid} className={cn("label m-0 text-text-muted", hideLabel && "sr-only")}>
       {label}
     </label>
   );
   return (
-    <div data-slot="field" className="flex flex-col gap-1">
+    <div data-slot="field" className="flex flex-col gap-2">
       {labelEnd ? (
         <div className="flex items-baseline justify-between gap-2">
           {labelEl}
@@ -43,12 +43,12 @@ export function Field({
       )}
       {children({ id: uid, "aria-labelledby": `${uid}-label`, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {error ? (
-        <p id={errorId} role="alert" className="caption flex items-start gap-1 text-danger">
+        <p id={errorId} role="alert" className="caption m-0 flex items-start gap-1 text-danger">
           <CircleAlert aria-hidden className="size-4 shrink-0" />
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="caption text-text-muted">
+        <p id={hintId} className="caption m-0 text-text-muted">
           {hint}
         </p>
       ) : null}
@@ -59,7 +59,7 @@ export function Field({
 /** pointer-coarse:text-base is 16px on touch screens: iOS Safari zooms into fields under 16px on focus. */
 export const fieldClass = (invalid: boolean) =>
   cn(
-    "body w-full rounded-md border bg-surface-sunken px-4 text-text placeholder:text-text-muted",
+    "body m-0 w-full rounded-md border bg-surface-sunken px-4 text-text placeholder:text-text-muted",
     "h-control-md pointer-coarse:h-control-lg pointer-coarse:text-base max-tablet:h-control-lg max-tablet:text-base",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
     "disabled:opacity-(--opacity-disabled)",

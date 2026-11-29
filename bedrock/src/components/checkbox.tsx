@@ -13,7 +13,7 @@ type CheckboxProps = Omit<ComponentProps<typeof CheckboxPrimitive.Root>, "id" | 
 export function Checkbox({ label, hideLabel, className, ...props }: CheckboxProps) {
   const id = useId();
   return (
-    <div className="flex min-h-control-lg items-center gap-2">
+    <div className="flex min-h-14 items-center gap-4">
       <CheckboxPrimitive.Root
         id={id}
         className={cn(

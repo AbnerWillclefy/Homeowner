@@ -43,7 +43,7 @@ export default function SheetSection({ locale }: { locale: Locale }) {
           subtitle={t.subtitle}
           closeLabel={t.close}
           leading={<Flame className="size-10 text-warning" aria-hidden />}
-          tools={<Menu label={t.more} closeLabel={t.close} items={[{ label: t.item, onSelect: () => {} }]} />}
+          tools={<Menu presentation="dropdown" filled label={t.more} closeLabel={t.close} items={[{ label: t.item, onSelect: () => {} }]} />}
         >
           <p className="body">{t.body}</p>
         </Sheet>
