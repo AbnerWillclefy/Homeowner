@@ -65,7 +65,7 @@ test("when one creation fails, the message names it and Retry creates only that 
 
   await dialog.getByRole("button", { name: "Try again" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("4 Chores added.")).toBeVisible();
+  await expect(page.getByText("4 Chores added.", { exact: true })).toBeVisible();
   expect(posts(fakeApi.requests)).toHaveLength(5);
   expect(posts(fakeApi.requests).map((r) => (r.body as { name: string }).name).slice(4)).toEqual(["Change the bed linen"]);
   for (const name of PROPOSED) await expect(tabs.chores.chore(page, name)).toBeVisible();
