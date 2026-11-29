@@ -38,3 +38,10 @@ it("a disabled checkbox does not toggle", async () => {
   await user.click(screen.getByRole("checkbox"));
   expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe("false");
 });
+
+it("compact draws a 48px row, the default 56px", () => {
+  const { container, rerender } = render(<Checkbox label="A" />);
+  expect(container.firstElementChild!.className).toContain("min-h-14");
+  rerender(<Checkbox label="A" compact />);
+  expect(container.firstElementChild!.className).toContain("min-h-12");
+});

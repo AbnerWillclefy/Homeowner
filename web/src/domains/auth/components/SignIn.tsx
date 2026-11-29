@@ -60,9 +60,14 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
         <PasswordField
           label={t("signIn.passwordLabel")}
           labelEnd={
-            <Button variant="ghost" size="sm" className="-me-2 h-auto min-h-0 px-2 text-brand max-tablet:h-auto pointer-coarse:h-auto" onClick={onForgotPassword}>
-              <span className="caption underline underline-offset-2">{t("signIn.forgotPassword")}</span>
-            </Button>
+            // A plain button: Bedrock's ghost sm is 48px tall on a phone and would stretch the label row (the design draws a 12px link).
+            <button
+              type="button"
+              onClick={onForgotPassword}
+              className="caption cursor-pointer border-0 bg-transparent p-0 text-brand underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              {t("signIn.forgotPassword")}
+            </button>
           }
           name="password"
           autoComplete="current-password"

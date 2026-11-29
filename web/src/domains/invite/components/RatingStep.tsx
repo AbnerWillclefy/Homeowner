@@ -90,6 +90,7 @@ export function RatingStep({ onClose }: Props) {
                   </span>
                 </div>
                 <Checkbox
+                  compact
                   label={t("invite.rating.restricted")}
                   checked={setting.restricted}
                   onCheckedChange={(checked) => setRestricted(chore.id, checked === true)}
