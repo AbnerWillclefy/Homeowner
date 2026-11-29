@@ -58,9 +58,8 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
   }
 
   return (
-    <>
+    <section aria-labelledby="signup-heading" className="flex flex-1 flex-col gap-6">
       <BackRow label={t("signIn.heading")} onClick={onHaveLogin} />
-      <section aria-labelledby="signup-heading" className="flex flex-1 flex-col gap-6">
         <PageHeader id="signup-heading" title={t("signUp.heading")} subtitle={t("signUp.hint")} wrapSubtitle />
         <form
           onSubmit={submit}
@@ -87,15 +86,16 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
             error={fieldMessage(t, problem, "password", config.passwordPolicy)}
           />
           <PasswordRules id="signup-password-rules" rules={rules} />
-          <div role="status" aria-atomic="true" className="sr-only">
-            {announcementText(t, change)}
+          <div className="flex flex-col">
+            <div role="status" aria-atomic="true" className="sr-only">
+              {announcementText(t, change)}
+            </div>
+            <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
+            <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>
+              {t("signUp.submit")}
+            </Button>
           </div>
-          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy)}</FormError>
-          <Button type="submit" size="lg" className="w-full" loading={busy}>
-            {t("signUp.submit")}
-          </Button>
         </form>
-      </section>
-    </>
+    </section>
   );
 }

@@ -52,7 +52,14 @@ export function fieldMessage(t: Translate, problem: CognitoFailure | null, field
   return problem !== null && failureField(problem) === field ? failureMessage(t, problem, policy) : undefined;
 }
 
-/** The wording for a failure that belongs to no field (a refused sign-in, a lost connection): the form's alert. */
-export function formMessage(t: Translate, problem: CognitoFailure | null, policy: PasswordPolicy): string | undefined {
-  return problem !== null && failureField(problem) === null ? failureMessage(t, problem, policy) : undefined;
+/** The wording for a failure no drawn field owns (a refused sign-in, a lost connection, a field this screen lacks): the form's alert. `fields` are the ones the screen draws. */
+export function formMessage(
+  t: Translate,
+  problem: CognitoFailure | null,
+  policy: PasswordPolicy,
+  fields: readonly FailureField[],
+): string | undefined {
+  if (problem === null) return undefined;
+  const field = failureField(problem);
+  return field === null || !fields.includes(field) ? failureMessage(t, problem, policy) : undefined;
 }

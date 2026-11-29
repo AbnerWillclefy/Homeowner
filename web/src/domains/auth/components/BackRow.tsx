@@ -7,11 +7,11 @@ import { ChevronLeft } from "lucide-react";
  */
 export function BackRow({ label, onClick }: { label: string; onClick(): void }) {
   return (
-    <div className="-mb-2 pt-2">
+    <div className="-mb-2">
       <button
         type="button"
         onClick={onClick}
-        className="body -ms-1 inline-flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent pe-2 font-medium text-text-muted outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="body -ms-1 inline-flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent pe-2 font-medium text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ChevronLeft aria-hidden="true" size={20} className="shrink-0" />
         {label}

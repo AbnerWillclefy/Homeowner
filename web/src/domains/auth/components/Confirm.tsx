@@ -73,13 +73,13 @@ export function Confirm({ email, confirm, resend, onConfirmed, onBack }: Props) 
           subtitle={
             <>
               {before}
-              <strong className="text-text [overflow-wrap:anywhere]">{email}</strong>
+              <span className="[overflow-wrap:anywhere]">{email}</span>
               {after}
             </>
           }
         />
         <CodeField label={t("confirm.codeLabel")} name="code" required error={fieldMessage(t, problem, "code", config.passwordPolicy)} />
-        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy)}</FormError>
+        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["code"])}</FormError>
         <div className="mt-auto flex flex-col gap-2">
           <Button type="submit" size="lg" className="w-full" disabled={busy} loading={running === "submit"}>
             {t("confirm.submit")}

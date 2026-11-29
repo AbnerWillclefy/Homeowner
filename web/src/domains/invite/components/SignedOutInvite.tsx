@@ -28,7 +28,7 @@ export function SignedOutInvite({ token, onCreateAccount, onHaveLogin, onDismiss
   const { data: found, isError: lookupFailed } = useQuery(inviteQuery(token));
 
   const brand = (
-    <div className="mt-8">
+    <div>
       <Logo />
     </div>
   );

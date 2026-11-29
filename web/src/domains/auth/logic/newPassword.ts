@@ -3,7 +3,7 @@ import { describeRules, evaluate, type PasswordPolicy } from "./passwordPolicy";
 import { ruleSentence } from "./ruleText";
 
 /**
- * The sentence that names the rules a new password still breaks, or null when it meets them all. The reset form
+ * The sentence that states the whole password policy when a new password breaks any rule, or null when it meets them all. The reset form
  * runs it before asking Cognito, so a weak password sends no request. Cognito stays the authority: a password this
  * accepts can still be refused.
  */

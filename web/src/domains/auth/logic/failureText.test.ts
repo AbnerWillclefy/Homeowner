@@ -160,16 +160,21 @@ describe("fieldMessage and formMessage", () => {
   });
 
   it("gives the form only what no field owns", () => {
-    expect(formMessage(t, { kind: "network" }, policy)).toBe(failureMessage(t, { kind: "network" }, policy));
-    expect(formMessage(t, { kind: "wrong-code" }, policy)).toBeUndefined();
-    expect(formMessage(t, null, policy)).toBeUndefined();
+    expect(formMessage(t, { kind: "network" }, policy, ["code"])).toBe(failureMessage(t, { kind: "network" }, policy));
+    expect(formMessage(t, { kind: "wrong-code" }, policy, ["code"])).toBeUndefined();
+    expect(formMessage(t, null, policy, ["code"])).toBeUndefined();
+  });
+
+  it("gives the form a failure whose field the screen does not draw", () => {
+    expect(formMessage(t, { kind: "invalid-input" }, policy, ["code"])).toBe(failureMessage(t, { kind: "invalid-input" }, policy));
+    expect(formMessage(t, { kind: "invalid-input" }, policy, ["email"])).toBeUndefined();
   });
 
   it("never gives one failure to a field and the form at once", () => {
     for (const kind of kinds) {
       const problem = { kind } as CognitoFailure;
       const owners = (["email", "password", "code"] as const).filter((f) => fieldMessage(t, problem, f, policy) !== undefined).length;
-      expect(owners + (formMessage(t, problem, policy) === undefined ? 0 : 1), kind).toBe(1);
+      expect(owners + (formMessage(t, problem, policy, ["email", "password", "code"]) === undefined ? 0 : 1), kind).toBe(1);
     }
   });
 });

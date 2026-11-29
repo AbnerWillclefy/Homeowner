@@ -40,9 +40,7 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
 
   return (
     <section aria-labelledby="signin-heading" className="flex flex-1 flex-col gap-6">
-      <div className="mt-8">
-        <Logo />
-      </div>
+      <Logo />
       <PageHeader id="signin-heading" title={t("signIn.heading")} subtitle={t("signIn.hint")} wrapSubtitle />
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Input
@@ -64,7 +62,7 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
             <button
               type="button"
               onClick={onForgotPassword}
-              className="caption cursor-pointer border-0 bg-transparent p-0 text-brand underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {t("signIn.forgotPassword")}
             </button>
@@ -74,13 +72,15 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
           required
           error={fieldMessage(t, problem, "password", config.passwordPolicy)}
         />
-        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy)}</FormError>
-        <Button type="submit" size="lg" className="w-full" loading={busy}>
-          {t("signIn.submit")}
-        </Button>
+        <div className="flex flex-col">
+          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
+          <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>
+            {t("signIn.submit")}
+          </Button>
+        </div>
       </form>
       <div className="mt-auto flex flex-col gap-2">
-        <p className="m-0 text-center text-text-muted">{t("signIn.newHere")}</p>
+        <p className="caption m-0 text-center text-text-muted">{t("signIn.newHere")}</p>
         <Button variant="secondary" size="lg" className="w-full" onClick={onNeedsSignUp}>
           {t("signIn.newHereAction")}
         </Button>

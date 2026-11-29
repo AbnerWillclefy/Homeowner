@@ -104,7 +104,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
             required
             error={fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
-          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy)}</FormError>
+          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email"])}</FormError>
           <div className="mt-auto flex flex-col gap-2">
             <Button type="submit" size="lg" className="w-full" loading={busy}>
               {t("forgot.send")}
@@ -135,7 +135,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
         {progress(2, t("forgot.step.code"))}
         <Banner icon={Mail}>
           {before}
-          <strong className="[overflow-wrap:anywhere]">{at.email}</strong>
+          <span className="[overflow-wrap:anywhere]">{at.email}</span>
           {after}
         </Banner>
         <Input
@@ -156,7 +156,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
           required
           error={passwordError}
         />
-        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy)}</FormError>
+        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["code", "password"])}</FormError>
         <div className="mt-auto flex flex-col gap-2">
           <Button type="submit" size="lg" className="w-full" loading={busy}>
             {t("forgot.submit")}

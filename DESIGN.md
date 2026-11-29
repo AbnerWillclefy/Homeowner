@@ -209,7 +209,7 @@ Each Spending Category has a fixed colour (ring part, bar fill, icon stroke) and
 | other | `Ellipsis` | `#6b7a73` | `#e8ebe9` |
 
 ### Named Rules
-**The One Voice Rule.** Teal means "this is the action". It never decorates, never labels a Category, and never appears on more than one button per card. One named exception: the mint check that is the door of the logo is decoration, in the brand mark only (`accent`, so it follows light and dark by token swap; the system text colour in forced-colours mode). It is never on a control, never repeated elsewhere, and never stands for a state. A second: Housing's chart colour is the accent's value. It is a category colour, never a control.
+**The One Voice Rule.** Teal means "this is the action". It never decorates, never labels a Category, and never appears on more than one button per card. One named exception: the mint check that is the door of the logo is decoration, in the brand mark only (`brand`, so it follows light and dark by token swap; the system text colour in forced-colours mode). It is never on a control, never repeated elsewhere, and never stands for a state. A second: Housing's chart colour is the accent's value. It is a category colour, never a control.
 
 **The Pastels Name, Never Rank Rule.** A pastel says what kind of work it is, or, on an initials avatar, tells Residents apart. It is never used for status, urgency, success or Importance.
 
@@ -230,7 +230,7 @@ Each Spending Category has a fixed colour (ring part, bar fill, icon stroke) and
 - **Body** (400, 1rem, 1.5): sentences. Never below 1rem in inputs (iOS zoom).
 - **Label** (600, 0.875rem, 1.5): the Category name above a Chore, facts, hints, chip text.
 - **Stat** (700, 1.875rem, 1.25): a number in a stat tile, over its label.
-- **Wordmark** (700, 1.25rem, 1): the lowercase "homeowner" in the logo. It is a brand name and is not translated.
+- **Wordmark** (700, 18/24): the lowercase "homeowner" in the logo. It is a brand name and is not translated.
 
 ### Named Rules
 **The Portuguese First Rule.** Most Residents read the app in Brazilian Portuguese, which runs about a third longer than English. Every screen is designed and checked in pt-BR as well as en-US, at the largest text size. Where two pt-BR wordings are equally clear, pick the shorter one ("5 de 5 planejados", not "5 de 5 planejados para você"). A row that holds text and an action lets the action drop to its own end-aligned line rather than squeeze the text.
@@ -303,7 +303,7 @@ Hand-drawn in SVG and CSS (no chart library); no screen draws one at present. Se
 - **Cumulative line:** one line per series on a shared scale (solid, dashed, dotted), each series' final amount as text under it, and a "Ver tabela" / "Ver gráfico" toggle that swaps the drawing for a table of the same numbers.
 
 ### Page header
-There is no top bar. Every tab opens with Bedrock's page header (`TabHeader`): its title is the screen's one `h1`, and focus lands on it when the tab opens. The header reserves its height from the first frame, so nothing moves while data loads. Today's header also holds the tools: the Streak and the microphone; the Energy is on the hero card under it. The logo shows only on the pre-Home screens (sign-in, sign-up, the waiting and retry screens); the onboarding walk has its own frame. Where a tab has no header yet (the create-Home form, a failed Home load, a Resident's error states), that screen's own heading is the `h1`.
+There is no top bar. Every tab opens with Bedrock's page header (`TabHeader`): its title is the screen's one `h1`, and focus lands on it when the tab opens. The header reserves its height from the first frame, so nothing moves while data loads. Today's header also holds the tools: the Streak and the microphone; the Energy is on the hero card under it. The logo shows only on the pre-Home screens (sign-in, the signed-out Invite screen, the waiting and retry screens; sign-up and the others have a back row instead); the onboarding walk has its own frame. Where a tab has no header yet (the create-Home form, a failed Home load, a Resident's error states), that screen's own heading is the `h1`.
 
 ### Logo
 A house drawn in one rounded line (stroke follows the ink colour) with a check as its door, then the lowercase wordmark "homeowner" in Inter 700. The drawing is `aria-hidden`; the accessible name is the visible text, "homeowner", with no `aria-label` that could differ. The check is the one mint accent that is decoration (see The One Voice Rule); in forced-colours mode both the house and the check use the system text colour so the logo never vanishes. If the word does not fit beside the drawing at the largest text size, the drawing sits above it; the word is never broken or cut.

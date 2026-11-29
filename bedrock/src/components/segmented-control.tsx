@@ -29,7 +29,7 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
       // Radix sends "" when the active item is pressed again; one option stays selected.
       onValueChange={(next) => next && onValueChange(next)}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-border bg-surface-sunken p-1",
+        "inline-flex items-center gap-1 rounded-full border border-transparent bg-surface-sunken p-1",
         block && "flex w-full",
       )}
     >

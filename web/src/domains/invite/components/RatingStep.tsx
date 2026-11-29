@@ -51,12 +51,12 @@ export function RatingStep({ onClose }: Props) {
   return (
     <main tabIndex={-1} className="tab-page mx-auto flex min-h-dvh w-full max-w-lg flex-col focus:outline-none" aria-labelledby="rating-heading">
       <HealthBanner />
-      <div className="flex items-center justify-end pt-2">
+      <div className="flex items-center justify-end">
         <Button variant="ghost" onClick={onClose}>
           {t("invite.rating.skip")}
         </Button>
       </div>
-      <div className="flex flex-1 flex-col gap-4 pt-2 pb-6">
+      <div className="flex flex-1 flex-col gap-4 pb-6">
         {homeName !== null && <Banner tone="positive">{homeName === "" ? t("invite.rating.joinedUnnamed") : t("invite.rating.joined", { home: homeName })}</Banner>}
         <PageHeader id="rating-heading" headingRef={heading} title={t("invite.rating.heading")} subtitle={t("invite.rating.subtitle")} wrapSubtitle />
 
