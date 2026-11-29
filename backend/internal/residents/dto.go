@@ -57,8 +57,8 @@ type detailResponse struct {
 	Streak int `json:"streak"`
 	// DoneLast30Days is the number of Completions in Days.
 	DoneLast30Days int `json:"doneLast30Days"`
-	// DoneLast7Days counts those of the last 7 local dates. Cached PWAs still
-	// read it; a cleanup ticket removes it.
+	// DoneLast7Days counts those of the last 7 local dates; the Resident page
+	// shows it.
 	DoneLast7Days int `json:"doneLast7Days"`
 	// Days has only the local dates with Completions, newest first.
 	Days []dayView `json:"days"`

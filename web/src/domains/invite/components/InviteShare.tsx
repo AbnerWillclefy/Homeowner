@@ -26,12 +26,12 @@ const CREATE_FAILURE_KEY = {
  * of open Invites: that waits for the Sheet to open again) and the share button stays off. The link is built here from
  * the token and the app's own address. A share's result is a toast: nothing is left to decide.
  */
-export function InviteShare({ home }: { home: Home }) {
+export function InviteShare({ home, residents }: { home: Home; residents: number }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const toast = useToast();
-  const { invite, failed, retry, renew } = useHomeInvite(home.id, open);
+  const { invite, failed, retry, renew } = useHomeInvite(home.id, residents, open);
   const link = invite ? inviteLink(globalThis.location.origin, invite.token) : null;
 
   const { run: onShare, pending: sharing } = useSubmitOnce(async () => {

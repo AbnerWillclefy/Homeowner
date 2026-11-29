@@ -49,36 +49,42 @@ describe("homeInviteQuery", () => {
   afterEach(() => vi.useRealTimers());
 
   it("is under the Home's key, so a join or leave clears it", () => {
-    expect(homeInviteKey("h1")).toEqual(["home", "h1", "invite"]);
+    expect(homeInviteKey("h1", 2)).toEqual(["home", "h1", "invite", 2]);
   });
 
   it("reuses the Invite while it is valid, so opening the Sheet again makes no new one", async () => {
     const client = createTestQueryClient();
-    const first = await client.fetchQuery(homeInviteQuery("h1"));
+    const first = await client.fetchQuery(homeInviteQuery("h1", 1));
     vi.setSystemTime(T0 + 6 * 86_400_000);
-    const second = await client.fetchQuery(homeInviteQuery("h1"));
+    const second = await client.fetchQuery(homeInviteQuery("h1", 1));
     expect(second).toEqual(first);
     expect(createInvite).toHaveBeenCalledTimes(1);
   });
 
+  it("makes another once someone has joined, since an Invite is single-use", async () => {
+    const client = createTestQueryClient();
+    await client.fetchQuery(homeInviteQuery("h1", 1));
+    expect((await client.fetchQuery(homeInviteQuery("h1", 2))).token).toBe("tok2");
+  });
+
   it("makes another once it has expired", async () => {
     const client = createTestQueryClient();
-    await client.fetchQuery(homeInviteQuery("h1"));
+    await client.fetchQuery(homeInviteQuery("h1", 1));
     vi.setSystemTime(T0 + 7 * 86_400_000 + 1);
-    expect((await client.fetchQuery(homeInviteQuery("h1"))).token).toBe("tok2");
+    expect((await client.fetchQuery(homeInviteQuery("h1", 1))).token).toBe("tok2");
   });
 
   it("is replaced by a renew, which asks for a fresh staleTime of 0", async () => {
     const client = createTestQueryClient();
-    await client.fetchQuery(homeInviteQuery("h1"));
-    const renewed = await client.fetchQuery({ ...homeInviteQuery("h1"), staleTime: 0 });
+    await client.fetchQuery(homeInviteQuery("h1", 1));
+    const renewed = await client.fetchQuery({ ...homeInviteQuery("h1", 1), staleTime: 0 });
     expect(renewed.token).toBe("tok2");
-    expect(client.getQueryData(homeInviteKey("h1"))).toEqual(renewed);
+    expect(client.getQueryData(homeInviteKey("h1", 1))).toEqual(renewed);
   });
 
   it.each(["too-many", "none", "offline", "error"] as const)("throws a CreateInviteFailure for %s and is not retried", async (kind) => {
     createInvite.mockResolvedValue({ kind });
-    const failure = await createTestQueryClient().fetchQuery(homeInviteQuery("h1")).catch((e: unknown) => e);
+    const failure = await createTestQueryClient().fetchQuery(homeInviteQuery("h1", 1)).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(CreateInviteFailure);
     expect((failure as InstanceType<typeof CreateInviteFailure>).reason).toBe(kind);
     expect(createInvite).toHaveBeenCalledTimes(1);

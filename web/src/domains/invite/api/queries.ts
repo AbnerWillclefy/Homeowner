@@ -33,8 +33,12 @@ export class CreateInviteFailure extends Error {
   }
 }
 
-/** The Invite a Resident made from the Home tab, kept under the Home's key so a join or leave clears it (ADR 0013). */
-export const homeInviteKey = (homeId: string) => ["home", homeId, "invite"] as const;
+/**
+ * The Invite a Resident made from the Home tab, kept under the Home's key so this Resident's own join or leave clears it
+ * (ADR 0013). The Residents count is in the key too: someone using the link changes it, and an Invite is single-use, so
+ * the used one must not be shown again.
+ */
+export const homeInviteKey = (homeId: string, residents: number) => ["home", homeId, "invite", residents] as const;
 
 /** An Invite is valid 7 days (`invites.Validity`); the cache keeps it that long, so reopening the Sheet never makes another. */
 const INVITE_VALIDITY_MS = 7 * 86_400_000;
@@ -48,9 +52,9 @@ const INVITE_VALIDITY_MS = 7 * 86_400_000;
  *
  * shortcut: the Invite lives in memory only, so a reload makes a new one; add a server-side "current invite" if the 10-open limit bites.
  */
-export const homeInviteQuery = (homeId: string) =>
+export const homeInviteQuery = (homeId: string, residents: number) =>
   queryOptions({
-    queryKey: homeInviteKey(homeId),
+    queryKey: homeInviteKey(homeId, residents),
     queryFn: async () => {
       const made = await createInvite();
       if (made.kind !== "ok") throw new CreateInviteFailure(made.kind);

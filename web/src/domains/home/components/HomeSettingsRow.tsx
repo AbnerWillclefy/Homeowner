@@ -10,9 +10,6 @@ import { fieldErrorKey } from "../logic/fieldErrors";
 import { timezoneOptions } from "../logic/timezones";
 import { AllocationTimePicker } from "./AllocationTimePicker";
 
-/** The most the API accepts for a name (`users.MaxNameLength`). */
-const NAME_MAX = 40;
-
 interface Props {
   home: Home;
   /** Puts a Home in the cache: the new value at once, the server's answer, or the old value back. */
@@ -73,7 +70,6 @@ export function HomeSettingsRow({ home, onShow }: Props) {
           <Input
             label={t("home.name.label")}
             value={form.draft.name}
-            maxLength={NAME_MAX}
             placeholder={t("home.name.placeholder")}
             autoComplete="off"
             error={errorFor("name")}
