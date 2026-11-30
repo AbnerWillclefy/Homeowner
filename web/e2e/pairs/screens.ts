@@ -49,6 +49,8 @@ export interface Screen {
   state?: State;
   /** For "onboarding" data: the step already walked, so the Home exists and this screen is reachable. Absent: no Home yet. */
   stored?: string;
+  /** A browser to shoot with, when the screen depends on it: the iPhone Safari tab that needs the app installed before reminders. */
+  userAgent?: string;
 }
 /** An artboard with nothing to shoot yet: why, and the ticket that removes the entry when it names one. */
 export interface NoScreen {
@@ -56,11 +58,12 @@ export interface NoScreen {
 }
 export type Entry = Screen | NoScreen;
 
-const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored"> = {}): Screen => ({ path, domains, ...rest });
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent"> = {}): Screen => ({ path, domains, ...rest });
 const none = (reason: string): NoScreen => ({ none: reason });
 
-const onboard = (step: string, domains: string[], stored?: string): Screen =>
-  at(`/welcome/${step}`, ["onboarding", ...domains], { data: "onboarding", stored });
+const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
+  at(`/welcome/${step}`, ["onboarding", ...domains], { data: "onboarding", stored, userAgent });
+const IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
 const TODAY = ["dayplan"];
 
 /** One entry per file of docs/design/homeowner/, by artboard name. screens.test.ts fails when a file has none. */
@@ -103,11 +106,11 @@ export const SCREENS: Record<string, Entry> = {
   SignUp: at("/signup", ["auth"], { data: "signed-out" }),
   Confirm: at("/signup", ["auth"], { data: "signed-out", state: "confirm-email" }),
   ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out", state: "forgot-code" }),
-  OnboardHome: onboard("home", ["home", "catalog"]),
+  OnboardHome: onboard("home", ["home"]),
   OnboardBaseline: onboard("baseline", ["profile"], "home"),
   OnboardRestrictions: onboard("restrictions", ["profile"], "baseline"),
   OnboardPreferences: onboard("preferences", ["profile"], "restrictions"),
-  OnboardReminders: onboard("finish", ["push"], "preferences"),
+  OnboardReminders: onboard("finish", ["push"], "preferences", IPHONE_SAFARI),
   // The signed-out visitor with an Invite link is sent to /invite.
   InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultTimezone, timezoneOptions } from "./timezones";
+import { cityOfZone, defaultTimezone, timezoneOptions } from "./timezones";
 
 const SUPPORTED = ["America/Sao_Paulo", "Europe/Lisbon", "Asia/Tokyo"];
 
@@ -34,5 +34,13 @@ describe("defaultTimezone", () => {
 
   it("is empty when there is nothing to choose from", () => {
     expect(defaultTimezone([], "Europe/Lisbon")).toBe("");
+  });
+});
+
+describe("cityOfZone", () => {
+  it("is the last segment with spaces for underscores", () => {
+    expect(cityOfZone("America/Sao_Paulo")).toBe("Sao Paulo");
+    expect(cityOfZone("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+    expect(cityOfZone("UTC")).toBe("UTC");
   });
 });

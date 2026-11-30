@@ -43,7 +43,7 @@ for (const name of names) {
   const data = entry.data ?? "default";
 
   test.describe(name, () => {
-    test.use({ fakeState: pairsHome(data, entry.stored) });
+    test.use({ fakeState: pairsHome(data, entry.stored), ...(entry.userAgent ? { userAgent: entry.userAgent } : {}) });
 
     // The Cognito fake answers the Forgot password opener; the other screens never call it.
     test("pair", async ({ page, baseURL, fakeApi, context, fakeCognito: _ }) => {
@@ -54,6 +54,8 @@ for (const name of names) {
         const idle = class { lang = ""; start() {} stop() {} abort() {} };
         Object.assign(window, { SpeechRecognition: idle, webkitSpeechRecognition: idle });
       });
+      // Chromium keeps its own navigator.platform under a user agent override, and the app reads the platform to tell an iPhone.
+      if (entry.userAgent?.includes("iPhone")) await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "iPhone" }));
       if (data !== "signed-out" && data !== "signed-out-invite") await seedSession(page, { email: RESIDENT_EMAIL });
       if (data === "onboarding") {
         fakeApi.use(onboardingHandlers);
@@ -92,6 +94,8 @@ for (const name of names) {
           if (await page.evaluate(() => navigator.onLine)) throw new Error(`${name}: the page still reads navigator.onLine`);
         }
       }
+      // The creator's walk counts five screens, also after a reload: a wrong count would make a wrong picture.
+      if (data === "onboarding") await expect(page.locator('[data-slot="step-indicator"]')).toContainText("de 5");
       if (entry.state) {
         try {
           await OPENERS[entry.state](page);

@@ -7,9 +7,9 @@ export function InstallSteps({ showHeading = true }: { showHeading?: boolean }) 
   return (
     <section aria-labelledby={showHeading ? "install-heading" : undefined}>
       {showHeading && <h2 id="install-heading">{t("install.heading")}</h2>}
-      <ol>
+      <ol className="m-0 flex list-decimal flex-col gap-2 ps-5">
         {INSTALL_STEP_KEYS.map((key) => (
-          <li key={key}>{t(key)}</li>
+          <li key={key} className="m-0">{t(key)}</li>
         ))}
       </ol>
     </section>

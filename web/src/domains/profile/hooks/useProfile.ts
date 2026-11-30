@@ -6,6 +6,7 @@ import {
   setRestriction,
   type Preference,
   type Profile,
+  WEEKDAYS,
   type Weekday,
   type WriteResult,
 } from "../api/api";
@@ -15,7 +16,7 @@ import type { MessageKey } from "../../../shared/i18n";
 import { updateCached } from "../../../shared/query/cacheUpdate";
 import { useOptimisticView } from "../../../shared/query/useOptimisticView";
 import { viewOf } from "../../../shared/query/view";
-import { withBaseline, withPreference, withRestriction } from "../logic/changes";
+import { withBaseline, withBaselineAll, withPreference, withRestriction } from "../logic/changes";
 
 export type ProfileProblem = "offline" | "error" | "not-signed-in";
 
@@ -119,6 +120,30 @@ export function useProfile() {
     [readyProfile, change],
   );
 
+  /** One level for all seven days: one PUT, and one undo that puts the seven old values back. */
+  const setBaselineAll = useCallback(
+    (points: number) => {
+      if (!readyProfile) return;
+      const before = readyProfile.baseline;
+      if (WEEKDAYS.every((day) => before[day] === points)) return;
+      // Only the days still holding `points` go back: a day edited meanwhile keeps its newer value, on screen and on the server.
+      const stillAll = (p: Profile) => WEEKDAYS.filter((day) => p.baseline[day] === points);
+      void change(
+        "baseline:all",
+        "profile.saved",
+        (p) => withBaselineAll(p, points),
+        (p) => ({ ...p, baseline: { ...p.baseline, ...Object.fromEntries(stillAll(p).map((day) => [day, before[day]])) } }),
+        (forward) => {
+          if (forward) return putBaseline(Object.fromEntries(WEEKDAYS.map((day) => [day, points])));
+          const current = queryClient.getQueryData<Profile>(profileKey);
+          const days = current ? stillAll(current) : WEEKDAYS;
+          return putBaseline(Object.fromEntries(days.map((day) => [day, before[day]])));
+        },
+      );
+    },
+    [readyProfile, change, queryClient],
+  );
+
   const setPreference = useCallback(
     (category: string, preference: Preference) => {
       if (!readyProfile) return;
@@ -149,5 +174,5 @@ export function useProfile() {
     [change],
   );
 
-  return { state, refreshing, retry, setBaseline, setPreference, setRestricted };
+  return { state, refreshing, retry, setBaseline, setBaselineAll, setPreference, setRestricted };
 }

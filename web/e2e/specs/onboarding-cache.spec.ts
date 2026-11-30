@@ -39,7 +39,7 @@ test("going Back to the Baseline shows it at once, with no loading line, while t
   // Nothing before the Baseline to go back to: the Home step would make a second Home.
   await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await onboarding.completeBaseline(page, WEEK_LEVELS, JOINER);
-  await onboarding.expectOnStep(page, "Your Restrictions", 2, 4);
+  await onboarding.expectOnStep(page, "Anything you cannot do?", 2, 4);
 
   const held = hold(page, /\/me\/profile$/);
 

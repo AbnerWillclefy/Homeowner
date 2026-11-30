@@ -16,8 +16,6 @@ interface Props {
   onSaved(home: Home): void;
   /** The person already had a Home, and it was loaded instead of a new one made. */
   onRecovered(home: Home, choresDropped: boolean): void;
-  /** False where the page heading already reads "Create your Home", as in onboarding. */
-  showHeading?: boolean;
 }
 
 const STEPS: readonly Step[] = ["settings", "questions", "review"];
@@ -33,9 +31,9 @@ const SUGGEST_FAILURE_KEY = {
  * the questions the Catalog turns into suggested Chores, and a review where those can be edited or removed.
  * Nothing is saved until the last step, which creates the Home and the reviewed Chores together.
  */
-export function CreateHome({ onSaved, onRecovered, showHeading = true }: Props) {
-  // On a Shell tab (showHeading) no page header renders without a Home, so this heading is the screen's one h1; onboarding has its own.
-  const Heading = showHeading ? "h1" : "h2";
+export function CreateHome({ onSaved, onRecovered }: Props) {
+  // On a Shell tab no page header renders without a Home, so this heading is the screen's one h1.
+  const Heading = "h1";
   const { t } = useI18n();
   const zones = useMemo(() => browserTimezones(), []);
   const options = useMemo(() => timezoneOptions(zones), [zones]);
@@ -58,7 +56,7 @@ export function CreateHome({ onSaved, onRecovered, showHeading = true }: Props) 
   }, [step]);
 
   const stepLine = (
-    <p ref={stepRef} tabIndex={-1} className={showHeading ? "text-muted" : "sr-only"}>
+    <p ref={stepRef} tabIndex={-1} className="text-muted">
       {t("home.create.step", {
         step: STEPS.indexOf(step) + 1,
         total: STEPS.length,
@@ -74,7 +72,7 @@ export function CreateHome({ onSaved, onRecovered, showHeading = true }: Props) 
     return (
       <section aria-labelledby="create-home-heading">
         {stepLine}
-        <Heading id="create-home-heading" className={showHeading ? undefined : "sr-only"}>
+        <Heading id="create-home-heading">
           {t("home.create.heading")}
         </Heading>
         <form onSubmit={onSubmit} noValidate className="flex flex-col">

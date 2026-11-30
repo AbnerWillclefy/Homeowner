@@ -6,28 +6,22 @@ export type PreferenceChoice = "Like" | "Neutral" | "Dislike";
 export const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 export type Day = (typeof WEEK)[number];
 
-export interface HomeSettingsInput {
-  /** An IANA zone id, the option value. */
-  timezone: string;
+export interface HomeInput {
+  /** The Home's name; empty is allowed. */
+  name: string;
   /** "HH:MM". */
   allocationTime: string;
 }
 
-export interface AnswersInput {
-  bathrooms?: number;
-  /** Pet labels as the questionnaire shows them, for example "Dog". */
-  pets?: string[];
-}
-
 /** Everything one walk through onboarding enters. */
 export interface WalkInput {
+  /** Baseline levels, one per day. A week of one level is picked as that level; a mixed week through the days. */
   baseline: Record<Day, Level>;
   /** Demand labels to restrict. */
   restrictions: string[];
   /** Category label and pick; every Category left out stays Neutral and is never sent. */
   preferences: { category: string; choice: PreferenceChoice }[];
-  home: HomeSettingsInput;
-  answers: AnswersInput;
+  home: HomeInput;
 }
 
 /** Where each screen sits in the count: a creator walks 5 screens, a joiner (a Home already existed at launch) 4, with no Home screen. */
@@ -48,13 +42,19 @@ export const onboarding = {
     await expect(page.getByText(`Step ${step} of ${total}`, { exact: true })).toBeVisible();
   },
 
+  /** The foot's primary. On Restrictions it reads "None, continue" until one is checked; use `continueWithNone` there. */
   async next(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
   },
 
-  /** The top-bar Skip of a skippable screen (Preferences, finish); its label says it is optional. */
+  /** The Restrictions button while nothing is checked. */
+  async continueWithNone(page: Page): Promise<void> {
+    await page.getByRole("button", { name: "None, continue", exact: true }).click();
+  },
+
+  /** The top-bar Skip of a skippable screen (Preferences, finish). */
   async skip(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Skip (optional)", exact: true }).click();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
   },
 
   /** "Not now" on the finish screen. Never "Enable reminders": that asks the browser for permission. */
@@ -62,9 +62,29 @@ export const onboarding = {
     await page.getByRole("button", { name: "Not now", exact: true }).click();
   },
 
+  /** The one tap choice: Low, Normal or High for the whole week. */
+  baselineLevels: (page: Page) => page.getByRole("radiogroup", { name: "Baseline", exact: true }),
+
+  /** Picks a level for all seven days and checks the pick holds (one pick is one request). */
+  async pickLevel(page: Page, level: Level): Promise<void> {
+    const radio = onboarding.baselineLevels(page).getByRole("radio", { name: new RegExp(`^${level}`) });
+    // The Choice's radio is visually hidden inside its label; the tap lands on the label.
+    await radio.check({ force: true });
+    await expect(radio).toBeChecked();
+  },
+
+  /** The disclosure that opens the seven days. */
+  daysToggle: (page: Page) => page.getByRole("button", { name: "Does it vary by weekday?", exact: true }),
+
+  async openDays(page: Page): Promise<void> {
+    // A mixed saved week starts open.
+    if ((await onboarding.daysToggle(page).getAttribute("aria-expanded")) !== "true") await onboarding.daysToggle(page).click();
+    await expect(onboarding.daysToggle(page)).toHaveAttribute("aria-expanded", "true");
+  },
+
   baselineDay: (page: Page, day: Day) => page.getByRole("radiogroup", { name: day, exact: true }),
 
-  /** Picks one day's level and checks the pick holds (it saves at once, so one pick is one request). */
+  /** Picks one day's level in the opened days and checks the pick holds. */
   async setBaseline(page: Page, day: Day, level: Level): Promise<void> {
     const group = onboarding.baselineDay(page, day);
     const radio = group.getByRole("radio", { name: level, exact: true });
@@ -72,8 +92,9 @@ export const onboarding = {
     await expect(radio).toBeChecked();
   },
 
-  /** Sets every day. */
+  /** Sets every day through the opened days. */
   async setWholeWeek(page: Page, week: Record<Day, Level>): Promise<void> {
+    await onboarding.openDays(page);
     for (const day of WEEK) await onboarding.setBaseline(page, day, week[day]);
   },
 
@@ -81,23 +102,21 @@ export const onboarding = {
   incompleteBaselineAlert: (page: Page) => page.getByRole("alert"),
 
   async toggleRestriction(page: Page, label: string): Promise<void> {
-    const box = page.getByRole("switch", { name: label, exact: true });
+    const box = page.getByRole("checkbox", { name: label, exact: true });
     await box.click();
     await expect(box).toBeChecked();
   },
 
+  /** A Category's chip. Its name carries the state: "Kitchen: neutral", "Kitchen: like", "Kitchen: dislike". */
+  chip: (page: Page, category: string, state: string) => page.getByRole("button", { name: `${category}: ${state}`, exact: true }),
+
+  /** Taps a Category's chip from neutral to the pick: once for Like, twice for Dislike. */
   async setPreference(page: Page, category: string, choice: PreferenceChoice): Promise<void> {
-    const group = page.getByRole("radiogroup", { name: category, exact: true });
-    const radio = group.getByRole("radio", { name: choice, exact: true });
-    await radio.click();
-    await expect(radio).toBeChecked();
+    const taps = { Neutral: 0, Like: 1, Dislike: 2 }[choice];
+    for (let tap = 0; tap < taps; tap++) await page.getByRole("button", { name: new RegExp(`^${category}: `) }).click();
+    await expect(onboarding.chip(page, category, choice.toLowerCase())).toBeVisible();
   },
 
-  timezone: (page: Page) => page.getByRole("combobox", { name: "Timezone", exact: true }),
-  async chooseTimezone(page: Page, zone: string): Promise<void> {
-    await onboarding.timezone(page).click();
-    await page.getByRole("option", { name: zone.replaceAll("_", " "), exact: true }).click();
-  },
   allocationTime: (page: Page) => page.getByRole("combobox", { name: "Allocation time", exact: true }),
   /** The picker's option for an "HH:MM", as en-US writes it ("07:30" is "7:30 AM"). */
   async chooseAllocationTime(page: Page, time: string): Promise<void> {
@@ -105,62 +124,23 @@ export const onboarding = {
     await onboarding.allocationTime(page).click();
     await page.getByRole("option", { name: `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`, exact: true }).click();
   },
-  bathrooms: (page: Page) => page.getByLabel("Bathrooms", { exact: true }),
 
-  nextToQuestions: (page: Page) => page.getByRole("button", { name: "Next: about your Home", exact: true }).click(),
-
-  /** On from the Home settings to the questions, and waits for them. */
-  async continueFromSettings(page: Page): Promise<void> {
-    await onboarding.nextToQuestions(page);
-    await expect(page.getByRole("heading", { name: "About your Home", level: 2 })).toBeVisible();
+  homeName: (page: Page) => page.getByLabel("Home name", { exact: true }),
+  createChoice: (page: Page) => page.getByRole("radio", { name: /^Create a Home/ }),
+  joinChoice: (page: Page) => page.getByRole("radio", { name: /^I have an Invite/ }),
+  /** Taps "I have an Invite" (its radio is visually hidden inside the label). */
+  async chooseJoin(page: Page): Promise<void> {
+    await onboarding.joinChoice(page).check({ force: true });
   },
+  inviteLink: (page: Page) => page.getByLabel("Invite link", { exact: true }),
 
-  /** The first Home step: the Home's zone and Allocation time, then on to the questions. */
-  async completeHomeSettings(page: Page, settings: HomeSettingsInput): Promise<void> {
-    await onboarding.expectOnStep(page, "Create your Home", 1, 5);
-    await onboarding.chooseTimezone(page, settings.timezone);
-    await onboarding.chooseAllocationTime(page, settings.allocationTime);
-    await onboarding.continueFromSettings(page);
-  },
-
-  petCheckbox: (page: Page, label: string) => page.getByRole("checkbox", { name: label, exact: true }),
-
-  /** Changes only the answers named; the rest keep what the form starts with. */
-  async answerQuestions(page: Page, answers: AnswersInput): Promise<void> {
-    if (answers.bathrooms !== undefined) {
-      await onboarding.bathrooms(page).fill(String(answers.bathrooms));
-      await expect(onboarding.bathrooms(page)).toHaveValue(String(answers.bathrooms));
-    }
-    for (const pet of answers.pets ?? []) {
-      await page.getByText(pet, { exact: true }).click();
-      await expect(onboarding.petCheckbox(page, pet)).toBeChecked();
-    }
-  },
-
-  /** The chip that adds an outdoor area, found by its visible label ("Garden"); a row hides it while shown. */
-  outdoorChip: (page: Page, label: string) => page.getByRole("button", { name: new RegExp(label, "i") }),
-
-  /** The number field of an outdoor row, found by its plural label ("Gardens"). */
-  outdoorCount: (page: Page, label: string) => page.getByLabel(label, { exact: true }),
-
-  async suggestChores(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Suggest Chores", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Review your Chores", level: 2 })).toBeVisible();
-  },
-
-  /** The review step lists exactly these Chore names (each one's Edit button carries its name) and this count. */
-  async reviewShows(page: Page, names: string[]): Promise<void> {
-    const count = names.length === 1 ? "1 Chore suggested" : `${names.length} Chores suggested`;
-    await expect(page.getByText(count, { exact: true })).toBeVisible();
-    for (const name of names) {
-      await expect(page.getByRole("heading", { name, level: 4, exact: true })).toHaveCount(names.filter((n) => n === name).length);
-    }
-    await expect(page.getByRole("heading", { level: 4 })).toHaveCount(names.length);
-  },
-
-  /** The in-form Back button (it has visible text). The top bar's Back is an icon with only an accessible name. */
-  async back(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Back", exact: true }).filter({ hasText: "Back" }).click();
+  /** The first screen with Create a Home chosen (it is the default): the name and the Allocation time, then Continue. */
+  async completeHome(page: Page, home: HomeInput): Promise<void> {
+    await onboarding.expectOnStep(page, "Where do you live?", 1, 5);
+    await expect(onboarding.createChoice(page)).toBeChecked();
+    await onboarding.homeName(page).fill(home.name);
+    await onboarding.chooseAllocationTime(page, home.allocationTime);
+    await onboarding.next(page);
   },
 
   /** The alert that says Create Home was refused and nothing was saved. */
@@ -168,12 +148,6 @@ export const onboarding = {
     page
       .getByRole("alert")
       .filter({ hasText: "Something went wrong and nothing was saved. What you typed is still here; try again in a moment." }),
-
-  createHomeButton: (page: Page) => page.getByRole("button", { name: "Create Home", exact: true }),
-
-  async createHome(page: Page): Promise<void> {
-    await onboarding.createHomeButton(page).click();
-  },
 
   startChoiceDialog: (page: Page) => page.getByRole("dialog", { name: "When do you want your Tasks?" }),
 
@@ -187,37 +161,31 @@ export const onboarding = {
 
   /** The finish screen (reminders; install first on iOS in a tab): skipped, and waits for the walk to end (the start choice shows over Today). */
   async completeReminders(page: Page, place: Place = CREATOR): Promise<void> {
-    await onboarding.expectOnStep(page, "Turn on reminders", place.finish, place.total);
+    await onboarding.expectOnStep(page, "A reminder in the morning?", place.finish, place.total);
     await onboarding.skipReminders(page);
     await expect(onboarding.startChoiceDialog(page)).toBeVisible();
   },
 
   async completeBaseline(page: Page, week: Record<Day, Level>, place: Place = CREATOR): Promise<void> {
-    await onboarding.expectOnStep(page, "Your Baseline", place.baseline, place.total);
+    await onboarding.expectOnStep(page, "How much can you usually handle?", place.baseline, place.total);
     await onboarding.setWholeWeek(page, week);
     await onboarding.next(page);
     await expect(page).toHaveURL(/\/welcome\/restrictions$/);
   },
 
   async completeRestrictions(page: Page, labels: string[], place: Place = CREATOR): Promise<void> {
-    await onboarding.expectOnStep(page, "Your Restrictions", place.baseline + 1, place.total);
+    await onboarding.expectOnStep(page, "Anything you cannot do?", place.baseline + 1, place.total);
     for (const label of labels) await onboarding.toggleRestriction(page, label);
-    await onboarding.next(page);
+    // With nothing to check the button reads "None, continue" unless the Resident already has a Restriction.
+    await page.getByRole("button", { name: labels.length === 0 ? /^(None, continue|Continue)$/ : "Continue", exact: labels.length > 0 }).click();
     await expect(page).toHaveURL(/\/welcome\/preferences$/);
   },
 
   async completePreferences(page: Page, picks: WalkInput["preferences"], place: Place = CREATOR): Promise<void> {
-    await onboarding.expectOnStep(page, "Your Preferences", place.baseline + 2, place.total);
+    await onboarding.expectOnStep(page, "What do you like taking care of?", place.baseline + 2, place.total);
     for (const { category, choice } of picks) await onboarding.setPreference(page, category, choice);
     await onboarding.next(page);
     await expect(page).toHaveURL(/\/welcome\/finish$/);
-  },
-
-  /** The straight walk from the first step to the review of suggested Chores, with Create Home ready to press. */
-  async walkToReview(page: Page, input: WalkInput): Promise<void> {
-    await onboarding.completeHomeSettings(page, input.home);
-    await onboarding.answerQuestions(page, input.answers);
-    await onboarding.suggestChores(page);
   },
 
   /** The steps after the Home, up to the start choice. */

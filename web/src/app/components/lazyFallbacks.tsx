@@ -65,10 +65,10 @@ export function MeEditFallback() {
   );
 }
 
-/** Onboarding's gradient frame, the one the screen draws, so nothing jumps when the step arrives. */
+/** Onboarding's flat frame, the one the screen draws, so nothing jumps when the step arrives. */
 export function OnboardingFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-linear-to-b from-welcome-from to-welcome-to pt-[env(safe-area-inset-top)] text-text">
+    <div className="flex min-h-dvh flex-col bg-bg pt-[env(safe-area-inset-top)] text-text">
       <div className="onboarding-x mx-auto w-full max-w-lg pt-6">{children}</div>
     </div>
   );

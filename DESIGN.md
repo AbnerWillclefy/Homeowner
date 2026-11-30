@@ -340,7 +340,7 @@ A refresh of data already on screen keeps the data and shows only a 1rem muted s
 - **Do** check every screen in pt-BR and en-US before it ships, and prefer the shorter pt-BR wording (The Portuguese First Rule).
 
 ### Don't:
-- **Don't** add shadows, gradients on cards, or glass effects. The only gradient is onboarding's full-bleed welcome background.
+- **Don't** add shadows, gradients on cards, or glass effects. No screen uses a gradient.
 - **Don't** use teal for anything but the primary action and the active tab.
 - **Don't** use a pastel to mean status, urgency or success.
 - **Don't** colour a chart with a Chore Category pastel, use Spending Category colours outside a chart split by Spending Category, or leave a chart amount only in the drawing.
