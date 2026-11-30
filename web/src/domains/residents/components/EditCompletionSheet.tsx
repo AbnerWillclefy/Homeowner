@@ -100,9 +100,9 @@ function EditForm({
     event.preventDefault();
     const picked = parsePicked(value, bounds);
     if ("problem" in picked) return setProblem(pickedProblemKey(picked.problem));
-    // Without the roster nobody can be picked, so the Residents stay as they are and only the time can change.
-    if (residents !== null && residentChoiceProblem(selected.length, people) !== null) return setCountProblem(true);
-    const body = correctionBody(before, { completedAt: picked.date.toISOString(), residentIds: residents === null ? before.residentIds : selected });
+    // Residents are checked and sent only once "Quem fez" was touched: a time-only change keeps them, even one who left.
+    if (chosen !== null && residentChoiceProblem(chosen.length, people) !== null) return setCountProblem(true);
+    const body = correctionBody(before, { completedAt: picked.date.toISOString(), residentIds: chosen ?? before.residentIds });
     onClose();
     if (body === null) return;
     let refusal: MessageKey = "completion.edit.error";

@@ -132,8 +132,7 @@ describe("TodaySection own Tasks", () => {
   });
 
   it("offers no Change time on a sent Completion: correcting is done in the Histórico", () => {
-    const sent = { ...done("d1", "09:02"), completionId: "c1" };
-    show(dayPlan({ mine, doneToday: [sent] }), { timezone: "America/Sao_Paulo" });
+    show(dayPlan({ mine, doneToday: [done("d1", "09:02")] }), { timezone: "America/Sao_Paulo" });
     expect(container.textContent).toContain("Done d1");
     expect(button(/^Change time/)).toBeUndefined();
   });

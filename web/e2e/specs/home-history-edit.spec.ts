@@ -52,6 +52,7 @@ const LOCALES = [
 const DISHES = "Wash the dishes";
 const MOP = "Mop the floors";
 const TRASH = "Take out the trash";
+const PLANTS = "Water the plants";
 
 /** Dishes (yours, one person), Mop (Bruna and you, a two-person Chore), and a trash entry beyond the 30 days. */
 const withEntries = () => {
@@ -63,6 +64,8 @@ const withEntries = () => {
     { id: "b1", choreName: MOP, category: "floors", completedAt: "2030-01-15T11:00:00Z", with: [{ id: "resident-1", name: "resident" }] },
     { id: "b3", choreName: TRASH, category: "trash", completedAt: "2029-12-01T15:00:00Z" },
   ];
+  // Done by a Resident who has since left the Home: editable, with nobody to preselect.
+  state.leftCompletions = [{ id: "l1", choreName: PLANTS, category: "garden", completedAt: "2030-01-14T15:00:00Z" }];
   state.dayPlan!.doneToday = [{ id: "task-a1", completionId: "a1", choreName: DISHES, completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] }];
   return state;
 };
@@ -85,7 +88,7 @@ for (const l of LOCALES) {
       await nav(page, l.home).click();
       await page.getByRole("button", { name: new RegExp(`^${l.history}`) }).click();
       const sheet = page.getByRole("dialog", { name: l.history });
-      await expect(sheet.getByRole("listitem")).toHaveCount(3);
+      await expect(sheet.getByRole("listitem")).toHaveCount(4);
       return sheet;
     }
     const entry = (sheet: ReturnType<Page["getByRole"]>, chore: string) => sheet.getByRole("button", { name: new RegExp(`^${chore}`) });
@@ -162,6 +165,16 @@ for (const l of LOCALES) {
       await expect(toast(page, l.corrected)).toBeVisible();
       expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-1", "resident-3"] }]);
       await expect(sheet.getByRole("listitem").filter({ hasText: MOP })).toContainText("Caio Lima");
+    });
+
+    test("changing only the time of an entry whose Resident left sends only the time", async ({ page, baseURL, fakeApi }) => {
+      const sheet = await openHistory(page, baseURL);
+      await entry(sheet, PLANTS).click();
+      await edit(page).getByLabel(l.time).fill("2030-01-14T10:00");
+      await edit(page).getByRole("button", { name: l.save }).click();
+      await expect(edit(page)).toHaveCount(0);
+      await expect(toast(page, l.corrected)).toBeVisible();
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T13:00:00.000Z" }]);
     });
 
     test("saving with nothing changed just closes the Sheet", async ({ page, baseURL, fakeApi }) => {
