@@ -40,6 +40,10 @@ export interface FakeState {
   residents?: FakeResident[];
   /** Lasting Restrictions that refuse a Resident as responsible, keyed `residentId:choreId`. Absent means none. */
   restrictions?: Record<string, { restrictedBy: string[]; restrictedByChore: boolean }>;
+  /** Completions whose Residents all left the Home: `GET /home/completions` lists them with no Residents. Absent means none. */
+  leftCompletions?: FakeCompletion[];
+  /** How many entries a page of `GET /home/completions` holds. Absent means 50, as the API. */
+  historyPageSize?: number;
   /** What the caller completed, for the default caller row used when `residents` is absent. */
   callerCompletions?: FakeCompletion[];
   /** The current Streak `GET /home/streak` answers. Absent means 0. */
