@@ -74,6 +74,8 @@ const pairs: [string, string, number][] = [
   ...surfaces.map((bg): [string, string, number] => ["focus", bg, 3]),
   ["border-strong", "surface-sunken", 3],
   ["border-strong", "surface", 3],
+  ["border-strong", "surface-raised", 3],
+  ["danger", "surface-raised", 4.5],
   ["hero-line", "hero", 3],
   ...cats.map((c): [string, string, number] => [c, `${c}-soft`, 3]),
   ...chores.map((c): [string, string, number] => [c, `${c}-soft`, 3]),
