@@ -53,7 +53,7 @@ export function ResidentPage({ id, timeZone }: { id: string; timeZone: string })
           <ResidentHeader resident={state.resident} />
           <section aria-labelledby={headingId} className="mt-0 flex flex-col gap-4">
             <SectionHeading variant="title" id={headingId} title={t("resident.recent.heading")} />
-            <CompletionDays days={state.resident.days} today={state.resident.date} timeZone={timeZone} empty={<p className="my-0 text-muted">{t("resident.empty")}</p>} headingLevel="h3" />
+            <CompletionDays days={state.resident.days} today={state.resident.date} timeZone={timeZone} empty={<p className="my-0 text-text-muted">{t("resident.empty")}</p>} headingLevel="h3" />
           </section>
           <p className="caption my-0 text-text-muted">{t("resident.private")}</p>
         </div>

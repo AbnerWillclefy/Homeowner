@@ -41,7 +41,7 @@ export function HomeSettingsRow({ home, onShow }: Props) {
         leading={<RowTile icon={SlidersHorizontal} />}
         title={t("home.settings.card.title")}
         caption={t("home.settings.card.hint")}
-        trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+        trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
       >
         <button ref={openerRef} type="button" aria-haspopup="dialog" onClick={() => form.setOpen(true)} />
       </Row>

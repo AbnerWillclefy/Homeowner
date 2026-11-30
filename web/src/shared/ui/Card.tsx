@@ -17,5 +17,5 @@ interface Props extends HTMLAttributes<HTMLElement> {
 /** A rounded surface. The edge keeps it visible in forced-colors mode. */
 export function Card({ as: Tag = "div", tint = NEUTRAL, className = "", ...rest }: Props) {
   const { fill, ink } = tint;
-  return <Tag className={`box-border rounded-card border border-border p-4 ${fill} ${ink} ${className}`} {...rest} />;
+  return <Tag className={`box-border rounded-lg border border-border-strong p-4 ${fill} ${ink} ${className}`} {...rest} />;
 }

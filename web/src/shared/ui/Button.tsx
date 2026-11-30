@@ -27,17 +27,17 @@ const BASE =
 
 // Pills keep a border (forced-colors mode) and a disabled pill is dashed as well as muted.
 const PILL =
-  "rounded-pill border py-2 text-center font-semibold disabled:border-dashed disabled:border-border disabled:bg-surface disabled:text-muted";
+  "rounded-full border py-2 text-center font-semibold disabled:border-dashed disabled:border-border-strong disabled:bg-surface disabled:text-text-muted";
 
 // Danger also carries a thick edge so it is not told apart by colour alone.
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: `${PILL} border-accent bg-accent text-accent-contrast`,
-  secondary: `${PILL} border-border bg-surface-raised text-text`,
+  primary: `${PILL} border-brand bg-brand text-on-brand`,
+  secondary: `${PILL} border-border-strong bg-surface-raised text-text`,
   danger: `${PILL} border-2 border-danger bg-surface-raised text-danger font-bold`,
   // No visible edge, for a control in a bar, such as Back.
-  ghost: "rounded-pill border border-transparent text-text disabled:text-muted",
+  ghost: "rounded-full border border-transparent text-text disabled:text-text-muted",
   // A text-style button, for example "Sign up" inside a sentence.
-  link: "text-accent underline underline-offset-[0.2em] disabled:text-muted disabled:decoration-dashed",
+  link: "text-brand underline underline-offset-[0.2em] disabled:text-text-muted disabled:decoration-dashed",
 };
 
 function padding(variant: ButtonVariant, icon: boolean): string {

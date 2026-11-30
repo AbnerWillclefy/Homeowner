@@ -42,7 +42,7 @@ export function TodayHero({ plan, offline = false }: { plan: DayPlan | null; /**
   if (state.kind === "failed") {
     return section(
       <Card variant="compact">
-        <p role="alert" className="my-0 text-muted">
+        <p role="alert" className="my-0 text-text-muted">
           {t("today.hero.unavailable")}
         </p>
         <Button variant="secondary" onClick={() => void checkIn.reload()}>

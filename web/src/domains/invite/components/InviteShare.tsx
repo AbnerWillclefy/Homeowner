@@ -55,7 +55,7 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
         leading={<RowTile icon={UserPlus} tone="brand" />}
         title={t("invite.share.heading")}
         caption={t("invite.row.caption")}
-        trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+        trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
       >
         <button ref={openerRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} />
       </Row>

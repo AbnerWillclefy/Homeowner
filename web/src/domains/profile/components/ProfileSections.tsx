@@ -15,7 +15,7 @@ import { DISPLAY_WEEKDAYS, weekdayLabel, weekdayTitle } from "../logic/weekdays"
 // Rows split by a hairline, the same in every part.
 const ROWS = "flex flex-col divide-y divide-border";
 // The Baseline and Preference rows also have a line above the first one, as the artboards draw them.
-const LINED = "border-t border-border";
+const LINED = "border-t border-border-strong";
 
 // A tile (`hm-icotile`) for each Demand the API knows; one it does not know gets the shield.
 const DEMAND_ICON: Record<string, LucideIcon> = {

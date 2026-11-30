@@ -58,7 +58,7 @@ function Preview({ resident, caption }: { resident: AvatarSource; caption: strin
           <Avatar key={size} size={size} resident={resident} />
         ))}
       </div>
-      <figcaption className="text-sm font-semibold text-muted">{caption}</figcaption>
+      <figcaption className="text-sm font-semibold text-text-muted">{caption}</figcaption>
     </figure>
   );
 }

@@ -127,7 +127,7 @@ function ChangeTimeForm({
         }}
         aria-describedby={problem === null ? undefined : messageId}
       />
-      <p className="my-0 text-sm text-muted">{t("completion.changeTime.hint")}</p>
+      <p className="my-0 text-sm text-text-muted">{t("completion.changeTime.hint")}</p>
       {/* Always in the page, so a screen reader speaks what is put into it. Calm: plain text colour and no "!". */}
       <div role="alert">
         {problem !== null && (

@@ -13,7 +13,7 @@ export function HealthBanner() {
     <div
       role="status"
       data-state={state.kind}
-      className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface-raised px-3 py-1 text-sm"
+      className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border-strong bg-surface-raised px-3 py-1 text-sm"
     >
       <p className="my-1 min-w-0 flex-1">{t(key)}</p>
       <Button variant="secondary" className="my-1" onClick={retry}>

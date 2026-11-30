@@ -56,7 +56,7 @@ export function MeEditFallback() {
         <SkeletonHeader withLine={false} />
       </div>
       <div className="flex items-center gap-4">
-        <span className="block size-18 shrink-0 rounded-pill bg-muted/20 motion-safe:animate-pulse" />
+        <span className="block size-18 shrink-0 rounded-full bg-text-muted/20 motion-safe:animate-pulse" />
         <SkeletonPill className="w-40" />
       </div>
       <SkeletonBar className="h-5 w-16" />
@@ -78,7 +78,7 @@ export function OnboardingFrame({ children }: { children: ReactNode }) {
 export function OnboardingFallback() {
   const { t } = useI18n();
   return (
-    <p aria-hidden="true" className="my-0 text-muted">
+    <p aria-hidden="true" className="my-0 text-text-muted">
       {t("onboarding.loading")}
     </p>
   );
