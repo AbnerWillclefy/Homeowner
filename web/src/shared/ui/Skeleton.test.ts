@@ -13,14 +13,14 @@ describe("Skeleton", () => {
 
   it("fills every part with the muted token at low opacity, not a palette colour", () => {
     for (const part of [SkeletonBar, SkeletonPill, SkeletonTile]) {
-      expect(classesOf(render(createElement(part)))).toContain("bg-muted/20");
+      expect(classesOf(render(createElement(part)))).toContain("bg-text-muted/20");
     }
   });
 
   it("shapes bars and pills as pills and tiles as rounded squares", () => {
-    expect(classesOf(render(createElement(SkeletonBar)))).toContain("rounded-pill");
-    expect(classesOf(render(createElement(SkeletonPill)))).toContain("rounded-pill");
-    expect(classesOf(render(createElement(SkeletonTile)))).toContain("rounded-control");
+    expect(classesOf(render(createElement(SkeletonBar)))).toContain("rounded-full");
+    expect(classesOf(render(createElement(SkeletonPill)))).toContain("rounded-full");
+    expect(classesOf(render(createElement(SkeletonTile)))).toContain("rounded-md");
   });
 
   it("pulses only when motion is allowed", () => {

@@ -28,7 +28,7 @@ describe("FetchingIndicator", () => {
     const classes = svg.getAttribute("class")!.split(/\s+/);
     expect(classes).toContain("motion-safe:animate-spin");
     expect(classes).not.toContain("animate-spin");
-    expect(classes).toContain("text-muted");
+    expect(classes).toContain("text-text-muted");
     expect(svg.getAttribute("width")).toBe("16");
   });
 

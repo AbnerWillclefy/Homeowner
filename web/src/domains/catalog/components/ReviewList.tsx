@@ -7,7 +7,8 @@ import { SectionHeading } from "@homeowner/bedrock";
 import { sectionTitle } from "../../../shared/i18n/sectionTitle";
 import { ChoreFacts } from "../../chores/components/ChoreFacts";
 import { ChoreForm } from "../../chores/components/ChoreForm";
-import { CategoryTile } from "../../chores/components/FactList";
+import { ChoreIcon } from "@homeowner/bedrock/home";
+import { choreCategory } from "../../chores/logic/choreCategory";
 import { choreFieldErrorKey } from "../../chores/logic/fieldErrors";
 import { groupByCategory } from "../../chores/logic/groups";
 import { useChoreLists } from "../../chores/hooks/useChoreLists";
@@ -92,7 +93,7 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled, heading
         {groups.map((group) => (
           <section key={group.category} aria-labelledby={`review-${group.category}`} className="mt-0">
             <div className="mb-3 flex items-center gap-2">
-              <CategoryTile category={group.category} />
+              <ChoreIcon size="sm" category={choreCategory(group.category)} />
               <div className="min-w-0 flex-1">
                 <SectionHeading
                   as="h3"
@@ -254,7 +255,7 @@ function ReviewRow({
           <div
             role="group"
             aria-label={t("catalog.review.remove.label", { name })}
-            className="flex flex-col gap-2 border-t border-border/40 pt-3"
+            className="flex flex-col gap-2 border-t border-border-strong/40 pt-3"
           >
             <p className="my-0">{t("catalog.review.remove.prompt", { name })}</p>
             <ButtonRow

@@ -1,6 +1,6 @@
 import type { PlanTask, SwapOffer } from "../api/api";
-import { categoryStyle } from "../../chores/logic/categoryStyle";
-import { CategoryTile } from "../../chores/components/FactList";
+import { choreCategory } from "../../chores/logic/choreCategory";
+import { ChoreIcon } from "@homeowner/bedrock/home";
 import { categoryLabel, labelText } from "../../profile/logic/labels";
 import { ResidentLabel } from "../../residents/components/ResidentLabel";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
@@ -79,11 +79,11 @@ function Side({ label, task }: { label: string; task: PlanTask }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-1">
-      <p className="my-0 text-xs font-bold text-muted">{label}</p>
+      <p className="my-0 text-xs font-bold text-text-muted">{label}</p>
       <div className="flex items-center gap-3">
-        <CategoryTile category={task.category} />
+        <ChoreIcon category={choreCategory(task.category)} />
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          <p className="my-0 text-sm font-semibold">{labelText(t, categoryLabel(categoryStyle(task.category).id))}</p>
+          <p className="my-0 text-sm font-semibold">{labelText(t, categoryLabel(choreCategory(task.category).id))}</p>
           <p className="my-0 font-bold leading-snug">{task.choreName}</p>
         </div>
       </div>
@@ -119,7 +119,7 @@ function OfferCard({ offer, direction, acting, offline, onAnswer }: Omit<Props, 
         <Side label={t(offered)} task={offer.offered} />
         <Side label={t(requested)} task={offer.requested} />
         {hint && (
-          <p className="my-0 text-sm font-semibold text-muted [overflow-wrap:anywhere]">
+          <p className="my-0 text-sm font-semibold text-text-muted [overflow-wrap:anywhere]">
             {t("dayplan.swap.hint", { task: offer.requested.choreName })}
           </p>
         )}

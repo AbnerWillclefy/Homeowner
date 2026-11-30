@@ -11,7 +11,7 @@ import { HEADER_ROW, NAME_HEIGHT } from "./pageLayout";
 /** One half of the stats card: a big number over its label. */
 function Stat({ label, children, divided }: { label: string; children: ReactNode; divided?: boolean }) {
   return (
-    <div className={`flex min-w-0 flex-1 flex-col p-4 ${divided ? "border-s border-border" : ""}`}>
+    <div className={`flex min-w-0 flex-1 flex-col p-4 ${divided ? "border-s border-border-strong" : ""}`}>
       <span className="page-title m-0 flex items-center gap-2 tabular-nums">{children}</span>
       <span className="caption text-text-muted">{label}</span>
     </div>

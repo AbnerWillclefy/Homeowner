@@ -24,7 +24,7 @@ export function ResidentRow({ resident, plan }: { resident: Resident; plan: DayP
       title={resident.name}
       badge={
         resident.you && (
-          <span className="inline-flex shrink-0 items-center rounded-pill border border-border px-2 text-xs font-bold text-muted">
+          <span className="inline-flex shrink-0 items-center rounded-full border border-border-strong px-2 text-xs font-bold text-text-muted">
             {t("home.residents.you")}
           </span>
         )
@@ -37,7 +37,7 @@ export function ResidentRow({ resident, plan }: { resident: Resident; plan: DayP
             : t("home.residents.doneToday", { count: resident.doneToday })}
         </>
       }
-      trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+      trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
     >
       <Link to={rowTarget(resident)} />
     </Row>

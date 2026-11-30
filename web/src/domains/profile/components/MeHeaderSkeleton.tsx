@@ -15,7 +15,7 @@ function Line({ height, width, show }: { height: string; width: string; show: bo
 export function MeHeaderSkeleton({ showBars }: { showBars: boolean }) {
   return (
     <div aria-hidden="true" className={ROW}>
-      <span className={`block size-18 shrink-0 rounded-pill ${showBars ? "bg-muted/20 motion-safe:animate-pulse" : ""}`} />
+      <span className={`block size-18 shrink-0 rounded-full ${showBars ? "bg-text-muted/20 motion-safe:animate-pulse" : ""}`} />
       <div className="flex flex-1 flex-col">
         <Line height={NAME_LINE} width="w-1/2" show={showBars} />
         <Line height={EMAIL_LINE} width="w-2/3" show={showBars} />

@@ -2,7 +2,11 @@
 @import "@homeowner/bedrock/tokens.css";
 /* Tailwind must see the classes Bedrock's components use (ADR 0022, Consequences). */
 @source "../../bedrock/src";
-@import "./aliases.css";
+
+@theme inline {
+  /* Bedrock's spacing step is 4px; web's sizes are in rem so Dynamic Type and Android font scaling grow them (ADR 0007). */
+  --spacing: 0.25rem;
+}
 
 @layer base {
   :focus-visible {
@@ -94,8 +98,8 @@
     font-size: 1rem;
     color: var(--color-text);
     background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
   }
 
   /* Chrome paints autofilled fields light blue, which would break the contrast. */
@@ -135,11 +139,4 @@
 @utility onboarding-x-bar {
   padding-inline-start: calc(0.75rem + env(safe-area-inset-left));
   padding-inline-end: calc(0.75rem + env(safe-area-inset-right));
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
 }

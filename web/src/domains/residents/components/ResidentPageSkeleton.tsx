@@ -37,7 +37,7 @@ export function ResidentPageSkeleton({ className = "" }: { className?: string })
   return (
     <div aria-hidden="true" data-testid="resident-skeleton" className={`flex flex-col gap-4 ${className}`}>
       <div className={HEADER_ROW}>
-        <span className="block size-20 shrink-0 rounded-pill bg-muted/20 motion-safe:animate-pulse" />
+        <span className="block size-20 shrink-0 rounded-full bg-text-muted/20 motion-safe:animate-pulse" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <SkeletonBar className={`${NAME_BAR} w-1/2`} />
           <SkeletonBar className="h-5 w-2/3" />

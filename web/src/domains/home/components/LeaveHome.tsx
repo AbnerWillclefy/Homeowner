@@ -35,7 +35,7 @@ export function LeaveHome({ onLeft, housemates }: Props) {
           leading={<RowTile icon={LogOut} tone="danger" />}
           title={t("home.leave.open")}
           caption={t("home.leave.caption")}
-          trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+          trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
           className="my-0 [&_.body-strong]:text-danger"
         >
           <button ref={openerRef} type="button" aria-haspopup="dialog" onClick={open} />

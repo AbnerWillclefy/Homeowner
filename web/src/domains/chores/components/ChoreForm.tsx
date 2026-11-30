@@ -329,7 +329,7 @@ export function ChoreForm({
           {group(
             "demands",
             t("chores.form.demands.legend"),
-            <div className="flex flex-col [&>*+*]:border-t [&>*+*]:border-border">
+            <div className="flex flex-col [&>*+*]:border-t [&>*+*]:border-border-strong">
               {demands.map((id) => (
               <Checkbox
                 key={id}

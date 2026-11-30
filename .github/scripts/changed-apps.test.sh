@@ -44,7 +44,6 @@ commit package-lock.json;          expect "root package-lock.json" "$base" "$(ke
 commit package.json;               expect "root package.json" "$base" "$(keys bedrock revenue web)"
 commit .github/workflows/x.yml;    expect "a workflow runs everything" "$base" "$all"
 commit .github/scripts/x.sh;       expect "a script runs everything" "$base" "$all"
-commit web/src/tokens.css;         expect "web tokens.css runs web only" "$base" "$(keys web)"
 commit web/src/a.tsx;              expect "web source runs web only" "$base" "$(keys web)"
 commit docs/design/homeowner/X.dc.html; expect "a Homeowner artboard runs web only" "$base" "$(keys web)"
 commit docs/design/revenue/X.dc.html; expect "a Revenue artboard runs nothing" "$base" "$(keys)"

@@ -1,6 +1,6 @@
 # Admin design system
 
-The look of `admin/`, as built. The PWA follows `DESIGN.md`; nothing here applies to it. Started from ui-ux-pro-max (`--design-system --density 8 --variance 3 --motion 2`, 2026-10-30) and kept only what the admin uses.
+The look of `admin/`, as built. The PWA follows Bedrock (see `DESIGN.md`); nothing here applies to it. Started from ui-ux-pro-max (`--design-system --density 8 --variance 3 --motion 2`, 2026-10-30) and kept only what the admin uses.
 
 ## Style
 

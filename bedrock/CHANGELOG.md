@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Tests: `tokens.test.ts` also checks `border-strong` (3:1) and `danger` (4.5:1) on `surface-raised`, the pairs `web/`'s own contrast test held before `web/` dropped its tokens for Bedrock's (#897). Bedrock's tokens are now the only ones the PWA loads.
+
 - Core: `Input` takes `icon` (a decorative icon at the start of the field, which indents its text).
 
 - Core: `Dialog` grows five optional props, all defaulting to today's behaviour: `icon` (a danger tile above the title, `data-slot="dialog-icon"`), `description` as a node (it was a string; the paragraph and a list fit), `layout` (`stacked` is full width buttons, confirm first, then Cancel), `pending` (passing it, true or false, hands closing to the caller: confirm no longer closes the Dialog; while true the confirm button shows its spinner, both buttons are disabled and Escape is ignored) and `returnFocusRef` (like `Sheet`'s). Cancel keeps the first focus.

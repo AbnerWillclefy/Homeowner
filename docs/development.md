@@ -217,7 +217,7 @@ allows `http://localhost:5173`).
 The maintainer's admin app is in `admin/` (Vite, React, TypeScript; Node 22 from
 `admin/.nvmrc`). It is desktop-first and English only, with no service worker,
 manifest or push. It imports nothing from `web/`. Its design tokens are
-`admin/src/tokens.css`, a copy of `web/src/tokens.css`.
+`admin/src/tokens.css`, its own file (the PWA's tokens are Bedrock's).
 
 ### Run locally
 

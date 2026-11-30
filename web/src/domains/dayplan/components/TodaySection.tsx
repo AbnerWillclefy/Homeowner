@@ -150,10 +150,10 @@ function EmptyMine({ reason }: { reason: NoTasksReason | null }) {
   if (!reason) return null;
   return (
     <>
-      <p className="my-0 text-muted">{t(EMPTY_MINE[reason])}</p>
+      <p className="my-0 text-text-muted">{t(EMPTY_MINE[reason])}</p>
       {reason === "no-baseline" && (
         <p className="mt-1 mb-0">
-          <Link to={ME_PATH} className="font-semibold text-accent underline">
+          <Link to={ME_PATH} className="font-semibold text-brand underline">
             {t("dayplan.mine.empty.noBaseline.link")}
           </Link>
         </p>
@@ -218,13 +218,13 @@ function PlanView({
   return (
     <div className="flex flex-col gap-4">
       {!plan.planned && !plan.rejected && (
-        <p role="status" className="my-0 flex items-center gap-2 font-semibold text-muted">
+        <p role="status" className="my-0 flex items-center gap-2 font-semibold text-text-muted">
           <Clock aria-hidden="true" size={18} className="shrink-0" />
           {t("dayplan.notPlanned", { time: formatAllocationTime(plan.allocationTime, locale) })}
         </p>
       )}
       {plan.rejected && (
-        <p role="status" className="my-0 text-muted">
+        <p role="status" className="my-0 text-text-muted">
           {t("dayplan.rejected")}
         </p>
       )}

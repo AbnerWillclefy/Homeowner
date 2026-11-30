@@ -39,7 +39,7 @@ export function SheetRow({
         leading={icon}
         title={title}
         caption={caption}
-        trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+        trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
       >
         <button ref={opener} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} />
       </Row>

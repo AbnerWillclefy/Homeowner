@@ -27,17 +27,17 @@ describe("Button", () => {
   });
 
   it("is primary unless told otherwise", () => {
-    expect(classesOf(render())).toContain("bg-accent");
+    expect(classesOf(render())).toContain("bg-brand");
   });
 
   const pills: [ButtonVariant, string][] = [
-    ["primary", "bg-accent"],
+    ["primary", "bg-brand"],
     ["secondary", "bg-surface-raised"],
     ["danger", "border-danger"],
   ];
   it.each(pills)("draws the %s variant as a bordered pill", (variant, marker) => {
     const classes = classesOf(render({ variant }));
-    expect(classes).toEqual(expect.arrayContaining(["rounded-pill", "border", "disabled:border-dashed", marker]));
+    expect(classes).toEqual(expect.arrayContaining(["rounded-full", "border", "disabled:border-dashed", marker]));
   });
 
   it("gives danger a thick edge so it is not told apart by colour alone", () => {
@@ -46,7 +46,7 @@ describe("Button", () => {
 
   it("draws the link variant as underlined text without a border", () => {
     const classes = classesOf(render({ variant: "link" }));
-    expect(classes).toEqual(expect.arrayContaining(["underline", "text-accent"]));
+    expect(classes).toEqual(expect.arrayContaining(["underline", "text-brand"]));
     expect(classes).not.toContain("border");
   });
 

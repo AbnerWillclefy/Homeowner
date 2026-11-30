@@ -16,15 +16,17 @@ Rules that come from real iOS behaviour:
 
 Revenue (`revenue/`) is desktop first on Bedrock and follows `revenue/CLAUDE.md`, not the web rules below.
 
-UI rules for the web PWA, `web/` (ADR 0007):
-- Tailwind v4 with semantic tokens from `@theme` (`bg-surface text-text`); never raw palette classes like `bg-teal-600`.
-- Native HTML first. Radix Primitives only where native HTML cannot be made accessible (dialog, select, switch, menu, toast). Add a generic primitive to `web/src/shared/ui/` only when a screen needs it; a piece that names a domain concept goes in that domain's folder, `web/src/domains/<domain>/` split into `components/`, `hooks/`, `api/` and `logic/` (ADR 0010, ADR 0011). `web/` is moving to Bedrock (ADR 0022, epic #882): once `web/package.json` depends on `@homeowner/bedrock` (#885), take buttons and other generic components from it instead of `shared/ui/`; until then keep `shared/ui/`. Where a rule here contradicts ADR 0022, ADR 0022 wins.
+UI rules for the web PWA, `web/` (ADR 0022, which keeps the parts of ADR 0007 it names):
+- Build on Bedrock: take generic components from `@homeowner/bedrock` and the Home pieces (`ChoreIcon`, `TaskCard`, `Streak`, `Energy`, `Effort`) from `@homeowner/bedrock/home`. `web/src/shared/ui/` holds only non-visual helpers and the few web-only pieces Bedrock has no part for; do not add a generic component there, add it to Bedrock. A piece that names a domain concept goes in that domain's folder, `web/src/domains/<domain>/` split into `components/`, `hooks/`, `api/` and `logic/` (ADR 0010, ADR 0011).
+- Tailwind v4 with Bedrock's semantic tokens (`bg-surface text-text`, `border-border-strong` for a control's edge); never raw palette classes like `bg-teal-600`. `web/` has no tokens of its own.
+- Native HTML first, then Bedrock's components, which bring Radix where native HTML cannot be made accessible.
 - WCAG 2.2 AA. Touch targets at least 44px. Sizes in `rem` so Dynamic Type and Android font scaling work; layouts must hold at the largest text size.
-- System font stack, no web fonts. Icons from `lucide-react`, importing only what is used.
-- Theme is System, Light or Dark, stored in localStorage `homeowner.theme` and applied as `data-theme` on `<html>` by the inline script in `index.html`. Do not add `dark:` variants; swap tokens.
+- Inter, through Bedrock's tokens. Icons from `lucide-react`, importing only what is used.
+- Theme is System, Light or Dark, stored in localStorage `homeowner.theme` and applied as `data-theme` on `<html>` by the inline script in `index.html`. Do not add `dark:` variants; Bedrock swaps the tokens.
 - Motion under 200ms, only for state changes, always behind `motion-safe:`.
 - One centred column, max width about 32rem, mobile-first, respecting safe-area insets.
-- Settings (language, appearance) live in the Settings section at the bottom of the home screen.
+- Appearance and language live in Me's "Aparência e idioma" row; the signed-out and onboarding screens follow the stored choice or the device.
+- Build each screen to its artboard in `docs/design/homeowner/`; `DESIGN.md` keeps the named rules (The Portuguese First Rule, The Right Thumb Rule and the others).
 
 Every screen ticket's pull request reports this manual checklist, pass or fail for each:
 - VoiceOver on iPhone and TalkBack on Android

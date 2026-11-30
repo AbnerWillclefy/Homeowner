@@ -34,7 +34,7 @@ interface Props {
 
 // Whole class strings, so Tailwind finds them. `dvh` follows the mobile browser chrome and on-screen keyboard.
 const CONTENT_BASE =
-  "fixed z-(--z-overlay) mx-auto flex max-w-[32rem] flex-col rounded-lg border border-border bg-surface-raised text-text";
+  "fixed z-(--z-overlay) mx-auto flex max-w-[32rem] flex-col rounded-lg border border-border-strong bg-surface-raised text-text";
 const CONTENT_SIZE = {
   centered: "inset-x-4 top-1/2 max-h-[90dvh] -translate-y-1/2",
   sheet: "inset-x-2 top-[4dvh] h-[92dvh]",
@@ -102,7 +102,7 @@ export function AppDialog({
             {children}
           </div>
           {footer && (
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-strong p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {footer}
             </div>
           )}

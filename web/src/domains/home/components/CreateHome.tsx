@@ -56,7 +56,7 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
   }, [step]);
 
   const stepLine = (
-    <p ref={stepRef} tabIndex={-1} className="text-muted">
+    <p ref={stepRef} tabIndex={-1} className="text-text-muted">
       {t("home.create.step", {
         step: STEPS.indexOf(step) + 1,
         total: STEPS.length,
