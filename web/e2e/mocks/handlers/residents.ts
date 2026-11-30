@@ -69,8 +69,8 @@ function detailOf(resident: FakeResident, timeZone: string) {
  * and the last 7 local days, the date they joined and those Completions grouped by day (from `FakeResident.completions`, in the Home's time zone). An
  * id that is not in the list is `404 resident not found`, like the API; 404 `no home` without a Home.
  *
- * `PATCH /home/completions/{id}`: moves one of the caller's Completions (see the rules below), against the clock
- * `FAKE_NOW` and the Home's zone.
+ * `PATCH /home/completions/{id}`: corrects a Completion's time, its Residents or both (see the rules below), against
+ * the clock `FAKE_NOW` and the Home's zone.
  */
 export function residentsHandlers(api: FakeApi): void {
   const list = (state: FakeState): FakeResident[] => {
@@ -158,9 +158,11 @@ export function residentsHandlers(api: FakeApi): void {
     }),
   );
 
-  // The server's rules for moving a Completion (backend/internal/dayplan/redate.go), in its order: unknown, not yours,
-  // in the future, before today-29 in the Home's zone, before the Task's window. On success the state changes, so
-  // later reads agree: the Completion is on its new day, and Today's Done list drops it when it left today.
+  // The server's rules for correcting a Completion (backend/internal/residents/move.go, ADR 0031), in its order:
+  // unknown, nothing to change, a bad time, a bad Resident list, in the future, before today-29 in the Home's zone,
+  // before the Task's window, the count against the Chore's `people`. Any Resident of the Home may correct any of its
+  // Completions. On success the state changes, so later reads agree: the Completion is on its new day and under its
+  // new Residents (the first is the owner, the rest are `with`), and Today's Done list drops it when it left today.
   api.on(
     "PATCH /home/completions/{id}",
     signedIn((request, state) => {
@@ -168,22 +170,40 @@ export function residentsHandlers(api: FakeApi): void {
       const id = request.params["id"];
       const everyone = list(state);
       const caller = everyone.find((resident) => resident.you);
-      const completion = everyone.flatMap((resident) => resident.completions ?? []).find((row) => row.id === id);
+      const completion = [...everyone.flatMap((resident) => resident.completions ?? []), ...(state.leftCompletions ?? [])].find((row) => row.id === id);
       if (caller === undefined || completion === undefined) return json(404, { error: "completion not found" });
-      if (!(caller.completions ?? []).some((row) => row.id === id)) return json(409, { error: "not_yours" });
 
       const body = typeof request.body === "object" && request.body !== null ? (request.body as Record<string, unknown>) : {};
       const raw = body["completedAt"];
-      if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(raw) || Number.isNaN(Date.parse(raw))) {
-        return json(400, { error: "invalid_completed_at" });
+      const ids = body["residentIds"];
+      if (raw === undefined && ids === undefined) return json(400, { error: "nothing_to_change" });
+      let at = completion.completedAt;
+      if (raw !== undefined) {
+        if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(raw) || Number.isNaN(Date.parse(raw))) {
+          return json(400, { error: "invalid_completed_at" });
+        }
+        at = new Date(raw).toISOString();
       }
-      const at = new Date(raw).toISOString();
+      if (ids !== undefined && (!Array.isArray(ids) || ids.some((rid) => typeof rid !== "string"))) return json(400, { error: "not_a_resident" });
+      const chosen = ids === undefined ? undefined : (ids as string[]);
+      if (chosen !== undefined && new Set(chosen).size !== chosen.length) return json(400, { error: "wrong_resident_count" });
+      if (chosen?.some((rid) => !everyone.some((resident) => resident.id === rid))) return json(400, { error: "not_a_resident" });
+
       const date = localDate(at, state.home.timezone);
       if (Date.parse(at) > Date.parse(FAKE_NOW)) return json(400, { error: "in_future" });
-      if (date < windowStart(FAKE_TODAY)) return json(400, { error: "too_old" });
+      if (date < windowStart(FAKE_TODAY) || localDate(completion.completedAt, state.home.timezone) < windowStart(FAKE_TODAY)) return json(400, { error: "too_old" });
       if (completion.windowStart !== undefined && date < completion.windowStart) return json(400, { error: "before_task" });
+      const people = state.chores.find((chore) => chore.name === completion.choreName)?.people ?? 1;
+      if (chosen !== undefined && chosen.length !== people) return json(400, { error: "wrong_resident_count" });
 
       completion.completedAt = at;
+      if (chosen !== undefined) {
+        for (const resident of everyone) resident.completions = (resident.completions ?? []).filter((row) => row.id !== id);
+        state.leftCompletions = (state.leftCompletions ?? []).filter((row) => row.id !== id);
+        const [owner, ...partners] = chosen.map((rid) => everyone.find((resident) => resident.id === rid)!);
+        completion.with = partners.map(({ id: pid, name }) => ({ id: pid, name }));
+        owner!.completions = [...(owner!.completions ?? []), completion];
+      }
       const done = state.dayPlan?.doneToday ?? [];
       const shown = done.findIndex((item) => item.completionId === id);
       if (shown >= 0 && date === FAKE_TODAY) done[shown]!.completedAt = at;

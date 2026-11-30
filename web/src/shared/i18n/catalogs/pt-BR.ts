@@ -180,8 +180,8 @@ export const ptBR: Messages = {
     "Não foi possível salvar sua alteração, então ela foi desfeita. Verifique sua conexão e tente de novo.",
   "profile.saveFailed.notSignedIn":
     "Você não está mais conectado, então sua alteração foi desfeita. Entre de novo.",
-  "completion.edit.label": "Concluída às",
-  "completion.edit.hint": "Escolha um horário dos últimos 30 dias. O dia que vale é definido ao salvar.",
+  "completion.edit.label": "Concluída em",
+  "completion.edit.hint": "Até 30 dias atrás",
   "completion.edit.save": "Salvar",
   "completion.edit.in_future": "Esse horário ainda não chegou. Escolha um que já passou.",
   "completion.edit.too_old": "Só dá para mudar os últimos 30 dias. Escolha um dia mais recente.",

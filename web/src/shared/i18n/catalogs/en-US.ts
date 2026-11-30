@@ -176,7 +176,7 @@ export const enUS = {
   "profile.saveFailed.notSignedIn":
     "You are not signed in any more, so your change was undone. Sign in again.",
   "completion.edit.label": "Completed at",
-  "completion.edit.hint": "Pick a time in the last 30 days. The day it counts for is set when you save.",
+  "completion.edit.hint": "Up to 30 days ago",
   "completion.edit.save": "Save",
   "completion.edit.in_future": "That time has not come yet. Pick one that has already passed.",
   "completion.edit.too_old": "Only the last 30 days can be changed. Pick a more recent day.",

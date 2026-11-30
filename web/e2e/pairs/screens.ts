@@ -8,6 +8,7 @@ export type Data =
   | "done" // every Task of the plan is done
   | "no-chores" // a Home with no Chores
   | "no-history" // a Home that completed nothing yet
+  | "two-people" // Lavar a louça takes two people and was done by Ana and Abner today
   | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
   | "offline" // the network goes away and a refocus reads the plan again, which fails
   | "signed-out" // no session
@@ -30,6 +31,9 @@ export const STATES = [
   "home-history", // the Histórico Sheet, from its row on Home
   "home-history-chore", // the Histórico Sheet filtered by one Chore
   "home-history-filtered-empty", // the Histórico Sheet filtered by a Chore and a Category that never met
+  "edit-completion", // the Corrigir conclusão Sheet of a one-person entry, opened from the Histórico
+  "edit-completion-pair", // the same for a two-person entry, with one of the two unchecked and the wrong-count error
+  "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
   "forgot-code", // the second step of Forgot password, with the rule error on the new password
   "me-baseline", // the Baseline Sheet, from its row on Me
@@ -98,16 +102,15 @@ export const SCREENS: Record<string, Entry> = {
   HistoryFiltered: at("/home", ["residents", "home"], { state: "home-history-chore" }),
   HistoryEmpty: at("/home", ["residents", "home"], { data: "no-history", state: "home-history" }),
   HistoryFilteredEmpty: at("/home", ["residents", "home"], { state: "home-history-filtered-empty" }),
-  EditCompletionSheet: none("Built in #977"),
-  EditCompletionPair: none("Built in #977"),
-  HistoryToast: none("Built in #977"),
+  EditCompletionSheet: at("/home", ["residents", "home"], { state: "edit-completion" }),
+  EditCompletionPair: at("/home", ["residents", "home"], { data: "two-people", state: "edit-completion-pair" }),
+  HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
   Me: at("/me", ["profile", "settings", "residents", "push"]),
   NameEdit: at("/me/edit", ["profile"]),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
-  Completions: at("/me/completions", ["residents"]),
   AppearanceSheet: at("/me", ["settings"], { state: "me-appearance" }),
   AccountSheet: at("/me", ["auth"], { state: "me-account" }),
   // Entrada

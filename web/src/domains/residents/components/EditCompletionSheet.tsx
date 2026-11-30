@@ -1,5 +1,5 @@
-import { Button, Checkbox, Choice, ChoiceGroup, Input, Sheet } from "@homeowner/bedrock";
-import { TriangleAlert } from "lucide-react";
+import { Button, Choice, ChoiceGroup, Input, List, Row, Sheet } from "@homeowner/bedrock";
+import { Check, TriangleAlert } from "lucide-react";
 import { useId, useState, type FormEvent, type RefObject } from "react";
 import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
@@ -168,7 +168,7 @@ function EditForm({
   );
 }
 
-/** One person: radios, as Bedrock draws a single choice. Two: checkboxes with the name. Each row has the face. */
+/** One person: radios, as Bedrock draws a single choice. Two: a list of checkbox rows (Bedrock has no checkbox with a face, so the row is the control). Each row has the face. */
 function RosterChoice({
   labelledBy,
   describedBy,
@@ -190,23 +190,30 @@ function RosterChoice({
     return (
       <ChoiceGroup label={t("completion.edit.who")} value={selected[0]} onValueChange={(rid) => onChange([rid])}>
         {residents.map((resident) => (
-          <Choice key={resident.id} value={resident.id} label={nameOf(resident)} leading={<Avatar resident={resident} size="sm" />} />
+          <Choice key={resident.id} value={resident.id} label={nameOf(resident)} leading={<Avatar resident={resident} />} />
         ))}
       </ChoiceGroup>
     );
   }
   return (
-    <div role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} className="flex flex-col">
-      {residents.map((resident) => (
-        <div key={resident.id} className="flex items-center gap-4">
-          <Avatar resident={resident} size="sm" />
-          <Checkbox
-            label={nameOf(resident)}
-            checked={selected.includes(resident.id)}
-            onCheckedChange={(on) => onChange(on === true ? [...selected, resident.id] : selected.filter((rid) => rid !== resident.id))}
-          />
-        </div>
-      ))}
-    </div>
+    <List role="group" aria-labelledby={labelledBy} aria-describedby={describedBy}>
+      {residents.map((resident) => {
+        const on = selected.includes(resident.id);
+        return (
+          <Row key={resident.id} asChild leading={<Avatar resident={resident} />} title={nameOf(resident)} trailing={<Box checked={on} />}>
+            <button type="button" role="checkbox" aria-checked={on} onClick={() => onChange(on ? selected.filter((rid) => rid !== resident.id) : [...selected, resident.id])} />
+          </Row>
+        );
+      })}
+    </List>
+  );
+}
+
+/** The box at the end of a Resident's row, drawn as Bedrock's Checkbox; the row's button is the control. */
+function Box({ checked }: { checked: boolean }) {
+  return (
+    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-sm border ${checked ? "border-brand bg-brand text-on-brand" : "border-border-strong bg-surface-sunken"}`}>
+      {checked && <Check className="size-4" strokeWidth={3} />}
+    </span>
   );
 }

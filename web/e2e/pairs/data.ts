@@ -71,7 +71,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   state.residents = [
     {
       id: "resident-1", you: true, name: "Abner", photoUrl: null, streak: 6, doneToday: 1, joinedAt: "2029-09-10",
-      // Completions.dc.html's days: today, yesterday and the Sunday before.
+      // The days of Resident.dc.html and HistorySheet.dc.html: today, yesterday and the Sunday before.
       completions: [
         { id: "c-pia", choreName: "Limpar a pia do banheiro", category: "bathroom", completedAt: "2030-01-15T12:02:00Z" },
         { id: "c-roupa", choreName: "Lavar a roupa", category: "laundry", completedAt: "2030-01-14T21:30:00Z" },
@@ -108,6 +108,13 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   // InviteRating.dc.html shows three Chores, so the "invite" Home has only these (the rating page lists up to eight).
   const INVITE_CHORES = ["box", "pano", "cama"];
   state.chores = data === "no-chores" ? [] : CHORES.filter(([id]) => data !== "invite" || INVITE_CHORES.includes(id)).map(chore);
+  if (data === "two-people") {
+    // EditCompletionPair.dc.html: Lavar a louça, done by Ana and Abner at 9:15 today.
+    state.chores.find((c) => c.id === "louca")!.people = 2;
+    const louca = state.residents[1]!.completions!.find((c) => c.id === "c-louca")!;
+    louca.completedAt = "2030-01-15T12:15:00Z";
+    louca.with = [{ id: "resident-1", name: "Abner" }];
+  }
   state.dayPlan = plan(data === "done");
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"

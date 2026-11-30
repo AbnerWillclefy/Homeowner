@@ -10,7 +10,7 @@ const screens = Object.entries(SCREENS).flatMap(([name, entry]) => ("domains" in
 
 describe("the artboard mapping", () => {
   it("covers every artboard file, and names only files that exist", () => {
-    expect(files).toHaveLength(48);
+    expect(files).toHaveLength(47);
     expect(Object.keys(SCREENS).sort()).toEqual([...files].sort());
   });
 
@@ -26,8 +26,10 @@ describe("the artboard mapping", () => {
     expect(SCREENS["OnboardReminders"]).toMatchObject({ userAgent: expect.stringContaining("iPhone") });
   });
 
-  it("maps Completions to the Minhas conclusões route", () => {
-    expect(SCREENS["Completions"]).toMatchObject({ path: "/me/completions", domains: ["residents"] });
+  it("shoots the edit Sheets and their Toast from the Histórico on Lar", () => {
+    for (const name of ["EditCompletionSheet", "EditCompletionPair", "HistoryToast"]) {
+      expect(SCREENS[name], name).toMatchObject({ path: "/home", domains: ["residents", "home"], state: expect.any(String) });
+    }
   });
 
   it("gives every Sheet artboard a state with an opener", () => {
