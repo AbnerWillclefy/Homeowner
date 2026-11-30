@@ -486,7 +486,7 @@ func billStart(prev *StoredBill, b StoredBill) time.Time {
 // next bill. The charges are those from the previous bill's edge; a charge the bank named into a
 // bill counts only in that one, and in both sums. It returns the cards with their bills sorted by
 // closing, leaving the inputs as they are.
-// shortcut: a bill whose charges are partly outside rows sums short and nearly always matches nothing, so it keeps the old rule; read more rows if it must not.
+// shortcut: the oldest bill whose charges are partly outside rows sums short and nearly always matches nothing, so it keeps the old rule; read more rows if it must not.
 func decideClosingDays(cards []Card, rows []Txn) []Card {
 	out := slices.Clone(cards)
 	for i, c := range out {
@@ -500,26 +500,34 @@ func decideClosingDays(cards []Card, rows []Txn) []Card {
 			if j > 0 {
 				prev = &bills[j-1]
 			}
-			start, closing := billStart(prev, bills[j]), bills[j].ClosesOn
-			var before, through []Txn
-			for _, t := range rows {
-				switch {
-				case t.SourceID != c.ID:
-				case !t.BillClosesOn.IsZero():
-					if t.BillClosesOn.Equal(closing) {
-						before, through = append(before, t), append(through, t)
-					}
-				case t.Posted.Before(start):
-				default:
-					if t.Posted.Before(closing) {
-						before = append(before, t)
-					}
-					if t.Posted.Before(closing.AddDate(0, 0, 1)) {
-						through = append(through, t)
+			closing := bills[j].ClosesOn
+			// holds reports whether the bill's total is the spend through its closing day and not before it, counting from start.
+			holds := func(start time.Time) bool {
+				var before, through []Txn
+				for _, t := range rows {
+					switch {
+					case t.SourceID != c.ID:
+					case !t.BillClosesOn.IsZero():
+						if t.BillClosesOn.Equal(closing) {
+							before, through = append(before, t), append(through, t)
+						}
+					case t.Posted.Before(start):
+					default:
+						if t.Posted.Before(closing) {
+							before = append(before, t)
+						}
+						if t.Posted.Before(closing.AddDate(0, 0, 1)) {
+							through = append(through, t)
+						}
 					}
 				}
+				return bills[j].TotalCents == MonthTotals(through).Spend && bills[j].TotalCents != MonthTotals(before).Spend
 			}
-			bills[j].HoldsClosingDay = bills[j].TotalCents == MonthTotals(through).Spend && bills[j].TotalCents != MonthTotals(before).Spend
+			bills[j].HoldsClosingDay = holds(billStart(prev, bills[j]))
+			// An undecided previous bill (partly outside rows) may hold its closing day: if this bill only matches from the day after it, both do.
+			if !bills[j].HoldsClosingDay && prev != nil && !prev.HoldsClosingDay && holds(prev.ClosesOn.AddDate(0, 0, 1)) {
+				bills[j].HoldsClosingDay, prev.HoldsClosingDay = true, true
+			}
 		}
 		out[i].Bills = bills
 	}

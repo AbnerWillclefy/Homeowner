@@ -190,6 +190,9 @@ func TestDecideClosingDays(t *testing.T) {
 		"the next bill starts after the closing-day charges the first one holds, and bills come in any order": {
 			[]StoredBill{bill("2026-03-08", 7000), bill("2026-02-08", 10000)},
 			[]Txn{buy("2026-01-20", 6000), buy("2026-02-08", 4000), buy("2026-02-20", 5000), buy("2026-03-08", 2000)}, []bool{true, true}},
+		"an older bill read in part does not push its closing day into the later ones": {
+			[]StoredBill{bill("2026-01-08", 13000), bill("2026-02-08", 7000), bill("2026-03-08", 90000)},
+			[]Txn{buy("2026-01-08", 3000), buy("2026-01-20", 2000), buy("2026-02-08", 5000), buy("2026-03-08", 90000)}, []bool{true, true, true}},
 	} {
 		in := append([]StoredBill(nil), c.bills...)
 		got := decideClosingDays([]Card{{ID: "a", Bills: in}}, c.rows)
