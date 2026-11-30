@@ -6,6 +6,7 @@ import {
   setRestriction,
   type Preference,
   type Profile,
+  WEEKDAYS,
   type Weekday,
   type WriteResult,
 } from "../api/api";
@@ -15,7 +16,7 @@ import type { MessageKey } from "../../../shared/i18n";
 import { updateCached } from "../../../shared/query/cacheUpdate";
 import { useOptimisticView } from "../../../shared/query/useOptimisticView";
 import { viewOf } from "../../../shared/query/view";
-import { withBaseline, withPreference, withRestriction } from "../logic/changes";
+import { withBaseline, withBaselineAll, withPreference, withRestriction } from "../logic/changes";
 
 export type ProfileProblem = "offline" | "error" | "not-signed-in";
 
@@ -119,6 +120,23 @@ export function useProfile() {
     [readyProfile, change],
   );
 
+  /** One level for all seven days: one PUT, and one undo that puts the seven old values back. */
+  const setBaselineAll = useCallback(
+    (points: number) => {
+      if (!readyProfile) return;
+      const before = readyProfile.baseline;
+      if (WEEKDAYS.every((day) => before[day] === points)) return;
+      void change(
+        "baseline:all",
+        "profile.saved",
+        (p) => withBaselineAll(p, points),
+        (p) => ({ ...p, baseline: before }),
+        (forward) => putBaseline(forward ? Object.fromEntries(WEEKDAYS.map((day) => [day, points])) : before),
+      );
+    },
+    [readyProfile, change],
+  );
+
   const setPreference = useCallback(
     (category: string, preference: Preference) => {
       if (!readyProfile) return;
@@ -149,5 +167,5 @@ export function useProfile() {
     [change],
   );
 
-  return { state, refreshing, retry, setBaseline, setPreference, setRestricted };
+  return { state, refreshing, retry, setBaseline, setBaselineAll, setPreference, setRestricted };
 }

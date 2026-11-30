@@ -1,6 +1,6 @@
 import { PREFERENCES, type Baseline, type Preference, type Profile as ProfileData, type Weekday } from "../api/api";
 import { ChoreIcon } from "@homeowner/bedrock/home";
-import { SegmentedControl, Switch } from "@homeowner/bedrock";
+import { Checkbox, SegmentedControl, Switch } from "@homeowner/bedrock";
 import { ArrowDownToLine, Circle, Dumbbell, ShieldAlert, ThumbsDown, ThumbsUp, TriangleAlert, type LucideIcon } from "lucide-react";
 import { choreCategory } from "../../chores/logic/choreCategory";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
@@ -128,6 +128,26 @@ export function RestrictionFields({
           />
         );
       })}
+    </div>
+  );
+}
+
+/** The onboarding form of the Restrictions: a checkbox row per Demand. Me keeps its switches (`RestrictionFields`). */
+export function RestrictionChecks({
+  restrictions,
+  demands,
+  onChange,
+}: {
+  restrictions: readonly string[];
+  demands: readonly string[];
+  onChange(demand: string, restricted: boolean): void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className={ROWS}>
+      {demands.map((id) => (
+        <Checkbox key={id} label={labelText(t, demandLabel(id))} checked={restrictions.includes(id)} onCheckedChange={(checked) => onChange(id, checked === true)} />
+      ))}
     </div>
   );
 }

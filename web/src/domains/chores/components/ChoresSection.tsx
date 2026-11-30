@@ -17,6 +17,7 @@ import { ChoreForm, type ResponsibleProps } from "./ChoreForm";
 import { ChoresSkeleton } from "./ChoresSkeleton";
 import { ChoreItem } from "./ChoreItem";
 import { choreCategory } from "../logic/choreCategory";
+import { CHIP } from "../../../shared/ui/chip";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
 import { filterChores } from "../logic/filter";
 import { emptyForm, formFromChore } from "../logic/form";
@@ -32,9 +33,6 @@ type Editing =
   | { kind: "new" }
   | { kind: "edit"; id: string }
   | { kind: "catalog" };
-
-const CHIP =
-  "inline-flex min-h-11 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-4 text-sm font-medium text-text aria-pressed:border-brand aria-pressed:bg-brand-soft";
 
 /**
  * A Home's Chores: a search, Category chips, then the Chores grouped by Category. "+" adds one by hand or from the
