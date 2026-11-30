@@ -356,8 +356,8 @@ func (p *Planner) Complete(ctx context.Context, homeID, residentID, taskID strin
 		}
 		var completionID string
 		err = a.tx.QueryRow(ctx, `
-			INSERT INTO completions (task_id, completed_at, completed_on) VALUES ($1, $2, $3) RETURNING id`,
-			taskID, a.now, a.date.Time()).Scan(&completionID)
+			INSERT INTO completions (task_id, completed_at, completed_on, home_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+			taskID, a.now, a.date.Time(), a.home).Scan(&completionID)
 		if err != nil {
 			return fmt.Errorf("complete: %w", err)
 		}

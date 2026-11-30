@@ -22,7 +22,7 @@ type Streaks interface {
 	CurrentFor(ctx context.Context, residentIDs []string, today allocation.Date) (map[string]streak.Reading, error)
 }
 
-// Handler serves the /home/residents routes.
+// Handler serves the /home/residents routes and the Home's Completion history.
 type Handler struct {
 	store    *Store
 	streaks  Streaks

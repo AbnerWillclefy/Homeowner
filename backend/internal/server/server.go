@@ -175,6 +175,7 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /home", resident(home.Get))
 	mux.HandleFunc("GET /home/residents", resident(residentsH.List))
 	mux.HandleFunc("GET /home/residents/{id}", resident(residentsH.Get))
+	mux.HandleFunc("GET /home/completions", resident(residentsH.History))
 	mux.HandleFunc("PATCH /home/completions/{id}", resident(residentsH.MoveCompletion))
 	mux.HandleFunc("PUT /home", resident(home.Update))
 	mux.HandleFunc("DELETE /home/residents/me", resident(home.Leave))
