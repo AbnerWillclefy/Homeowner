@@ -16,7 +16,8 @@ type Card struct {
 }
 
 // StoredBill is a card bill as the bank reported it: the day it closed, the day
-// it is due and its total, which may be negative (a credit balance).
+// it is due and its total, which may be negative (a credit balance), and whether the
+// bank put the charges of its closing day in it (HoldsClosingDay).
 type StoredBill struct {
 	ClosesOn, DueOn time.Time
 	TotalCents      int64
@@ -171,9 +172,11 @@ type PlannedLine struct {
 // total (ADR 0021), the owed installments not added because the total holds
 // them. Otherwise it is the card's Expenses counting in the month plus the
 // installments of its plans numbered above Plan.Number due in it; for a card
-// with reported bills only the Expenses posted on or after the closing of the latest
+// with reported bills only the Expenses posted on or after the edge (StoredBill.Edge) of the latest
 // reported bill due before the month count, the earlier ones being inside a
-// bank total. A card with no reported bill uses the second rule over every
+// bank total. A charge the bank named into a bill (Txn.BillClosesOn) is in that bill, not by its day.
+// Outlook first decides each bill's closing-day charges (decideClosingDays) and places the card plans
+// in the bills their latest charge is in (placePlans); outlookOf is the rest, for callers that did both. A card with no reported bill uses the second rule over every
 // Expense. ProjectInstallments is not used because it emits the latest charge
 // again when it is on a bill not yet due, and that charge is already in rows. A
 // plan on a Source that is not a card stays in OtherInstallmentsCents. A Bill whose month was paid with a card
@@ -441,10 +444,12 @@ func abs(v int64) int64 {
 	return v
 }
 
-// closingDrift is how many days a bank's closing may differ from the typed day.
+// closingDrift is how many days a bank's closing may differ from the typed day, and the least
+// between two closings of a card.
 const closingDrift = 7
 
-// billSpan is the posted days [from, to) of a card's charges one bill holds; a zero to is an open bill,
+// billSpan is the posted days [from, to) of a card's charges one bill holds, from and to being the edges of
+// the bills around it (StoredBill.Edge); a zero to is an open bill,
 // which holds them until its next closing (until, exclusive): an installment sent ahead past it is dated in its own month.
 //
 // closing is the closing day of a closed bill, the one a charge the bank named into it must give.
@@ -583,8 +588,10 @@ func nextClosing(c Card, today time.Time) time.Time {
 
 // currentCardBill is the bill a card takes from the month today is in: the
 // latest bill closed on or before today until it is paid or past due, then the
-// open one, the charges posted from that closing until the next (installments still to
-// be charged are the caller's). The closing days are the bank's, or the typed
+// open one, the charges posted from that bill's edge (the day after its closing when the bank put
+// the closing day's charges in it, else the closing) until the next closing, which is at least
+// closingDrift days past the bank's (installments still to
+// be charged are the caller's). A charge the bank named into a bill is held only by that bill. The closing days are the bank's, or the typed
 // ones without bank bills or when the bank has not reported the latest closing; a closed bill from typed days is its charges, with
 // no total to tell it paid, so only its due day ends it. A card with neither
 // keeps dueCardBill. span is the charges the bill holds (for a bank total, those
@@ -647,7 +654,7 @@ func currentCardBill(c Card, rows []Txn, today time.Time) (CardBill, billSpan) {
 
 // cycleOf describes the current bill of card c that currentCardBill gave with
 // span: a closed bill's days are the bank's or follow its typed closing, an
-// open bill's follow the typed days, and are unknown without them.
+// open bill's follow the typed days (the due day of the bill closing at span.until), and are unknown without them.
 func cycleOf(c Card, bill CardBill, span billSpan, today time.Time) BillCycle {
 	day := func(t time.Time) *time.Time { return &t }
 	cy := BillCycle{HeldFrom: day(span.from)}
@@ -669,8 +676,8 @@ func cycleOf(c Card, bill CardBill, span billSpan, today time.Time) BillCycle {
 // dueCardBill is a card's bill due in month m (a first-of-month, already moved by the
 // card's shift in the months after the current one): the bank's
 // total when it reported one (ADR 0021), else the charges counting in m, only
-// those posted on or after the closing of the latest bank bill due before m or
-// already decided by the current month's bill, and none that bill holds (taken).
+// those posted on or after the edge of the latest bank bill due before m or
+// already decided by the current month's bill (or that name a bill, whatever their day), and none that bill holds (taken).
 func dueCardBill(c Card, rows []Txn, taken billSpan, m time.Time) CardBill {
 	out := CardBill{SourceID: c.ID, Name: c.Name, BillDaysKnown: c.BillDaysKnown}
 	var cutoff time.Time

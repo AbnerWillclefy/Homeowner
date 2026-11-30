@@ -476,7 +476,7 @@ const samePurchase = `a.user_id = b.user_id AND a.source_id = b.source_id AND a.
 		- (extract(year FROM b.posted_on) * 12 + extract(month FROM b.posted_on) - b.installment_number)) <= 1`
 
 // UpsertTransactions writes one page with a single statement. A Transaction
-// seen again is refreshed, never duplicated; a type or category the User set
+// seen again is refreshed, never duplicated (its bank bill id too, kept when the sync names none); a type or category the User set
 // stays. It inserts by source only, so a Source deleted meanwhile fails the
 // foreign key instead of getting its rows back.
 //
@@ -744,7 +744,8 @@ func ptr(s string) *string { return &s }
 // keeps the repeated charges of a plan from counting twice, and a centavo of
 // rounding between them keeps it one plan. It is done here, not in SQL, because
 // the bill month needs CountsOn: card charges post on different days, so the
-// posted month alone would split one plan in two. shortcut: a card without bill
+// posted month alone would split one plan in two. A charge that names a stored bank bill counts on its due day;
+// the plan keeps Posted and Named so placePlans can place the others by the bank's closings. shortcut: a card without bill
 // days still counts on posted_on, so its drift remains, until the Resident sets them.
 func (s *Store) InstallmentPlans(ctx context.Context, userID string) ([]Plan, error) {
 	rows, err := s.db.Query(ctx, `
