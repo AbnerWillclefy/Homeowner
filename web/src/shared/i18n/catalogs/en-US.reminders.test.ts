@@ -18,10 +18,9 @@ const today: Record<string, string> = {
     "Notifications are not allowed for this app. Check Settings, Apps, Homeowner, Notifications.",
   "reminders.problem.browserRefused": "Your browser refused to turn on reminders ({name}).",
   "install.heading": "Add Homeowner to your Home Screen",
-  "install.step1": "Open this page in Safari (not inside another app).",
-  "install.step2": "Tap the Share button, the square with an arrow, at the bottom of the screen.",
-  "install.step3": "Scroll down and tap Add to Home Screen, then tap Add.",
-  "install.step4": "Close Safari and open Homeowner from its new icon on your Home Screen.",
+  "install.step1": "In Safari, tap Share.",
+  "install.step2": "Tap Add to Home Screen.",
+  "install.step3": "Open Homeowner from the Home Screen.",
 };
 
 describe("en-US reminders wording", () => {

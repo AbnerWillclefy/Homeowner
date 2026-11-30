@@ -4,8 +4,8 @@ import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { INSTALL_STEP_KEYS } from "./installStepKeys";
 
 describe("INSTALL_STEP_KEYS", () => {
-  it("lists the four steps in order", () => {
-    expect(INSTALL_STEP_KEYS).toEqual(["install.step1", "install.step2", "install.step3", "install.step4"]);
+  it("lists the three steps in order", () => {
+    expect(INSTALL_STEP_KEYS).toEqual(["install.step1", "install.step2", "install.step3"]);
   });
 
   it("has text for every step in both languages", () => {

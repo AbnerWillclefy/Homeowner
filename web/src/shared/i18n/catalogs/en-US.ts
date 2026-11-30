@@ -139,12 +139,9 @@ export const enUS = {
 
   // iPhone install steps
   "install.heading": "Add Homeowner to your Home Screen",
-  "install.step1": "Open this page in Safari (not inside another app).",
-  "install.step2":
-    "Tap the Share button, the square with an arrow, at the bottom of the screen.",
-  "install.step3": "Scroll down and tap Add to Home Screen, then tap Add.",
-  "install.step4":
-    "Close Safari and open Homeowner from its new icon on your Home Screen.",
+  "install.step1": "In Safari, tap Share.",
+  "install.step2": "Tap Add to Home Screen.",
+  "install.step3": "Open Homeowner from the Home Screen.",
 
   // Profile
   "profile.loading": "Loading your details",
@@ -853,7 +850,6 @@ export const enUS = {
     "Something went wrong and no Invite was made. Try again in a moment.",
 
   // Settings
-  "settings.heading": "Settings",
   "settings.appearance.label": "Appearance",
   "settings.appearance.system": "System",
   "settings.appearance.light": "Light",
@@ -992,7 +988,7 @@ export const enUS = {
   "onboarding.name.restrictions": "Restrictions",
   "onboarding.name.preferences": "Preferences",
   "onboarding.name.home": "Your Home",
-  "onboarding.skip": "Skip (optional)",
+  "onboarding.skip": "Skip",
   "onboarding.loading": "Loading your setup...",
   "onboarding.load.offline":
     "Homeowner cannot reach the service, so we cannot tell where you left off. Check your connection and try again.",
@@ -1001,7 +997,7 @@ export const enUS = {
   "onboarding.load.notSignedIn":
     "Your sign-in has ended. Sign in again to continue.",
   "onboarding.retry": "Try again",
-  "onboarding.next": "Next",
+  "onboarding.next": "Continue",
   "onboarding.back": "Back",
   "onboarding.advance.offline":
     "Could not reach the service, so you are still on this step. Check your connection and try again.",
@@ -1009,7 +1005,7 @@ export const enUS = {
     "Something went wrong saving your progress, so you are still on this step. Try again.",
   "onboarding.advance.notSignedIn":
     "Your sign-in has ended. Sign in again to carry on.",
-  "onboarding.reminders.heading": "Turn on reminders",
+  "onboarding.reminders.heading": "A reminder in the morning?",
   "onboarding.reminders.intro":
     "A nudge on this device when your Check-in is due. The app also asks for it whenever you open it, so reminders are optional.",
   "onboarding.reminders.needsInstall":
@@ -1017,14 +1013,44 @@ export const enUS = {
   "onboarding.reminders.unsupported": "This browser cannot show reminders.",
   "onboarding.reminders.continue": "Continue",
   "onboarding.reminders.notNow": "Not now",
-  "onboarding.baseline.heading": "Your Baseline",
-  "onboarding.baseline.intro":
-    "How much Energy you usually have on each day of the week. Your daily Check-in adjusts it, so a rough guess is enough.",
-  "onboarding.baseline.incomplete":
-    "Enter a number for every day, or 0 for a day with no Chores.",
-  "onboarding.restrictions.heading": "Your Restrictions",
-  "onboarding.preferences.heading": "Your Preferences",
-  "onboarding.home.heading": "Create your Home",
+  "onboarding.baseline.heading": "How much can you usually handle?",
+  "onboarding.baseline.incomplete": "Pick a level to continue.",
+  "onboarding.restrictions.heading": "Anything you cannot do?",
+  "onboarding.preferences.heading": "What do you like taking care of?",
+  "onboarding.home.heading": "Where do you live?",
+  "onboarding.home.subtitle": "Chores are shared among the people who live in the same Home.",
+  "onboarding.home.choice": "How to start",
+  "onboarding.home.create": "Create a Home",
+  "onboarding.home.create.hint": "You invite the others later",
+  "onboarding.home.join": "I have an Invite",
+  "onboarding.home.join.hint": "Someone in your Home sent a link",
+  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready. Every 15 minutes.",
+  "onboarding.home.link.label": "Invite link",
+  "onboarding.home.link.placeholder": "Paste the link here",
+  "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",
+  "onboarding.home.link.invalid": "This is not an Invite link.",
+  "onboarding.baseline.subtitle": "On an ordinary day. On hard days, the Check-in adjusts it.",
+  "onboarding.baseline.choice": "Baseline",
+  "onboarding.baseline.hint.low": "A few light Tasks",
+  "onboarding.baseline.hint.normal": "Some Tasks, light and medium",
+  "onboarding.baseline.hint.high": "I can handle the heavy ones too",
+  "onboarding.baseline.varies": "Does it vary by weekday?",
+  "onboarding.baseline.later": "Adjust it later in Me › Baseline, day by day.",
+  "onboarding.restrictions.subtitle": "The plan never gives you a Task that needs this. No one else sees it.",
+  "onboarding.restrictions.none": "None, continue",
+  "onboarding.preferences.subtitle": "Tap once for like, again for dislike. The essentials still come first.",
+  "onboarding.preferences.categories": "Categories",
+  "onboarding.preferences.chip": "{name}: {state}",
+  "onboarding.preferences.state.neutral": "neutral",
+  "onboarding.preferences.state.like": "like",
+  "onboarding.preferences.state.dislike": "dislike",
+  "onboarding.preferences.summary": "Like: {likes}. Dislike: {dislikes}.",
+  "onboarding.preferences.noneYet": "nothing yet",
+  "onboarding.preferences.none": "nothing",
+  "onboarding.reminders.subtitle": "When the Day Plan is ready. The app works the same without it.",
+  "onboarding.reminders.subtitleAt": "At {time}, when the plan is ready. The app works the same without it.",
+  "onboarding.reminders.installTitle": "First, install the app",
+  "onboarding.reminders.installNote": "On iPhone, reminders only work with the app installed.",
 
   // Voice
   "voice.mic": "Voice command",

@@ -16,3 +16,6 @@ export function defaultTimezone(supported: readonly string[], browserZone: strin
   if (browserZone && supported.includes(browserZone)) return browserZone;
   return supported[0] ?? "";
 }
+
+/** The city of a zone id, as it reads in a sentence: the last segment, "America/Sao_Paulo" -> "Sao Paulo". */
+export const cityOfZone = (zone: string): string => (zone.split("/").pop() ?? zone).replaceAll("_", " ");

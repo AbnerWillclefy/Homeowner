@@ -5,20 +5,26 @@ import { getOnboarding, type OnboardingPosition } from "../api/api";
 import type { OnboardingScreen } from "../logic/screens";
 import { useSession } from "../../../app/components/SessionProvider";
 import type { Home } from "../../home/api/api";
-import { CreateHome } from "../../home/components/CreateHome";
-import { useHomeCreated } from "../../home/hooks/useHome";
+import { useHome, useHomeCreated } from "../../home/hooks/useHome";
+import { formatAllocationTime } from "../../home/logic/allocationTimes";
+import { SAVE_FAILURE_KEY } from "../../home/logic/failureMessages";
 import type { RecoveredNotice } from "../../home/logic/recovered";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { BaselineFields, PreferenceFields, ProfileStatus, RestrictionFields } from "../../profile/components/ProfileSections";
+import { PreferenceChips } from "../../profile/components/PreferenceChips";
+import { ProfileStatus, RestrictionChecks } from "../../profile/components/ProfileSections";
 import { useProfile, type ProfileState } from "../../profile/hooks/useProfile";
 import { EnableReminders } from "../../push/components/EnableReminders";
-import { InstallSteps } from "../../push/components/InstallSteps";
+import { InstallCard } from "../../push/components/InstallCard";
 import { Button } from "@homeowner/bedrock";
 import { allBaselineDaysSet } from "../logic/baselineComplete";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { effectiveStep, progress } from "../logic/steps";
 import type { OnboardingProblem } from "../logic/onboardingState";
+import { useOnboardHome } from "../hooks/useOnboardHome";
 import { useWalk } from "../hooks/useWalk";
+import { restrictionsActionKey } from "../logic/restrictionsAction";
+import { BaselineStep } from "./BaselineStep";
+import { OnboardHomeFields } from "./OnboardHomeFields";
 
 interface Props {
   /** The step the server says to show. */
@@ -32,6 +38,13 @@ const HEADING_KEY: Record<OnboardingScreen, MessageKey> = {
   restrictions: "onboarding.restrictions.heading",
   preferences: "onboarding.preferences.heading",
   home: "onboarding.home.heading",
+};
+
+const SUBTITLE_KEY: Record<Exclude<OnboardingScreen, "finish">, MessageKey> = {
+  baseline: "onboarding.baseline.subtitle",
+  restrictions: "onboarding.restrictions.subtitle",
+  preferences: "onboarding.preferences.subtitle",
+  home: "onboarding.home.subtitle",
 };
 
 const NAME_KEY: Record<OnboardingScreen, MessageKey> = {
@@ -57,10 +70,12 @@ interface NextSpec {
   disabled?: boolean;
 }
 
-/** What a screen shows: its body, the Next button when it has one, and whether the Resident may skip it. */
+/** What a screen shows: its body, the foot (the Next button, or its own buttons), and whether the Resident may skip it. */
 interface StepView {
   body: ReactNode;
   next?: NextSpec;
+  /** The foot's own buttons, for a screen whose primary is not a plain Next. */
+  foot?: ReactNode;
   skippable?: boolean;
 }
 
@@ -70,7 +85,7 @@ interface StepView {
  * (so the launch re-subscribe runs once) and owns the one profile hook of the flow, so the profile lists are fetched once.
  */
 export function Onboarding({ position, onPosition }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const setCreatedHome = useHomeCreated();
   const { push, steps, onHomeFinished } = useSession();
@@ -82,6 +97,11 @@ export function Onboarding({ position, onPosition }: Props) {
     if (next === "done") onHomeFinished(pendingNotice.current);
   };
   const walk = useWalk(position, steps, moveTo);
+  const home = useHome();
+  const homeForm = useOnboardHome({
+    onSaved: (created) => void finishHome(created, null),
+    onRecovered: (found) => void finishHome(found, "plain"),
+  });
   const [baselineIncomplete, setBaselineIncomplete] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -97,7 +117,7 @@ export function Onboarding({ position, onPosition }: Props) {
   if (current === "done") return null;
 
   const { step, total } = progress(steps, current);
-  const saving = walk.advance.kind === "saving";
+  const saving = walk.advance.kind === "saving" || homeForm.pending;
   const ready = profile.state.kind === "ready";
 
   const goNext = () => void walk.next();
@@ -151,35 +171,42 @@ export function Onboarding({ position, onPosition }: Props) {
   // Install and reminders are one screen, so the one PUT {"step":"reminders"} moves past both.
   function finishStep(): StepView {
     const { availability, reminders } = push;
+    const notNow = <NextButton label="onboarding.reminders.notNow" onClick={goNext} saving={saving} />;
     if (availability.kind === "unsupported") {
       return {
-        body: <p>{t("onboarding.reminders.unsupported")}</p>,
+        body: <p className="my-0">{t("onboarding.reminders.unsupported")}</p>,
         next: { label: "onboarding.reminders.continue", primary: true, onClick: goNext },
         skippable: true,
       };
     }
+    // Permission is asked only from the enable tap, never on mount. In a Safari tab it cannot be asked, so the button waits for the install.
     if (availability.kind === "needs-install") {
       return {
-        body: (
+        body: <InstallCard noteId="install-note" />,
+        foot: (
           <>
-            <InstallSteps showHeading={false} />
-            <p>{t("onboarding.reminders.needsInstall")}</p>
+            <EnableReminders reminders={reminders} onEnable={push.enable} disabled describedBy="install-note" />
+            {notNow}
           </>
         ),
-        next: { label: "onboarding.reminders.notNow", onClick: goNext },
         skippable: true,
       };
     }
-    const on = reminders.kind === "on";
+    if (reminders.kind === "on") {
+      return {
+        body: <p role="status" className="my-0">{t("reminders.on")}</p>,
+        next: { label: "onboarding.reminders.continue", primary: true, onClick: goNext },
+        skippable: true,
+      };
+    }
     return {
-      // Permission is asked only from the enable tap, never on mount.
-      body: (
+      body: null,
+      foot: (
         <>
-          <Intro text={t("onboarding.reminders.intro")} />
-          {on ? <p role="status">{t("reminders.on")}</p> : <EnableReminders reminders={reminders} onEnable={push.enable} />}
+          <EnableReminders reminders={reminders} onEnable={push.enable} />
+          {notNow}
         </>
       ),
-      next: { label: on ? "onboarding.reminders.continue" : "onboarding.reminders.notNow", primary: on, onClick: goNext },
       skippable: true,
     };
   }
@@ -189,76 +216,72 @@ export function Onboarding({ position, onPosition }: Props) {
 
     baseline: () =>
       profileStep(
-        (loaded) => (
-          <>
-            <Intro text={t("onboarding.baseline.intro")} />
-            <BaselineFields baseline={loaded.profile.baseline} onSave={profile.setBaseline} />
-          </>
-        ),
+        (loaded) => <BaselineStep baseline={loaded.profile.baseline} onPickAll={profile.setBaselineAll} onSaveDay={profile.setBaseline} />,
         nextFromBaseline,
-        baselineIncomplete && <p role="alert">{t("onboarding.baseline.incomplete")}</p>,
+        baselineIncomplete && <p role="alert" className="my-0 text-danger">{t("onboarding.baseline.incomplete")}</p>,
       ),
 
-    restrictions: () =>
-      profileStep((loaded) => (
-        <RestrictionFields
-          restrictions={loaded.profile.restrictions}
-          demands={loaded.demands}
-          onChange={profile.setRestricted}
-        />
+    restrictions: () => ({
+      ...profileStep((loaded) => (
+        <RestrictionChecks restrictions={loaded.profile.restrictions} demands={loaded.demands} onChange={profile.setRestricted} />
       )),
+      next: {
+        label: restrictionsActionKey(profile.state.kind === "ready" ? profile.state.profile.restrictions.length : 0),
+        primary: true,
+        disabled: !ready,
+        onClick: goNext,
+      },
+    }),
 
     preferences: () => ({
       ...profileStep((loaded) => (
-        <PreferenceFields profile={loaded.profile} categories={loaded.categories} onChange={profile.setPreference} />
+        <PreferenceChips profile={loaded.profile} categories={loaded.categories} onChange={profile.setPreference} />
       )),
       skippable: true,
     }),
 
-    // POST /home completes this step on the server, so there is no Next here.
+    // POST /home completes this step on the server, so there is no walk step to report.
     home: () => ({
-      body: (
-        <CreateHome
-          showHeading={false}
-          onSaved={(home) => void finishHome(home, null)}
-          onRecovered={(home, choresDropped) => void finishHome(home, choresDropped ? "chores-dropped" : "plain")}
-        />
-      ),
+      body: <OnboardHomeFields form={homeForm} />,
+      next: { label: "onboarding.next", primary: true, onClick: homeForm.submit },
     }),
   };
 
-  const { body, next, skippable } = views[current]();
+  const { body, next, foot, skippable } = views[current]();
 
   const failed = walk.advance.kind === "failed" ? walk.advance : null;
+  const homeFailed = current === "home" ? homeForm.failed : null;
+  const failure = homeFailed
+    ? { message: t(SAVE_FAILURE_KEY[homeFailed]), onRetry: homeForm.submit }
+    : failed
+      ? { message: t(ADVANCE_FAILED_KEY[failed.problem]), onRetry: next?.onClick ?? goNext }
+      : undefined;
+  const homeTime = home.state.kind === "ready" ? formatAllocationTime(home.state.home.allocationTime, locale) : null;
+  const subtitle =
+    current === "finish"
+      ? homeTime === null
+        ? t("onboarding.reminders.subtitle")
+        : t("onboarding.reminders.subtitleAt", { time: homeTime })
+      : t(SUBTITLE_KEY[current]);
 
   return (
     <OnboardingLayout
       step={step}
       total={total}
       heading={t(HEADING_KEY[current])}
+      subtitle={subtitle}
+      bar={current !== "home"}
       stepName={t(NAME_KEY[current])}
       headingRef={headingRef}
       onBack={walk.canGoBack ? walk.back : undefined}
       onSkip={skippable ? goNext : undefined}
       disabled={saving}
-      failure={
-        failed
-          ? {
-              message: t(ADVANCE_FAILED_KEY[failed.problem]),
-              onRetry: next?.onClick ?? goNext,
-            }
-          : undefined
-      }
-      actions={next && <NextButton {...next} saving={saving} />}
+      failure={failure}
+      actions={foot ?? (next && <NextButton {...next} saving={saving} />)}
     >
       {body}
     </OnboardingLayout>
   );
-}
-
-/** A line under the heading saying what the step is for. */
-function Intro({ text }: { text: string }) {
-  return <p className="mt-0 mb-4 text-muted">{text}</p>;
 }
 
 function NextButton({

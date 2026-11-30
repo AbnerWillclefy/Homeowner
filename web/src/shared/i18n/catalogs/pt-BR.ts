@@ -144,13 +144,9 @@ export const ptBR: Messages = {
 
   // iPhone install steps
   "install.heading": "Adicione o Homeowner à sua Tela de Início",
-  "install.step1": "Abra esta página no Safari (não dentro de outro app).",
-  "install.step2":
-    "Toque no botão Compartilhar, o quadrado com uma seta, na parte inferior da tela.",
-  "install.step3":
-    "Role para baixo e toque em Adicionar à Tela de Início, depois toque em Adicionar.",
-  "install.step4":
-    "Feche o Safari e abra o Homeowner pelo novo ícone na sua Tela de Início.",
+  "install.step1": "No Safari, toque em Compartilhar.",
+  "install.step2": "Toque em Adicionar à Tela de Início.",
+  "install.step3": "Abra o Homeowner pela Tela de Início.",
 
   // Profile
   "profile.loading": "Carregando seus dados",
@@ -862,7 +858,6 @@ export const ptBR: Messages = {
     "Algo deu errado e nenhum convite foi criado. Tente de novo em instantes.",
 
   // Settings
-  "settings.heading": "Configurações",
   "settings.appearance.label": "Aparência",
   "settings.appearance.system": "Sistema",
   "settings.appearance.light": "Claro",
@@ -1002,7 +997,7 @@ export const ptBR: Messages = {
   "onboarding.name.restrictions": "Restrições",
   "onboarding.name.preferences": "Preferências",
   "onboarding.name.home": "Seu lar",
-  "onboarding.skip": "Pular (opcional)",
+  "onboarding.skip": "Pular",
   "onboarding.loading": "Carregando a sua configuração...",
   "onboarding.load.offline":
     "O Homeowner não consegue falar com o serviço, então não sabemos onde você parou. Verifique a sua conexão e tente de novo.",
@@ -1011,7 +1006,7 @@ export const ptBR: Messages = {
   "onboarding.load.notSignedIn":
     "O seu login foi encerrado. Entre de novo para continuar.",
   "onboarding.retry": "Tentar de novo",
-  "onboarding.next": "Avançar",
+  "onboarding.next": "Continuar",
   "onboarding.back": "Voltar",
   "onboarding.advance.offline":
     "Não foi possível falar com o serviço, então você continua nesta etapa. Verifique a sua conexão e tente de novo.",
@@ -1019,7 +1014,7 @@ export const ptBR: Messages = {
     "Algo deu errado ao salvar o seu progresso, então você continua nesta etapa. Tente de novo.",
   "onboarding.advance.notSignedIn":
     "O seu login foi encerrado. Entre de novo para continuar.",
-  "onboarding.reminders.heading": "Ative os lembretes",
+  "onboarding.reminders.heading": "Um lembrete pela manhã?",
   "onboarding.reminders.intro":
     "Um aviso neste aparelho quando for hora do seu check-in. O app também pede o check-in sempre que você o abre, então os lembretes são opcionais.",
   "onboarding.reminders.needsInstall":
@@ -1028,14 +1023,44 @@ export const ptBR: Messages = {
     "Este navegador não consegue mostrar lembretes.",
   "onboarding.reminders.continue": "Continuar",
   "onboarding.reminders.notNow": "Agora não",
-  "onboarding.baseline.heading": "Sua energia base",
-  "onboarding.baseline.intro":
-    "Quanta energia você costuma ter em cada dia da semana. O check-in de cada dia ajusta isso, então uma estimativa aproximada basta.",
-  "onboarding.baseline.incomplete":
-    "Digite um número para cada dia, ou 0 para um dia sem afazeres.",
-  "onboarding.restrictions.heading": "Suas restrições",
-  "onboarding.preferences.heading": "Suas preferências",
-  "onboarding.home.heading": "Crie o seu lar",
+  "onboarding.baseline.heading": "Quanto você costuma dar conta?",
+  "onboarding.baseline.incomplete": "Escolha um nível para continuar.",
+  "onboarding.restrictions.heading": "Algo que você não pode fazer?",
+  "onboarding.preferences.heading": "De que você gosta de cuidar?",
+  "onboarding.home.heading": "Onde você mora?",
+  "onboarding.home.subtitle": "Os afazeres são divididos entre quem mora no mesmo lar.",
+  "onboarding.home.choice": "Como começar",
+  "onboarding.home.create": "Criar um lar",
+  "onboarding.home.create.hint": "Você convida os outros depois",
+  "onboarding.home.join": "Tenho um convite",
+  "onboarding.home.join.hint": "Alguém do seu lar mandou um link",
+  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto. A cada 15 minutos.",
+  "onboarding.home.link.label": "Link do convite",
+  "onboarding.home.link.placeholder": "Cole o link aqui",
+  "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",
+  "onboarding.home.link.invalid": "Este link não é um convite.",
+  "onboarding.baseline.subtitle": "Num dia comum. Nos dias difíceis, o check-in ajusta.",
+  "onboarding.baseline.choice": "Energia base",
+  "onboarding.baseline.hint.low": "Poucas tarefas leves",
+  "onboarding.baseline.hint.normal": "Algumas tarefas, leves e médias",
+  "onboarding.baseline.hint.high": "Dou conta das pesadas também",
+  "onboarding.baseline.varies": "Varia com o dia da semana?",
+  "onboarding.baseline.later": "Ajuste depois em Eu › Energia base, dia por dia.",
+  "onboarding.restrictions.subtitle": "O plano nunca te dá uma tarefa que exige isto. Ninguém mais vê.",
+  "onboarding.restrictions.none": "Nenhuma, continuar",
+  "onboarding.preferences.subtitle": "Toque uma vez para gosto, de novo para não gosto. O essencial ainda vem primeiro.",
+  "onboarding.preferences.categories": "Categorias",
+  "onboarding.preferences.chip": "{name}: {state}",
+  "onboarding.preferences.state.neutral": "neutro",
+  "onboarding.preferences.state.like": "gosto",
+  "onboarding.preferences.state.dislike": "não gosto",
+  "onboarding.preferences.summary": "Gosto: {likes}. Não gosto: {dislikes}.",
+  "onboarding.preferences.noneYet": "nada ainda",
+  "onboarding.preferences.none": "nada",
+  "onboarding.reminders.subtitle": "Quando o plano do dia fica pronto. O app funciona igual sem ele.",
+  "onboarding.reminders.subtitleAt": "Às {time}, quando o plano fica pronto. O app funciona igual sem ele.",
+  "onboarding.reminders.installTitle": "Primeiro, instale o app",
+  "onboarding.reminders.installNote": "No iPhone, lembretes só funcionam com o app instalado.",
 
   // Voz
   "voice.mic": "Comando de voz",
