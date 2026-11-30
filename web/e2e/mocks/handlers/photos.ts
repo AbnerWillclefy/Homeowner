@@ -20,21 +20,9 @@ export function photosHandlers(api: FakeApi): void {
   api.on(
     "POST /me/photo/uploads",
     signedIn((request, state) => {
-      const body = request.body as {
-        contentType?: unknown;
-        size?: unknown;
-      } | null;
-      if (
-        typeof body?.contentType !== "string" ||
-        !TYPES.includes(body.contentType)
-      )
-        return json(400, { error: "invalid_type" });
-      if (
-        typeof body.size !== "number" ||
-        body.size <= 0 ||
-        body.size > MAX_BYTES
-      )
-        return json(400, { error: "invalid_size" });
+      const body = request.body as { contentType?: unknown; size?: unknown } | null;
+      if (typeof body?.contentType !== "string" || !TYPES.includes(body.contentType)) return json(400, { error: "invalid_type" });
+      if (typeof body.size !== "number" || body.size <= 0 || body.size > MAX_BYTES) return json(400, { error: "invalid_size" });
       const key = `pending/${state.user.id}/${++issued}`;
       keys.add(key);
       return json(200, {
@@ -51,8 +39,7 @@ export function photosHandlers(api: FakeApi): void {
     "PUT /me/photo",
     signedIn((request, state) => {
       const key = (request.body as { key?: unknown } | null)?.key;
-      if (typeof key !== "string" || !keys.has(key))
-        return json(400, { error: "invalid_key" });
+      if (typeof key !== "string" || !keys.has(key)) return json(400, { error: "invalid_key" });
       state.user.photoUrl = NEW_PHOTO_URL;
       const mine = state.residents?.find((resident) => resident.you);
       if (mine) mine.photoUrl = NEW_PHOTO_URL;

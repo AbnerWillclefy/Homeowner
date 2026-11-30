@@ -26,8 +26,7 @@ const LOCALES = [
     undo: "Desfazer",
     corrected: "Conclusão corrigida",
     wrongCount: "Escolha 2 moradores",
-    notAResident:
-      "Alguém que você escolheu não mora mais neste lar. Abra a lista de novo e escolha de novo.",
+    notAResident: "Alguém que você escolheu não mora mais neste lar. Abra a lista de novo e escolha de novo.",
     you: "resident (Você)",
     yesterday: "Ontem",
     changeTime: /Mudar horário/,
@@ -43,8 +42,7 @@ const LOCALES = [
     undo: "Undo",
     corrected: "Completion corrected",
     wrongCount: "Pick 2 Residents",
-    notAResident:
-      "Someone you picked no longer lives in this Home. Open the list again and pick again.",
+    notAResident: "Someone you picked no longer lives in this Home. Open the list again and pick again.",
     you: "resident (You)",
     yesterday: "Yesterday",
     changeTime: /Change time/,
@@ -59,69 +57,25 @@ const PLANTS = "Water the plants";
 /** Dishes (yours, one person), Mop (Bruna and you, a two-person Chore), and a trash entry beyond the 30 days. */
 const withEntries = () => {
   const state = signedInResident();
-  state.residents!.push({
-    id: "resident-3",
-    you: false,
-    name: "Caio Lima",
-    photoUrl: null,
-  });
+  state.residents!.push({ id: "resident-3", you: false, name: "Caio Lima", photoUrl: null });
   state.chores.find((chore) => chore.name === MOP)!.people = 2;
-  state.residents![0]!.completions = [
-    {
-      id: "a1",
-      choreName: DISHES,
-      category: "kitchen",
-      completedAt: "2030-01-15T12:15:00Z",
-    },
-  ];
+  state.residents![0]!.completions = [{ id: "a1", choreName: DISHES, category: "kitchen", completedAt: "2030-01-15T12:15:00Z" }];
   state.residents![1]!.completions = [
-    {
-      id: "b1",
-      choreName: MOP,
-      category: "floors",
-      completedAt: "2030-01-15T11:00:00Z",
-      with: [{ id: "resident-1", name: "resident" }],
-    },
-    {
-      id: "b3",
-      choreName: TRASH,
-      category: "trash",
-      completedAt: "2029-12-01T15:00:00Z",
-    },
+    { id: "b1", choreName: MOP, category: "floors", completedAt: "2030-01-15T11:00:00Z", with: [{ id: "resident-1", name: "resident" }] },
+    { id: "b3", choreName: TRASH, category: "trash", completedAt: "2029-12-01T15:00:00Z" },
   ];
   // Done by a Resident who has since left the Home: editable, with nobody to preselect.
-  state.leftCompletions = [
-    {
-      id: "l1",
-      choreName: PLANTS,
-      category: "garden",
-      completedAt: "2030-01-14T15:00:00Z",
-    },
-  ];
-  state.dayPlan!.doneToday = [
-    {
-      id: "task-a1",
-      choreName: DISHES,
-      completedAt: "2030-01-15T12:15:00Z",
-      category: "kitchen",
-      with: [],
-    },
-  ];
+  state.leftCompletions = [{ id: "l1", choreName: PLANTS, category: "garden", completedAt: "2030-01-14T15:00:00Z" }];
+  state.dayPlan!.doneToday = [{ id: "task-a1", choreName: DISHES, completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] }];
   return state;
 };
 
-const nav = (page: Page, name: string) =>
-  page.getByRole("navigation").getByRole("link", { name, exact: true });
-const patches = (requests: { method: string; path: string; body: unknown }[]) =>
-  requests.filter((r) => r.method === "PATCH");
+const nav = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name, exact: true });
+const patches = (requests: { method: string; path: string; body: unknown }[]) => requests.filter((r) => r.method === "PATCH");
 
 for (const l of LOCALES) {
   test.describe(l.locale, () => {
-    test.use({
-      locale: l.locale,
-      viewport: { width: 390, height: 844 },
-      fakeState: withEntries(),
-    });
+    test.use({ locale: l.locale, viewport: { width: 390, height: 844 }, fakeState: withEntries() });
 
     test.beforeEach(async ({ page, fakeApi }) => {
       fakeApi.use(signedInHandlers);
@@ -132,140 +86,74 @@ for (const l of LOCALES) {
     async function openHistory(page: Page, baseURL: string | undefined) {
       await launchApp(page, baseURL!);
       await nav(page, l.home).click();
-      await page
-        .getByRole("button", { name: new RegExp(`^${l.history}`) })
-        .click();
+      await page.getByRole("button", { name: new RegExp(`^${l.history}`) }).click();
       const sheet = page.getByRole("dialog", { name: l.history });
       await expect(sheet.getByRole("listitem")).toHaveCount(4);
       return sheet;
     }
-    const entry = (sheet: ReturnType<Page["getByRole"]>, chore: string) =>
-      sheet.getByRole("button", { name: new RegExp(`^${chore}`) });
+    const entry = (sheet: ReturnType<Page["getByRole"]>, chore: string) => sheet.getByRole("button", { name: new RegExp(`^${chore}`) });
     const edit = (page: Page) => page.getByRole("dialog", { name: l.title });
-    const toast = (page: Page, text: string) =>
-      page.getByText(text, { exact: true }).filter({ visible: true });
+    const toast = (page: Page, text: string) => page.getByText(text, { exact: true }).filter({ visible: true });
     // By text: the open Histórico Sheet is modal, so the page behind it, toast viewport included, is aria-hidden.
-    const undo = (page: Page) =>
-      page.locator('[data-slot="toast"]').getByText(l.undo, { exact: true });
+    const undo = (page: Page) => page.locator('[data-slot="toast"]').getByText(l.undo, { exact: true });
 
-    test("an editable entry is a button that opens the Sheet, and focus returns to it; an old one opens nothing", async ({
-      page,
-      baseURL,
-    }) => {
+    test("an editable entry is a button that opens the Sheet, and focus returns to it; an old one opens nothing", async ({ page, baseURL }) => {
       const sheet = await openHistory(page, baseURL);
-      await expect(entry(sheet, DISHES)).toHaveAttribute(
-        "aria-haspopup",
-        "dialog",
-      );
-      await expect(
-        sheet.getByRole("button", { name: new RegExp(`^${TRASH}`) }),
-      ).toHaveCount(0);
-      await expect(
-        sheet.getByRole("listitem").filter({ hasText: TRASH }),
-      ).toHaveCount(1);
+      await expect(entry(sheet, DISHES)).toHaveAttribute("aria-haspopup", "dialog");
+      await expect(sheet.getByRole("button", { name: new RegExp(`^${TRASH}`) })).toHaveCount(0);
+      await expect(sheet.getByRole("listitem").filter({ hasText: TRASH })).toHaveCount(1);
       await entry(sheet, DISHES).click();
       await expect(edit(page)).toBeVisible();
-      await expect(edit(page).getByLabel(l.time)).toHaveValue(
-        "2030-01-15T09:15",
-      );
+      await expect(edit(page).getByLabel(l.time)).toHaveValue("2030-01-15T09:15");
       await page.keyboard.press("Escape");
       await expect(edit(page)).toHaveCount(0);
       await expect(entry(sheet, DISHES)).toBeFocused();
     });
 
-    test("lists only current Residents as radios for a one-person Chore, with you marked", async ({
-      page,
-      baseURL,
-    }) => {
+    test("lists only current Residents as radios for a one-person Chore, with you marked", async ({ page, baseURL }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, DISHES).click();
       const radios = edit(page).getByRole("radiogroup").getByRole("radio");
       await expect(radios).toHaveCount(3);
-      await expect(
-        edit(page).getByRole("radio", { name: l.you }),
-      ).toBeChecked();
-      await expect(
-        edit(page).getByRole("radio", { name: "Caio Lima" }),
-      ).not.toBeChecked();
+      await expect(edit(page).getByRole("radio", { name: l.you })).toBeChecked();
+      await expect(edit(page).getByRole("radio", { name: "Caio Lima" })).not.toBeChecked();
     });
 
-    test("edits the time, sends only it, and Desfazer writes only the time back", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("edits the time, sends only it, and Desfazer writes only the time back", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, DISHES).click();
       await edit(page).getByLabel(l.time).fill("2030-01-14T18:00");
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(edit(page)).toHaveCount(0);
       await expect(toast(page, l.corrected)).toBeVisible();
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([
-        { completedAt: "2030-01-14T21:00:00.000Z" },
-      ]);
-      await expect(
-        sheet
-          .getByRole("region", { name: l.yesterday })
-          .getByRole("listitem")
-          .filter({ hasText: DISHES }),
-      ).toHaveCount(1);
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T21:00:00.000Z" }]);
+      await expect(sheet.getByRole("region", { name: l.yesterday }).getByRole("listitem").filter({ hasText: DISHES })).toHaveCount(1);
 
       await undo(page).click();
-      await expect(
-        sheet
-          .getByRole("region", { name: l.yesterday })
-          .getByRole("listitem")
-          .filter({ hasText: DISHES }),
-      ).toHaveCount(0);
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([
-        { completedAt: "2030-01-14T21:00:00.000Z" },
-        { completedAt: "2030-01-15T12:15:00Z" },
-      ]);
+      await expect(sheet.getByRole("region", { name: l.yesterday }).getByRole("listitem").filter({ hasText: DISHES })).toHaveCount(0);
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T21:00:00.000Z" }, { completedAt: "2030-01-15T12:15:00Z" }]);
     });
 
-    test("edits who did a one-person entry, sends only the Residents, and Desfazer restores them", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("edits who did a one-person entry, sends only the Residents, and Desfazer restores them", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, DISHES).click();
-      await edit(page)
-        .getByRole("radio", { name: "Caio Lima" })
-        .check({ force: true });
+      await edit(page).getByRole("radio", { name: "Caio Lima" }).check({ force: true });
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(toast(page, l.corrected)).toBeVisible();
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([
-        { residentIds: ["resident-3"] },
-      ]);
-      await expect(
-        sheet.getByRole("listitem").filter({ hasText: DISHES }),
-      ).toContainText("Caio Lima");
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-3"] }]);
+      await expect(sheet.getByRole("listitem").filter({ hasText: DISHES })).toContainText("Caio Lima");
 
       await undo(page).click();
-      await expect(
-        sheet.getByRole("listitem").filter({ hasText: DISHES }),
-      ).not.toContainText("Caio Lima");
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([
-        { residentIds: ["resident-3"] },
-        { residentIds: ["resident-1"] },
-      ]);
+      await expect(sheet.getByRole("listitem").filter({ hasText: DISHES })).not.toContainText("Caio Lima");
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-3"] }, { residentIds: ["resident-1"] }]);
     });
 
-    test("edits who did a two-person entry, and says a wrong count in the Sheet without a call", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("edits who did a two-person entry, and says a wrong count in the Sheet without a call", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, MOP).click();
-      const boxes = edit(page)
-        .getByRole("group", { name: l.who })
-        .getByRole("checkbox");
+      const boxes = edit(page).getByRole("group", { name: l.who }).getByRole("checkbox");
       await expect(boxes).toHaveCount(3);
-      await expect(
-        edit(page).getByRole("checkbox", { name: "Bruna Souza" }),
-      ).toBeChecked();
+      await expect(edit(page).getByRole("checkbox", { name: "Bruna Souza" })).toBeChecked();
 
       await edit(page).getByRole("checkbox", { name: "Bruna Souza" }).click();
       await edit(page).getByRole("button", { name: l.save }).click();
@@ -275,35 +163,21 @@ for (const l of LOCALES) {
       await edit(page).getByRole("checkbox", { name: "Caio Lima" }).click();
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(toast(page, l.corrected)).toBeVisible();
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([
-        { residentIds: ["resident-1", "resident-3"] },
-      ]);
-      await expect(
-        sheet.getByRole("listitem").filter({ hasText: MOP }),
-      ).toContainText("Caio Lima");
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-1", "resident-3"] }]);
+      await expect(sheet.getByRole("listitem").filter({ hasText: MOP })).toContainText("Caio Lima");
     });
 
-    test("changing only the time of an entry whose Resident left sends only the time", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("changing only the time of an entry whose Resident left sends only the time", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, PLANTS).click();
       await edit(page).getByLabel(l.time).fill("2030-01-14T10:00");
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(edit(page)).toHaveCount(0);
       await expect(toast(page, l.corrected)).toBeVisible();
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([
-        { completedAt: "2030-01-14T13:00:00.000Z" },
-      ]);
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T13:00:00.000Z" }]);
     });
 
-    test("saving with nothing changed just closes the Sheet", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("saving with nothing changed just closes the Sheet", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, DISHES).click();
       await edit(page).getByRole("button", { name: l.save }).click();
@@ -311,61 +185,34 @@ for (const l of LOCALES) {
       expect(patches(fakeApi.requests)).toHaveLength(0);
     });
 
-    test("a Desfazer the server refuses is the error toast, and the entry stays as the server has it", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("a Desfazer the server refuses is the error toast, and the entry stays as the server has it", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, DISHES).click();
-      await edit(page)
-        .getByRole("radio", { name: "Caio Lima" })
-        .check({ force: true });
+      await edit(page).getByRole("radio", { name: "Caio Lima" }).check({ force: true });
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(toast(page, l.corrected)).toBeVisible();
 
       // Caio left the Home meanwhile.
-      fakeApi.on("PATCH /home/completions/{id}", () =>
-        json(400, { error: "not_a_resident" }),
-      );
+      fakeApi.on("PATCH /home/completions/{id}", () => json(400, { error: "not_a_resident" }));
       await undo(page).click();
       await expect(toast(page, l.notAResident)).toBeVisible();
-      await expect(
-        sheet.getByRole("listitem").filter({ hasText: DISHES }),
-      ).toContainText("Caio Lima");
+      await expect(sheet.getByRole("listitem").filter({ hasText: DISHES })).toContainText("Caio Lima");
     });
 
-    test("a refused save is the error toast too", async ({
-      page,
-      baseURL,
-      fakeApi,
-    }) => {
+    test("a refused save is the error toast too", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
-      fakeApi.on("PATCH /home/completions/{id}", () =>
-        json(400, { error: "not_a_resident" }),
-      );
+      fakeApi.on("PATCH /home/completions/{id}", () => json(400, { error: "not_a_resident" }));
       await entry(sheet, DISHES).click();
-      await edit(page)
-        .getByRole("radio", { name: "Caio Lima" })
-        .check({ force: true });
+      await edit(page).getByRole("radio", { name: "Caio Lima" }).check({ force: true });
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(toast(page, l.notAResident)).toBeVisible();
-      await expect(
-        sheet.getByRole("listitem").filter({ hasText: DISHES }),
-      ).not.toContainText("Caio Lima");
+      await expect(sheet.getByRole("listitem").filter({ hasText: DISHES })).not.toContainText("Caio Lima");
     });
 
-    test("Hoje's done cards no longer offer Change time", async ({
-      page,
-      baseURL,
-    }) => {
+    test("Hoje's done cards no longer offer Change time", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      await expect(
-        page.getByText(DISHES, { exact: true }).first(),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: l.changeTime }),
-      ).toHaveCount(0);
+      await expect(page.getByText(DISHES, { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: l.changeTime })).toHaveCount(0);
     });
   });
 }

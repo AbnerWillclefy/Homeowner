@@ -8,11 +8,6 @@ export const FAKE_VAPID_KEY = "AQIDBAUGBwg";
  * 204, the key is public and the save is signed in. Not part of `signedInHandlers`: a spec opts in with `fakeApi.use(pushHandlers)`.
  */
 export function pushHandlers(api: FakeApi): void {
-  api.on("GET /push/vapid-public-key", () =>
-    json(200, { key: FAKE_VAPID_KEY }),
-  );
-  api.on(
-    "PUT /push/subscription",
-    signedIn(() => empty(204)),
-  );
+  api.on("GET /push/vapid-public-key", () => json(200, { key: FAKE_VAPID_KEY }));
+  api.on("PUT /push/subscription", signedIn(() => empty(204)));
 }
