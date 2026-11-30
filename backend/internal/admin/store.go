@@ -24,9 +24,6 @@ const (
 	// outcomeRejected is the allocation_runs.outcome of a run the checker
 	// refused (dayplan.Rejected).
 	outcomeRejected = "rejected"
-	// swapAccepted is the swap_offers.status of an accepted offer
-	// (dayplan's swapAccepted).
-	swapAccepted = "accepted"
 	// The nudges.outcome values (nudge.OutcomeDelivered, OutcomeFailed,
 	// OutcomeGone); a NULL outcome is counted as unknown.
 	pushDelivered = "delivered"

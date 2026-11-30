@@ -50,8 +50,6 @@ function show(plan: DayPlan, { offline = false, note = null, timezone }: { offli
     reload: vi.fn(),
     run: vi.fn(),
     acceptAll: vi.fn(),
-    answerSwap: vi.fn(),
-    offerSwap: vi.fn(),
   } as never;
   act(() =>
     root.render(
@@ -125,10 +123,9 @@ describe("TodaySection own Tasks", () => {
   });
 
   it("disables every action offline and says why once, on the first card", () => {
-    const offer = { id: "s1", residentId: "ana", offered: task("o"), requested: task("r") };
-    show(dayPlan({ mine, pool: [task("p")], swaps: { incoming: [offer], outgoing: [{ ...offer, id: "s2" }] } }), { offline: true });
-    const actions = [...container.querySelectorAll("button")].filter((b) => /^(Accept|Refuse|Take|Decline|Cancel)/.test(b.getAttribute("aria-label") ?? ""));
-    expect(actions.length).toBeGreaterThanOrEqual(7);
+    show(dayPlan({ mine, pool: [task("p")] }), { offline: true });
+    const actions = [...container.querySelectorAll("button")].filter((b) => /^(Accept|Refuse|Take)/.test(b.getAttribute("aria-label") ?? ""));
+    expect(actions.length).toBeGreaterThanOrEqual(5);
     expect(actions.every((b) => b.disabled)).toBe(true);
     expect(container.textContent?.match(/No connection, the actions return/g)).toHaveLength(1);
     expect(button(/Accept all 2 Tasks/)!.hasAttribute("disabled")).toBe(true);

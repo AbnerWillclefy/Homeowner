@@ -26,6 +26,7 @@ const ASSIGNMENT_REASON_KEYS = {
   liked: "dayplan.assigned.reason.liked",
   spared_dislike: "dayplan.assigned.reason.spared_dislike",
   turn_taking: "dayplan.assigned.reason.turn_taking",
+  // Gone as a feature, but an old assignment row may still say it: without the key the card would print the raw id.
   swapped: "dayplan.assigned.reason.swapped",
 } as const satisfies Record<string, MessageKey>;
 

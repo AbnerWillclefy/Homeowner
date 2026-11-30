@@ -204,7 +204,7 @@ func (s *AIServices) set(service string, d ServiceDay) error {
 // readExplanationShare counts LLM-written explanations and the Residents left
 // on the template, and splits the template by why.
 //
-// Two caveats. Assignments change after planning (Take, Swap), so a Resident
+// Two caveats. Assignments change after planning (Take), so a Resident
 // who only Took a Task later is counted in Template. And a stored LLM text
 // whose fingerprint later mismatches is shown as the template but counts as
 // LLM here: the metric is "written by the LLM", not "shown".

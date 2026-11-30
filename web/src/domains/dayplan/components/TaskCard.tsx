@@ -27,12 +27,6 @@ interface Props {
   onAction(action: TaskAction, task: PlanTask): void;
   /** Said under the actions, such as why they are disabled. */
   note?: string;
-  /**
-   * Opens the Swap Sheet for this Task, given the card's open button, where focus returns. Pass it only when a Swap
-   * can be offered (`canOfferFor`) on your own Task; without it the Task's Sheet menu has no Swap. Swap calls
-   * nothing, so `onAction` keeps its type.
-   */
-  onSwap?(task: PlanTask, opener: HTMLElement | null): void;
 }
 
 // Each action's visible label and its accessible name, which says which Task and starts with the visible
@@ -50,7 +44,7 @@ const ACTION_LABELS: Record<TaskAction, { label: MessageKey; named: MessageKey }
  * Tapping the card opens its Sheet with the whole story. This only feeds the presentational card; which
  * actions a Task has is decided in `logic/actions.ts`.
  */
-export function TaskCard({ task, role, today, explanation, busy, pending, onAction, onSwap, note }: Props) {
+export function TaskCard({ task, role, today, explanation, busy, pending, onAction, note }: Props) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const item = useRef<HTMLLIElement>(null);
@@ -117,14 +111,6 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
           busy={busy}
           onAction={(action) => onAction(action, task)}
           returnFocusRef={opener}
-          onSwap={
-            onSwap &&
-            (() => {
-              // Not stacked: the Task's Sheet goes, and the Swap Sheet takes its place.
-              setOpen(false);
-              onSwap(task, opener.current);
-            })
-          }
         />
       )}
     </li>

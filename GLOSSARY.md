@@ -89,7 +89,7 @@ Work a User cannot do, which the system never gives them: either general (a User
 _Avoid_: Limitation, Exclusion
 
 **Responsible**:
-The one Resident Allocation proposes a Chore's Tasks to (one of the two for a two-person Chore), set by any Resident of the Home. Nobody by default, meaning anyone can be proposed it. When the responsible Resident cannot do it that day, its Tasks wait in the pool for them instead of going to someone else. It binds Allocation only: any Resident can still Take, Complete or Swap those Tasks. Cleared when they leave the Home or get a lasting Restriction on the Chore.
+The one Resident Allocation proposes a Chore's Tasks to (one of the two for a two-person Chore), set by any Resident of the Home. Nobody by default, meaning anyone can be proposed it. When the responsible Resident cannot do it that day, its Tasks wait in the pool for them instead of going to someone else. It binds Allocation only: any Resident can still Take or Complete those Tasks. Cleared when they leave the Home or get a lasting Restriction on the Chore.
 _Avoid_: Owner, Assignee, In charge
 
 ### Planning
@@ -99,16 +99,13 @@ The daily run, at a fixed time, that proposes which open Tasks each Resident doe
 _Avoid_: Scheduling, Distribution
 
 **Day Plan**:
-What an Allocation proposes for one Home on one day. Residents can accept, refuse or swap what it proposes.
+What an Allocation proposes for one Home on one day. Residents can accept or refuse what it proposes.
 _Avoid_: Schedule, Agenda, Daily list
 
 **Committed**:
 A Task a Resident has explicitly accepted from their Day Plan, or taken for themselves. Only the Resident can commit; the system only proposes.
 _Avoid_: Assigned, Claimed
 
-**Swap**:
-One Resident's offer to exchange one of their Tasks for another Resident's in today's Day Plan. It happens only when the other Resident accepts; declining changes nothing and costs nothing. When it happens, both Residents are Committed to the Task they receive.
-_Avoid_: Trade, Exchange
 
 **Voice command**:
 Something a Resident says to the app, such as "I'll take the dishes", that it turns into proposed changes to Chores or Tasks. Nothing changes until the Resident confirms them.

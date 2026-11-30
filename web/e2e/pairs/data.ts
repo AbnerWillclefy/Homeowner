@@ -59,7 +59,6 @@ function plan(done: boolean): DayPlan {
       // TodayDone.dc.html's times in UTC-3: 10:24, 13:10 and 19:45.
       ...(done ? ([["roupa", "13:24"], ["louca", "16:10"], ["lixo", "22:45"]] as const).map(([id, at]) => ({ id: `task-${id}`, choreName: CHORES.find(([c]) => c === id)![1], completedAt: `2030-01-15T${at}:00Z`, category: CHORES.find(([c]) => c === id)![2], with: [] })) : []),
     ],
-    swaps: { incoming: [], outgoing: [] },
   };
 }
 

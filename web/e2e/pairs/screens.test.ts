@@ -10,7 +10,7 @@ const screens = Object.entries(SCREENS).flatMap(([name, entry]) => ("domains" in
 
 describe("the artboard mapping", () => {
   it("covers every artboard file, and names only files that exist", () => {
-    expect(files).toHaveLength(49);
+    expect(files).toHaveLength(48);
     expect(Object.keys(SCREENS).sort()).toEqual([...files].sort());
   });
 

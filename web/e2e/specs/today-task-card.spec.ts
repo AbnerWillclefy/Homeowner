@@ -112,7 +112,7 @@ for (const l of LOCALES) {
       await expect(buttons.nth(1)).toHaveAccessibleName(l.refuse(DISHES));
       await expect(buttons.nth(2)).toHaveAccessibleName(l.accept(DISHES));
       await expect(dishes.getByText(l.committed, { exact: true })).toHaveCount(0);
-      // No button is Concluir on a Proposed Task, and Swap is not on your own Task.
+      // No button is Concluir on a Proposed Task, and a Proposed Task has no ⋯ menu.
       await expect(button(page, l.done(DISHES))).toHaveCount(0);
       await expect(dishes.getByRole("button", { name: l.more(DISHES) })).toHaveCount(0);
     });
