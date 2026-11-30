@@ -36,7 +36,6 @@ export interface OverviewDay {
   /** A lower bound: a refused Task that is later taken leaves the count. */
   refuses: number;
   takes: number;
-  swapsAccepted: number;
   pushes: OverviewPushes;
 }
 
