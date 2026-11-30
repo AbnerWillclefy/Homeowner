@@ -64,4 +64,20 @@ func TestCompletionHomeMigrationBackfillsExistingCompletions(t *testing.T) {
 	if deref(got) != home {
 		t.Errorf("home_id = %q, want %q", deref(got), home)
 	}
+
+	// The old code still live during the deploy inserts without a Home: that must succeed.
+	var task2 string
+	if err := sqlDB.QueryRowContext(ctx, `
+		INSERT INTO tasks (chore_id, status, window_start, window_end, current_effort, created_at, closed_on)
+		VALUES ($1, 'done', '2026-03-03', '2026-03-03', 2, now(), '2026-03-03') RETURNING id`, chore).Scan(&task2); err != nil {
+		t.Fatal(err)
+	}
+	var late *string
+	if err := sqlDB.QueryRowContext(ctx, `
+		INSERT INTO completions (task_id, completed_at, completed_on) VALUES ($1, now(), '2026-03-03') RETURNING home_id::text`, task2).Scan(&late); err != nil {
+		t.Fatalf("insert without home_id after 0059: %v", err)
+	}
+	if late != nil {
+		t.Errorf("home_id of a row inserted without one = %q, want NULL", *late)
+	}
 }
