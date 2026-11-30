@@ -90,6 +90,13 @@ export const SCREENS: Record<string, Entry> = {
   InviteSheet: at("/home", ["home", "invite"], { state: "invite-sheet" }),
   HomeSettings: at("/home", ["home"], { state: "home-settings" }),
   LeaveDialog: at("/home", ["home"], { state: "leave" }),
+  HistorySheet: none("Built in #976"),
+  HistoryFiltered: none("Built in #976"),
+  HistoryEmpty: none("Built in #976"),
+  HistoryFilteredEmpty: none("Built in #976"),
+  EditCompletionSheet: none("Built in #977"),
+  EditCompletionPair: none("Built in #977"),
+  HistoryToast: none("Built in #977"),
   // Eu
   Me: at("/me", ["profile", "settings", "residents", "push"]),
   NameEdit: at("/me/edit", ["profile"]),

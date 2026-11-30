@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Histórico</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<header class="hm-head"><div class="hm-head__text"><span class="hm-title">Nosso lar</span><span class="hm-sub">Plano todo dia às 7:00 · São Paulo</span></div></header>
+<div class="hm-scroll"></div>
+<div class="hm-overlay">
+<section class="hm-sheet hm-sheet--full" role="dialog" aria-modal="true" aria-labelledby="h-title">
+<span class="hm-sheet__grab" aria-hidden="true"></span>
+<div class="hm-sheet__head"><h1 id="h-title" class="hm-sheet__title">Histórico</h1><a class="br-iconbtn br-iconbtn--sm" href="Home.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="hm-stack">
+<span class="hm-label" id="f-res">Moradores</span>
+<div class="hm-chips" role="group" aria-labelledby="f-res">
+<button class="hm-chip hm-chip--plain" aria-pressed="true">Todos</button>
+<button class="hm-chip" aria-pressed="false" style="padding-left: 4px"><span class="br-avatar br-avatar--sm">AM</span>Abner</button>
+<button class="hm-chip" aria-pressed="false" style="padding-left: 4px"><span class="br-avatar br-avatar--sm">AS</span>Ana</button>
+</div>
+</div>
+<div class="hm-stack">
+<span class="hm-label" id="f-cat">Categorias</span>
+<div class="hm-chips" role="group" aria-labelledby="f-cat">
+<button class="hm-chip hm-chip--plain" aria-pressed="true">Todas</button>
+<button class="hm-chip" aria-pressed="false"><span class="br-chore__icon br-chore__icon--sm" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-sm ri-kitchen" aria-hidden="true"></i></span>Cozinha</button>
+<button class="hm-chip" aria-pressed="false"><span class="br-chore__icon br-chore__icon--sm" style="background: var(--chore-bathroom-soft); color: var(--chore-bathroom)"><i class="ri ri-sm ri-bathroom" aria-hidden="true"></i></span>Banheiro</button>
+<button class="hm-chip" aria-pressed="false"><span class="br-chore__icon br-chore__icon--sm" style="background: var(--chore-laundry-soft); color: var(--chore-laundry)"><i class="ri ri-sm ri-laundry" aria-hidden="true"></i></span>Roupas</button>
+<button class="hm-chip" aria-pressed="false"><span class="br-chore__icon br-chore__icon--sm" style="background: var(--chore-trash-soft); color: var(--chore-trash)"><i class="ri ri-sm ri-trash" aria-hidden="true"></i></span>Lixo</button>
+</div>
+</div>
+<div class="hm-field"><span class="hm-label" id="f-chore">Afazer</span>
+<button class="br-input br-select" style="height: 48px; font-size: 16px" aria-labelledby="f-chore" aria-haspopup="listbox" aria-expanded="false"><span>Todos os afazeres</span><i class="ri ri-chevron-down" aria-hidden="true"></i></button></div>
+<div class="hm-stack">
+<span class="hm-label">Hoje</span>
+<div class="hm-list">
+<a class="hm-item" href="EditCompletionPair.dc.html"><span class="br-chore__icon" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-kitchen" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Lavar a louça</span><span class="hm-item__meta">Cozinha · 9:15 · Ana e Abner</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="EditCompletionSheet.dc.html"><span class="br-chore__icon" style="background: var(--chore-trash-soft); color: var(--chore-trash)"><i class="ri ri-trash" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Tirar o lixo</span><span class="hm-item__meta">Lixo · 7:50 · Quem fez saiu do lar</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+</div>
+</div>
+<div class="hm-stack">
+<span class="hm-label">Ontem</span>
+<div class="hm-list">
+<a class="hm-item" href="EditCompletionSheet.dc.html"><span class="br-chore__icon" style="background: var(--chore-laundry-soft); color: var(--chore-laundry)"><i class="ri ri-laundry" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Lavar a roupa</span><span class="hm-item__meta">Roupas · 18:30 · Ana</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="EditCompletionSheet.dc.html"><span class="br-chore__icon" style="background: var(--chore-bathroom-soft); color: var(--chore-bathroom)"><i class="ri ri-bathroom" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Limpar a pia do banheiro</span><span class="hm-item__meta">Banheiro · 9:02 · Abner</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+</div>
+</div>
+<div class="hm-stack">
+<span class="hm-label">sábado, 22 de novembro</span>
+<div class="hm-list">
+<a class="hm-item" href="EditCompletionSheet.dc.html"><span class="br-chore__icon" style="background: var(--chore-outdoor-soft); color: var(--chore-outdoor)"><i class="ri ri-outdoor" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Regar as plantas</span><span class="hm-item__meta">Área externa · 10:15 · Abner</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+</div>
+</div>
+<div class="hm-stack">
+<span class="hm-label">terça, 14 de outubro</span>
+<div class="hm-list">
+<div class="hm-item"><span class="br-chore__icon" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-kitchen" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Limpar o fogão</span><span class="hm-item__meta">Cozinha · 16:40 · Ana</span></span></div>
+</div>
+</div>
+<div class="hm-list" role="status" aria-busy="true"><div class="hm-item" style="pointer-events: none"><span class="hm-skel" style="width: 40px; height: 40px"></span><span class="hm-item__main" style="gap: 8px"><span class="hm-skel" style="width: 60%; height: 12px"></span><span class="hm-skel" style="width: 40%; height: 10px"></span></span></div></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

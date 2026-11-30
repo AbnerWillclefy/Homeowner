@@ -45,6 +45,13 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Resident | `RESIDENT_PATH` (`/home/residents/:id`) | [Resident](Resident.dc.html) |
 | Invite | `/home` (sheet) | [InviteSheet](InviteSheet.dc.html) |
 | Home settings | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) |
+| Home history | `/home` (sheet) | [HistorySheet](HistorySheet.dc.html) |
+| Home history, filtered | `/home` (sheet) | [HistoryFiltered](HistoryFiltered.dc.html) |
+| Home history, empty | `/home` (sheet) | [HistoryEmpty](HistoryEmpty.dc.html) |
+| Home history, no results | `/home` (sheet) | [HistoryFilteredEmpty](HistoryFilteredEmpty.dc.html) |
+| Correct a Completion | `/home` (sheet) | [EditCompletionSheet](EditCompletionSheet.dc.html) |
+| Correct a Completion, two people | `/home` (sheet) | [EditCompletionPair](EditCompletionPair.dc.html) |
+| Home history, after saving | `/home` (sheet) | [HistoryToast](HistoryToast.dc.html) |
 | Leave the Home | `/home` (dialog) | [LeaveDialog](LeaveDialog.dc.html) |
 | **Eu** | | |
 | Me | `ME_PATH` (`/me`) | [Me](Me.dc.html) |
