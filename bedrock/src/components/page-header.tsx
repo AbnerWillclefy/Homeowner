@@ -1,10 +1,14 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode, Ref } from "react";
+import { cn } from "../lib/cn";
 import { Button } from "./button";
 
 type PageHeaderProps = {
   title: string;
-  subtitle?: string;
+  /** A sentence under the title; a node when part of it is bold (an e-mail address). One line on a phone, unless `wrapSubtitle`. */
+  subtitle?: ReactNode;
+  /** The subtitle wraps instead of being cut at the end of one line, for a screen whose subtitle is a sentence the person must read (sign-in). */
+  wrapSubtitle?: boolean;
   /** Goes on the `<h1>`, so an app can link to it or focus it. */
   id?: string;
   /** Ref of the `<h1>`, for moving focus to it on navigation (it gets `tabIndex={-1}`). */
@@ -24,7 +28,7 @@ type PageHeaderProps = {
  * them, at the `desktop` breakpoint (1024px): one row on desktop, and below it the title with the icon buttons at
  * its end, then the period at full width.
  */
-export function PageHeader({ title, subtitle, id, headingRef, period, tools, action, trailing }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, wrapSubtitle, id, headingRef, period, tools, action, trailing }: PageHeaderProps) {
   const icons = tools || action || trailing;
   return (
     <header data-slot="page-header" className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-4 desktop:flex desktop:flex-wrap desktop:items-center desktop:justify-between desktop:gap-x-4">
@@ -32,7 +36,7 @@ export function PageHeader({ title, subtitle, id, headingRef, period, tools, act
         <h1 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="page-title my-0">
           {title}
         </h1>
-        {subtitle && <p className="body my-0 truncate text-text-muted desktop:overflow-visible desktop:whitespace-normal">{subtitle}</p>}
+        {subtitle && <p className={cn("body my-0 text-text-muted", !wrapSubtitle && "truncate desktop:overflow-visible desktop:whitespace-normal")}>{subtitle}</p>}
       </div>
       {/* After the title in the DOM, so a keyboard meets the period first on desktop, where it sits first. */}
       {period && <div className="order-last col-span-2 desktop:order-none desktop:col-span-1 desktop:min-w-44">{period}</div>}

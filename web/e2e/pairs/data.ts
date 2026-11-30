@@ -98,7 +98,9 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     preferences: { laundry: "like", kitchen: "like", bathroom: "dislike" },
     restrictions: ["heights"],
   };
-  state.chores = data === "no-chores" ? [] : CHORES.map(chore);
+  // InviteRating.dc.html shows three Chores, so the "invite" Home has only these (the rating page lists up to eight).
+  const INVITE_CHORES = ["box", "pano", "cama"];
+  state.chores = data === "no-chores" ? [] : CHORES.filter(([id]) => data !== "invite" || INVITE_CHORES.includes(id)).map(chore);
   state.dayPlan = plan(data === "done");
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"

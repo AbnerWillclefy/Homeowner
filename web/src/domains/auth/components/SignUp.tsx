@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type FormEvent } from "react";
-import { TriangleAlert } from "lucide-react";
-import { Button } from "../../../shared/ui/Button";
-import { createSignUpSubmitter } from "../logic/authSubmit";
-import type { CognitoFailure, CognitoResult } from "../api/cognito";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Button, Input, PageHeader } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
-import { failureMessage, fieldError } from "../logic/failureText";
+import { FormError } from "../../../shared/ui/FormError";
+import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
+import type { CognitoFailure, CognitoResult } from "../api/cognito";
+import { createSignUpSubmitter } from "../logic/authSubmit";
+import { fieldMessage, formMessage } from "../logic/failureText";
 import { evaluate } from "../logic/passwordPolicy";
 import { ruleChange, type RuleChange } from "../logic/ruleAnnouncement";
 import { announcementText } from "../logic/ruleText";
-import { Card } from "../../../shared/ui/Card";
-import { PageHeader } from "../../../shared/ui/PageHeader";
-import { FormError } from "../../../shared/ui/FormError";
+import { BackRow } from "./BackRow";
 import { PasswordField } from "./PasswordField";
 import { PasswordRules } from "./PasswordRules";
-import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 
 const ANNOUNCE_DELAY_MS = 600;
 const FORM = "signup";
@@ -23,6 +21,7 @@ interface Props {
   register(email: string, password: string): Promise<CognitoResult>;
   /** The sign-up went through; the email now needs confirming. */
   onRegistered(email: string): void;
+  /** The back link: to sign-in, for someone who already has a login. */
   onHaveLogin(): void;
 }
 
@@ -32,7 +31,6 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
   // State holds the failure and the rule change, never their words, so a language switch re-words them.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
 
-  const [mismatch, setMismatch] = useState(false);
   const [password, setPassword] = useState("");
   const [change, setChange] = useState<RuleChange | null>(null);
   const rules = evaluate(config.passwordPolicy, password);
@@ -49,50 +47,27 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
     return () => clearTimeout(timer);
   }, [password]);
 
-  function values(form: HTMLFormElement) {
-    const field = (id: string) => (form.elements.namedItem(id) as HTMLInputElement).value;
-    return { password: field("signup-password"), confirm: field("signup-confirm") };
-  }
-
-  // Advise once the user leaves the confirmation; clear the moment the two agree.
-  function checkOnBlur(event: FocusEvent<HTMLFormElement>) {
-    if (event.target.id !== "signup-confirm") return;
-    const { password, confirm } = values(event.currentTarget);
-    if (confirm !== "" && confirm !== password) setMismatch(true);
-  }
-
-  function onFormChange(event: FormEvent<HTMLFormElement>) {
-    const { password: first, confirm } = values(event.currentTarget);
-    setPassword(first);
-    if (mismatch && confirm === first) setMismatch(false);
-  }
-
   // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
   const stable = useStableHandlers({ register, onRegistered });
   const submitter = useMemo(() => createSignUpSubmitter({ ...stable, onBusy: setBusy, onProblem: setProblem }), [stable]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { password: first, confirm } = values(event.currentTarget);
-    if (first !== confirm) {
-      setMismatch(true);
-      (event.currentTarget.elements.namedItem("signup-confirm") as HTMLInputElement).focus();
-      return;
-    }
     const form = new FormData(event.currentTarget);
     void submitter(String(form.get("email") ?? "").trim(), String(form.get("password") ?? ""));
   }
 
   return (
-    <section aria-labelledby="signup-heading">
-      <PageHeader id="signup-heading" title={t("signUp.heading")}>
-        {t("signUp.hint")}
-      </PageHeader>
-      <Card>
-        <form onSubmit={submit} onBlur={checkOnBlur} onChange={onFormChange}>
-          <label htmlFor="signup-email" className="mt-0">{t("signUp.emailLabel")}</label>
-          <input
-            id="signup-email"
+    <section aria-labelledby="signup-heading" className="mt-0 flex flex-1 flex-col gap-6">
+      <BackRow label={t("signIn.heading")} onClick={onHaveLogin} />
+        <PageHeader id="signup-heading" title={t("signUp.heading")} subtitle={t("signUp.hint")} wrapSubtitle />
+        <form
+          onSubmit={submit}
+          onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
+          className="flex flex-col gap-4"
+        >
+          <Input
+            label={t("signUp.emailLabel")}
             name="email"
             type="email"
             autoComplete="email"
@@ -100,52 +75,27 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
             autoCapitalize="none"
             spellCheck={false}
             required
-            {...fieldError(problem, "email", FORM)}
+            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
-
-          <label htmlFor="signup-password">{t("signUp.passwordLabel")}</label>
           <PasswordField
-            id="signup-password"
+            label={t("signUp.passwordLabel")}
             name="password"
             autoComplete="new-password"
             required
-            {...fieldError(problem, "password", FORM, "signup-password-rules")}
+            aria-describedby="signup-password-rules"
+            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
           />
           <PasswordRules id="signup-password-rules" rules={rules} />
-          <div role="status" aria-atomic="true" className="sr-only">
-            {announcementText(t, change)}
+          <div className="flex flex-col">
+            <div role="status" aria-atomic="true" className="sr-only">
+              {announcementText(t, change)}
+            </div>
+            <Button type="submit" size="lg" className="w-full" loading={busy}>
+              {t("signUp.submit")}
+            </Button>
+            <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
           </div>
-
-          <label htmlFor="signup-confirm">{t("signUp.confirmLabel")}</label>
-          <PasswordField
-            id="signup-confirm"
-            name="confirm-password"
-            autoComplete="new-password"
-            required
-            aria-describedby={mismatch ? "signup-confirm-mismatch" : undefined}
-            aria-invalid={mismatch || undefined}
-          />
-          <div role="status">
-            {mismatch && (
-              <p id="signup-confirm-mismatch" className="my-1 text-sm text-danger">
-                <TriangleAlert aria-hidden="true" size={16} className="mr-1 inline shrink-0" />
-                {t("signUp.mismatch")}
-              </p>
-            )}
-          </div>
-
-          <FormError form={FORM}>{problem && failureMessage(t, problem, config.passwordPolicy)}</FormError>
-          <Button type="submit" fullWidth className="mt-4" pending={busy}>
-            {t("signUp.submit")}
-          </Button>
         </form>
-      </Card>
-      <p className="mt-4 text-center">
-        {t("signUp.haveLogin")}{" "}
-        <Button variant="link" onClick={onHaveLogin}>
-          {t("signUp.haveLoginAction")}
-        </Button>
-      </p>
     </section>
   );
 }

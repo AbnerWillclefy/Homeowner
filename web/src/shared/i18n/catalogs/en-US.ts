@@ -681,46 +681,45 @@ export const enUS = {
   "today.hero.retry": "Try again",
 
   // Sign up
-  "signUp.heading": "Sign up",
-  "signUp.hint": "Make an account, then create your Home or join one.",
+  "signUp.heading": "Create account",
+  "signUp.hint": "A login of your own. Whoever lives with you makes theirs.",
   "signUp.emailLabel": "Email",
   "signUp.passwordLabel": "Password",
-  "signUp.confirmLabel": "Confirm password",
-  "signUp.mismatch": "The two passwords do not match.",
-  "signUp.submit": "Sign up",
-  "signUp.haveLogin": "Already signed up?",
-  "signUp.haveLoginAction": "Sign in",
+  "signUp.submit": "Create account",
 
   // Sign in
   "signIn.heading": "Sign in",
-  "signIn.hint": "See what is yours to do today.",
+  "signIn.hint": "Share the household chores with your Home, fairly.",
   "signIn.confirmedNotice": "Your email is confirmed. Sign in to start.",
-  "signIn.forgotPassword": "Forgot password?",
+  "signIn.forgotPassword": "Forgot password",
   "signIn.passwordChangedNotice": "Password changed. Sign in with your new password.",
   "signIn.emailLabel": "Email",
   "signIn.passwordLabel": "Password",
   "signIn.submit": "Sign in",
-  "signIn.newHere": "New here?",
-  "signIn.newHereAction": "Sign up",
+  "signIn.newHere": "First time here?",
+  "signIn.newHereAction": "Create account",
 
   // Confirm email
-  "confirm.heading": "Confirm your email",
-  "confirm.intro": "We sent a code to {email}.",
-  "confirm.codeLabel": "Code from the email",
+  "confirm.heading": "Check your email",
+  "confirm.intro": "We sent a 6-digit code to {email}.",
+  "confirm.codeLabel": "Code",
   "confirm.submit": "Confirm",
-  "confirm.resend": "Send a new code",
-  "confirm.useOtherEmail": "Use a different email",
+  "confirm.resend": "Send another code",
   "confirm.resent": "A new code is on its way. Use the latest email.",
 
-  // Reset password
-  "forgot.heading": "Reset your password",
+  // Forgot password
+  "forgot.heading": "Forgot password",
   "forgot.intro": "Enter the email you sign in with and we will send you a code.",
+  "forgot.subtitle": "We emailed a code so you can make a new password.",
+  "forgot.step.email": "Email",
+  "forgot.step.code": "New password",
+  "forgot.progress": "Step {step} of {total}",
   "forgot.send": "Send code",
-  "forgot.sent": "If {email} has a login, we sent a code to it. It can take a few minutes; check your spam folder too.",
+  "forgot.sent": "Code sent to {email}.",
   "forgot.newPasswordLabel": "New password",
-  "forgot.submit": "Change password",
+  "forgot.weakPassword": "Use {rules}",
+  "forgot.submit": "Save new password",
   "forgot.startAgain": "Start again",
-  "forgot.back": "Back to sign in",
   "forgot.failure.expiredCode": "That code has expired. Choose Start again to get a new one.",
 
   // Signed in
@@ -780,6 +779,12 @@ export const enUS = {
   // Invites: arriving from a link, joining, and sharing one
   "invite.checking": "Checking your Invite...",
   "invite.signedOut.heading": "You were invited to a Home",
+  "invite.signedOut.label": "Invite",
+  "invite.signedOut.title": "To live in a Home",
+  "invite.signedOut.explain": "Chores are shared by each person's energy. You only take on what you accept.",
+  "invite.signedOut.next": "To join the Home, create a login or sign in to yours. The Invite is kept.",
+  "invite.signedOut.haveLogin": "I already have a login",
+  "invite.signedOut.expiry": "Valid until {date}, for one person.",
   "invite.lookup.problem":
     "Homeowner could not check your Invite right now. Your link is kept, so you can still sign in and try again.",
   "invite.dead.not_found":
@@ -808,6 +813,10 @@ export const enUS = {
     "Your sign-in has ended. Sign in again to continue.",
   "invite.failure.retry": "Try again",
   "invite.rating.heading": "Rate the biggest Chores",
+  "invite.rating.joined": "You joined {home}.",
+  "invite.rating.joinedUnnamed": "You joined the Home.",
+  "invite.rating.subtitle": "So the plan starts knowing what wears you out. Each answer saves right away.",
+  "invite.rating.preferenceOf": "Your preference for {chore}",
   "invite.rating.loading": "Loading the Chores...",
   "invite.rating.problem":
     "The Chores could not be loaded, so there is nothing to rate right now. You can skip this step.",

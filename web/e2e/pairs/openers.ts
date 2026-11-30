@@ -40,10 +40,10 @@ async function opened(page: Page): Promise<void> {
   await page.evaluate(settle);
 }
 
-/** The Invite link's dialog, and its "join" button: the one way to the rating step and the start choice. */
+/** The Invite link's dialog, and its "join" button: the one way to the rating page and the start choice. */
 async function join(page: Page): Promise<void> {
   await button(page, ptBR["invite.leave.confirm"]).click();
-  await dialog(page).getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
+  await page.getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
 }
 
 /** A row of Me: the button named by its title (a second line can follow), which opens its Sheet. */
@@ -114,6 +114,15 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await opened(page);
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
+  // The artboard is step 2 with the rule error: ask for the code, type it and a weak password, and save.
+  "forgot-code": async (page) => {
+    await page.getByLabel(ptBR["signIn.emailLabel"]).fill("ana@example.test");
+    await button(page, ptBR["forgot.send"]).click();
+    await page.getByLabel(ptBR["confirm.codeLabel"]).fill("193027");
+    await page.getByLabel(ptBR["forgot.newPasswordLabel"], { exact: true }).fill("casa");
+    await button(page, ptBR["forgot.submit"]).click();
+    await page.getByRole("alert").filter({ hasText: ptBR["forgot.weakPassword"].replace("{rules}", "") }).waitFor();
+  },
   "catalog-questions": questions,
   "catalog-review": async (page) => {
     await questions(page);

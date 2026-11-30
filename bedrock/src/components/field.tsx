@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
@@ -44,7 +44,7 @@ export function Field({
       {children({ id: uid, "aria-labelledby": `${uid}-label`, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {error ? (
         <p id={errorId} role="alert" className="caption m-0 flex items-start gap-1 text-danger">
-          <CircleAlert aria-hidden className="size-4 shrink-0" />
+          <TriangleAlert aria-hidden className="size-4 shrink-0" />
           {error}
         </p>
       ) : hint ? (

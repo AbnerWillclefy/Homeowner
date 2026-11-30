@@ -57,10 +57,17 @@ describe("createInvite", () => {
 describe("lookupInvite", () => {
   it("is a GET with no Authorization header, so a signed-out person can use it", async () => {
     stubStorage(false);
-    const fetch = stubFetch(Response.json({ valid: true }));
-    expect(await lookupInvite("tok")).toEqual({ kind: "valid" });
+    const fetch = stubFetch(Response.json({ valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
+    expect(await lookupInvite("tok")).toEqual({ kind: "valid", expiresAt: "2030-01-22T03:00:00Z" });
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/invites/tok");
     expect(new Headers(fetch.mock.calls[0]![1]?.headers).has("Authorization")).toBe(false);
+  });
+
+  it("is an error when a 200 has no usable expiry", async () => {
+    for (const body of [{ valid: true }, { valid: true, expiresAt: "soon" }, { valid: true, expiresAt: 5 }, { valid: false, expiresAt: "2030-01-22T03:00:00Z" }, "ok"]) {
+      stubFetch(Response.json(body));
+      expect(await lookupInvite("tok")).toEqual({ kind: "error" });
+    }
   });
 
   it("reads 404 as not found and 410 as used or expired", async () => {

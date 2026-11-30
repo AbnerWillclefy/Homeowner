@@ -67,13 +67,13 @@ func (s *Store) Create(ctx context.Context, homeID, residentID string, now time.
 	return token, expiresAt, nil
 }
 
-// Lookup reports whether the token names an Invite that can still be
+// Lookup reports when the Invite the token names expires, if it can still be
 // accepted. It never writes. The error is nil, ErrNotFound, ErrUsed or
 // ErrExpired.
-func (s *Store) Lookup(ctx context.Context, token string, now time.Time) error {
+func (s *Store) Lookup(ctx context.Context, token string, now time.Time) (time.Time, error) {
 	hash, ok := hashToken(token)
 	if !ok {
-		return ErrNotFound
+		return time.Time{}, ErrNotFound
 	}
 	return s.state(ctx, s.db, hash, now)
 }
@@ -82,17 +82,18 @@ type queryer interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func (s *Store) state(ctx context.Context, q queryer, hash []byte, now time.Time) error {
+// state returns the Invite's expiry when it can still be accepted.
+func (s *Store) state(ctx context.Context, q queryer, hash []byte, now time.Time) (time.Time, error) {
 	var usedAt *time.Time
 	var expiresAt time.Time
 	err := q.QueryRow(ctx, `SELECT used_at, expires_at FROM invites WHERE token_hash = $1`, hash).Scan(&usedAt, &expiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		return time.Time{}, ErrNotFound
 	}
 	if err != nil {
-		return fmt.Errorf("look up invite: %w", err)
+		return time.Time{}, fmt.Errorf("look up invite: %w", err)
 	}
-	return check(usedAt, expiresAt, now)
+	return expiresAt, check(usedAt, expiresAt, now)
 }
 
 // Accept makes userID a Resident of the Invite's Home, in one transaction, so
@@ -119,7 +120,7 @@ func (s *Store) Accept(ctx context.Context, userID, token string, confirmLeave b
 		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2
 		RETURNING home_id`, hash, now, userID).Scan(&homeID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if serr := s.state(ctx, tx, hash, now); serr != nil {
+		if _, serr := s.state(ctx, tx, hash, now); serr != nil {
 			return homes.Membership{}, serr
 		}
 		return homes.Membership{}, ErrUsed

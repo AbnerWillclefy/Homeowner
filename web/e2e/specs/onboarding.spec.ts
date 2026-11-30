@@ -276,7 +276,10 @@ test.describe("a User who joins by Invite after the first answer was `home`", ()
   test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: null } });
 
   test("counts 4 screens: the Baseline is Step 1 of 4, not Step 2 of 5", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.on("GET /invites/abc123", () => json(200, {}));
+    fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
+    // The rating page reads the Home's Chores and the Resident's settings; this new Home has no Chore, so it closes itself.
+    fakeApi.on("GET /home/chores", () => json(200, { chores: [] }));
+    fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
     fakeApi.on("POST /invites/abc123/accept", (_, state) => {
       state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
       return json(200, state.home);

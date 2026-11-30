@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { formErrorId } from "./formErrorId";
 
 interface Props {
-  /** The form's name; its message gets the id `formErrorId(form)`, which fields point `aria-describedby` at. */
+  /** The form's name; its message gets the id `formErrorId(form)`. */
   form: string;
   /** The message, or nothing when there is no problem. */
   children?: ReactNode;

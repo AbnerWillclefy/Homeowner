@@ -39,12 +39,16 @@ const rows: Row[] = [
     input: input({ auth: "signed-out", pathname }),
     expected: to("/signin"),
   })),
-  ...AUTH_PATHS.map((pathname) => ({
+  ...AUTH_PATHS.filter((pathname) => pathname !== "/invite").map((pathname) => ({
     name: `signed out on ${pathname} renders`,
     input: input({ auth: "signed-out", pathname }),
     expected: render,
   })),
-  { name: "signed out with an Invite on / goes to sign-up", input: input({ auth: "signed-out", pathname: "/", hasPendingInvite: true }), expected: to("/signup") },
+  { name: "signed out with an Invite on / goes to the Invite screen", input: input({ auth: "signed-out", pathname: "/", hasPendingInvite: true }), expected: to("/invite") },
+  { name: "signed out with an Invite on /chores goes to the Invite screen", input: input({ auth: "signed-out", pathname: "/chores", hasPendingInvite: true }), expected: to("/invite") },
+  { name: "signed out on /invite with an Invite renders", input: input({ auth: "signed-out", pathname: "/invite", hasPendingInvite: true }), expected: render },
+  { name: "signed out on /invite without an Invite goes to sign-in", input: input({ auth: "signed-out", pathname: "/invite", hasPendingInvite: false }), expected: to("/signin") },
+  { name: "signed in on /invite goes to Today", input: input({ auth: "signed-in", pathname: "/invite" }), expected: to("/") },
   { name: "signed out with an Invite on /signin renders", input: input({ auth: "signed-out", pathname: "/signin", hasPendingInvite: true }), expected: render },
 
   // Auth loading
@@ -164,7 +168,7 @@ describe("resolveRoute table", () => {
 
   it("never loops over every path, state and device", () => {
     const paths = [
-      "/", "/chores", "/home", "/me", "/me/edit", "/home/residents/abc", "/home/residents", "/signin", "/signup", "/confirm", "/welcome", "/welcome/", "/nope", "/chores/",
+      "/", "/chores", "/home", "/me", "/me/edit", "/home/residents/abc", "/home/residents", "/signin", "/signup", "/confirm", "/invite", "/forgot-password", "/welcome", "/welcome/", "/nope", "/chores/",
       ...ONBOARDING_SCREENS.map(stepPath),
       "/welcome/install",
       "/welcome/reminders",

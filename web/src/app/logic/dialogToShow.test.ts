@@ -34,12 +34,12 @@ describe("dialogToShow", () => {
     expect(dialogToShow(withState({ choosing: true }))).toBe("start-choice");
   });
 
-  it("shows rating after a join", () => {
-    expect(dialogToShow(withState({ after: "rating" }))).toBe("rating");
+  it("shows no dialog after a join: the rating is a page, which the Shell draws instead of the tabs", () => {
+    expect(dialogToShow(withState({ after: "rating" }))).toBeNull();
   });
 
-  it("holds the start choice back while rating shows", () => {
-    expect(dialogToShow(withState({ after: "rating", choosing: true }))).toBe("rating");
+  it("holds the start choice back while the rating page shows", () => {
+    expect(dialogToShow(withState({ after: "rating", choosing: true }))).toBeNull();
   });
 
   it.each<[FlowNotice | null, boolean]>([
@@ -78,8 +78,8 @@ describe("dialogToShow", () => {
       expect(dialogToShow(withState({ inviteToken: "abc" }))).toBe("join");
     });
 
-    it("waits behind the rating step", () => {
-      expect(dialogToShow(withState({ after: "rating" }))).toBe("rating");
+    it("waits behind the rating page", () => {
+      expect(dialogToShow(withState({ after: "rating" }))).toBeNull();
     });
 
     it("waits behind the start choice", () => {
