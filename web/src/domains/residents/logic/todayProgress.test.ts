@@ -7,7 +7,7 @@ const plan = (over: Partial<DayPlan> = {}): DayPlan => ({
   date: "2030-01-15", allocationTime: "07:00", planned: true, rejected: false, allocator: "template", energy: 4,
   mine: [task("a"), task("b"), task("c")],
   others: [{ residentId: "r2", tasks: [task("d")], done: [] }],
-  pool: [], doneToday: [], swaps: { incoming: [], outgoing: [] },
+  pool: [], doneToday: [],
   ...over,
 });
 

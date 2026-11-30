@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, Pencil, Sparkles } from "lucide-react";
+import { Check, Pencil, Sparkles } from "lucide-react";
 import { Button, Card, CardLabel, DescriptionList, Menu, Sheet, type DescriptionListItem, type MenuItem } from "@homeowner/bedrock";
 import { ChoreIcon, Effort, type EffortProps } from "@homeowner/bedrock/home";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +34,7 @@ const ACTION_LABEL = {
 /**
  * The whole story of one Task, in a Sheet: why it is here (the full reason, and for your own Tasks the day's
  * explanation), its facts (Effort, when it is due, Importance, when it was last done, Demands, people), the ⋯ menu
- * (Swap on your own Task, edit the Chore, Done on a pool Task) and the Task's actions at the foot, the same the card
+ * (edit the Chore, Done on a pool Task) and the Task's actions at the foot, the same the card
  * has (`onAction`). Mounted only while open, so the Chores are read only when someone looks. An action closes it,
  * and the plan's own notice and Undo toast say the rest. Closing returns focus to the card's open button.
  */
@@ -51,7 +51,6 @@ export function TaskSheet({
   busy,
   onAction,
   returnFocusRef,
-  onSwap,
 }: {
   onClose(): void;
   /** The card's open button, where focus returns on close. */
@@ -71,8 +70,6 @@ export function TaskSheet({
   /** An action is running somewhere in the plan. */
   busy: boolean;
   onAction(action: TaskAction): void;
-  /** Only on a Task that can be offered (`canOfferFor`); the card closes this Sheet and opens the Swap one. */
-  onSwap?(): void;
 }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -87,7 +84,6 @@ export function TaskSheet({
     onClose();
   };
   const items: MenuItem[] = [
-    ...(onSwap ? [{ label: t("dayplan.swap.sheet.title"), icon: ArrowLeftRight, disabled: busy, onSelect: onSwap }] : []),
     { label: t("dayplan.task.sheet.edit"), icon: Pencil, onSelect: () => navigate(`${CHORES_PATH}?${EDIT_PARAM}=${encodeURIComponent(task.choreId)}`) },
     ...actions.menu.map((action) => ({ label: t(ACTION_LABEL[action]), icon: Check, disabled: busy, onSelect: () => run(action) })),
   ];

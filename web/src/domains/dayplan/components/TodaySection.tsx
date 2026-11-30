@@ -1,9 +1,9 @@
 import { CircleCheck, Clock } from "lucide-react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { Link } from "react-router";
 import { useShell } from "../../../app/components/ShellContext";
 import type { DayPlan, PlanTask } from "../api/api";
-import { actionsFor, pendingAction, type Acting, type SwapAction, type TaskAction } from "../logic/actions";
+import { actionsFor, pendingAction, type Acting, type TaskAction } from "../logic/actions";
 import { ME_PATH } from "../../../app/logic/routes";
 import type { EnergyNote } from "../../checkin/logic/state";
 import type { NoTasksReason } from "../../checkin/logic/state";
@@ -20,17 +20,12 @@ import { PoolList } from "./PoolList";
 import { useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { DayPlanSkeleton } from "./DayPlanSkeleton";
 import { proposedCount, showAcceptAll } from "../logic/summaryCounts";
-import { canOfferFor, requestableTasks } from "../logic/swaps";
-import { OfferGroup } from "./SwapOffers";
-import { SwapSheet } from "./SwapSheet";
 import { TaskCard } from "./TaskCard";
 import type { ActionNotice, useDayPlan } from "../hooks/useDayPlan";
 
 const LIST = "m-0 flex list-none flex-col gap-3 p-0";
 
 type Day = ReturnType<typeof useDayPlan>;
-/** Your own Task being offered; `opener` is the card's open button, where focus returns when the Sheet closes. */
-type SwapOffering = { task: PlanTask; opener: HTMLElement | null };
 
 /**
  * Today's Day Plan: your Tasks, other Residents' Tasks and the pool that remains, and what you did today. A Day
@@ -56,28 +51,22 @@ export function TodaySection({
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useI18n();
-  const { state, reload, run, acceptAll, answerSwap, offerSwap, acting, notice, changed } = day;
+  const { state, reload, run, acceptAll, acting, notice, changed } = day;
   // The page's one status announces the wait; the skeleton shows after 300ms and only for a first load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   const section = useRef<HTMLElement>(null);
   const heading = headingRef;
-  // The Task a Swap is being offered for, known at the tap. One Sheet for the whole plan, mounted only after a tap
-  // on "Oferecer troca" in a Task's Sheet.
-  const [offer, setOffer] = useState<SwapOffering | null>(null);
 
   // A Task that leaves its list takes its button with it, so focus would fall to <body>. Bring it back to the
   // section's heading, unless focus is still on something inside the section. `preventScroll`: the heading is at
   // the top of the section, and a plain focus() would scroll the page up to it.
-  // It waits for the Swap Sheet to be gone (its focus trap owns focus while open): closing it re-runs this
-  // effect, after the Sheet has unmounted. Where the card is still there, the Sheet's own return of focus
-  // to its open button runs after this and wins.
   useEffect(() => {
-    if (changed === 0 || offer !== null) return;
+    if (changed === 0) return;
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === section.current || !section.current?.contains(active)) {
       heading.current?.focus({ preventScroll: true });
     }
-  }, [changed, offer]);
+  }, [changed]);
 
   return (
     <section ref={section} aria-labelledby={headingId} className="mt-0">
@@ -106,10 +95,6 @@ export function TodaySection({
           acting={acting}
           onAccept={acceptAll}
           onAction={run}
-          onAnswer={answerSwap}
-          onOffer={offerSwap}
-          offer={offer}
-          onOfferChange={setOffer}
         />
       )}
     </section>
@@ -170,10 +155,6 @@ function PlanView({
   acting,
   onAccept,
   onAction,
-  onAnswer,
-  onOffer,
-  offer,
-  onOfferChange,
 }: {
   plan: DayPlan;
   /** The Day Plan is being read again behind what is on screen. */
@@ -184,10 +165,6 @@ function PlanView({
   acting: Acting;
   onAccept(): void;
   onAction(action: TaskAction, task: PlanTask): void;
-  onAnswer(action: SwapAction, swapId: string): void;
-  onOffer(offeredTaskId: string, requestedTaskId: string): Promise<void>;
-  offer: SwapOffering | null;
-  onOfferChange(offer: SwapOffering | null): void;
 }) {
   const { t, locale } = useI18n();
   // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
@@ -211,7 +188,6 @@ function PlanView({
       pending={pendingAction(acting, task.id)}
       note={task.id === noteOn ? t("today.offline.actions") : undefined}
       onAction={onAction}
-      onSwap={canOfferFor(plan, task) ? (_task, opener) => onOfferChange({ task, opener }) : undefined}
     />
   );
 
@@ -228,14 +204,6 @@ function PlanView({
           {t("dayplan.rejected")}
         </p>
       )}
-
-      <OfferGroup
-        offers={plan.planned ? plan.swaps.incoming : []}
-        direction="incoming"
-        acting={acting}
-        offline={offline}
-        onAnswer={onAnswer}
-      />
 
       {plan.planned && allDone && (
         <EmptyState compact kind="done" icon={CircleCheck} title={t("dayplan.allDone.title")} message={t("dayplan.allDone.text")} />
@@ -270,14 +238,6 @@ function PlanView({
 
       <DoneToday done={plan.doneToday} rows={allDone} today={plan.date} timeZone={timeZone} refreshing={refreshing} offline={offline} />
 
-      <OfferGroup
-        offers={plan.planned ? plan.swaps.outgoing : []}
-        direction="outgoing"
-        acting={acting}
-        offline={offline}
-        onAnswer={onAnswer}
-      />
-
       {plan.planned && <OthersList rows={others} timeZone={timeZone} />}
 
       <PoolList
@@ -289,16 +249,6 @@ function PlanView({
         acting={acting}
         onAction={onAction}
       />
-
-      {offer && (
-        <SwapSheet
-          offered={offer.task}
-          options={requestableTasks(plan)}
-          offer={onOffer}
-          returnFocusRef={{ current: offer.opener }}
-          onClose={() => onOfferChange(null)}
-        />
-      )}
     </div>
   );
 }

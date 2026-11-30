@@ -118,12 +118,6 @@ describe("TaskCard buttons per role", () => {
     expect(html).not.toContain("Mais ações");
   });
 
-  it("keeps Swap out of the card's menu, whatever the role: it lives in the Task's Sheet", () => {
-    for (const role of ["mine", "other"] as const) {
-      expect(render(TASK, "pt-BR", [], role, { onSwap: () => {} })).not.toContain("Mais ações");
-    }
-  });
-
   it("disables every button while an action runs, and spins only the one that is running", () => {
     const html = render(mine, "pt-BR", [], "mine", { busy: true, pending: "accept" });
     expect([...html.matchAll(/<button[^>]*disabled/g)]).toHaveLength(2);

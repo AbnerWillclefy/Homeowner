@@ -551,11 +551,6 @@ func TestTextGoesStaleWhenTheCallersPlanChanges(t *testing.T) {
 		"take": func(t *testing.T, h exHome) {
 			apitest.MustAct(t, h.a, "take", apitest.TaskList(t, apitest.DayPlan(t, h.a).Body["pool"])[0]["id"].(string))
 		},
-		"swap": func(t *testing.T, h exHome) {
-			p := pairOf(t, h.a, h.b)
-			mustOffer(t, h.a, p.a, p.b)
-			mustSwapAct(t, h.b, swapsOf(t, h.b, "incoming")[0]["id"].(string), "accept")
-		},
 	}
 	for name, change := range changes {
 		t.Run(name, func(t *testing.T) {
@@ -578,10 +573,6 @@ func TestTextGoesStaleWhenTheCallersPlanChanges(t *testing.T) {
 				if _, s, _ := summaryOf(t, h.a); !strings.Contains(s.Detail.EnUS, "open task") {
 					t.Errorf("the template ignores the live pool: %q", s.Detail.EnUS)
 				}
-			}
-			if name == "swap" {
-				wantTemplate(t, h.b, "b") // a swap changes both sides
-				return
 			}
 			if source, en, _, _ := explanationOf(t, h.b); source != "llm" || en != "Bravo text." {
 				t.Errorf("b's text was touched by a's change: %q %q", source, en)

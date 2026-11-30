@@ -165,24 +165,6 @@ func TestResponsibilityDoesNotBindTakeOrCompleteFromThePool(t *testing.T) {
 	}
 }
 
-func TestResponsibilityDoesNotBindASwap(t *testing.T) {
-	t.Parallel()
-	app, a, b, c := responsibleHome(t, 0, 4, 4)
-	ownedChore(t, a, apitest.Chore("OfB", 7, 2, "normal", []string{}), b)
-	ownedChore(t, a, apitest.Chore("OfC", 7, 2, "normal", []string{}), c)
-	allocate(app, t)
-	ofB, ofC := apitest.MineOf(t, b), apitest.MineOf(t, c)
-	if len(ofB) != 1 || ofB[0]["choreName"] != "OfB" || len(ofC) != 1 || ofC[0]["choreName"] != "OfC" {
-		t.Fatalf("setup: %v %v", ofB, ofC)
-	}
-	r := mustOffer(t, b, ofB[0]["id"].(string), ofC[0]["id"].(string))
-	_ = r
-	mustSwapAct(t, c, swapsOf(t, c, "incoming")[0]["id"].(string), "accept")
-	if !holds(t, b, "OfC") || !holds(t, c, "OfB") {
-		t.Fatalf("B: %s\nC: %s", apitest.DayPlan(t, b).Raw, apitest.DayPlan(t, c).Raw)
-	}
-}
-
 func TestACheckInByTheResponsibleResidentPicksUpTheWaitingTask(t *testing.T) {
 	t.Parallel()
 	app, a, b, _ := waitingFor(t)

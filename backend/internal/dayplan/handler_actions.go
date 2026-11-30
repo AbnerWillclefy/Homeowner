@@ -28,12 +28,6 @@ var taskActionErrors = []struct {
 	{ErrTwoPersonTask, http.StatusConflict, "two_person_task"},
 	{ErrRestricted, http.StatusConflict, "restricted"},
 	{ErrDrained, http.StatusConflict, "drained"},
-	{ErrNotHeldByOther, http.StatusConflict, "not_held_by_other"},
-	{ErrSwapPending, http.StatusConflict, "swap_pending"},
-	{ErrSwapNotFound, http.StatusNotFound, "swap_not_found"},
-	{ErrSwapClosed, http.StatusConflict, "swap_closed"},
-	{ErrSwapStale, http.StatusConflict, "swap_stale"},
-	{ErrRecipientDrained, http.StatusConflict, "recipient_drained"},
 }
 
 func (h *Handler) taskActionFailed(w http.ResponseWriter, err error) {

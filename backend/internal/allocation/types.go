@@ -127,7 +127,7 @@ type Task struct {
 	// Nobody. It is a hard rule for Allocation (docs/adr/0025): Plan gives the
 	// Task only to them (as one of the two on a two-person Task) or leaves it
 	// waiting, and Check reports NotResponsible otherwise. It does not bind
-	// Residents' own Take, Complete or Swap.
+	// Residents' own Take or Complete.
 	Responsible string
 }
 

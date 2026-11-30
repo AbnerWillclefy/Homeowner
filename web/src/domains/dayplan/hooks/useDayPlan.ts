@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { isSwapAction, type Acting, type SwapAction, type TaskAction } from "../logic/actions";
+import type { Acting, TaskAction } from "../logic/actions";
 import {
   acceptAll as acceptAllCall,
-  acceptSwap,
   acceptTask,
-  cancelSwap,
   completeTask,
-  declineSwap,
   getDayPlan,
-  offerSwap,
   refuseTask,
   takeTask,
   type ActionResult,
@@ -18,7 +14,7 @@ import {
   type Failure,
   type PlanTask,
 } from "../api/api";
-import { ACTION_FAILURE_KEY, conflictMessageKey, LOAD_FAILURE_KEY, type ConflictFamily } from "../logic/failureMessages";
+import { ACTION_FAILURE_KEY, conflictMessageKey, LOAD_FAILURE_KEY } from "../logic/failureMessages";
 import { dayPlanQuery } from "../api/queries";
 import { dayPlanStateOf } from "../logic/dayPlanState";
 import { doneInPlan, refusedInPlan } from "../logic/planOverlay";
@@ -61,22 +57,10 @@ function callFor(running: NonNullable<Acting>): Promise<ActionResult> {
   switch (running.action) {
     case "acceptAll":
       return acceptAllCall();
-    case "offerSwap":
-      return offerSwap(running.offeredTaskId, running.requestedTaskId);
-    case "acceptSwap":
-      return acceptSwap(running.swapId);
-    case "declineSwap":
-      return declineSwap(running.swapId);
-    case "cancelSwap":
-      return cancelSwap(running.swapId);
     default:
       return CALLS[running.action](running.taskId);
   }
 }
-
-/** Which wording an action's conflicts use: the Swap table for the four Swap actions, the Task one otherwise. */
-const familyFor = (running: NonNullable<Acting>): ConflictFamily =>
-  isSwapAction(running.action) ? "swap" : "task";
 
 /**
  * What an action's answer does to the screen: the plan to show (absent when the one on screen is still valid)
@@ -86,11 +70,10 @@ const familyFor = (running: NonNullable<Acting>): ConflictFamily =>
 export function outcome(
   result: ActionResult,
   fresh?: DayPlanResult,
-  family: ConflictFamily = "task",
 ): { plan?: DayPlan; notice: ActionNotice | null } {
   if (result.kind === "ok") return { plan: result.plan, notice: null };
   if (result.kind !== "conflict") return { notice: { tone: "alert", keys: [ACTION_FAILURE_KEY[result.kind]] } };
-  const message = conflictMessageKey(result.code, family);
+  const message = conflictMessageKey(result.code);
   if (fresh?.kind === "ok") return { plan: fresh.plan, notice: { tone: "status", keys: [message] } };
   return { notice: { tone: "alert", keys: [message, LOAD_FAILURE_KEY[fresh?.kind ?? "error"]] } };
 }
@@ -144,7 +127,6 @@ export function useDayPlan() {
   const act = useCallback(async (running: NonNullable<Acting>) => {
     if (inFlight.current) return;
     inFlight.current = true;
-    const family = familyFor(running);
     setActing(running);
     setNotice(null);
     try {
@@ -154,7 +136,7 @@ export function useDayPlan() {
       // The screen was stale: take the server's current plan, in place so the lists and focus stay.
       const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
       if (!mounted.current) return;
-      const { plan, notice } = outcome(result, fresh, family);
+      const { plan, notice } = outcome(result, fresh);
       setNotice(notice);
       if (plan) {
         // Any accepted action may change the Streak, not only `done`; see `invalidateStreak`.
@@ -186,7 +168,7 @@ export function useDayPlan() {
         send: async (): Promise<SendResult> => {
           const result = await CALLS[action](task.id);
           const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
-          const { plan, notice } = outcome(result, fresh, "task");
+          const { plan, notice } = outcome(result, fresh);
           if (plan) await (result.kind === "ok" ? writeAcceptedAnswer : writeActionAnswer)(queryClient, plan);
           if (!notice) return { kind: "ok" };
           return { kind: result.kind === "conflict" ? "conflict" : "failed", messageKey: notice.keys[0]! };
@@ -203,13 +185,5 @@ export function useDayPlan() {
   );
   const acceptAll = useCallback(() => void act({ taskId: null, action: "acceptAll" }), [act]);
 
-  /** Offers a Swap. Resolves when the action ends, so the offer dialog can wait for it. */
-  const offer = useCallback(
-    (offeredTaskId: string, requestedTaskId: string) => act({ action: "offerSwap", offeredTaskId, requestedTaskId }),
-    [act],
-  );
-  /** Accepts, declines or cancels a Swap offer. Resolves when the action ends. */
-  const answerSwap = useCallback((action: SwapAction, swapId: string) => act({ action, swapId }), [act]);
-
-  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acceptAll, offerSwap: offer, answerSwap, acting, notice, changed };
+  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acceptAll, acting, notice, changed };
 }

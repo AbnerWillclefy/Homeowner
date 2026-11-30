@@ -59,15 +59,14 @@ type Day struct {
 // DayCounts are the counters of a Day. They are embedded, so the JSON of a Day
 // stays flat, and OverviewPrevious reuses them for a whole window.
 type DayCounts struct {
-	Runs          int    `json:"runs"`
-	Rejected      int    `json:"rejected"`
-	Fallbacks     int    `json:"fallbacks"`
-	Checkins      int    `json:"checkins"`
-	Completions   int    `json:"completions"`
-	Refuses       int    `json:"refuses"`
-	Takes         int    `json:"takes"`
-	SwapsAccepted int    `json:"swapsAccepted"`
-	Pushes        Pushes `json:"pushes"`
+	Runs        int    `json:"runs"`
+	Rejected    int    `json:"rejected"`
+	Fallbacks   int    `json:"fallbacks"`
+	Checkins    int    `json:"checkins"`
+	Completions int    `json:"completions"`
+	Refuses     int    `json:"refuses"`
+	Takes       int    `json:"takes"`
+	Pushes      Pushes `json:"pushes"`
 }
 
 // Pushes counts nudges by what the push service answered. Unknown is a NULL
@@ -186,7 +185,7 @@ type AllocatorShare struct {
 // template but still counts here. Template is every other (run, Resident)
 // pair, and TemplateReasons splits it by why: the explainer outcomes other
 // than accepted, "partial" and "notAsked", all always present. Assignments
-// change after planning (Take, Swap), so Template is approximate.
+// change after planning (Take), so Template is approximate.
 type ExplanationShare struct {
 	LLM             int             `json:"llm"`
 	Template        int             `json:"template"`

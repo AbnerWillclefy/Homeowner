@@ -197,14 +197,14 @@ describe("ChoreForm Responsible field", () => {
 });
 
 describe("ChoreForm Responsible field in pt-BR", () => {
-  it("is labelled Responsável and carries the Resident-can-still-swap hint", () => {
+  it("is labelled Responsável and carries the Resident-can-still-take hint", () => {
     const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
     const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) => translate("pt-BR", key, params);
     const html = renderToStaticMarkup(
       createElement(I18nContext.Provider, { value: { locale: "pt-BR", setLocale: () => {}, t } }, createElement(ChoreForm, props())),
     );
     expect(html).toContain(">Responsável<");
-    expect(html).toContain("Qualquer morador ainda pode pegar, concluir ou trocar.");
+    expect(html).toContain("Qualquer morador ainda pode pegar ou concluir.");
   });
 });
 

@@ -19,7 +19,6 @@ export const STATES = [
   "check-in", // the Check-in Sheet (it opens by itself on an unchecked day)
   "check-in-later", // the Check-in Sheet closed with its ✕, so the hero asks the question
   "task", // the Sheet of the first Task card
-  "swap", // the Sheet to offer a Swap, from the ⋯ menu of your own first Task's Sheet
   "streak", // the Streak Sheet
   "voice", // the voice Sheet
   "start-choice", // the start choice, after joining through an Invite
@@ -76,7 +75,6 @@ export const SCREENS: Record<string, Entry> = {
   TodayOffline: at("/", TODAY, { data: "offline" }),
   CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
   TaskSheet: at("/", TODAY, { state: "task" }),
-  SwapSheet: at("/", TODAY, { state: "swap" }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
   VoiceSheet: at("/", ["voice"], { state: "voice" }),
   StartChoice: at("/#invite=abc123", ["startchoice", "invite"], { data: "invite", state: "start-choice" }),

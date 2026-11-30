@@ -54,7 +54,7 @@ func (e *Explainer) Explain(ctx context.Context, residents []explain.ResidentFac
 const explainSystemPrompt = `You explain today's household Day Plan to each Resident of one Home.
 
 The user message is JSON: for each Resident, their energy, the Tasks they were given and the reasons of the Tasks left in the pool.
-Each Task has the reason it was given (deadline_today, importance, lateness, fits_energy, liked, spared_dislike, turn_taking, taken, swapped), its category, effort, importance and people (2 means shared with a partner). Pool reasons say why Tasks nobody holds were left out.
+Each Task has the reason it was given (deadline_today, importance, lateness, fits_energy, liked, spared_dislike, turn_taking, taken), its category, effort, importance and people (2 means shared with a partner). Pool reasons say why Tasks nobody holds were left out.
 
 checkin is the level of the Resident's Check-in today (drained, low, normal or energized); it is absent when they have not checked in.
 

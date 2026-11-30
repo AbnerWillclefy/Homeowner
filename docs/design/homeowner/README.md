@@ -31,7 +31,6 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Today, offline | `/` | [TodayOffline](TodayOffline.dc.html) |
 | Check-in | `/` (sheet) | [CheckIn](CheckIn.dc.html) |
 | Task detail | `/` (sheet) | [TaskSheet](TaskSheet.dc.html) |
-| Offer a swap | `/` (sheet) | [SwapSheet](SwapSheet.dc.html) |
 | Streak | `/` (sheet) | [StreakSheet](StreakSheet.dc.html) |
 | Voice | `/` (sheet) | [VoiceSheet](VoiceSheet.dc.html) |
 | When to start | `/` (sheet) | [StartChoice](StartChoice.dc.html) |

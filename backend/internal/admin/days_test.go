@@ -3,7 +3,6 @@ package admin_test
 import (
 	"context"
 	"errors"
-	"net/http"
 	"testing"
 	"time"
 
@@ -86,13 +85,8 @@ func TestOverviewCountsEveryEventOnItsOwnDay(t *testing.T) {
 			other = tk["id"].(string)
 		}
 	}
-	apitest.MustAct(t, b, "take", other) // 1 take
-	mine, theirs := apitest.MineOf(t, a)[0]["id"].(string), apitest.MineOf(t, b)[0]["id"].(string)
-	offer := a.Post("/home/swaps", map[string]any{"offeredTaskId": mine, "requestedTaskId": theirs})
-	apitest.ExpectStatus(t, offer, http.StatusOK)
-	swap := apitest.TaskList(t, apitest.DayPlan(t, b).Body["swaps"].(map[string]any)["incoming"])[0]["id"].(string)
-	apitest.ExpectStatus(t, b.Post("/home/swaps/"+swap+"/accept", nil), http.StatusOK) // 1 swap
-	apitest.MustAct(t, a, "complete", theirs)                                          // 1 completion
+	apitest.MustAct(t, b, "take", other)                                      // 1 take
+	apitest.MustAct(t, a, "complete", apitest.MineOf(t, a)[0]["id"].(string)) // 1 completion
 
 	// Home 2: the checker rejects the stub's plan. Home 3: the LLM fails, so
 	// the baseline plans with a fallback reason.
@@ -119,7 +113,7 @@ func TestOverviewCountsEveryEventOnItsOwnDay(t *testing.T) {
 
 	want := map[string]admin.DayCounts{
 		"2026-03-01": {Pushes: admin.Pushes{Unknown: 1}},
-		"2026-03-02": {Runs: 3, Rejected: 1, Fallbacks: 1, Completions: 1, Refuses: 1, Takes: 1, SwapsAccepted: 1,
+		"2026-03-02": {Runs: 3, Rejected: 1, Fallbacks: 1, Completions: 1, Refuses: 1, Takes: 1,
 			Pushes: admin.Pushes{Delivered: 1, Failed: 1, Gone: 1}},
 		"2026-03-03": {Checkins: 1},
 	}
