@@ -183,7 +183,6 @@ for (const l of LOCALES) {
         await expect(page.getByRole("heading", { name: /^(How the plan knows you|Como o plano te conhece)$/, level: 2 })).toBeVisible();
         await expect(page.getByRole("heading", { name: "App", level: 2 })).toBeVisible();
         await expect(page.getByRole("heading", { name: /^(History|Histórico)$/ })).toHaveCount(0);
-        await expect(page.getByRole("link", { name: /^(My Completions|Minhas conclusões)/ })).toHaveCount(0);
       });
     });
 

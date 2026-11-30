@@ -197,7 +197,15 @@ export async function getResident(id: string): Promise<ResidentResult> {
 }
 
 /** The codes `PATCH /home/completions/{id}` refuses with (backend/internal/residents/move.go). */
-export const MOVE_REJECTIONS = ["in_future", "too_old", "before_task", "invalid_completed_at", "not_yours"] as const;
+export const MOVE_REJECTIONS = [
+  "in_future",
+  "too_old",
+  "before_task",
+  "invalid_completed_at",
+  "wrong_resident_count",
+  "not_a_resident",
+  "nothing_to_change",
+] as const;
 export type MoveRejection = (typeof MOVE_REJECTIONS)[number];
 
 export type MoveResult =
@@ -214,10 +222,16 @@ export type MoveResult =
 
 const isRejection = (code: string | null): code is MoveRejection => MOVE_REJECTIONS.some((known) => known === code);
 
-/** Moves one of the caller's Completions to `completedAt` (RFC 3339). The server decides the day. */
-export async function moveCompletion(id: string, completedAt: string): Promise<MoveResult> {
+/** What a correction changes: the time (RFC 3339), who did it, or both. The server decides the day. */
+export interface CorrectionBody {
+  completedAt?: string;
+  residentIds?: string[];
+}
+
+/** Corrects a Completion of the Home: its time, its Residents or both, in one request. */
+export async function correctCompletion(id: string, body: CorrectionBody): Promise<MoveResult> {
   try {
-    const result = await authedRequest({ url: `/home/completions/${encodeURIComponent(id)}`, method: "PATCH", data: { completedAt } });
+    const result = await authedRequest({ url: `/home/completions/${encodeURIComponent(id)}`, method: "PATCH", data: body });
     if (result.kind === "not-signed-in") return result;
     const { response } = result;
     const code = errorCode(response);

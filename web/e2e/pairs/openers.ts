@@ -59,6 +59,13 @@ async function openHistory(page: Page): Promise<void> {
   await opened(page);
 }
 
+/** The Corrigir conclusão Sheet of one entry of the open Histórico. */
+async function openEdit(page: Page, chore: string): Promise<void> {
+  await dialog(page).getByRole("button", { name: new RegExp(`^${chore}`) }).click();
+  await dialog(page).getByRole("dialog", { name: ptBR["completion.edit.title"] }).or(page.getByRole("dialog", { name: ptBR["completion.edit.title"] })).waitFor();
+  await opened(page);
+}
+
 /** The Afazer filter set to one Chore of the household. */
 async function choreFilter(page: Page): Promise<void> {
   await dialog(page).getByRole("combobox", { name: ptBR["history.filter.chore"] }).click();
@@ -127,6 +134,28 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await choreFilter(page);
     await dialog(page).getByRole("group", { name: ptBR["history.filter.categories"] }).getByRole("button", { name: "Lixo" }).click();
     await dialog(page).getByText(ptBR["history.noResults.title"]).waitFor();
+    await opened(page);
+  },
+  "edit-completion": async (page) => {
+    await openHistory(page);
+    await openEdit(page, "Regar as plantas");
+  },
+  // Ana is unchecked, so one of the two is picked, and Salvar says so in the Sheet.
+  "edit-completion-pair": async (page) => {
+    await openHistory(page);
+    await openEdit(page, "Lavar a louça");
+    await page.getByRole("checkbox", { name: "Ana" }).click();
+    await button(page, ptBR["completion.edit.save"]).click();
+    await page.getByText(ptBR["completion.edit.choose.two"]).waitFor();
+    await opened(page);
+  },
+  // Ana did the plants, not Abner: saved, the Sheet closes and the Toast offers Desfazer over the Histórico.
+  "history-toast": async (page) => {
+    await openHistory(page);
+    await openEdit(page, "Regar as plantas");
+    await page.getByRole("radio", { name: "Ana" }).check({ force: true });
+    await button(page, ptBR["completion.edit.save"]).click();
+    await page.locator('[data-slot="toast"]').getByText(ptBR["completion.edit.undo.title"]).waitFor();
     await opened(page);
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.

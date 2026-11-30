@@ -13,7 +13,7 @@ import { launchApp } from "../pages/launch";
 // pages and still makes one group); the days are headed Today, Yesterday, then dated, with the year when it is not
 // this one; each entry names its Category, time and Residents ("who did it left" when nobody is named); the Resident,
 // Category and Chore filters alone and together, the filtered-empty state and "Limpar filtros"; only editable entries
-// carry a chevron and none is a button; the end caption, the empty history, and a failed first and later page.
+// carry a chevron and are buttons (home-history-edit.spec.ts covers what they open); the end caption, the empty history, and a failed first and later page.
 
 const LOCALES = [
   {
@@ -124,7 +124,7 @@ for (const l of LOCALES) {
       await expect(sheet.getByText(l.end)).toBeVisible();
     });
 
-    test("names Residents, says an unnamed entry's text, and gives a chevron only to editable entries, none a button", async ({ page, baseURL }) => {
+    test("names Residents, says an unnamed entry's text, and gives a chevron and a button only to editable entries", async ({ page, baseURL }) => {
       const sheet = await openHistory(page, baseURL);
       await expect(sheet.getByText(l.end)).toBeVisible();
       await expect(rows(sheet).filter({ hasText: l.unnamed })).toHaveCount(1);
@@ -132,7 +132,8 @@ for (const l of LOCALES) {
       await expect(sheet.locator(`li:has(${chevron})`)).toHaveCount(5);
       const old = rows(sheet).filter({ hasText: l.trash }).last();
       await expect(old.locator(chevron)).toHaveCount(0);
-      await expect(rows(sheet).getByRole("button")).toHaveCount(0);
+      await expect(old.getByRole("button")).toHaveCount(0);
+      await expect(sheet.locator(`li:has(${chevron}) button`)).toHaveCount(5);
       await expect(rows(sheet).getByRole("link")).toHaveCount(0);
     });
 

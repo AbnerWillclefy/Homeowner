@@ -59,7 +59,6 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Baseline | `/me` (sheet) | [BaselineSheet](BaselineSheet.dc.html) |
 | Preferences | `/me` (sheet) | [PreferencesSheet](PreferencesSheet.dc.html) |
 | Restrictions | `/me` (sheet) | [RestrictionsSheet](RestrictionsSheet.dc.html) |
-| My completions | `ME_COMPLETIONS_PATH` (`/me/completions`) | [Completions](Completions.dc.html) |
 | Appearance and language | `/me` (sheet) | [AppearanceSheet](AppearanceSheet.dc.html) |
 | Account | `/me` (sheet) | [AccountSheet](AccountSheet.dc.html) |
 | **Entrada** | | |

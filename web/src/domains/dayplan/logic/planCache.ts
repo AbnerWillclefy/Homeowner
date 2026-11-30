@@ -23,7 +23,7 @@ export function invalidateStreak(client: QueryClient): Promise<void> {
 
 /**
  * A plan the server answered to an accepted action: written to the cache, then the Streak is marked stale (see
- * `invalidateStreak`). Residents are marked stale too: My Completions reads a Resident's page, whose own entry has
+ * `invalidateStreak`). Residents are marked stale too: a Resident's page ("Concluídas há pouco"), whose own entry has
  * a 30s `staleTime`, and a Completion or an undo changes it. A plan read after a 409 is not an accepted action and goes through `writeActionAnswer`.
  */
 export async function writeAcceptedAnswer(client: QueryClient, plan: DayPlan): Promise<void> {

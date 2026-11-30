@@ -5,9 +5,9 @@ import { AuthLayout } from "./AuthLayout";
 import { ConfirmPage, ForgotPasswordPage, InvitePage, SignInPage, SignUpPage } from "./AuthPages";
 import { Guard } from "./Guard";
 import { LazyPage } from "./LazyPage";
-import { MeCompletionsFallback, MeEditFallback, MeFallback, ResidentFallback } from "./lazyFallbacks";
+import { MeEditFallback, MeFallback, ResidentFallback } from "./lazyFallbacks";
 import { TodayPage } from "./pages";
-import { CHORES_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, HOME_PATH, INVITE_PATH, ME_COMPLETIONS_PATH, ME_EDIT_PATH, ME_PATH, RESIDENT_PATH, SIGN_IN_PATH, SIGN_UP_PATH, TODAY_PATH, WELCOME_PREFIX } from "../logic/routes";
+import { CHORES_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, HOME_PATH, INVITE_PATH, ME_EDIT_PATH, ME_PATH, RESIDENT_PATH, SIGN_IN_PATH, SIGN_UP_PATH, TODAY_PATH, WELCOME_PREFIX } from "../logic/routes";
 import { Shell } from "./Shell";
 import { WelcomeLayout } from "./WelcomeLayout";
 
@@ -17,7 +17,6 @@ const ChoresPage = lazyNamed(() => import("./pages/ChoresPage"), "ChoresPage");
 const HomePage = lazyNamed(() => import("./pages/HomePage"), "HomePage");
 const ResidentRoute = lazyNamed(() => import("./pages/ResidentRoute"), "ResidentRoute");
 const MePage = lazyNamed(() => import("./pages/MePage"), "MePage");
-const MeCompletionsRoute = lazyNamed(() => import("./pages/MeCompletionsRoute"), "MeCompletionsRoute");
 const MeEdit = lazyNamed(() => import("../../domains/profile/components/MeEdit"), "MeEdit");
 
 /**
@@ -78,14 +77,6 @@ export function AppRoutes() {
             element={
               <LazyPage key="me-edit" message="profile.loading" skeleton={<MeEditFallback />}>
                 <MeEdit />
-              </LazyPage>
-            }
-          />
-          <Route
-            path={ME_COMPLETIONS_PATH}
-            element={
-              <LazyPage key="me-completions" message="me.completions.loading" skeleton={<MeCompletionsFallback />}>
-                <MeCompletionsRoute />
               </LazyPage>
             }
           />
