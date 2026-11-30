@@ -72,16 +72,6 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await page.locator("article h3 button").first().click();
     await opened(page);
   },
-  // Swap starts from your own Task: open the first one's Sheet, then its ⋯ menu, then "Oferecer troca", which
-  // closes the Task's Sheet and opens the Swap one.
-  swap: async (page) => {
-    await page.locator("article h3 button").first().click();
-    await opened(page);
-    await dialog(page).getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].replace(" {task}", " ")}`) }).click();
-    await button(page, ptBR["dayplan.swap.sheet.title"]).click();
-    await dialog(page).getByRole("heading", { name: ptBR["dayplan.swap.sheet.title"] }).waitFor();
-    await opened(page);
-  },
   streak: async (page) => {
     await button(page, /^Sequência: /).click();
     await opened(page);

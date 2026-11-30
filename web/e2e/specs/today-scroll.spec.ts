@@ -1,9 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
-import type { DayPlan, PlanTask, SwapOffer } from "../../src/domains/dayplan/api/api";
+import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
 import { test, expect } from "../fixtures";
 import { json } from "../mocks/api";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
-import { swapsHandlers } from "../mocks/handlers/swaps";
 import { tasksHandlers } from "../mocks/handlers/tasks";
 import { FAKE_TODAY } from "../mocks/handlers/today";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
@@ -11,9 +10,9 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
 // What this covers: an action on Today leaves the Resident's scroll position where it was, in pt-BR and then
-// en-US. Accept, Accept all, Refuse, Take, Complete and the Swap answers each run on a button scrolled to the
+// en-US. Accept, Accept all, Refuse, Take and Complete each run on a button scrolled to the
 // middle of a short screen; afterwards `window.scrollY` is exactly what it was and the Today heading has focus
-// (the pressed button went away with its card). Offering a Swap goes through the Task's Sheet and the Swap Sheet, and ends with focus back on the Task's open button.
+// (the pressed button went away with its card).
 // When focus is still on something that survives the action, it stays there.
 // The plan is tall on purpose: six of your Tasks, three of Bruna's and four in the pool.
 
@@ -24,18 +23,10 @@ const LOCALES = [
     refuse: (task: string) => `Recusar ${task}`,
     take: (task: string) => `Pegar ${task}`,
     done: (task: string) => `Concluir ${task}`,
-    more: (task: string) => `Mais ações, ${task}`,
-    swapItem: "Oferecer troca",
-    send: "Enviar oferta",
     acceptAll: /^Aceitar todas as \d+ tarefas$/,
-    acceptSwap: "Aceitar troca",
-    declineSwap: "Recusar troca",
-    cancelSwap: "Cancelar troca",
     doneHeading: "Concluídas hoje",
     committed: "Assumida",
     stale: /As tarefas mudaram/,
-    dialogTitle: "Oferecer troca",
-    outgoing: "Suas ofertas de troca",
     closeToast: "Dispensar mensagem",
     alreadyDone: "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
   },
@@ -73,29 +64,7 @@ function tallDay(): DayPlan {
     others: [{ residentId: "resident-2", tasks: THEIRS.map((name, i) => task(`o${i + 1}`, name)), done: [] }],
     pool: POOL.map((name, i) => task(`p${i + 1}`, name, { reason: "no_energy_left", ...(i === 2 ? { suggestTwoPerson: true } : {}) })),
     doneToday: [],
-    swaps: { incoming: [], outgoing: [] },
   };
-}
-
-const open = ({ reason: _reason, committed: _committed, ...rest }: PlanTask): PlanTask => rest;
-const offer = (id: string, offered: PlanTask, requested: PlanTask): SwapOffer => ({
-  id,
-  residentId: "resident-2",
-  offered: open(offered),
-  requested: open(requested),
-});
-
-/**
- * Gives the plan `count` Swap offers in one direction, each pairing one of Bruna's Tasks with one of yours.
- * Incoming offers ask for your Proposed Tasks (Mine 1 up); outgoing ones give your last Committed ones (Mine 6 down).
- */
-function withSwaps(plan: DayPlan, direction: "incoming" | "outgoing", count: number) {
-  plan.swaps[direction] = Array.from({ length: count }, (_, i) => {
-    const theirs = plan.others[0]!.tasks[i]!;
-    return direction === "incoming"
-      ? offer(`swap-in-${i + 1}`, theirs, plan.mine[i]!)
-      : offer(`swap-out-${i + 1}`, plan.mine[plan.mine.length - 1 - i]!, theirs);
-  });
 }
 
 const scrollY =(page: Page) => page.evaluate(() => window.scrollY);
@@ -130,7 +99,6 @@ for (const l of LOCALES) {
     test.beforeEach(async ({ page, fakeApi }) => {
       fakeApi.use(signedInHandlers);
       fakeApi.use(tasksHandlers);
-      fakeApi.use(swapsHandlers);
       fakeApi.state.dayPlan = tallDay();
       await seedSession(page, { email: RESIDENT_EMAIL });
     });
@@ -209,46 +177,6 @@ for (const l of LOCALES) {
       await expect(page.getByText(l.alreadyDone, { exact: true })).toBeVisible();
       expect(fakeApi.requests.filter((r) => r.path.endsWith("/complete"))).toHaveLength(1);
       expect(await topOf(mine4)).toBe(top);
-    });
-
-    // One row per way of answering a Swap: press the last matching button, one fewer is left, and nothing moved.
-    const swapAnswers = [
-      { name: "accepting a Swap", label: l.acceptSwap, direction: "incoming", count: 3 },
-      { name: "declining a Swap", label: l.declineSwap, direction: "incoming", count: 3 },
-      { name: "cancelling your Swap offer", label: l.cancelSwap, direction: "outgoing", count: 2 },
-    ] as const;
-
-    for (const answer of swapAnswers) {
-      test(`${answer.name} keeps the scroll position`, async ({ page, baseURL, fakeApi }) => {
-        withSwaps(fakeApi.state.dayPlan!, answer.direction, answer.count);
-        await launchApp(page, baseURL!);
-        const buttons = byName(page, new RegExp(`^${answer.label}`));
-        const before = await press(page, buttons.last());
-        await expect(buttons).toHaveCount(answer.count - 1);
-        await expectStill(page, before);
-      });
-    }
-
-    test("offering a Swap through the Sheets keeps the scroll position and focus returns to the Task's open button", async ({ page, baseURL, fakeApi }) => {
-      // An offer already exists, so "Your offers" is in the page before and after: only its card count changes.
-      withSwaps(fakeApi.state.dayPlan!, "outgoing", 1);
-      await launchApp(page, baseURL!);
-      const opener = page.getByRole("button", { name: "Mine 5", exact: true });
-      await opener.evaluate((element) => element.scrollIntoView({ block: "center" }));
-      const before = await scrollY(page);
-      expect(before).toBeGreaterThan(40);
-      await opener.click();
-      await page.getByRole("dialog", { name: "Mine 5" }).getByRole("button", { name: l.more("Mine 5") }).click();
-      await page.getByRole("dialog", { name: l.more("Mine 5") }).getByRole("button", { name: l.swapItem, exact: true }).click();
-      const sheet = page.getByRole("dialog", { name: l.dialogTitle });
-      await expect(sheet).toBeVisible();
-      await sheet.locator("label").filter({ hasText: "Theirs 3" }).click();
-      await sheet.getByRole("button", { name: l.send }).click();
-      await expect(sheet).toHaveCount(0);
-      await expect(page.getByRole("heading", { level: 2, name: l.outgoing })).toBeVisible();
-      await expect(byName(page, new RegExp(`^${l.cancelSwap}`))).toHaveCount(2);
-      await expect(opener).toBeFocused();
-      expect(await scrollY(page)).toBe(before);
     });
 
     // A row's Pegar sits on its own layer (z-10) so the row's stretched opener stays below it. Scrolled under the

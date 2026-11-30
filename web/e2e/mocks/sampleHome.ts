@@ -41,7 +41,6 @@ function plannedDay(): DayPlan {
     others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")], done: [] }],
     pool: [task("task-4", trash, "no_energy_left")],
     doneToday: [],
-    swaps: { incoming: [], outgoing: [] },
   };
 }
 
@@ -104,29 +103,5 @@ export function withExplanation(state: FakeState, source: "llm" | "template", he
     headline: headline ?? { "en-US": "A light day for you", "pt-BR": "Um dia leve para você" },
     detail: { "en-US": "Two small Tasks, and the rest can wait.", "pt-BR": "Duas tarefas pequenas, o resto pode esperar." },
   };
-  return state;
-}
-
-/** Bruna Souza (`resident-2`) offers her `task-3` for your `task-1`. Edits the state and returns it. */
-export function withIncomingOffer(state: FakeState): FakeState {
-  const plan = state.dayPlan!;
-  plan.swaps.incoming.push({
-    id: "swap-in-1",
-    residentId: "resident-2",
-    offered: plan.others[0]!.tasks[0]!,
-    requested: plan.mine[0]!,
-  });
-  return state;
-}
-
-/** You offer your `task-2` to Bruna Souza (`resident-2`) for her `task-3`. Edits the state and returns it. */
-export function withOutgoingOffer(state: FakeState): FakeState {
-  const plan = state.dayPlan!;
-  plan.swaps.outgoing.push({
-    id: "swap-out-1",
-    residentId: "resident-2",
-    offered: plan.mine[1]!,
-    requested: plan.others[0]!.tasks[0]!,
-  });
   return state;
 }
