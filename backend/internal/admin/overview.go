@@ -68,7 +68,6 @@ func (c *DayCounts) add(o DayCounts) {
 	c.Completions += o.Completions
 	c.Refuses += o.Refuses
 	c.Takes += o.Takes
-	c.SwapsAccepted += o.SwapsAccepted
 	c.Pushes.Delivered += o.Pushes.Delivered
 	c.Pushes.Failed += o.Pushes.Failed
 	c.Pushes.Gone += o.Pushes.Gone
@@ -85,7 +84,7 @@ func readActive(ctx context.Context, tx pgx.Tx, w window) (Active, error) {
 
 func readDays(ctx context.Context, tx pgx.Tx, w window) (map[string]Day, error) {
 	rows, err := tx.Query(ctx, dailySQL, w.From, w.To,
-		outcomeRejected, reasonRefused, reasonTaken, swapAccepted,
+		outcomeRejected, reasonRefused, reasonTaken,
 		pushDelivered, pushFailed, pushGone)
 	if err != nil {
 		return nil, fmt.Errorf("daily: %w", err)
@@ -95,7 +94,7 @@ func readDays(ctx context.Context, tx pgx.Tx, w window) (map[string]Day, error) 
 	for rows.Next() {
 		var d Day
 		if err := rows.Scan(&d.Date, &d.Runs, &d.Rejected, &d.Fallbacks, &d.Checkins,
-			&d.Completions, &d.Refuses, &d.Takes, &d.SwapsAccepted,
+			&d.Completions, &d.Refuses, &d.Takes,
 			&d.Pushes.Delivered, &d.Pushes.Failed, &d.Pushes.Gone, &d.Pushes.Unknown); err != nil {
 			return nil, fmt.Errorf("daily: %w", err)
 		}
@@ -127,46 +126,43 @@ SELECT count(*), count(DISTINCT r.home_id)
 
 // dailySQL returns one row per date in $1..$2 that has data, with one count
 // per Day field in Scan order. $3 is the rejected outcome, $4 the refused pool
-// reason, $5 the taken assignment reason, $6 the accepted swap status and
-// $7..$9 the delivered, failed and gone push outcomes (a NULL outcome is
+// reason, $5 the taken assignment reason and
+// $6..$8 the delivered, failed and gone push outcomes (a NULL outcome is
 // unknown). Each source selects its own counts and zeros for the rest; the
 // outer query sums them per date. The pool is read only when reasons->'pool'
 // is an array.
 const dailySQL = `
 WITH w AS (SELECT $1::text::date AS lo, $2::text::date AS hi)
 SELECT day::text, sum(runs)::int, sum(rejected)::int, sum(fallbacks)::int, sum(checkins)::int,
-       sum(completions)::int, sum(refuses)::int, sum(takes)::int, sum(swaps)::int,
+       sum(completions)::int, sum(refuses)::int, sum(takes)::int,
        sum(delivered)::int, sum(failed)::int, sum(gone)::int, sum(unknown)::int
 FROM (
     SELECT plan_date AS day, count(*) AS runs,
            count(*) FILTER (WHERE outcome = $3) AS rejected,
            count(*) FILTER (WHERE fallback_reason IS NOT NULL) AS fallbacks,
-           0 AS checkins, 0 AS completions, 0 AS refuses, 0 AS takes, 0 AS swaps,
+           0 AS checkins, 0 AS completions, 0 AS refuses, 0 AS takes,
            0 AS delivered, 0 AS failed, 0 AS gone, 0 AS unknown
       FROM allocation_runs, w WHERE plan_date BETWEEN w.lo AND w.hi GROUP BY 1
     UNION ALL
-    SELECT checkin_date, 0, 0, 0, count(*), 0, 0, 0, 0, 0, 0, 0, 0
+    SELECT checkin_date, 0, 0, 0, count(*), 0, 0, 0, 0, 0, 0, 0
       FROM checkins, w WHERE checkin_date BETWEEN w.lo AND w.hi GROUP BY 1
     UNION ALL
-    SELECT completed_on, 0, 0, 0, 0, count(*), 0, 0, 0, 0, 0, 0, 0
+    SELECT completed_on, 0, 0, 0, 0, count(*), 0, 0, 0, 0, 0, 0
       FROM completions, w WHERE completed_on BETWEEN w.lo AND w.hi GROUP BY 1
     UNION ALL
-    SELECT ar.plan_date, 0, 0, 0, 0, 0, count(*), 0, 0, 0, 0, 0, 0
+    SELECT ar.plan_date, 0, 0, 0, 0, 0, count(*), 0, 0, 0, 0, 0
       FROM w CROSS JOIN allocation_runs ar
       CROSS JOIN LATERAL jsonb_array_elements(
           CASE WHEN jsonb_typeof(ar.reasons->'pool') = 'array' THEN ar.reasons->'pool' ELSE '[]'::jsonb END) e
      WHERE ar.plan_date BETWEEN w.lo AND w.hi AND e->>'reason' = $4 GROUP BY 1
     UNION ALL
-    SELECT ar.plan_date, 0, 0, 0, 0, 0, 0, count(*), 0, 0, 0, 0, 0
+    SELECT ar.plan_date, 0, 0, 0, 0, 0, 0, count(*), 0, 0, 0, 0
       FROM day_plan_assignments dpa JOIN allocation_runs ar ON ar.id = dpa.run_id, w
      WHERE ar.plan_date BETWEEN w.lo AND w.hi AND dpa.reason = $5 GROUP BY 1
     UNION ALL
-    SELECT plan_date, 0, 0, 0, 0, 0, 0, 0, count(*), 0, 0, 0, 0
-      FROM swap_offers, w WHERE plan_date BETWEEN w.lo AND w.hi AND status = $6 GROUP BY 1
-    UNION ALL
-    SELECT local_date, 0, 0, 0, 0, 0, 0, 0, 0,
-           count(*) FILTER (WHERE outcome = $7), count(*) FILTER (WHERE outcome = $8),
-           count(*) FILTER (WHERE outcome = $9), count(*) FILTER (WHERE outcome IS NULL)
+    SELECT local_date, 0, 0, 0, 0, 0, 0, 0,
+           count(*) FILTER (WHERE outcome = $6), count(*) FILTER (WHERE outcome = $7),
+           count(*) FILTER (WHERE outcome = $8), count(*) FILTER (WHERE outcome IS NULL)
       FROM nudges, w WHERE local_date BETWEEN w.lo AND w.hi GROUP BY 1
 ) m
 GROUP BY day`
