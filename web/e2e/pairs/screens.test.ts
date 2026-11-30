@@ -21,6 +21,11 @@ describe("the artboard mapping", () => {
     for (const state of used) expect(STATES).toContain(state);
   });
 
+  it("shoots the Home step without the Catalog and the reminders step as an iPhone Safari tab", () => {
+    expect(SCREENS["OnboardHome"]).toMatchObject({ domains: ["onboarding", "home"] });
+    expect(SCREENS["OnboardReminders"]).toMatchObject({ userAgent: expect.stringContaining("iPhone") });
+  });
+
   it("maps Completions to the Minhas conclusões route", () => {
     expect(SCREENS["Completions"]).toMatchObject({ path: "/me/completions", domains: ["residents"] });
   });
