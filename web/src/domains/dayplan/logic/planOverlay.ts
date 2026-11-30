@@ -18,7 +18,7 @@ export function refusedInPlan(plan: DayPlan, taskId: string): DayPlan {
 /**
  * The plan as it looks once the caller completed a Task at `completedAt` (an instant): from `mine`, or from the
  * pool (the one-step Done), it ends `doneToday`, without a `completionId` (the server has not made the Completion
- * yet, so there is no Change time on it). A Task that is in neither list leaves the plan as it is.
+ * yet). A Task that is in neither list leaves the plan as it is.
  */
 export function doneInPlan(plan: DayPlan, taskId: string, completedAt: string): DayPlan {
   const task = plan.mine.find((t) => t.id === taskId) ?? plan.pool.find((t) => t.id === taskId);

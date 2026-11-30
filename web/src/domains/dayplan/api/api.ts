@@ -55,7 +55,7 @@ export interface CompletedTask {
    * reads as empty.
    */
   with: string[];
-  /** The Completion's id, for `PATCH /home/completions/{id}`. Optional like `category`: without it there is no Change time. */
+  /** The Completion's id, for `PATCH /home/completions/{id}`. Optional like `category`. */
   completionId?: string;
 }
 

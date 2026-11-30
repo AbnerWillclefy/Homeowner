@@ -131,15 +131,11 @@ describe("TodaySection own Tasks", () => {
     expect(button(/Accept all 2 Tasks/)!.hasAttribute("disabled")).toBe(true);
   });
 
-  it("leaves Change time out offline and keeps it online", () => {
-    // The Change time Sheet reads a media query on mount; jsdom has none.
-    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  it("offers no Change time on a sent Completion: correcting is done in the Histórico", () => {
     const sent = { ...done("d1", "09:02"), completionId: "c1" };
-    const plan = dayPlan({ mine, doneToday: [sent] });
-    show(plan, { offline: true, timezone: "America/Sao_Paulo" });
-    expect(button(/^Change time: Done d1/)).toBeUndefined();
-    show(plan, { timezone: "America/Sao_Paulo" });
-expect(button(/^Change time: Done d1/)).toBeTruthy();
+    show(dayPlan({ mine, doneToday: [sent] }), { timezone: "America/Sao_Paulo" });
+    expect(container.textContent).toContain("Done d1");
+    expect(button(/^Change time/)).toBeUndefined();
   });
 
   it("enables them online, with no note", () => {

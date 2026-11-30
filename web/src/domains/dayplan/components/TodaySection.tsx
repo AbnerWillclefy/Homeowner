@@ -89,7 +89,6 @@ export function TodaySection({
       {state.kind === "ready" && (
         <PlanView
           plan={state.plan}
-          refreshing={day.refreshing}
           note={note}
           offline={offline}
           acting={acting}
@@ -149,7 +148,6 @@ function EmptyMine({ reason }: { reason: NoTasksReason | null }) {
 
 function PlanView({
   plan,
-  refreshing,
   note,
   offline,
   acting,
@@ -157,8 +155,6 @@ function PlanView({
   onAction,
 }: {
   plan: DayPlan;
-  /** The Day Plan is being read again behind what is on screen. */
-  refreshing: boolean;
   note: EnergyNote | null;
   /** The browser has no connection: every action waits, and the first card with actions says why. */
   offline: boolean;
@@ -236,7 +232,7 @@ function PlanView({
         </div>
       )}
 
-      <DoneToday done={plan.doneToday} rows={allDone} today={plan.date} timeZone={timeZone} refreshing={refreshing} offline={offline} />
+      <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} />
 
       {plan.planned && <OthersList rows={others} timeZone={timeZone} />}
 
