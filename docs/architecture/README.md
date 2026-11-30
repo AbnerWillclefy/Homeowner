@@ -46,7 +46,7 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0015](../adr/0015-merge-agent-pull-requests-by-risk-tier.md) | Merge agent pull requests by risk tier |
 | [0016](../adr/0016-start-todays-reads-at-launch-not-in-route-loaders.md) | Start Today's reads at launch, not in route loaders |
 | [0017](../adr/0017-operate-through-a-separate-admin-app-per-environment.md) | Operate through a separate admin app per environment, gated by a Cognito group, fed by a per-call LLM record |
-| [0018](../adr/0018-a-resident-can-re-date-a-completion-up-to-30-days-back.md) | A Resident can re-date a Completion up to 30 days back (amends 0014) |
+| [0018](../adr/0018-a-resident-can-re-date-a-completion-up-to-30-days-back.md) | A Resident can re-date a Completion up to 30 days back (amends 0014; amended by 0031) |
 | [0019](../adr/0019-take-bank-data-from-pluggy-with-per-user-credentials-encrypted-by-the-app.md) | Take bank data from Pluggy with per-User credentials encrypted by the app |
 | [0020](../adr/0020-voice-commands-send-chore-titles-and-the-residents-words-behind-a-confirmation.md) | Voice commands send Chore titles and the Resident's words to the LLM, behind a confirmation |
 | [0021](../adr/0021-a-closed-card-bill-takes-the-banks-total.md) | A closed card bill takes the bank's total; the app computes only the open bill |
@@ -59,6 +59,7 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime |
 | [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes |
 | [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` |
+| [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018) |
 
 ## Keeping this current
 
