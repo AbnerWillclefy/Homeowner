@@ -24,8 +24,7 @@ const PROFILE: WalkInput = {
   baseline: { Monday: "Normal", Tuesday: "Normal", Wednesday: "Normal", Thursday: "Normal", Friday: "Normal", Saturday: "Normal", Sunday: "Normal" },
   restrictions: [],
   preferences: [],
-  home: { timezone: "Europe/Lisbon", allocationTime: "07:30" },
-  answers: {},
+  home: { name: "Nosso lar", allocationTime: "07:30" },
 };
 
 const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/check-in", "/home/streak", "/home/residents", "/demands"];
@@ -121,14 +120,12 @@ test.describe("still in onboarding", () => {
 
     await expect(page).toHaveURL(/\/welcome\/home$/);
     // Whatever is stored, a User with no Home starts at the Home step.
-    await onboarding.expectOnStep(page, "Create your Home", 1, 5);
+    await onboarding.expectOnStep(page, "Where do you live?", 1, 5);
     // The launch reads ran inside the boot and were told there is no Home; the person sees none of that.
     expect(count(fakeApi, "/boot")).toBe(1);
     await expect(page.getByRole("alert")).toHaveCount(0);
 
-    await onboarding.completeHomeSettings(page, { timezone: "Europe/Lisbon", allocationTime: "07:30" });
-    await onboarding.suggestChores(page);
-    await onboarding.createHome(page);
+    await onboarding.completeHome(page, PROFILE.home);
     // The server kept `baseline` as done, so the walk goes on to the Restrictions.
     await expect(page).toHaveURL(/\/welcome\/restrictions$/);
     await onboarding.completeRestrictions(page, PROFILE.restrictions);

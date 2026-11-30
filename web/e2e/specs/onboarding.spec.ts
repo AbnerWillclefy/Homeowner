@@ -1,26 +1,25 @@
-import type { ChoreWire } from "../../src/domains/chores/api/api";
 import { test, expect } from "../fixtures";
 import type { FakeApi } from "../mocks/api";
 import { json } from "../mocks/api";
-import { catalogHandlers, propose } from "../mocks/handlers/catalog";
 import { homeHandlers } from "../mocks/handlers/home";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
 import { residentsHandlers } from "../mocks/handlers/residents";
 import { todayHandlers } from "../mocks/handlers/today";
 import { seedSession } from "../mocks/session";
-import { launchApp, visit } from "../pages/launch";
-import { onboarding, JOINER, WEEK, type Day, type Level, type WalkInput } from "../pages/onboarding";
+import { launchApp } from "../pages/launch";
+import { onboarding, JOINER, type Day, type Level } from "../pages/onboarding";
 import { signedInResident } from "../mocks/sampleHome";
 import { shell } from "../pages/shell";
 
 // What this covers: a signed-in User with no Home, from the first onboarding screen to Today, in five screens
-// (Home, Baseline, Restrictions, Preferences, finish) counted "Step n of 5". The server also has an `install` step,
-// but the app shows it on the finish screen, only on iOS in a browser tab, so it is not covered here: the finish
-// screen on this device is the reminders alone, and it sends the one step `reminders`. A User who joined by Invite
-// has a Home already, so skips the Home screen and counts "of 4".
+// (Home, Baseline, Restrictions, Preferences, finish), each one question counted "Step n of 5". The server also has
+// an `install` step, but the app shows it on the finish screen, only on iOS in a browser tab, so it is not covered
+// here: the finish screen on this device is the reminders alone, and it sends the one step `reminders`. A User who
+// joined by Invite has a Home already, so skips the Home screen and counts "of 4".
 
 // The levels and the points they save (src/domains/profile/logic/baselineLevels.ts).
 const POINTS: Record<Level, number> = { Low: 4, Normal: 8, High: 14 };
+const ALL_DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 
 const WEEK_LEVELS: Record<Day, Level> = {
   Monday: "Normal",
@@ -32,42 +31,9 @@ const WEEK_LEVELS: Record<Day, Level> = {
   Sunday: "Low",
 };
 
-const WALK: WalkInput = {
-  baseline: WEEK_LEVELS,
-  restrictions: ["Heavy lifting"],
-  preferences: [{ category: "Kitchen", choice: "Like" }],
-  home: { timezone: "Europe/Lisbon", allocationTime: "07:30" },
-  answers: { bathrooms: 2, pets: ["Dog"] },
-};
-
-// The questionnaire starts with one bedroom, bathroom, kitchen and living room; the walk changes bathrooms and pets.
-const SENT_ANSWERS = {
-  rooms: { bedrooms: 1, bathrooms: 2, kitchens: 1, livingRooms: 1, laundryAreas: 0 },
-  pets: ["dog"],
-};
-
-// The names the app shows and saves, built from the Catalog ids (a second bathroom is "... 2").
-const REVIEW_NAMES = [
-  "Change the bed linen",
-  "Clean the kitchen",
-  "Clean the bathroom 1",
-  "Clean the bathroom 2",
-  "Tidy the living room",
-  "Walk the dog",
-];
-
-/**
- * The proposals the fake makes for SENT_ANSWERS, as the app sends them back to create the Home. Each name is built
- * from the proposal's own fallback name and instance, so a proposal that drifts from REVIEW_NAMES fails here.
- */
-function expectedChores(): ChoreWire[] {
-  const chores = propose(SENT_ANSWERS).map(({ catalogId: _id, instance, ...fields }) => ({
-    ...fields,
-    name: instance === null ? fields.name : `${fields.name} ${instance}`,
-  }));
-  expect(chores.map((chore) => chore.name)).toEqual(REVIEW_NAMES);
-  return chores;
-}
+const HOME = { name: "Nosso lar", allocationTime: "07:30" };
+// The e2e browser's zone (playwright.config.ts timezoneId); the Home screen has no zone field and sends the device's.
+const ZONE = "America/Sao_Paulo";
 
 const bodiesOf = (api: FakeApi, method: string, path: string) =>
   api.requests.filter((request) => request.method === method && request.path === path).map((request) => request.body);
@@ -77,81 +43,79 @@ const onboardingSteps = (api: FakeApi) => bodiesOf(api, "PUT", "/me/onboarding")
 test.beforeEach(async ({ page, baseURL, fakeApi }) => {
   fakeApi.use(onboardingHandlers);
   fakeApi.use(homeHandlers);
-  fakeApi.use(catalogHandlers);
   fakeApi.use(todayHandlers);
   fakeApi.use(residentsHandlers);
   await seedSession(page);
   await launchApp(page, baseURL!);
 });
 
-test("a new User walks onboarding, creates the Home first and lands on Today", async ({ page, fakeApi }) => {
+test("a new User walks the five screens with Continue and lands on Today", async ({ page, fakeApi }) => {
   // Signed in, no Home: sent to the Home step, whatever else is stored.
   await expect(page).toHaveURL(/\/welcome\/home$/);
-  await onboarding.completeHomeSettings(page, WALK.home);
-  await expect(onboarding.bathrooms(page)).toHaveValue("1");
+  // The frame has one question per screen: no Back or Skip on the first, no Settings disclosure, no "of 3" sub-count.
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Skip", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Settings", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/of 3\b/)).toHaveCount(0);
+  await expect(onboarding.allocationTime(page)).toHaveText("7:00 AM");
+  await expect(page.getByText("in the Sao Paulo time zone", { exact: false })).toBeVisible();
 
-  await onboarding.answerQuestions(page, WALK.answers);
-  await onboarding.suggestChores(page);
-  // What was typed is what the Catalog was asked about; the review shows what it proposed.
-  expect(bodiesOf(fakeApi, "POST", "/catalog/proposals")).toEqual([SENT_ANSWERS]);
-  await onboarding.reviewShows(page, REVIEW_NAMES);
+  await onboarding.completeHome(page, HOME);
 
-  await onboarding.createHome(page);
-
-  // Creating the Home does not end onboarding: it stores `home` and the walk goes on to the Baseline.
+  // Creating the Home does not end onboarding: it stores `home` and the walk goes on to the Baseline. No Chores go with it.
   await expect(page).toHaveURL(/\/welcome\/baseline$/);
   await expect(onboarding.startChoiceDialog(page)).toHaveCount(0);
   expect(fakeApi.state.onboardingStored).toBe("home");
   expect(onboardingSteps(fakeApi)).toEqual([]);
-  expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([
-    { timezone: "Europe/Lisbon", allocationTime: "07:30", chores: expectedChores() },
-  ]);
-  expect(fakeApi.state.home).toEqual({ id: "home-1", name: "", timezone: "Europe/Lisbon", allocationTime: "07:30" });
-  expect(fakeApi.state.chores.map((chore) => chore.name)).toEqual(REVIEW_NAMES);
+  expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([{ name: "Nosso lar", timezone: ZONE, allocationTime: "07:30" }]);
+  expect(fakeApi.state.home).toEqual({ id: "home-1", name: "Nosso lar", timezone: ZONE, allocationTime: "07:30" });
+  expect(fakeApi.state.chores).toEqual([]);
 
-  // One day missing: Next says so and does not leave the step or tell the server it is done.
-  await onboarding.expectOnStep(page, "Your Baseline", 2, 5);
-  for (const day of WEEK.slice(0, -1)) await onboarding.setBaseline(page, day, WEEK_LEVELS[day]);
+  // Nothing is preselected: Continue says so and does not leave the step or tell the server it is done.
+  await onboarding.expectOnStep(page, "How much can you usually handle?", 2, 5);
+  // Never back to the Home step: the Home exists now.
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
+  await expect(onboarding.baselineLevels(page).getByRole("radio", { checked: true })).toHaveCount(0);
   await onboarding.next(page);
   await expect(onboarding.incompleteBaselineAlert(page)).toBeVisible();
   await expect(page).toHaveURL(/\/welcome\/baseline$/);
   expect(onboardingSteps(fakeApi)).toEqual([]);
 
-  // The six picks already made are no-ops here; the seventh completes the week.
-  await onboarding.completeBaseline(page, WALK.baseline);
-  // Each pick saved on its own, Monday first, as points.
-  expect(bodiesOf(fakeApi, "PUT", "/me/baseline")).toEqual([
-    { monday: POINTS.Normal },
-    { tuesday: POINTS.Normal },
-    { wednesday: POINTS.High },
-    { thursday: POINTS.Low },
-    { friday: POINTS.Normal },
-    { saturday: POINTS.High },
-    { sunday: POINTS.Low },
-  ]);
-  expect(fakeApi.state.profile.baseline).toEqual({
-    monday: 8,
-    tuesday: 8,
-    wednesday: 14,
-    thursday: 4,
-    friday: 8,
-    saturday: 14,
-    sunday: 4,
-  });
+  // One pick for the week is one request carrying all seven days.
+  await onboarding.pickLevel(page, "High");
+  expect(bodiesOf(fakeApi, "PUT", "/me/baseline")).toEqual([Object.fromEntries(ALL_DAYS.map((day) => [day, POINTS.High]))]);
+  expect(Object.values(fakeApi.state.profile.baseline)).toEqual([14, 14, 14, 14, 14, 14, 14]);
+  await onboarding.next(page);
+  await expect(page).toHaveURL(/\/welcome\/restrictions$/);
   expect(onboardingSteps(fakeApi)).toEqual([{ step: "baseline" }]);
 
-  await onboarding.completeRestrictions(page, WALK.restrictions);
-  expect(fakeApi.requests.filter((r) => r.path.startsWith("/me/restrictions/")).map((r) => `${r.method} ${r.path}`)).toEqual([
-    "PUT /me/restrictions/heavy_lifting",
-  ]);
+  // "None, continue" until one is checked, then "Continue".
+  await onboarding.expectOnStep(page, "Anything you cannot do?", 3, 5);
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
+  await onboarding.toggleRestriction(page, "Heavy lifting");
+  await expect(page.getByRole("button", { name: "None, continue", exact: true })).toHaveCount(0);
+  await onboarding.next(page);
+  await expect(page).toHaveURL(/\/welcome\/preferences$/);
+  expect(fakeApi.requests.filter((r) => r.path.startsWith("/me/restrictions/")).map((r) => `${r.method} ${r.path}`)).toEqual(["PUT /me/restrictions/heavy_lifting"]);
   expect(fakeApi.state.profile.restrictions).toEqual(["heavy_lifting"]);
 
-  await onboarding.completePreferences(page, WALK.preferences);
-  // Only the pick that is not Neutral was sent.
+  // Chips cycle neutral, like, dislike; the summary line follows.
+  await onboarding.expectOnStep(page, "What do you like taking care of?", 4, 5);
+  await expect(page.getByText("Like: nothing yet. Dislike: nothing.", { exact: true })).toBeVisible();
+  await onboarding.setPreference(page, "Kitchen", "Like");
+  await expect(page.getByText("Like: Kitchen. Dislike: nothing.", { exact: true })).toBeVisible();
+  await onboarding.setPreference(page, "Floors", "Dislike");
+  await expect(page.getByText("Like: Kitchen. Dislike: Floors.", { exact: true })).toBeVisible();
+  await expect(onboarding.chip(page, "Floors", "dislike")).toHaveAttribute("aria-pressed", "true");
+  await onboarding.next(page);
+  await expect(page).toHaveURL(/\/welcome\/finish$/);
+  // Only the picks that are not Neutral were sent; Floors went through like first, then dislike.
   expect(fakeApi.requests.filter((r) => r.path.startsWith("/me/preferences/")).map((r) => [r.method, r.path, r.body])).toEqual([
     ["PUT", "/me/preferences/kitchen", { preference: "like" }],
+    ["PUT", "/me/preferences/floors", { preference: "like" }],
+    ["PUT", "/me/preferences/floors", { preference: "dislike" }],
   ]);
-  expect(fakeApi.state.profile.preferences).toEqual({ kitchen: "like" });
+  expect(fakeApi.state.profile.preferences).toEqual({ kitchen: "like", floors: "dislike" });
 
   // Reminders is the last step: the start choice shows only now, then Today.
   await expect(onboarding.startChoiceDialog(page)).toHaveCount(0);
@@ -159,16 +123,10 @@ test("a new User walks onboarding, creates the Home first and lands on Today", a
   await onboarding.dismissStartChoice(page);
   await shell.expectOnToday(page);
   await expect(page.getByText(/Today's plan is made at 7:30\sAM\./)).toBeVisible();
-  expect(onboardingSteps(fakeApi)).toEqual([
-    { step: "baseline" },
-    { step: "restrictions" },
-    { step: "preferences" },
-    { step: "reminders" },
-  ]);
+  expect(onboardingSteps(fakeApi)).toEqual([{ step: "baseline" }, { step: "restrictions" }, { step: "preferences" }, { step: "reminders" }]);
   expect(fakeApi.state.onboardingStored).toBe("done");
 
   // A reload keeps the User in the app: the server says done, so there is no way back to onboarding.
-  // The launch asks for it inside the boot.
   const readsBefore = bodiesOf(fakeApi, "GET", "/boot").length;
   await page.reload();
   await shell.expectOnToday(page);
@@ -177,41 +135,62 @@ test("a new User walks onboarding, creates the Home first and lands on Today", a
   expect(fakeApi.state.onboardingStored).toBe("done");
 });
 
-test("a refused Create Home shows a message, keeps what was entered, and the retry sends the same Home", async ({ page, fakeApi }) => {
-  await onboarding.walkToReview(page, WALK);
+test("a week that varies is set day by day, and no level reads as checked", async ({ page, fakeApi }) => {
+  await onboarding.completeHome(page, HOME);
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  await onboarding.pickLevel(page, "Normal");
+  await onboarding.openDays(page);
+  await onboarding.setBaseline(page, "Monday", "Low");
+  // Mixed days check no level.
+  await expect(onboarding.baselineLevels(page).getByRole("radio", { checked: true })).toHaveCount(0);
+  expect(bodiesOf(fakeApi, "PUT", "/me/baseline").at(-1)).toEqual({ monday: POINTS.Low });
+  await expect(page.getByText("Adjust it later in Me › Baseline, day by day.", { exact: true })).toBeVisible();
 
+  // Picking a level again writes the week over, and the open days show it.
+  await onboarding.pickLevel(page, "High");
+  await expect(onboarding.baselineDay(page, "Monday").getByRole("radio", { name: "High", exact: true })).toBeChecked();
+});
+
+test("a refused Create Home shows a message, keeps what was entered, and the retry sends the same Home", async ({ page, fakeApi }) => {
   fakeApi.override("POST /home", json(500, { error: "internal error" }), { once: true });
-  await onboarding.createHome(page);
+  await onboarding.completeHome(page, HOME);
 
   await expect(onboarding.createFailedAlert(page)).toBeVisible();
-  // Still on the review, list unchanged, and the button works again instead of staying on "Creating...".
+  // Still on the first screen with what was typed, and the button works again.
   await expect(page).toHaveURL(/\/welcome\/home$/);
-  await onboarding.reviewShows(page, REVIEW_NAMES);
-  await expect(onboarding.createHomeButton(page)).toBeEnabled();
+  await expect(onboarding.homeName(page)).toHaveValue("Nosso lar");
+  await expect(onboarding.allocationTime(page)).toHaveText("7:30 AM");
   expect(fakeApi.state.home).toBeNull();
   expect(fakeApi.state.onboardingStored).toBeNull();
 
-  // Going back shows the answers and settings are still there, and coming forward asks the Catalog nothing new.
-  await onboarding.back(page);
-  await expect(onboarding.bathrooms(page)).toHaveValue("2");
-  await expect(onboarding.petCheckbox(page, "Dog")).toBeChecked();
-  await onboarding.back(page);
-  await expect(onboarding.timezone(page)).toHaveText("Europe/Lisbon");
-  await expect(onboarding.allocationTime(page)).toHaveText("7:30 AM");
-  await onboarding.continueFromSettings(page);
-  await onboarding.suggestChores(page);
-  await onboarding.reviewShows(page, REVIEW_NAMES);
-  expect(bodiesOf(fakeApi, "POST", "/catalog/proposals")).toHaveLength(1);
-
-  await onboarding.createHome(page);
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page).toHaveURL(/\/welcome\/baseline$/);
 
   const sent = bodiesOf(fakeApi, "POST", "/home");
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);
-  expect(sent[1]).toEqual({ timezone: "Europe/Lisbon", allocationTime: "07:30", chores: expectedChores() });
+  expect(sent[1]).toEqual({ name: "Nosso lar", timezone: ZONE, allocationTime: "07:30" });
   expect(fakeApi.state.home).not.toBeNull();
   expect(fakeApi.state.onboardingStored).toBe("home");
+});
+
+test("a Home name over the limit shows its field error and nothing is created", async ({ page, fakeApi }) => {
+  await onboarding.homeName(page).fill("x".repeat(41));
+  await onboarding.next(page);
+  await expect(page.getByText("The name can have up to 40 characters.", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome\/home$/);
+  expect(fakeApi.state.home).toBeNull();
+});
+
+test("'I have an Invite' with a bad link shows the field error and keeps the walk on the first screen", async ({ page, fakeApi }) => {
+  await onboarding.chooseJoin(page);
+  await expect(onboarding.homeName(page)).toHaveCount(0);
+  await expect(page.getByText("The link is good for 7 days and for one person only.", { exact: true })).toBeVisible();
+  await onboarding.inviteLink(page).fill("not an invite");
+  await onboarding.next(page);
+  await expect(page.getByText("This is not an Invite link.", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome\/home$/);
+  expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([]);
 });
 
 test.describe("a User whose server progress is past the Home step", () => {
@@ -219,12 +198,11 @@ test.describe("a User whose server progress is past the Home step", () => {
 
   test("creating the Home goes to the step the server kept, not back to the Baseline", async ({ page, fakeApi }) => {
     await expect(page).toHaveURL(/\/welcome\/home$/);
-    await onboarding.walkToReview(page, WALK);
-    await onboarding.createHome(page);
+    await onboarding.completeHome(page, HOME);
 
     // The server's next step is `install`, which shares the finish screen with the reminders.
     await expect(page).toHaveURL(/\/welcome\/finish$/);
-    await onboarding.expectOnStep(page, "Turn on reminders", 5, 5);
+    await onboarding.expectOnStep(page, "A reminder in the morning?", 5, 5);
     expect(fakeApi.state.onboardingStored).toBe("preferences");
   });
 });
@@ -233,49 +211,45 @@ test.describe("a User who joined by Invite", () => {
   // The Home came with the Invite (`joined`), so there is no Home screen: 4 screens.
   test.use({ fakeState: { ...signedInResident(), onboardingStored: "home", joined: true } });
 
-  test("counts 4 screens and sends one request for the finish screen, which says Skip is optional", async ({ page, fakeApi }) => {
+  test("counts 4 screens and sends one request for the finish screen, which has a Skip", async ({ page, fakeApi }) => {
     await expect(page).toHaveURL(/\/welcome\/baseline$/);
     // The Home exists, so there is nothing to go back to, and the count has no Home screen.
     await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
     await onboarding.completeBaseline(page, WEEK_LEVELS, JOINER);
-    await onboarding.expectOnStep(page, "Your Restrictions", 2, 4);
+    await onboarding.expectOnStep(page, "Anything you cannot do?", 2, 4);
     // Restrictions is not skippable: no Skip until the optional screens.
-    await expect(page.getByRole("button", { name: "Skip (optional)", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Skip", exact: true })).toHaveCount(0);
+    // This resident already has a Restriction, so the button reads "Continue".
     await onboarding.next(page);
-    await onboarding.expectOnStep(page, "Your Preferences", 3, 4);
+    await onboarding.expectOnStep(page, "What do you like taking care of?", 3, 4);
 
-    // Skip is the same request as Next, on the optional screens only.
+    // Skip is the same request as Continue, on the optional screens only.
     await onboarding.skip(page);
-    await onboarding.expectOnStep(page, "Turn on reminders", 4, 4);
+    await onboarding.expectOnStep(page, "A reminder in the morning?", 4, 4);
     await onboarding.skip(page);
     await expect(onboarding.startChoiceDialog(page)).toBeVisible();
 
     // One request for both the install and reminders steps: `reminders` moves the server past `install`.
-    expect(onboardingSteps(fakeApi)).toEqual([
-      { step: "baseline" },
-      { step: "restrictions" },
-      { step: "preferences" },
-      { step: "reminders" },
-    ]);
+    expect(onboardingSteps(fakeApi)).toEqual([{ step: "baseline" }, { step: "restrictions" }, { step: "preferences" }, { step: "reminders" }]);
     expect(fakeApi.state.onboardingStored).toBe("done");
   });
 });
 
-test.describe("a User who created the Home and reloads on the Baseline", () => {
+test.describe("a User who created the Home and reloads mid-walk", () => {
   // The server answers `baseline` for a creator too; only `joined: false` says there was a Home screen: 5 screens.
-  test.use({ fakeState: { ...signedInResident(), onboardingStored: "home" } });
+  test.use({ fakeState: { ...signedInResident(), onboardingStored: "restrictions" } });
 
-  test("still counts 5 screens: Step 2 of 5", async ({ page }) => {
-    await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  test("still counts 5 screens: Step 4 of 5 on the Preferences", async ({ page }) => {
+    await expect(page).toHaveURL(/\/welcome\/preferences$/);
     await page.reload();
-    await onboarding.expectOnStep(page, "Your Baseline", 2, 5);
+    await onboarding.expectOnStep(page, "What do you like taking care of?", 4, 5);
   });
 });
 
 test.describe("a User who joins by Invite after the first answer was `home`", () => {
   test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: null } });
 
-  test("counts 4 screens: the Baseline is Step 1 of 4, not Step 2 of 5", async ({ page, baseURL, fakeApi }) => {
+  test("a pasted link reaches the join dialog, then the Baseline is Step 1 of 4, not Step 2 of 5", async ({ page, fakeApi }) => {
     fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
     // The rating page reads the Home's Chores and the Resident's settings; this new Home has no Chore, so it closes itself.
     fakeApi.on("GET /home/chores", () => json(200, { chores: [] }));
@@ -284,12 +258,25 @@ test.describe("a User who joins by Invite after the first answer was `home`", ()
       state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
       return json(200, state.home);
     });
-    // beforeEach already opened the app at "/", so going to "/#invite=…" from there only changes the hash and the
-    // token, read once at launch, is lost. An Invite link is a fresh launch: leave the app first (#951).
-    await page.goto("about:blank");
-    await visit(page, new URL("/#invite=abc123", baseURL!).toString());
+    await expect(page).toHaveURL(/\/welcome\/home$/);
+    await onboarding.chooseJoin(page);
+    await onboarding.inviteLink(page).fill("https://homeowner.example/#invite=abc123");
+    await onboarding.next(page);
     await page.getByRole("button", { name: "Join this Home", exact: true }).click();
     await expect(page).toHaveURL(/\/welcome\/baseline$/);
-    await onboarding.expectOnStep(page, "Your Baseline", 1, 4);
+    await onboarding.expectOnStep(page, "How much can you usually handle?", 1, 4);
+  });
+});
+
+test.describe("pt-BR", () => {
+  test.use({ locale: "pt-BR" });
+
+  test("the first screen asks 'Onde você mora?' and the Home step counts 'de 5'", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Onde você mora?", level: 1 })).toBeVisible();
+    await expect(page.getByText("Passo 1 de 5", { exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Criar um lar/ })).toBeChecked();
+    await page.getByRole("radio", { name: /^Tenho um convite/ }).check({ force: true });
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByText("Este link não é um convite.", { exact: true })).toBeVisible();
   });
 });

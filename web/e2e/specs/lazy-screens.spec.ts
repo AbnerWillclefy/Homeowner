@@ -180,7 +180,7 @@ test.describe("onboarding mid-walk", () => {
     await expect(spinner(page)).toHaveCount(0);
 
     held.release();
-    await expect(page.getByRole("heading", { name: "Your Baseline", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How much can you usually handle?", level: 1 })).toBeVisible();
     await expect(skeleton(page)).toHaveCount(0);
   });
 });
