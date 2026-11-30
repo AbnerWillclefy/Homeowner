@@ -7,7 +7,7 @@
  * it is separate from the PWA's tokens (Bedrock's tokens.css). Dark danger and border are lighter than the ui-ux-pro-max palette, whose
  * #ef4444 (4.2:1) and #475569 (2.1:1) fail contrast on the dark card.
  *
- * warning is admin-only: the shared tokens have no amber, and the category pastels must not carry status (DESIGN.md).
+ * warning is admin-only: the shared tokens have no amber, and the category pastels must not carry status (DESIGN.md, The Colours Name, Never Rank Rule).
  * Status colours are at least 4.5:1 as text on surface-raised in both themes (src/shared/StatusBadge.test.tsx).
  */
 @theme {

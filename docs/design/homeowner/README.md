@@ -8,7 +8,7 @@ This copy is what screens are built and reviewed against. It is edited only to m
 
 Classes map to the code like this:
 
-- `br-*` are Bedrock components (`docs/design/bedrock/components/`). Core ones are built in `bedrock/src/components/`; the Home layer (`br-chore`, `br-effort`, `br-energy`, `br-streak`, `br-task`) goes in `bedrock/src/home/` (#887).
+- `br-*` are Bedrock components (`docs/design/bedrock/components/`). Core ones are built in `bedrock/src/components/`, and the Home layer (`br-chore`, `br-effort`, `br-energy`, `br-streak`, `br-task`) in `bedrock/src/home/`.
 - `br-step-indicator*` in the onboarding and Forgot password artboards is the **step indicator**, not the built `Stepper` (see Naming below).
 - `hm-*` are the page layout, drawn by [`home.css`](home.css), copied from the canvas: the phone frame (`hm-phone`, `hm-scroll`), the header (`hm-head`, `hm-title`, `hm-sub`, `hm-tools`, `hm-bar`, `hm-back`), sheets and dialogs (`hm-overlay`, `hm-sheet*`, `hm-dialog`), the toast (`hm-toast`), lists and rows (`hm-list`, `hm-item*`, `hm-check`, `hm-box`), fields (`hm-field`, `hm-label`, `hm-input`, `hm-seg`, `hm-caption`) and the auth and onboarding column (`hm-auth`, `hm-foot`). In code they belong to the PWA's frame (`web/src/app/components/PageFrame.tsx`, `Shell.tsx`) or to the Bedrock component of the same role (`Sheet`, `Toast`, `PageHeader`, `SegmentedControl`, `Checkbox`). `home.css` is not the spec: the code builds these roles, it does not import the file.
 - `ri ri-<name>` are icons; use the Lucide icon of the same meaning.
@@ -17,7 +17,7 @@ Wording in the artboards is illustrative. The i18n catalogs (`web/src/shared/i18
 
 ## Naming: step indicator and +/- control
 
-The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names were `br-stepper*`; the artboards here use `br-step-indicator*`, as the bundle's CSS declares, ADR 0030) and the +/- control **`Counter`**. The existing Core `Stepper` (`bedrock/src/components/stepper.tsx`, used by `revenue/src/domains/pantry/components/QuantitySheet.tsx` and `ShoppingRows.tsx`) is the +/- control, so it is the canvas's `Counter`. `docs/design/bedrock/` keeps `Stepper` as the +/- control and files the indicator as `StepIndicator` (`br-step-indicator*`) so the two never share a class. Which code name wins is #886's call.
+The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names were `br-stepper*`; the artboards here use `br-step-indicator*`, as the bundle's CSS declares, ADR 0030) and the +/- control **`Counter`**. The existing Core `Stepper` (`bedrock/src/components/stepper.tsx`, used by `revenue/src/domains/pantry/components/QuantitySheet.tsx` and `ShoppingRows.tsx`) is the +/- control, so it is the canvas's `Counter`. `docs/design/bedrock/` keeps `Stepper` as the +/- control and files the indicator as `StepIndicator` (`br-step-indicator*`) so the two never share a class. The code follows Bedrock's names: `StepIndicator` for the indicator, and `Stepper` (also exported as `Counter`) for the +/- control.
 
 ## Screens
 
@@ -53,7 +53,7 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Baseline | `/me` (sheet) | [BaselineSheet](BaselineSheet.dc.html) |
 | Preferences | `/me` (sheet) | [PreferencesSheet](PreferencesSheet.dc.html) |
 | Restrictions | `/me` (sheet) | [RestrictionsSheet](RestrictionsSheet.dc.html) |
-| My completions | `/me` | [Completions](Completions.dc.html) |
+| My completions | `ME_COMPLETIONS_PATH` (`/me/completions`) | [Completions](Completions.dc.html) |
 | Appearance and language | `/me` (sheet) | [AppearanceSheet](AppearanceSheet.dc.html) |
 | Account | `/me` (sheet) | [AccountSheet](AccountSheet.dc.html) |
 | **Entrada** | | |

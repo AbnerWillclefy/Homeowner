@@ -22,13 +22,13 @@
   --color-focus: #1a5fb4;
   --color-border: #6b7a73;
 
-  /* Charts (DESIGN.md, Charts): neutral ink only, never accent or a cat- pastel. ink = main series,
+  /* Charts: neutral ink only, never accent or a cat- pastel. ink = main series,
      muted = second series and hatch lines, track = the empty bar behind a value. */
   --color-chart-ink: #3a4640;
   --color-chart-muted: #6b7a73;
   --color-chart-track: #e3e8e4;
 
-  /* Spending Category colours (DESIGN.md): a colour for the ring part, bar fill and icon stroke, and a tint for
+  /* Spending Category colours: a colour for the ring part, bar fill and icon stroke, and a tint for
      the icon tile. Only for charts split by Spending Category. */
   --color-spend-housing: #2f6f4f;
   --color-spend-housing-tint: #dcebe3;
