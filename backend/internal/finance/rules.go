@@ -99,6 +99,9 @@ type Txn struct {
 	// OwnCounterpart: the other side of the money is the User (see sameParty), or a debit
 	// went to the Pix recipient of a manual card (toRows).
 	OwnCounterpart bool
+	// BillClosesOn is the closing day of the stored bank bill Pluggy put the charge in, zero when it
+	// named none or a bill not stored; PostedOn is then that bill's due day.
+	BillClosesOn time.Time
 }
 
 // Classify sets the type of every auto Txn and returns those whose type or
@@ -240,6 +243,10 @@ type Plan struct {
 	Card     bool
 	// Category is the Spending Category of the latest charge, empty when it has none.
 	Category string
+	// Posted is the posted day of the latest charge, zero when unknown. Named is whether the bank
+	// named the bill of that charge: Month is then the bill's and placePlans leaves it.
+	Posted time.Time
+	Named  bool
 }
 
 // PlanName is the description without its installment token, or the merchant

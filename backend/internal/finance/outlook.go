@@ -21,6 +21,18 @@ type StoredBill struct {
 	ClosesOn, DueOn time.Time
 	TotalCents      int64
 	Paid            bool // a debit off the cards matched its total
+	// HoldsClosingDay is whether the bank put the charges posted on ClosesOn in this bill, as
+	// decided by decideClosingDays; false keeps the rule that they go to the next one.
+	HoldsClosingDay bool
+}
+
+// Edge is the first posted day of the bill after this one: the day after ClosesOn when the
+// bank's bill holds the closing day's charges, ClosesOn itself otherwise (ADR 0021, amended).
+func (b StoredBill) Edge() time.Time {
+	if b.HoldsClosingDay {
+		return b.ClosesOn.AddDate(0, 0, 1)
+	}
+	return b.ClosesOn
 }
 
 // CardBill is what one card's bill takes from a month. FromBank is true when
@@ -169,6 +181,13 @@ type PlannedLine struct {
 //
 // shortcut: a card-paid Bill counts twice in the current month until its charge posts (last month's charge is in this month's card bill, this month's is still expected), upgrade when the PWA shows it.
 func Outlook(rows []Txn, cards []Card, manual []ManualCard, plans []Plan, bills [][]MonthBill, income *int64, limits, baseline map[string]int64, contribution int64, today, from time.Time, months int) []MonthOutlook {
+	cards = decideClosingDays(cards, rows)
+	return outlookOf(rows, cards, manual, placePlans(plans, cards), bills, income, limits, baseline, contribution, today, from, months)
+}
+
+// outlookOf is Outlook for cards decideClosingDays has decided and plans placePlans has placed,
+// which loadOutlook does once for its own use of the plans.
+func outlookOf(rows []Txn, cards []Card, manual []ManualCard, plans []Plan, bills [][]MonthBill, income *int64, limits, baseline map[string]int64, contribution int64, today, from time.Time, months int) []MonthOutlook {
 	byCard := map[string][]Txn{}
 	for _, t := range rows {
 		byCard[t.SourceID] = append(byCard[t.SourceID], t)
@@ -236,7 +255,7 @@ func Outlook(rows []Txn, cards []Card, manual []ManualCard, plans []Plan, bills 
 			if isCurrent(m) {
 				bill, span = currentCardBill(c, byCard[c.ID], today)
 				for _, t := range byCard[c.ID] {
-					if span.from.IsZero() && monthIndex(t.PostedOn) == monthIndex(m) || !span.from.IsZero() && span.holds(t.Posted) {
+					if span.from.IsZero() && monthIndex(t.PostedOn) == monthIndex(m) || !span.from.IsZero() && span.holds(t) {
 						held = append(held, t)
 					}
 				}
@@ -427,10 +446,127 @@ const closingDrift = 7
 
 // billSpan is the posted days [from, to) of a card's charges one bill holds; a zero to is an open bill,
 // which holds them until its next closing (until, exclusive): an installment sent ahead past it is dated in its own month.
-type billSpan struct{ from, to, until time.Time }
+//
+// closing is the closing day of a closed bill, the one a charge the bank named into it must give.
+type billSpan struct{ from, to, until, closing time.Time }
 
-func (s billSpan) holds(posted time.Time) bool {
+// holds is whether the bill holds the charge: by the bill the bank named for it when it did
+// (never the open bill when that one is closed, and a closed bill only when it is its own),
+// else by the day it posted.
+func (s billSpan) holds(t Txn) bool {
+	if !t.BillClosesOn.IsZero() {
+		if !s.to.IsZero() {
+			return t.BillClosesOn.Equal(s.closing)
+		}
+		gap := t.BillClosesOn.Sub(s.until)
+		return t.BillClosesOn.After(s.from) && gap <= closingDrift*24*time.Hour && -gap <= closingDrift*24*time.Hour
+	}
+	posted := t.Posted
 	return !posted.Before(s.from) && (s.to.IsZero() || posted.Before(s.to)) && (s.until.IsZero() || posted.Before(s.until))
+}
+
+// billStart is the first posted day of the bill b follows prev (nil for the earliest stored): the
+// edge of prev, or a month before the closing when prev is missing or older.
+func billStart(prev *StoredBill, b StoredBill) time.Time {
+	start := b.ClosesOn.AddDate(0, 0, -31)
+	if prev != nil && prev.Edge().After(start) {
+		start = prev.Edge()
+	}
+	return start
+}
+
+// decideClosingDays decides, for each stored bill of each card, whether the bank put the charges
+// posted on its closing day in it (StoredBill.HoldsClosingDay): when its total is the spend through
+// the closing day and not the spend before it. Both or neither keep the rule that they go to the
+// next bill. The charges are those from the previous bill's edge; a charge the bank named into a
+// bill counts only in that one, and in both sums. It returns the cards with their bills sorted by
+// closing, leaving the inputs as they are.
+// shortcut: a bill whose charges are partly outside rows sums short and nearly always matches nothing, so it keeps the old rule; read more rows if it must not.
+func decideClosingDays(cards []Card, rows []Txn) []Card {
+	out := slices.Clone(cards)
+	for i, c := range out {
+		if len(c.Bills) == 0 {
+			continue
+		}
+		bills := slices.Clone(c.Bills)
+		slices.SortFunc(bills, func(a, b StoredBill) int { return a.ClosesOn.Compare(b.ClosesOn) })
+		for j := range bills {
+			var prev *StoredBill
+			if j > 0 {
+				prev = &bills[j-1]
+			}
+			start, closing := billStart(prev, bills[j]), bills[j].ClosesOn
+			var before, through []Txn
+			for _, t := range rows {
+				switch {
+				case t.SourceID != c.ID:
+				case !t.BillClosesOn.IsZero():
+					if t.BillClosesOn.Equal(closing) {
+						before, through = append(before, t), append(through, t)
+					}
+				case t.Posted.Before(start):
+				default:
+					if t.Posted.Before(closing) {
+						before = append(before, t)
+					}
+					if t.Posted.Before(closing.AddDate(0, 0, 1)) {
+						through = append(through, t)
+					}
+				}
+			}
+			bills[j].HoldsClosingDay = bills[j].TotalCents == MonthTotals(through).Spend && bills[j].TotalCents != MonthTotals(before).Spend
+		}
+		out[i].Bills = bills
+	}
+	return out
+}
+
+// chargeDue is the due day of the bill a card charge posted on posted without a named bill falls in,
+// for a card decideClosingDays decided: the stored bill whose posted days hold it; from the latest
+// stored edge on, the typed days applied to the day or to the bank's latest edge plus closingDrift if
+// later (the bill after a closing cannot close sooner); otherwise today's CountsOn.
+func chargeDue(c Card, posted time.Time) time.Time {
+	for i, b := range c.Bills {
+		var prev *StoredBill
+		if i > 0 {
+			prev = &c.Bills[i-1]
+		}
+		if !posted.Before(billStart(prev, b)) && posted.Before(b.Edge()) {
+			return b.DueOn
+		}
+	}
+	if c.CloseDay == 0 || c.DueDay == 0 {
+		return posted
+	}
+	if n := len(c.Bills); n > 0 {
+		if l := c.Bills[n-1].Edge(); !posted.Before(l) {
+			posted = later(posted, l.AddDate(0, 0, closingDrift))
+		}
+	}
+	return CountsOn(posted, "credit_card", c.CloseDay, c.DueDay)
+}
+
+func later(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
+}
+
+// placePlans moves each card plan to the month of the bill its latest charge is in (chargeDue), so
+// the plan and the open bill agree on what a bank's closing holds. A plan the bank named a bill
+// for, one without a posted day and one on a Source that is no card in cards keep their month.
+func placePlans(plans []Plan, cards []Card) []Plan {
+	out := slices.Clone(plans)
+	for i, p := range out {
+		j := slices.IndexFunc(cards, func(c Card) bool { return c.ID == p.SourceID })
+		if !p.Card || p.Named || p.Posted.IsZero() || j < 0 {
+			continue
+		}
+		due := chargeDue(cards[j], p.Posted)
+		out[i].Month = time.Date(due.Year(), due.Month(), 1, 0, 0, 0, 0, time.UTC)
+	}
+	return out
 }
 
 // nextClosing is the typed closing after today, or the day after today without typed days.
@@ -475,29 +611,33 @@ func currentCardBill(c Card, rows []Txn, today time.Time) (CardBill, billSpan) {
 	switch {
 	case last != nil && !last.Paid && !today.After(last.DueOn):
 		out.AmountCents, out.FromBank, out.DueOn, out.ClosesOn = last.TotalCents, true, &last.DueOn, &last.ClosesOn
-		span = billSpan{from: last.ClosesOn.AddDate(0, -1, 0), to: last.ClosesOn}
+		span = billSpan{from: last.ClosesOn.AddDate(0, -1, 0), to: last.Edge(), closing: last.ClosesOn}
 		for _, b := range c.Bills {
-			if b.ClosesOn.Before(last.ClosesOn) && b.ClosesOn.After(span.from) {
-				span.from = b.ClosesOn
+			if b.ClosesOn.Before(last.ClosesOn) && b.Edge().After(span.from) {
+				span.from = b.Edge()
 			}
 		}
 		return out, span
 	case last != nil:
-		span.from = last.ClosesOn
+		span.from = last.Edge()
 	case !closes.IsZero():
 		span.from = closes
 		if due := CountsOn(closes.AddDate(0, 0, -1), "credit_card", c.CloseDay, c.DueDay); !today.After(due) {
-			span = billSpan{from: DueDate(closes.Year(), closes.Month()-1, c.CloseDay), to: closes}
+			span = billSpan{from: DueDate(closes.Year(), closes.Month()-1, c.CloseDay), to: closes, closing: closes}
 		}
 	default:
 		return dueCardBill(c, rows, billSpan{}, time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)), span
 	}
 	if span.to.IsZero() {
-		span.until = nextClosing(c, today)
+		at := today
+		if last != nil && !closes.IsZero() { // typed days: the bill after a bank closing cannot close within closingDrift of it
+			at = later(today, last.ClosesOn.AddDate(0, 0, closingDrift))
+		}
+		span.until = nextClosing(c, at)
 	}
 	var held []Txn
 	for _, t := range rows {
-		if span.holds(t.Posted) {
+		if span.holds(t) {
 			held = append(held, t)
 		}
 	}
@@ -519,7 +659,7 @@ func cycleOf(c Card, bill CardBill, span billSpan, today time.Time) BillCycle {
 		cy.HeldTo, cy.Closed, cy.ClosesOn = day(span.to), true, day(span.to)
 		cy.DueOn = day(CountsOn(span.to.AddDate(0, 0, -1), "credit_card", c.CloseDay, c.DueDay))
 	case typed:
-		cy.HeldTo, cy.ClosesOn, cy.DueOn = day(span.until), day(span.until), day(CountsOn(today, "credit_card", c.CloseDay, c.DueDay))
+		cy.HeldTo, cy.ClosesOn, cy.DueOn = day(span.until), day(span.until), day(CountsOn(span.until.AddDate(0, 0, -1), "credit_card", c.CloseDay, c.DueDay))
 	default:
 		cy.HeldTo = day(span.until)
 	}
@@ -536,21 +676,21 @@ func dueCardBill(c Card, rows []Txn, taken billSpan, m time.Time) CardBill {
 	var cutoff time.Time
 	for _, b := range c.Bills {
 		// A bill the current month already counted, or moved past once paid: its charges stay out too.
-		decided := !taken.from.IsZero() && (!b.ClosesOn.After(taken.from) || !taken.to.IsZero() && !b.ClosesOn.After(taken.to))
+		decided := !taken.from.IsZero() && (!b.Edge().After(taken.from) || !taken.to.IsZero() && !b.Edge().After(taken.to))
 		switch {
-		case decided && b.ClosesOn.After(cutoff):
-			cutoff = b.ClosesOn
+		case decided && b.Edge().After(cutoff):
+			cutoff = b.Edge()
 		case decided:
 		case monthIndex(b.DueOn) == monthIndex(m):
 			out.AmountCents, out.FromBank, out.DueOn, out.ClosesOn = b.TotalCents, true, &b.DueOn, &b.ClosesOn
 			return out
-		case monthIndex(b.DueOn) < monthIndex(m) && b.ClosesOn.After(cutoff):
-			cutoff = b.ClosesOn
+		case monthIndex(b.DueOn) < monthIndex(m) && b.Edge().After(cutoff):
+			cutoff = b.Edge()
 		}
 	}
 	var inMonth []Txn
 	for _, t := range rows {
-		if monthIndex(t.PostedOn) == monthIndex(m) && !t.Posted.Before(cutoff) && (taken.from.IsZero() || !taken.holds(t.Posted)) {
+		if monthIndex(t.PostedOn) == monthIndex(m) && (!t.BillClosesOn.IsZero() || !t.Posted.Before(cutoff)) && (taken.from.IsZero() || !taken.holds(t)) {
 			inMonth = append(inMonth, t)
 		}
 	}
