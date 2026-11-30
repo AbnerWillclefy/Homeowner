@@ -12,7 +12,8 @@ import (
 )
 
 type moveBody struct {
-	CompletedAt string `json:"completedAt"`
+	CompletedAt *string   `json:"completedAt"`
+	ResidentIDs *[]string `json:"residentIds"`
 }
 
 var moveErrors = []struct {
@@ -21,14 +22,16 @@ var moveErrors = []struct {
 	code   string
 }{
 	{dayplan.ErrCompletionNotFound, http.StatusNotFound, "completion not found"},
-	{dayplan.ErrNotYours, http.StatusConflict, "not_yours"},
 	{dayplan.ErrInFuture, http.StatusBadRequest, "in_future"},
 	{dayplan.ErrTooOld, http.StatusBadRequest, "too_old"},
 	{dayplan.ErrBeforeTask, http.StatusBadRequest, "before_task"},
+	{dayplan.ErrWrongResidentCount, http.StatusBadRequest, "wrong_resident_count"},
+	{dayplan.ErrNotAResident, http.StatusBadRequest, "not_a_resident"},
 }
 
-// MoveCompletion answers PATCH /home/completions/{id}: the caller re-dates a
-// Completion they are named on (ADR 0018) and gets their own detail back.
+// MoveCompletion answers PATCH /home/completions/{id}: any Resident of the Home
+// corrects a Completion's time, its Residents or both (ADR 0031) and gets their
+// own detail back.
 func (h *Handler) MoveCompletion(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !chores.ValidID(id) {
@@ -39,13 +42,37 @@ func (h *Handler) MoveCompletion(w http.ResponseWriter, r *http.Request) {
 	if !httpx.DecodeBody(w, r, &body, 1<<10, true) {
 		return
 	}
-	at, err := time.Parse(time.RFC3339, body.CompletedAt)
-	if err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid_completed_at")
+	if body.CompletedAt == nil && body.ResidentIDs == nil {
+		httpx.WriteError(w, http.StatusBadRequest, "nothing_to_change")
 		return
 	}
+	var at *time.Time
+	if body.CompletedAt != nil {
+		t, err := time.Parse(time.RFC3339, *body.CompletedAt)
+		if err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_completed_at")
+			return
+		}
+		at = &t
+	}
+	var ids []string
+	if body.ResidentIDs != nil {
+		ids = *body.ResidentIDs
+		seen := map[string]bool{}
+		for _, rid := range ids {
+			if !chores.ValidID(rid) {
+				httpx.WriteError(w, http.StatusBadRequest, "not_a_resident")
+				return
+			}
+			if seen[rid] {
+				httpx.WriteError(w, http.StatusBadRequest, "wrong_resident_count")
+				return
+			}
+			seen[rid] = true
+		}
+	}
 	m := identity.CurrentMembership(r.Context())
-	err = h.mover.MoveCompletion(r.Context(), m.Home.ID, m.ResidentID, id, at, h.clock.Now())
+	err := h.mover.CorrectCompletion(r.Context(), m.Home.ID, id, at, ids, h.clock.Now())
 	for _, e := range moveErrors {
 		if errors.Is(err, e.err) {
 			httpx.WriteError(w, e.status, e.code)

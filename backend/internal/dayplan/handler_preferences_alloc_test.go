@@ -1,6 +1,8 @@
 package dayplan_test
 
 import (
+	"context"
+	"net/http"
 	"testing"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
@@ -61,5 +63,49 @@ func TestAChoreTwoResidentsDislikeAlternatesBetweenThem(t *testing.T) {
 	apitest.CheckIn(t, first, "energized")
 	if got := apitest.MineOf(t, first); len(got) != 1 || got[0]["reason"] != "deadline_today" {
 		t.Fatalf("after the Check-in: %v", got)
+	}
+}
+
+// Correcting who did a Chore moves turn-taking with the names (ADR 0031).
+func TestCorrectingACompletionsResidentsMovesTurnTaking(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	b := apitest.ExtraResident(t, app, a, "b@example.com")
+	for _, c := range []*apitest.Client{a, b} {
+		apitest.SetBaseline(t, c, map[string]any{"monday": 5, "tuesday": 5})
+	}
+	app.Clock.Set(apitest.MondayAt(6))
+	scrub := apitest.CreateChore(t, a, apitest.Chore("Scrub", 1, 2, "normal", []string{}))
+	apitest.SetPreference(t, a, scrub, "dislike")
+	apitest.SetPreference(t, b, scrub, "dislike")
+
+	app.Clock.Set(apitest.MondayAt(7))
+	app.RunAllocation(t)
+	first, second := a, b
+	if len(apitest.MineOf(t, a)) == 0 {
+		first, second = b, a
+	}
+	task := apitest.MineOf(t, first)[0]["id"].(string)
+	apitest.MustAct(t, first, "complete", task)
+
+	var completion, secondID string
+	if err := app.DB.QueryRow(context.Background(), `SELECT id FROM completions WHERE task_id = $1`, task).Scan(&completion); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.DB.QueryRow(context.Background(), `SELECT id FROM residents WHERE user_id = (SELECT id FROM users WHERE email = $1)`, map[bool]string{true: "a@example.com", false: "b@example.com"}[second == a]).Scan(&secondID); err != nil {
+		t.Fatal(err)
+	}
+	res := second.Do(http.MethodPatch, "/home/completions/"+completion, map[string]any{"residentIds": []string{secondID}}, nil)
+	apitest.ExpectStatus(t, res, http.StatusOK)
+
+	// Tuesday: the second one is now the last to have done it, so it goes back
+	// to the first, who has less Energy than the second.
+	apitest.SetBaseline(t, first, map[string]any{"tuesday": 3})
+	app.Clock.Set(apitest.MondayAt(7).AddDate(0, 0, 1))
+	app.RunAllocation(t)
+	got := apitest.MineOf(t, first)
+	if len(got) != 1 || len(apitest.MineOf(t, second)) != 0 || got[0]["reason"] != "turn_taking" {
+		t.Fatalf("Tuesday: first has %v, second has %v", got, apitest.MineOf(t, second))
 	}
 }
