@@ -79,7 +79,7 @@ describe("getDayPlan", () => {
       others: [],
       pool: [{ ...TASK }],
       doneToday: [],
-        };
+    };
     stubFetch(Response.json(body));
     expect(await getDayPlan()).toEqual({ kind: "ok", plan: body });
   });

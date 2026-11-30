@@ -71,7 +71,7 @@ export function todayHandlers(api: FakeApi): void {
         others: [],
         pool: [],
         doneToday: [],
-          };
+      };
       return json(200, state.dayPlan ?? unplanned);
     }),
   );
