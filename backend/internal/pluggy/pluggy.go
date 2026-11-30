@@ -114,8 +114,9 @@ type Transaction struct {
 	Counterpart *Party
 }
 
-// CreditCardMetadata is what Pluggy knows of an installment purchase.
+// CreditCardMetadata is what Pluggy knows of a card charge's installment and its bill.
 type CreditCardMetadata struct {
 	InstallmentNumber int
 	TotalInstallments int
+	BillID            string // the id of the bill the bank put the charge in, "" when absent
 }

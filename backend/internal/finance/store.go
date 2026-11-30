@@ -460,6 +460,8 @@ type Row struct {
 	// OwnCounterpart: the other side of the payment is the User, or a debit went to the
 	// Pix recipient of a manual card.
 	OwnCounterpart bool
+	// BillProviderID is the id of the bank bill Pluggy put the charge in, "" when it named none.
+	BillProviderID string
 }
 
 // samePurchase holds when installment rows a and b are parts of one purchase: the same
@@ -474,7 +476,7 @@ const samePurchase = `a.user_id = b.user_id AND a.source_id = b.source_id AND a.
 		- (extract(year FROM b.posted_on) * 12 + extract(month FROM b.posted_on) - b.installment_number)) <= 1`
 
 // UpsertTransactions writes one page with a single statement. A Transaction
-// seen again is refreshed, never duplicated; a type or category the User set
+// seen again is refreshed, never duplicated (its bank bill id too, kept when the sync names none); a type or category the User set
 // stays. It inserts by source only, so a Source deleted meanwhile fails the
 // foreign key instead of getting its rows back.
 //
@@ -489,23 +491,23 @@ const samePurchase = `a.user_id = b.user_id AND a.source_id = b.source_id AND a.
 func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string, rows []Row, now time.Time) error {
 	n := len(rows)
 	ids, days, cents, descs, keys, types := make([]string, n), make([]time.Time, n), make([]int64, n), make([]string, n), make([]string, n), make([]string, n)
-	inst, total, cats, own := make([]int32, n), make([]int32, n), make([]string, n), make([]bool, n)
+	inst, total, cats, own, billIDs := make([]int32, n), make([]int32, n), make([]string, n), make([]bool, n), make([]string, n)
 	for i, r := range rows {
-		cats[i], own[i] = r.Category, r.OwnCounterpart
+		cats[i], own[i], billIDs[i] = r.Category, r.OwnCounterpart, r.BillProviderID
 		ids[i], days[i], cents[i], descs[i], keys[i], types[i] = r.ProviderID, r.PostedOn, r.AmountCents, r.Description, r.MerchantKey, r.Type
 		inst[i], total[i] = r.InstallmentNumber, r.TotalInstallments
 	}
 	_, err := s.db.Exec(ctx, `
 		INSERT INTO finance_transactions (user_id, source_id, provider_id, posted_on, amount_cents, currency, description,
-			merchant_key, type, type_set_by, spending_category, category_set_by, installment_number, total_installments, own_counterpart, note, created_at, updated_at)
+			merchant_key, type, type_set_by, spending_category, category_set_by, installment_number, total_installments, own_counterpart, bill_provider_id, note, created_at, updated_at)
 		SELECT $1, $2, p.provider_id, p.posted_on, p.amount_cents, 'BRL', p.description, p.merchant_key, p.type, 'auto',
 			CASE WHEN p.type = 'expense' THEN COALESCE(sib.spending_category, mc.spending_category, NULLIF(p.category, ''), 'other') END,
 			CASE WHEN p.type = 'expense' THEN
 				CASE WHEN sib.spending_category IS NOT NULL THEN 'user'
 					WHEN mc.spending_category IS NOT NULL OR p.category <> '' THEN 'auto' ELSE 'fallback' END END,
-			NULLIF(p.inst, 0), NULLIF(p.total, 0), p.own, nsib.note, $3, $3
-		FROM unnest($4::text[], $5::date[], $6::bigint[], $7::text[], $8::text[], $9::text[], $10::int[], $11::int[], $12::text[], $13::bool[])
-			AS p (provider_id, posted_on, amount_cents, description, merchant_key, type, inst, total, category, own)
+			NULLIF(p.inst, 0), NULLIF(p.total, 0), p.own, NULLIF(p.bill, ''), nsib.note, $3, $3
+		FROM unnest($4::text[], $5::date[], $6::bigint[], $7::text[], $8::text[], $9::text[], $10::int[], $11::int[], $12::text[], $13::bool[], $14::text[])
+			AS p (provider_id, posted_on, amount_cents, description, merchant_key, type, inst, total, category, own, bill)
 		LEFT JOIN finance_merchant_categories mc ON mc.user_id = $1 AND mc.merchant_key = p.merchant_key
 		LEFT JOIN LATERAL (
 			SELECT a.spending_category FROM finance_transactions a
@@ -524,6 +526,8 @@ func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string,
 		ON CONFLICT (source_id, provider_id) DO UPDATE SET
 			posted_on = EXCLUDED.posted_on, amount_cents = EXCLUDED.amount_cents, description = EXCLUDED.description,
 			merchant_key = EXCLUDED.merchant_key, own_counterpart = EXCLUDED.own_counterpart,
+			-- a later sync that names no bill keeps the known one; a moved charge takes the new
+			bill_provider_id = COALESCE(EXCLUDED.bill_provider_id, finance_transactions.bill_provider_id),
 			installment_number = COALESCE(finance_transactions.installment_number, EXCLUDED.installment_number),
 			total_installments = COALESCE(finance_transactions.total_installments, EXCLUDED.total_installments),
 			-- a user-set part keeps its updated_at: the sibling lookup reads it as the User's last edit
@@ -533,7 +537,7 @@ func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string,
 				AND EXCLUDED.type = 'expense' THEN EXCLUDED.spending_category ELSE finance_transactions.spending_category END,
 			category_set_by = CASE WHEN finance_transactions.category_set_by = 'fallback' AND finance_transactions.type_set_by = 'auto'
 				AND EXCLUDED.type = 'expense' THEN EXCLUDED.category_set_by ELSE finance_transactions.category_set_by END`,
-		userID, sourceID, now, ids, days, cents, descs, keys, types, inst, total, cats, own)
+		userID, sourceID, now, ids, days, cents, descs, keys, types, inst, total, cats, own, billIDs)
 	return err
 }
 
@@ -541,21 +545,30 @@ func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string,
 // Source's name, then what CountsOn needs.
 const transactionColumns = `t.id, t.source_id, t.posted_on::text, t.description, COALESCE(s.display_name, s.name), t.amount_cents, t.currency, t.type,
 	t.spending_category, t.type_set_by, t.category_set_by, t.installment_number, t.total_installments, t.note,
-	t.posted_on, s.kind, COALESCE(s.bill_close_day, 0), COALESCE(s.bill_due_day, 0)`
+	t.posted_on, s.kind, COALESCE(s.bill_close_day, 0), COALESCE(s.bill_due_day, 0), bb.due_on`
 
-// scanTransaction reads transactionColumns and sets CountsOn.
+// namedBill joins the stored bank bill a card charge names (bill_provider_id); a bill id that matches
+// no stored bill, because it has not synced, is left unjoined, as if the charge named none.
+const namedBill = `LEFT JOIN finance_card_bills bb ON bb.source_id = t.source_id AND bb.provider_id = t.bill_provider_id`
+
+// scanTransaction reads transactionColumns and sets CountsOn: the due day of the bill the bank named, else
+// CountsOn's.
 func scanTransaction(r pgx.Row) (TransactionResponse, time.Time, error) {
 	var t TransactionResponse
 	var n, total *int
 	var posted time.Time
 	var kind Kind
 	var closeDay, dueDay int
+	var billDue *time.Time
 	err := r.Scan(&t.ID, &t.SourceID, &t.PostedOn, &t.Description, &t.SourceName, &t.AmountCents, &t.Currency, &t.Type,
-		&t.SpendingCategory, &t.TypeSetBy, &t.CategorySetBy, &n, &total, &t.Note, &posted, &kind, &closeDay, &dueDay)
+		&t.SpendingCategory, &t.TypeSetBy, &t.CategorySetBy, &n, &total, &t.Note, &posted, &kind, &closeDay, &dueDay, &billDue)
 	if n != nil && total != nil {
 		t.Installment = &InstallmentResponse{Number: *n, Total: *total}
 	}
 	on := CountsOn(posted, kind, closeDay, dueDay)
+	if billDue != nil {
+		on = *billDue
+	}
 	t.CountsOn = on.Format(time.DateOnly)
 	return t, on, err
 }
@@ -566,12 +579,13 @@ func scanTransaction(r pgx.Row) (TransactionResponse, time.Time, error) {
 const billLead = 2
 
 // MonthTransactions returns the User's Transactions that count in [from, to)
-// (CountsOn), newest posted first.
+// (CountsOn), newest posted first. It reads rows posted up to a month past to, for a charge the
+// bank billed in an earlier bill than its posted day suggests.
 func (s *Store) MonthTransactions(ctx context.Context, userID string, from, to time.Time) ([]TransactionResponse, error) {
 	rows, err := s.db.Query(ctx, `SELECT `+transactionColumns+`
-		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id
+		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id `+namedBill+`
 		WHERE t.user_id = $1 AND t.posted_on >= $2 AND t.posted_on < $3
-		ORDER BY t.posted_on DESC, t.id`, userID, from.AddDate(0, -billLead, 0), to)
+		ORDER BY t.posted_on DESC, t.id`, userID, from.AddDate(0, -billLead, 0), to.AddDate(0, 1, 0))
 	if err != nil {
 		return nil, err
 	}
@@ -592,12 +606,14 @@ func (s *Store) MonthTransactions(ctx context.Context, userID string, from, to t
 // SpendRows returns what the daily pace, the commitments outlook and the savings suggestion read of the
 // User's Transactions that count in [from, to): Source, signed amount, type and
 // category, with PostedOn set to the CountsOn day (Posted keeps the posted day) and Linked set when a Bill
-// payment (not undone) points at it.
+// payment (not undone) points at it. A charge that names a stored bank bill counts on that bill's due day,
+// and carries its closing day in BillClosesOn.
 func (s *Store) SpendRows(ctx context.Context, userID string, from, to time.Time) ([]Txn, error) {
 	rows, err := s.db.Query(ctx, `SELECT t.posted_on, t.amount_cents, t.type, t.spending_category, t.source_id,
 			s.kind, COALESCE(s.bill_close_day, 0), COALESCE(s.bill_due_day, 0),
-			EXISTS (SELECT 1 FROM finance_bill_payments p WHERE p.transaction_id = t.id AND p.undone_at IS NULL)
-		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id
+			EXISTS (SELECT 1 FROM finance_bill_payments p WHERE p.transaction_id = t.id AND p.undone_at IS NULL),
+			bb.due_on, bb.closes_on
+		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id `+namedBill+`
 		WHERE t.user_id = $1 AND t.posted_on >= $2 AND t.posted_on < $3`, userID, from.AddDate(0, -billLead, 0), to)
 	if err != nil {
 		return nil, err
@@ -609,11 +625,16 @@ func (s *Store) SpendRows(ctx context.Context, userID string, from, to time.Time
 		var category *string
 		var kind Kind
 		var closeDay, dueDay int
-		if err := rows.Scan(&t.PostedOn, &t.AmountCents, &t.Type, &category, &t.SourceID, &kind, &closeDay, &dueDay, &t.Linked); err != nil {
+		var billDue, billCloses *time.Time
+		if err := rows.Scan(&t.PostedOn, &t.AmountCents, &t.Type, &category, &t.SourceID, &kind, &closeDay, &dueDay, &t.Linked, &billDue, &billCloses); err != nil {
 			return nil, err
 		}
 		t.Posted = t.PostedOn
-		if t.PostedOn = CountsOn(t.PostedOn, kind, closeDay, dueDay); t.PostedOn.Before(from) || !t.PostedOn.Before(to) {
+		t.PostedOn = CountsOn(t.PostedOn, kind, closeDay, dueDay)
+		if billDue != nil {
+			t.PostedOn, t.BillClosesOn = *billDue, *billCloses
+		}
+		if t.PostedOn.Before(from) || !t.PostedOn.Before(to) {
 			continue
 		}
 		if category != nil {
@@ -707,7 +728,7 @@ func (s *Store) UpdateTransaction(ctx context.Context, userID, id string, typ, c
 		}
 	}
 	out, _, err = scanTransaction(tx.QueryRow(ctx, `SELECT `+transactionColumns+`
-		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id WHERE t.id = $1`, id))
+		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id `+namedBill+` WHERE t.id = $1`, id))
 	if err != nil {
 		return out, true, err
 	}
@@ -723,13 +744,14 @@ func ptr(s string) *string { return &s }
 // keeps the repeated charges of a plan from counting twice, and a centavo of
 // rounding between them keeps it one plan. It is done here, not in SQL, because
 // the bill month needs CountsOn: card charges post on different days, so the
-// posted month alone would split one plan in two. shortcut: a card without bill
+// posted month alone would split one plan in two. A charge that names a stored bank bill counts on its due day;
+// the plan keeps Posted and Named so placePlans can place the others by the bank's closings. shortcut: a card without bill
 // days still counts on posted_on, so its drift remains, until the Resident sets them.
 func (s *Store) InstallmentPlans(ctx context.Context, userID string) ([]Plan, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT t.description, t.merchant_key, t.installment_number, t.total_installments, -t.amount_cents, t.posted_on,
-			t.source_id, s.kind, COALESCE(s.bill_close_day, 0), COALESCE(s.bill_due_day, 0), COALESCE(t.spending_category, '')
-		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id
+			t.source_id, s.kind, COALESCE(s.bill_close_day, 0), COALESCE(s.bill_due_day, 0), COALESCE(t.spending_category, ''), bb.due_on
+		FROM finance_transactions t JOIN finance_sources s ON s.id = t.source_id `+namedBill+`
 		WHERE t.user_id = $1 AND t.type = 'expense' AND t.amount_cents < 0 AND t.installment_number IS NOT NULL
 		ORDER BY t.installment_number DESC, t.posted_on DESC, t.id`, userID)
 	if err != nil {
@@ -748,11 +770,15 @@ func (s *Store) InstallmentPlans(ctx context.Context, userID string) ([]Plan, er
 		var posted time.Time
 		var kind Kind
 		var closeDay, dueDay int
-		if err := rows.Scan(&desc, &key, &p.Number, &p.Total, &p.AmountCents, &posted, &p.SourceID, &kind, &closeDay, &dueDay, &p.Category); err != nil {
+		var billDue *time.Time
+		if err := rows.Scan(&desc, &key, &p.Number, &p.Total, &p.AmountCents, &posted, &p.SourceID, &kind, &closeDay, &dueDay, &p.Category, &billDue); err != nil {
 			return nil, err
 		}
 		// A card installment is projected from the month its bill is due, as spending counts it.
 		on := CountsOn(posted, kind, closeDay, dueDay)
+		if billDue != nil {
+			on = *billDue
+		}
 		k := planKey{p.SourceID, key, p.Total, monthIndex(on) - (p.Number - 1)}
 		// Rows come highest number first, so the first of a plan is its latest. A part posted on
 		// the closing day and the next a day before the following one start a month apart.
@@ -768,6 +794,7 @@ func (s *Store) InstallmentPlans(ctx context.Context, userID string) ([]Plan, er
 		p.Name = PlanName(desc, key, p.Number, p.Total)
 		p.Card = kind == "credit_card"
 		p.Month = time.Date(on.Year(), on.Month(), 1, 0, 0, 0, 0, time.UTC)
+		p.Posted, p.Named = posted, billDue != nil
 		out = append(out, p)
 	}
 	return out, rows.Err()

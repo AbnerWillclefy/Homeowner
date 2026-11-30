@@ -171,8 +171,9 @@ func (h *HTTP) ListTransactions(ctx context.Context, apiKey, accountID string, f
 				Receiver httpParty `json:"receiver"`
 			} `json:"paymentData"`
 			Card *struct {
-				InstallmentNumber int `json:"installmentNumber"`
-				TotalInstallments int `json:"totalInstallments"`
+				InstallmentNumber int    `json:"installmentNumber"`
+				TotalInstallments int    `json:"totalInstallments"`
+				BillID            string `json:"billId"`
 			} `json:"creditCardMetadata"`
 		} `json:"results"`
 		Next *string `json:"next"`
@@ -213,7 +214,7 @@ func (h *HTTP) ListTransactions(ctx context.Context, apiKey, accountID string, f
 			tx.Counterpart = &Party{Name: p.Name, Document: p.Document.Value}
 		}
 		if r.Card != nil {
-			tx.CreditCardMetadata = &CreditCardMetadata{InstallmentNumber: r.Card.InstallmentNumber, TotalInstallments: r.Card.TotalInstallments}
+			tx.CreditCardMetadata = &CreditCardMetadata{InstallmentNumber: r.Card.InstallmentNumber, TotalInstallments: r.Card.TotalInstallments, BillID: r.Card.BillID}
 		}
 		page.Transactions[i] = tx
 	}

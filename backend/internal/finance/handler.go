@@ -430,20 +430,29 @@ func (h *Handler) loadOutlook(ctx context.Context, uid string, from time.Time, m
 	if lead := current.AddDate(0, billLead+1, 0); lead.After(end) {
 		end = lead
 	}
-	wide, err := h.store.SpendRows(ctx, uid, from, end)
+	// A month before from too: the bank's last closed bill can hold charges that count on a bill due before from,
+	// and decideClosingDays needs them to tell what its total holds. Outlook itself reads only the rows from from.
+	reach, err := h.store.SpendRows(ctx, uid, from.AddDate(0, -1, 0), end)
 	if err != nil {
 		return in, err
 	}
-	for _, t := range wide {
+	var wide []Txn
+	for _, t := range reach {
+		if t.PostedOn.Before(from) {
+			continue
+		}
+		wide = append(wide, t)
 		if t.PostedOn.Before(from.AddDate(0, months, 0)) { // the rows of the asked months only
 			in.rows = append(in.rows, t)
 		}
 	}
 	cards, err := h.store.CardSources(ctx, uid)
-	in.cards = cards
 	if err != nil {
 		return in, err
 	}
+	cards = decideClosingDays(cards, reach)
+	in.cards = cards
+	in.plans = placePlans(in.plans, cards)
 	if in.manual, err = h.store.ManualCards(ctx, uid); err != nil {
 		return in, err
 	}
@@ -476,7 +485,7 @@ func (h *Handler) loadOutlook(ctx context.Context, uid string, from time.Time, m
 	for i, b := range registered {
 		known[i] = Bill{ID: b.ID, Name: b.Name, ExpectedCents: b.ExpectedCents}
 	}
-	in.outlook = Outlook(wide, cards, in.manual, in.plans, bills, in.income, in.limits, plannedBaseline(prev, cards, known, current), contribution, now, from, months)
+	in.outlook = outlookOf(wide, cards, in.manual, in.plans, bills, in.income, in.limits, plannedBaseline(prev, cards, known, current), contribution, now, from, months)
 	return in, nil
 }
 
