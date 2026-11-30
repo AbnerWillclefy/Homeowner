@@ -4,6 +4,8 @@ import {
   captureInvite,
   clearPendingInvite,
   inviteTokenFromHash,
+  inviteTokenFromText,
+  storePendingInvite,
   readPendingInvite,
   type InviteStorage,
 } from "./pendingInvite";
@@ -44,6 +46,32 @@ describe("inviteTokenFromHash", () => {
     expect(inviteTokenFromHash("#invite=")).toBeNull();
     expect(inviteTokenFromHash("#invite=../admin")).toBeNull();
     expect(inviteTokenFromHash("#invite=a b")).toBeNull();
+  });
+});
+
+describe("inviteTokenFromText", () => {
+  it("reads the token from a whole link, and takes a bare token as it is", () => {
+    expect(inviteTokenFromText(`https://app.example.com/#invite=${TOKEN}`)).toBe(TOKEN);
+    expect(inviteTokenFromText(`  ${TOKEN}\n`)).toBe(TOKEN);
+    expect(inviteTokenFromText(TOKEN)).toBe(TOKEN);
+  });
+
+  it("is null for a link with another fragment, text with spaces, a bad token and nothing", () => {
+    expect(inviteTokenFromText("https://app.example.com/#other=1")).toBeNull();
+    expect(inviteTokenFromText("https://app.example.com/")).toBeNull();
+    expect(inviteTokenFromText(`convite ${TOKEN}`)).toBeNull();
+    expect(inviteTokenFromText("#invite=../admin")).toBeNull();
+    expect(inviteTokenFromText("")).toBeNull();
+    expect(inviteTokenFromText("   ")).toBeNull();
+  });
+});
+
+describe("storePendingInvite", () => {
+  it("keeps the token where readPendingInvite finds it, and does not throw on blocked storage", () => {
+    const storage = memoryStorage();
+    storePendingInvite(TOKEN, storage);
+    expect(readPendingInvite(storage)).toBe(TOKEN);
+    expect(() => storePendingInvite(TOKEN, throwing)).not.toThrow();
   });
 });
 
