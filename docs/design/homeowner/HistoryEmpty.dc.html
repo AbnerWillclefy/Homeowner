@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Histórico vazio</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<header class="hm-head"><div class="hm-head__text"><span class="hm-title">Nosso lar</span><span class="hm-sub">Plano todo dia às 7:00 · São Paulo</span></div></header>
+<div class="hm-scroll"></div>
+<div class="hm-overlay">
+<section class="hm-sheet hm-sheet--full" role="dialog" aria-modal="true" aria-labelledby="h-title">
+<span class="hm-sheet__grab" aria-hidden="true"></span>
+<div class="hm-sheet__head"><h1 id="h-title" class="hm-sheet__title">Histórico</h1><a class="br-iconbtn br-iconbtn--sm" href="Home.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="br-empty"><span class="br-empty__icon"><i class="ri ri-xl ri-history" aria-hidden="true"></i></span><h2 class="br-empty__title">Nada concluído ainda</h2><p class="br-empty__text">Cada tarefa concluída do lar aparece aqui, da mais recente para a mais antiga.</p></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>
