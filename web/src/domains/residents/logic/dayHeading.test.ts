@@ -64,3 +64,17 @@ describe("dayHeadingText", () => {
     });
   });
 });
+
+describe("dayHeadingText with the Home's date", () => {
+  const words = { today: "Today", yesterday: "Yesterday" };
+  const heading = { kind: "weekday", day: "2029-10-14" } as const;
+
+  it("adds the year when it differs from today's", () => {
+    expect(dayHeadingText(heading, "pt-BR", words, "2030-01-15")).toBe("domingo, 14 de outubro de 2029");
+    expect(dayHeadingText(heading, "en-US", words, "2030-01-15")).toBe("Sunday, October 14, 2029");
+  });
+
+  it("leaves the year out in today's year", () => {
+    expect(dayHeadingText({ kind: "weekday", day: "2030-01-12" }, "en-US", words, "2030-01-15")).toBe("Saturday, January 12");
+  });
+});

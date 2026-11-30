@@ -230,3 +230,107 @@ export async function moveCompletion(id: string, completedAt: string): Promise<M
     return { kind: "offline" };
   }
 }
+
+/** A Resident named on a history entry: enough for a name and a face. */
+export interface HistoryResident {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  initials: string;
+  avatarTone: string;
+}
+
+/** One Completion of the Home's history, as `GET /home/completions` lists it. */
+export interface HistoryEntry {
+  id: string;
+  choreId: string;
+  choreName: string;
+  /** The Category id, or "" when the API did not send one; `choreCategory` turns it into "other". */
+  category: string;
+  /** The instant, RFC 3339 (UTC). */
+  completedAt: string;
+  /** The Home-local date, YYYY-MM-DD: the group the entry belongs to. */
+  completedOn: string;
+  /** Who is named on it; [] when everyone left. */
+  residents: HistoryResident[];
+  /** True while it is within the 30 days a Completion can be corrected. */
+  editable: boolean;
+}
+
+/** One page of the history, newest first. */
+export interface HistoryPage {
+  /** Today in the Home's time zone, YYYY-MM-DD. */
+  date: string;
+  entries: HistoryEntry[];
+  /** The cursor of the next page, or null on the last one. */
+  next: string | null;
+}
+
+/** What narrows the history: a Resident id, a Category id, a Chore id, and `before`, the cursor of a page. */
+export interface HistoryParams {
+  resident?: string;
+  category?: string;
+  chore?: string;
+  before?: string;
+}
+
+export type HistoryResult =
+  | ({ kind: "ok" } & HistoryPage)
+  /** 404: the User has no Home. */
+  | { kind: "none" }
+  | { kind: "not-signed-in" }
+  | { kind: "offline" }
+  | { kind: "error" };
+
+function parseHistoryResident(value: unknown): HistoryResident | null {
+  if (!isRecord(value) || typeof value.id !== "string" || typeof value.name !== "string") return null;
+  const { id, name, photoUrl, initials, avatarTone } = value;
+  return {
+    id,
+    name,
+    photoUrl: typeof photoUrl === "string" && photoUrl !== "" ? photoUrl : null,
+    initials: typeof initials === "string" ? initials : "",
+    avatarTone: typeof avatarTone === "string" ? avatarTone : "",
+  };
+}
+
+function parseHistoryEntry(value: unknown): HistoryEntry | null {
+  if (!isRecord(value)) return null;
+  const { id, choreId, choreName, category, completedAt, completedOn, residents, editable } = value;
+  if (typeof id !== "string" || typeof choreId !== "string" || typeof choreName !== "string") return null;
+  if (typeof completedAt !== "string" || Number.isNaN(Date.parse(completedAt))) return null;
+  if (typeof completedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(completedOn)) return null;
+  // A missing `residents` reads as nobody named.
+  const named = residents === undefined || residents === null ? [] : Array.isArray(residents) ? parseAll(residents, parseHistoryResident) : null;
+  if (named === null) return null;
+  return { id, choreId, choreName, category: typeof category === "string" ? category : "", completedAt, completedOn, residents: named, editable: editable === true };
+}
+
+/** Strict: a page the app half understands would misplace entries, so anything off is an error with Retry. */
+function parseHistoryPage(body: unknown): HistoryPage | null {
+  if (!isRecord(body) || typeof body.date !== "string" || !Array.isArray(body.entries)) return null;
+  if (body.next !== null && body.next !== undefined && typeof body.next !== "string") return null;
+  const entries = parseAll(body.entries, parseHistoryEntry);
+  return entries === null ? null : { date: body.date, entries, next: body.next ?? null };
+}
+
+/** Reads `GET /home/completions`: empty filters are left out of the query string. */
+export async function getHistory(params: HistoryParams = {}): Promise<HistoryResult> {
+  const query = new URLSearchParams();
+  for (const key of ["resident", "category", "chore", "before"] as const) {
+    const value = params[key];
+    if (value) query.set(key, value);
+  }
+  const search = query.toString();
+  try {
+    const result = await authedRequest({ url: search === "" ? "/home/completions" : `/home/completions?${search}` });
+    if (result.kind === "not-signed-in") return result;
+    const { status, data } = result.response;
+    if (status === 404) return { kind: "none" };
+    if (status !== 200) return { kind: "error" };
+    const page = parseHistoryPage(data);
+    return page === null ? { kind: "error" } : { kind: "ok", ...page };
+  } catch {
+    return { kind: "offline" };
+  }
+}

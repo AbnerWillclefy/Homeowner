@@ -1,7 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { ApiFailure, toQueryData } from "../../../shared/query/ApiFailure";
 import { refetchUnlessSucceeded } from "../../../shared/query/queryClient";
-import { getResident, getResidents, type Resident, type ResidentDetail } from "./api";
+import { getHistory, getResident, getResidents, type HistoryPage, type HistoryParams, type Resident, type ResidentDetail } from "./api";
 
 /**
  * `GET /home/residents`, under the Home's key so a join or leave clears it (ADR 0013). It is a prefix of every
@@ -44,4 +44,25 @@ export const residentQuery = (id: string) =>
     },
     // Only the caller's own entry is kept fresh: a housemate's page still reads again on every visit.
     staleTime: (query) => (query.state.data?.you ? RESIDENT_STALE_MS : 0),
+  });
+
+/** The Home's history, `GET /home/completions`, under the Home's key so a join or leave clears it (ADR 0013). */
+export const historyKey = ["home", "completions"] as const;
+
+/** The filters that narrow the history; each is part of the query key, so a change starts again at page 1. */
+export type HistoryFilters = Omit<HistoryParams, "before">;
+
+/** The history in pages, newest first: each page's cursor is the next page's param. A failed call throws an `ApiFailure`. */
+export const historyQuery = (filters: HistoryFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...historyKey, filters],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }): Promise<HistoryPage> => {
+      const result = await getHistory({ ...filters, before: pageParam });
+      // Read only while there is a Home; no Home is a failure to show.
+      if (result.kind === "none") throw new ApiFailure("error");
+      const { date, entries, next } = toQueryData(result);
+      return { date, entries, next };
+    },
+    getNextPageParam: (last) => last.next ?? undefined,
   });
