@@ -62,6 +62,10 @@ _Avoid_: Priority, Urgency
 The record that specific people did a Task at a specific time. Any one of the Task's Residents can record it for all of them. A named Resident can correct its time, up to 30 days back.
 _Avoid_: Done flag, Checkmark
 
+**Home history**:
+Every Completion of the Home, newest first. Any Resident can correct one from the last 30 days.
+_Avoid_: Log, Activity feed
+
 ### Capacity
 
 **Energy**:
