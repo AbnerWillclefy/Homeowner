@@ -14,24 +14,41 @@ const ALLOCATION_TIME = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
 
 type Fields = Record<string, string>;
 
-const invalidHome = (fields: Fields) => json(400, { error: "invalid home", fields });
+const invalidHome = (fields: Fields) =>
+  json(400, { error: "invalid home", fields });
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
-const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
-const isNumbers = (value: unknown): value is number[] => Array.isArray(value) && value.every((item) => typeof item === "number");
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isWhole = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value);
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+const isNumbers = (value: unknown): value is number[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "number");
 
 /** Mirrors `settingsBody.validate` in backend/internal/homes/dto.go. */
-function settingsErrors({ name, timezone, allocationTime }: Record<string, unknown>): Fields {
+function settingsErrors({
+  name,
+  timezone,
+  allocationTime,
+}: Record<string, unknown>): Fields {
   const fields: Fields = {};
-  if (typeof name === "string" && [...name.trim()].length > MAX_HOME_NAME_RUNES) fields["name"] = "too_long";
-  if (typeof timezone !== "string" || timezone === "") fields["timezone"] = "required";
-  else if (timezone === "Local" || !isZone(timezone)) fields["timezone"] = "unknown";
+  if (typeof name === "string" && [...name.trim()].length > MAX_HOME_NAME_RUNES)
+    fields["name"] = "too_long";
+  if (typeof timezone !== "string" || timezone === "")
+    fields["timezone"] = "required";
+  else if (timezone === "Local" || !isZone(timezone))
+    fields["timezone"] = "unknown";
 
-  const match = typeof allocationTime === "string" ? ALLOCATION_TIME.exec(allocationTime) : null;
-  if (typeof allocationTime !== "string" || allocationTime === "") fields["allocationTime"] = "required";
+  const match =
+    typeof allocationTime === "string"
+      ? ALLOCATION_TIME.exec(allocationTime)
+      : null;
+  if (typeof allocationTime !== "string" || allocationTime === "")
+    fields["allocationTime"] = "required";
   else if (match === null) fields["allocationTime"] = "invalid";
-  else if (!["00", "15", "30", "45"].includes(match[2]!)) fields["allocationTime"] = "not_quarter_hour";
+  else if (!["00", "15", "30", "45"].includes(match[2]!))
+    fields["allocationTime"] = "not_quarter_hour";
   return fields;
 }
 
@@ -61,15 +78,21 @@ export function choreErrors(value: unknown, state: FakeState): Fields {
   else if ([...name].length > MAX_NAME_RUNES) fields["name"] = "too_long";
 
   const category = chore["category"];
-  if (typeof category !== "string" || category === "") fields["category"] = "required";
+  if (typeof category !== "string" || category === "")
+    fields["category"] = "required";
   else if (!state.categories.includes(category)) fields["category"] = "unknown";
 
   const importance = chore["importance"];
-  if (typeof importance !== "string" || importance === "") fields["importance"] = "required";
+  if (typeof importance !== "string" || importance === "")
+    fields["importance"] = "required";
   else if (!IMPORTANCES.includes(importance)) fields["importance"] = "unknown";
 
   const demands = chore["demands"];
-  if (!isStrings(demands) || demands.some((demand) => !state.demands.includes(demand))) fields["demands"] = "unknown";
+  if (
+    !isStrings(demands) ||
+    demands.some((demand) => !state.demands.includes(demand))
+  )
+    fields["demands"] = "unknown";
 
   const effort = intCode(chore["baseEffort"], 1, 5);
   if (effort) fields["baseEffort"] = effort;
@@ -82,8 +105,10 @@ export function choreErrors(value: unknown, state: FakeState): Fields {
   }
 
   const days = chore["allowedWeekdays"];
-  if (!Array.isArray(days) || !days.every(isWhole)) fields["allowedWeekdays"] = "invalid";
-  else if (days.some((day) => day < 0 || day > 6)) fields["allowedWeekdays"] = "out_of_range";
+  if (!Array.isArray(days) || !days.every(isWhole))
+    fields["allowedWeekdays"] = "invalid";
+  else if (days.some((day) => day < 0 || day > 6))
+    fields["allowedWeekdays"] = "out_of_range";
 
   if (typeof chore["buildsUp"] !== "boolean") fields["buildsUp"] = "invalid";
   return fields;
@@ -105,7 +130,10 @@ function isChoreWire(value: unknown): value is ChoreWire {
 }
 
 /** The Home settings and Chores of a valid body, or every field that was wrong. */
-function parseHome(body: unknown, state: FakeState): { home: HomeSettings; chores: ChoreWire[] } | { fields: Fields } {
+function parseHome(
+  body: unknown,
+  state: FakeState,
+): { home: HomeSettings; chores: ChoreWire[] } | { fields: Fields } {
   const record: Record<string, unknown> = isRecord(body) ? body : {};
   const fields = settingsErrors(record);
   const { timezone, allocationTime } = record;
@@ -114,10 +142,17 @@ function parseHome(body: unknown, state: FakeState): { home: HomeSettings; chore
   else if (raw.length > MAX_NEW_HOME_CHORES) fields["chores"] = "too_many";
   else {
     raw.forEach((chore, index) => {
-      for (const [field, code] of Object.entries(choreErrors(chore, state))) fields[`chores.${index}.${field}`] = code;
+      for (const [field, code] of Object.entries(choreErrors(chore, state)))
+        fields[`chores.${index}.${field}`] = code;
     });
   }
-  if (Object.keys(fields).length > 0 || !Array.isArray(raw) || typeof timezone !== "string" || typeof allocationTime !== "string") return { fields };
+  if (
+    Object.keys(fields).length > 0 ||
+    !Array.isArray(raw) ||
+    typeof timezone !== "string" ||
+    typeof allocationTime !== "string"
+  )
+    return { fields };
   const chores = raw.filter(isChoreWire);
   // Unreachable once the errors above are empty; keeps the narrowing honest.
   if (chores.length !== raw.length) return { fields: { chores: "invalid" } };
@@ -132,9 +167,14 @@ export function homeHandlers(api: FakeApi): void {
     signedIn((request, state) => {
       const result = parseHome(request.body, state);
       if ("fields" in result) return invalidHome(result.fields);
-      if (state.home !== null) return json(409, { error: "already a resident" });
+      if (state.home !== null)
+        return json(409, { error: "already a resident" });
 
-      const home: Home = { id: "home-1", ...result.home, name: result.home.name ?? "" };
+      const home: Home = {
+        id: "home-1",
+        ...result.home,
+        name: result.home.name ?? "",
+      };
       state.home = home;
       state.chores = result.chores.map((chore, index) => ({
         id: `chore-${index + 1}`,
@@ -144,8 +184,11 @@ export function homeHandlers(api: FakeApi): void {
         baseEffort: chore.baseEffort,
         importance: chore.importance,
         people: chore.people,
-        intervalDays: typeof chore.intervalDays === "number" ? chore.intervalDays : null,
-        allowedWeekdays: [...new Set(chore.allowedWeekdays)].sort((a, b) => a - b),
+        intervalDays:
+          typeof chore.intervalDays === "number" ? chore.intervalDays : null,
+        allowedWeekdays: [...new Set(chore.allowedWeekdays)].sort(
+          (a, b) => a - b,
+        ),
         buildsUp: chore.buildsUp,
         responsibleResidentId: null,
       }));
@@ -164,7 +207,12 @@ export function homeHandlers(api: FakeApi): void {
       if (state.home === null) return json(404, { error: "no home" });
       const { name, timezone, allocationTime } = request.body as HomeSettings;
       // Like the API, an omitted name clears it.
-      state.home = { ...state.home, name: typeof name === "string" ? name.trim() : "", timezone, allocationTime };
+      state.home = {
+        ...state.home,
+        name: typeof name === "string" ? name.trim() : "",
+        timezone,
+        allocationTime,
+      };
       return json(200, state.home);
     }),
   );
@@ -176,7 +224,10 @@ export function homeHandlers(api: FakeApi): void {
     signedIn((_, state) => {
       if (state.home === null) return json(404, { error: "no home" });
       state.invitesMade = (state.invitesMade ?? 0) + 1;
-      return json(201, { token: `k7Q2-${state.invitesMade}`, expiresAt: new Date(Date.parse(FAKE_NOW) + WEEK_MS).toISOString() });
+      return json(201, {
+        token: `k7Q2-${state.invitesMade}`,
+        expiresAt: new Date(Date.parse(FAKE_NOW) + WEEK_MS).toISOString(),
+      });
     }),
   );
 }

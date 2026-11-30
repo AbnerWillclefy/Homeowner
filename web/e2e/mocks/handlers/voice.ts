@@ -37,23 +37,58 @@ export function voiceHandlers(api: FakeApi): void {
   api.on(
     "POST /home/voice/interpret",
     signedIn((request) => {
-      const transcript = String((request.body as { transcript?: unknown } | null)?.transcript ?? "");
-      if (transcript.includes("unavailable")) return json(503, { error: "unavailable" });
-      if (transcript.includes("limit")) return json(429, { error: "voice_daily_limit" });
+      const transcript = String(
+        (request.body as { transcript?: unknown } | null)?.transcript ?? "",
+      );
+      if (transcript.includes("unavailable"))
+        return json(503, { error: "unavailable" });
+      if (transcript.includes("limit"))
+        return json(429, { error: "voice_daily_limit" });
       if (transcript.includes("slow")) return json(504, { error: "timeout" });
       if (transcript.includes("laundry")) {
-        const candidates = [complete("task-a", "Laundry", "accept"), complete("task-b", "Laundry", "take")];
-        return json(200, { status: "ok", actions: [{ candidates }], remaining: 9 });
+        const candidates = [
+          complete("task-a", "Laundry", "accept"),
+          complete("task-b", "Laundry", "take"),
+        ];
+        return json(200, {
+          status: "ok",
+          actions: [{ candidates }],
+          remaining: 9,
+        });
       }
       if (transcript.includes("three")) {
-        const actions = [complete("task-a", "Laundry"), complete("task-b", "Dishes"), complete("task-c", "Trash")];
+        const actions = [
+          complete("task-a", "Laundry"),
+          complete("task-b", "Dishes"),
+          complete("task-c", "Trash"),
+        ];
         return json(200, { status: "ok", actions, remaining: 9 });
       }
-      if (transcript.includes("last")) return json(200, { status: "ok", actions: [create("Water the plants")], remaining: 0 });
-      if (transcript.includes("few")) return json(200, { status: "ok", actions: [create("Water the plants")], remaining: 2 });
-      if (transcript.includes("nothing")) return json(200, { status: "nothing_understood", actions: [], remaining: 9 });
-      if (transcript.includes("many")) return json(200, { status: "too_many", actions: [], remaining: 9 });
-      return json(200, { status: "ok", actions: [create("Water the plants"), create("Sweep the porch")], remaining: 9 });
+      if (transcript.includes("last"))
+        return json(200, {
+          status: "ok",
+          actions: [create("Water the plants")],
+          remaining: 0,
+        });
+      if (transcript.includes("few"))
+        return json(200, {
+          status: "ok",
+          actions: [create("Water the plants")],
+          remaining: 2,
+        });
+      if (transcript.includes("nothing"))
+        return json(200, {
+          status: "nothing_understood",
+          actions: [],
+          remaining: 9,
+        });
+      if (transcript.includes("many"))
+        return json(200, { status: "too_many", actions: [], remaining: 9 });
+      return json(200, {
+        status: "ok",
+        actions: [create("Water the plants"), create("Sweep the porch")],
+        remaining: 9,
+      });
     }),
   );
 }

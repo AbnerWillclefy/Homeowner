@@ -13,7 +13,12 @@ export const FAKE_NOW = "2030-01-15T13:30:00Z";
  * opens by itself on an unchecked day) does not cover every screen. A spec about an unchecked day sets
  * `fakeState.checkIn` to `uncheckedDay()`.
  */
-const CHECKED_IN: CheckIn = { date: FAKE_TODAY, checkedIn: true, level: "normal", restrictions: [] };
+const CHECKED_IN: CheckIn = {
+  date: FAKE_TODAY,
+  checkedIn: true,
+  level: "normal",
+  restrictions: [],
+};
 
 /** A day with no Check-in yet: the hero card asks the Energy question and the dialog opens on launch. */
 export function uncheckedDay(date: string = FAKE_TODAY): CheckIn {
@@ -21,10 +26,16 @@ export function uncheckedDay(date: string = FAKE_TODAY): CheckIn {
 }
 
 /** The Energy the fake plans for each level, so a spec can tell a saved Check-in from the one it replaced. */
-const ENERGY_OF_LEVEL: Record<Level, number> = { drained: 0, low: 4, normal: 9, energized: 14 };
+const ENERGY_OF_LEVEL: Record<Level, number> = {
+  drained: 0,
+  low: 4,
+  normal: 9,
+  energized: 14,
+};
 
 // Type-only imports from the app: a value import pulls in its config, which reads `import.meta.env` that Node lacks.
-const isLevel = (value: unknown): value is Level => typeof value === "string" && Object.hasOwn(ENERGY_OF_LEVEL, value);
+const isLevel = (value: unknown): value is Level =>
+  typeof value === "string" && Object.hasOwn(ENERGY_OF_LEVEL, value);
 
 /**
  * What Today reads as soon as it mounts: the Check-in, the Day Plan and the Streak. With nothing in the state they
@@ -46,12 +57,25 @@ export function todayHandlers(api: FakeApi): void {
     "PUT /home/check-in",
     signedIn((request, state) => {
       if (state.home === null) return json(404, { error: "no home" });
-      const body = typeof request.body === "object" && request.body !== null ? (request.body as Record<string, unknown>) : {};
+      const body =
+        typeof request.body === "object" && request.body !== null
+          ? (request.body as Record<string, unknown>)
+          : {};
       const level = body["level"];
       if (!isLevel(level)) return json(400, { error: "invalid" });
-      const restrictions = Array.isArray(body["restrictions"]) ? body["restrictions"].filter((id): id is string => typeof id === "string") : [];
-      state.checkIn = { date: FAKE_TODAY, checkedIn: true, level, restrictions };
-      if (state.dayPlan) state.dayPlan = { ...state.dayPlan, energy: ENERGY_OF_LEVEL[level] };
+      const restrictions = Array.isArray(body["restrictions"])
+        ? body["restrictions"].filter(
+            (id): id is string => typeof id === "string",
+          )
+        : [];
+      state.checkIn = {
+        date: FAKE_TODAY,
+        checkedIn: true,
+        level,
+        restrictions,
+      };
+      if (state.dayPlan)
+        state.dayPlan = { ...state.dayPlan, energy: ENERGY_OF_LEVEL[level] };
       return json(200, state.checkIn);
     }),
   );
@@ -81,13 +105,25 @@ export function todayHandlers(api: FakeApi): void {
     signedIn((_, state) => {
       if (state.home === null) return json(404, { error: "no home" });
       const todayGrew = state.streakTodayGrew ?? false;
-      const week = state.streakWeek ?? Array.from({ length: 7 }, (_, i) => ({ date: dayOffset(i - 6), state: i < 6 ? "paused" : todayGrew ? "grew" : "open" }));
+      const week =
+        state.streakWeek ??
+        Array.from({ length: 7 }, (_, i) => ({
+          date: dayOffset(i - 6),
+          state: i < 6 ? "paused" : todayGrew ? "grew" : "open",
+        }));
       return json(200, { current: state.streak ?? 0, todayGrew, week });
     }),
   );
 
   // Here and not in the opt-in `voiceHandlers`: `signedInHandlers` includes this one, and an unmocked path answers 501.
-  api.on("GET /home/voice", signedIn((_, state) => (state.home === null ? json(404, { error: "no home" }) : json(200, { remaining: state.voiceRemaining ?? 20, limit: 20 }))));
+  api.on(
+    "GET /home/voice",
+    signedIn((_, state) =>
+      state.home === null
+        ? json(404, { error: "no home" })
+        : json(200, { remaining: state.voiceRemaining ?? 20, limit: 20 }),
+    ),
+  );
 }
 
 /** FAKE_TODAY moved by whole days, as YYYY-MM-DD. */
