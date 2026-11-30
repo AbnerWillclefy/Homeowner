@@ -134,8 +134,12 @@ func TestCompletionHomeContractFillsSetsNotNullAndDropsSwapOffers(t *testing.T) 
 	if deref(got) != home {
 		t.Errorf("home_id = %q, want %q", deref(got), home)
 	}
-	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO completions (task_id, completed_at, completed_on) VALUES ($1, now(), '2026-03-03')`, task); err == nil {
-		t.Error("insert without home_id succeeded, want a NOT NULL violation")
+	var nullable string
+	if err := sqlDB.QueryRowContext(ctx, `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'completions' AND column_name = 'home_id'`).Scan(&nullable); err != nil {
+		t.Fatal(err)
+	}
+	if nullable != "NO" {
+		t.Errorf("completions.home_id is_nullable = %q, want NO", nullable)
 	}
 	var swap *string
 	if err := sqlDB.QueryRowContext(ctx, `SELECT to_regclass('swap_offers')::text`).Scan(&swap); err != nil {
