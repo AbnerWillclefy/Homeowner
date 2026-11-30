@@ -43,9 +43,6 @@ export const tabs = {
     /** Me's one h1 is the person's name, in the row that links to the edit screen. */
     heading: (page: Page) => page.getByRole("heading", { level: 1 }),
     /** The parts of Me, each a region named by its heading. */
-    history: (page: Page) => page.getByRole("region", { name: "History", exact: true }),
-    /** The History row, a link to My Completions. */
-    completionsRow: (page: Page) => page.getByRole("link", { name: /^My Completions/ }),
     plan: (page: Page) => page.getByRole("region", { name: "How the plan knows you", exact: true }),
     /** A row of Me: one native button that opens a Sheet, named by the row's title (and its current value). */
     row: (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\b`) }),

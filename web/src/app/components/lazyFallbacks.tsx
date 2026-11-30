@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MeHeaderSkeleton } from "../../domains/profile/components/MeHeaderSkeleton";
 import { ProfileSkeleton } from "../../domains/profile/components/ProfileSkeleton";
-import { CompletionDaysSkeleton, ResidentPageSkeleton } from "../../domains/residents/components/ResidentPageSkeleton";
+import { ResidentPageSkeleton } from "../../domains/residents/components/ResidentPageSkeleton";
 import { useI18n } from "../../shared/i18n";
 import { SkeletonBar, SkeletonPill } from "../../shared/ui/Skeleton";
 import { SkeletonHeader } from "../../shared/ui/SkeletonHeader";
@@ -28,20 +28,6 @@ export function ResidentFallback() {
     <div className="pb-6">
       <BackLink to={HOME_PATH} label={t("resident.back")} />
       <ResidentPageSkeleton />
-    </div>
-  );
-}
-
-/** Minhas conclusões: the back link, the title with its line, and the day groups. */
-export function MeCompletionsFallback() {
-  const { t } = useI18n();
-  return (
-    <div>
-      <BackLink to={ME_PATH} label={t("nav.me")} />
-      <SkeletonHeader />
-      <div className="pt-2 pb-6">
-        <CompletionDaysSkeleton />
-      </div>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export const residentsQuery = queryOptions({
  * One Resident's page data, or null for a Resident who is not in this Home (`not-found`, or `none` when there is
  * no Home): the page shows both the same calm way. A failed call throws an `ApiFailure`.
  *
- * Me's My Completions reads the same key. The caller's own entry (`you`) has a 30s `staleTime`, so coming back to
+ * The caller's own entry (`you`) has a 30s `staleTime`, so coming back to
  * Me, or a link to your own id that redirects to Me, does not read it again; after that a visit refetches behind
  * the data on screen. A housemate's entry keeps the default 0.
  */

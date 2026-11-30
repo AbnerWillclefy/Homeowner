@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getHistory, getResident, getResidents, moveCompletion } from "./api";
+import { getHistory, getResident, getResidents, correctCompletion } from "./api";
 
 function stubStorage(signedIn: boolean) {
   const data = new Map<string, string>();
@@ -253,13 +253,13 @@ describe("getResident", () => {
   });
 });
 
-describe("moveCompletion", () => {
+describe("correctCompletion", () => {
   const AT = "2026-10-18T22:30:00.000Z";
   const reject = (status: number, error: string) => stubFetch(Response.json({ error }, { status }));
 
   it("sends PATCH /home/completions/{id} with the instant and reads the detail back", async () => {
     const fetch = stubFetch(Response.json(DETAIL));
-    const result = await moveCompletion("c 1", AT);
+    const result = await correctCompletion("c 1", { completedAt: AT });
     expect(result.kind === "ok" && result.resident.id).toBe("r1");
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/completions/c%201");
     expect(fetch.mock.calls[0]![1]?.method).toBe("PATCH");
@@ -271,35 +271,48 @@ describe("moveCompletion", () => {
     [400, "too_old"],
     [400, "before_task"],
     [400, "invalid_completed_at"],
-    [409, "not_yours"],
+    [400, "wrong_resident_count"],
+    [400, "not_a_resident"],
+    [400, "nothing_to_change"],
   ] as const)("is rejected with %i %s", async (status, code) => {
     reject(status, code);
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "rejected", code });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "rejected", code });
+  });
+
+  it("sends only the fields it is given, so a Residents-only edit names no time", async () => {
+    const fetch = stubFetch(Response.json(DETAIL));
+    await correctCompletion("c1", { residentIds: ["r1", "r2"] });
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ residentIds: ["r1", "r2"] });
+  });
+
+  it("is an error for a code a correction no longer has", async () => {
+    reject(409, "not_yours");
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "error" });
   });
 
   it("tells the two 404s apart", async () => {
     reject(404, "completion not found");
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "not-found" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "not-found" });
     reject(404, "no home");
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "none" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "none" });
   });
 
   it("is an error for an unknown code, a server failure or a body it cannot read", async () => {
     reject(400, "something_new");
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "error" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "error" });
     reject(500, "internal error");
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "error" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "error" });
     stubFetch(Response.json({ nonsense: true }));
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "error" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "error" });
   });
 
   it("is not signed in without a session, and offline when the API cannot be reached", async () => {
     stubStorage(false);
     stubFetch(Response.json(DETAIL));
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "not-signed-in" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "not-signed-in" });
     stubStorage(true);
     stubFetch(new TypeError("Failed to fetch"));
-    expect(await moveCompletion("c1", AT)).toEqual({ kind: "offline" });
+    expect(await correctCompletion("c1", { completedAt: AT })).toEqual({ kind: "offline" });
   });
 });
 

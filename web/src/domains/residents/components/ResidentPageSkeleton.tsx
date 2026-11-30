@@ -18,8 +18,8 @@ function DayGroupSkeleton({ cards }: { cards: number }) {
   );
 }
 
-/** The day list while it loads: two day groups at the loaded sizes, without a heading bar (each page draws its own). The Resident page and Me share it. */
-export function CompletionDaysSkeleton() {
+/** The day list while it loads: two day groups at the loaded sizes, without a heading bar (each page draws its own). */
+function CompletionDaysSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <DayGroupSkeleton cards={2} />

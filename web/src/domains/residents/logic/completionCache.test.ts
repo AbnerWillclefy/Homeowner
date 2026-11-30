@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createTestQueryClient } from "../../../shared/query/testing";
 import { dayPlanKey } from "../../dayplan/api/queries";
 import { streakKey } from "../../streak/api/queries";
-import { residentKey, residentsKey } from "../api/queries";
+import { historyKey, residentKey, residentsKey } from "../api/queries";
 import { residentDetail } from "../testing/fixtures";
 import { writeMovedCompletion } from "./completionCache";
 
@@ -34,6 +34,7 @@ describe("writeMovedCompletion", () => {
       streak: watch(client, streakKey, 1),
       list: watch(client, residentsKey, []),
       mine: watch(client, residentKey("me"), mine),
+      history: watch(client, [...historyKey, {}], []),
       partner: watch(client, residentKey("r2"), residentDetail("r2", "Bruna")),
     };
     await settle();
@@ -50,6 +51,11 @@ describe("writeMovedCompletion", () => {
   it("reads the Day Plan, the Streak, the list and a partner's page again", async () => {
     const { plan, streak, list, partner } = await run();
     expect([plan.reads.count, streak.reads.count, list.reads.count, partner.reads.count]).toEqual([2, 2, 2, 2]);
+  });
+
+  it("reads the history again", async () => {
+    const { history } = await run();
+    expect(history.reads.count).toBe(2);
   });
 
   it("does not read the detail it just wrote, so the server's answer is not replaced by an older one", async () => {

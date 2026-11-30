@@ -16,6 +16,7 @@ import { useHistory } from "../hooks/useHistory";
 import { dayHeading, dayHeadingText } from "../logic/dayHeading";
 import { residentsLine } from "../logic/history";
 import { Avatar } from "./Avatar";
+import { EditCompletionSheet } from "./EditCompletionSheet";
 
 interface Props {
   open: boolean;
@@ -133,7 +134,14 @@ function HistoryBody({ timeZone }: { timeZone: string }) {
           <SectionHeading variant="label" as="h2" id={`history-${group.day}`} title={dayHeadingText(dayHeading(group.day, history.today ?? group.day), locale, words, history.today)} />
           <List>
             {group.entries.map((entry) => (
-              <HistoryItem key={entry.id} entry={entry} timeZone={timeZone} />
+              <HistoryItem
+                key={entry.id}
+                entry={entry}
+                // A Chore that is gone from the list, or a list not read yet, falls back to who the entry names.
+                people={chores.state.kind === "ready" ? chores.state.chores.find((chore) => chore.id === entry.choreId)?.people : undefined}
+                today={history.today}
+                timeZone={timeZone}
+              />
             ))}
           </List>
         </section>
@@ -151,21 +159,40 @@ function HistoryBody({ timeZone }: { timeZone: string }) {
   );
 }
 
-/** One Completion: a record, so a plain Row. Only an editable one carries the chevron (#977 makes it a button). */
-function HistoryItem({ entry, timeZone }: { entry: HistoryEntry; timeZone: string }) {
+/**
+ * One Completion. A plain Row when it can no longer be corrected; otherwise a button that opens the edit Sheet
+ * (`aria-haspopup="dialog"`, and focus returns to it when the Sheet closes).
+ */
+function HistoryItem({ entry, people, today, timeZone }: { entry: HistoryEntry; people: number | undefined; today: string | undefined; timeZone: string }) {
   const { t, locale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
   const category = choreCategory(entry.category);
+  const row = {
+    leading: <ChoreIcon category={category} size="lg" />,
+    title: entry.choreName,
+    caption: t("history.meta", {
+      category: labelText(t, categoryLabel(category.id)),
+      time: formatTime(entry.completedAt, locale, timeZone),
+      who: residentsLine(t, locale, entry.residents),
+    }),
+  };
+  if (!entry.editable || today === undefined) return <Row {...row} />;
   return (
-    <Row
-      leading={<ChoreIcon category={category} size="lg" />}
-      title={entry.choreName}
-      caption={t("history.meta", {
-        category: labelText(t, categoryLabel(category.id)),
-        time: formatTime(entry.completedAt, locale, timeZone),
-        who: residentsLine(t, locale, entry.residents),
-      })}
-      trailing={entry.editable ? <ChevronRight size={20} aria-hidden="true" className="text-text-muted" /> : undefined}
-    />
+    <>
+      <Row asChild {...row} trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}>
+        <button ref={openerRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} />
+      </Row>
+      <EditCompletionSheet
+        entry={entry}
+        people={people ?? (entry.residents.length > 1 ? 2 : 1)}
+        today={today}
+        timeZone={timeZone}
+        open={open}
+        onOpenChange={setOpen}
+        returnFocusRef={openerRef}
+      />
+    </>
   );
 }
 

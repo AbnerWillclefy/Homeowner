@@ -5,7 +5,6 @@ export const CHORES_PATH = "/chores";
 export const HOME_PATH = "/home";
 export const ME_PATH = "/me";
 export const ME_EDIT_PATH = "/me/edit";
-export const ME_COMPLETIONS_PATH = "/me/completions";
 /** The route pattern of a Resident's page, nested under the Home tab. */
 const RESIDENTS_PREFIX = `${HOME_PATH}/residents`;
 export const RESIDENT_PATH = `${RESIDENTS_PREFIX}/:id`;
@@ -28,7 +27,7 @@ export const SHELL_PATHS = [TODAY_PATH, CHORES_PATH, HOME_PATH, ME_PATH] as cons
  * prefix: an unknown path under a tab must still go to Today, never render a blank outlet. A screen with an id in
  * its path (a Resident under Home) is matched by `residentIdFromPath` in `isShellPath` instead.
  */
-export const SHELL_SUBPATHS = [ME_EDIT_PATH, ME_COMPLETIONS_PATH] as const;
+export const SHELL_SUBPATHS = [ME_EDIT_PATH] as const;
 
 /** The full-screen signed-out screens. */
 export const AUTH_PATHS = [SIGN_IN_PATH, SIGN_UP_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, INVITE_PATH] as const;

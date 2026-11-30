@@ -1,122 +1,135 @@
-import { Button, Sheet } from "@homeowner/bedrock";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { Button, Checkbox, Choice, ChoiceGroup, Input, Sheet } from "@homeowner/bedrock";
+import { TriangleAlert } from "lucide-react";
+import { useId, useState, type FormEvent, type RefObject } from "react";
+import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { useUndoable } from "../../../shared/undo/useUndoable";
-import { useMoveCompletion } from "../hooks/useMoveCompletion";
+import type { HistoryEntry, Resident } from "../api/api";
+import { useCorrectCompletion } from "../hooks/useCorrectCompletion";
 import { completionBounds, parsePicked, toLocalInput } from "../logic/completionTimeBounds";
+import { correctionBody, residentChoiceProblem, undoBody, type CompletionFields } from "../logic/correction";
 import { moveFailureKey, pickedProblemKey } from "../logic/moveFailures";
-
-/** The Completion to move. `completedAt` is an instant, RFC 3339. */
-export interface MovableCompletion {
-  id: string;
-  choreName: string;
-  completedAt: string;
-}
+import { Avatar } from "./Avatar";
+import { ResidentsError } from "./ResidentsError";
 
 /**
- * Asks when a Completion was really done, in a Sheet opened by `trigger` (focus returns to it). The picker works
- * in the device's zone and is bounded to now and the start of `today - 29` in the Home's zone; the server decides
- * which day that counts for and the screens show its answer. Saving closes the Sheet and sends at once; a toast
- * says it and Desfazer writes the old time back (`undoableChange`). A server refusal, including Desfazer landing
- * outside the 30 days after midnight, is the usual error toast. iOS Safari ignores `min` and `max`, so Save checks
- * the bounds again before calling the API, and says a problem in the Sheet, which stays open.
+ * Corrects a history entry's time and who did it, in a Sheet the entry's Row opens (focus returns to `returnFocusRef`).
+ * The picker works in the device's zone and is bounded to now and the start of `today - 29` in the Home's zone; the
+ * server decides which day that counts for. "Quem fez" lists the Home's current Residents, exactly `people` of
+ * them. Saving closes the Sheet and sends at once, only the fields that changed; a toast says it and Desfazer
+ * writes the old values of those fields back in one request (`undoableChange`, ADR 0029). A server refusal,
+ * including Desfazer landing on a Resident who left meanwhile, is the usual error toast, and the entry shows what
+ * the server has once the history is read again. iOS Safari ignores `min` and `max`, so Save checks the bounds and
+ * the count itself and says a problem in the Sheet, which stays open.
  */
-export function ChangeTimeSheet({
-  completion,
+export function EditCompletionSheet({
+  entry,
+  people,
   today,
   timeZone,
-  trigger,
-  onMoved,
+  open,
+  onOpenChange,
+  returnFocusRef,
 }: {
-  completion: MovableCompletion;
+  entry: HistoryEntry;
+  /** How many Residents the Chore takes: 1 or 2. */
+  people: number;
   /** The Home's date, YYYY-MM-DD. */
   today: string;
   /** The Home's zone. */
   timeZone: string;
-  /** The "Change time" button. */
-  trigger: ReactNode;
-  /** Called when the server accepted a move or its undo, so the card can show it is busy until the plan is read again. */
-  onMoved?(): void;
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
   const formId = useId();
   return (
     <Sheet
       open={open}
-      onOpenChange={setOpen}
-      trigger={trigger}
-      title={t("completion.changeTime")}
-      subtitle={completion.choreName}
+      onOpenChange={onOpenChange}
+      returnFocusRef={returnFocusRef}
+      title={t("completion.edit.title")}
+      subtitle={entry.choreName}
       closeLabel={t("dayplan.task.sheet.close")}
-      footer={<Button type="submit" form={formId} size="lg" className="w-full">{t("completion.changeTime.save")}</Button>}
+      footer={<Button type="submit" form={formId} size="lg" className="w-full">{t("completion.edit.save")}</Button>}
     >
-      {/* Mounted only while open, so the bounds and the value start fresh each time. */}
-      <ChangeTimeForm id={formId} completion={completion} today={today} timeZone={timeZone} onMoved={onMoved} onClose={() => setOpen(false)} />
+      {/* Mounted only while open, so the bounds, the time and the choice start fresh each time. */}
+      <EditForm id={formId} entry={entry} people={people} today={today} timeZone={timeZone} onClose={() => onOpenChange(false)} />
     </Sheet>
   );
 }
 
-function ChangeTimeForm({
+function EditForm({
   id,
-  completion,
+  entry,
+  people,
   today,
   timeZone,
-  onMoved,
   onClose,
 }: {
   id: string;
-  completion: MovableCompletion;
+  entry: HistoryEntry;
+  people: number;
   today: string;
   timeZone: string;
-  onMoved?(): void;
   onClose(): void;
 }) {
   const { t } = useI18n();
-  const { move } = useMoveCompletion();
+  const { correct } = useCorrectCompletion();
   const { undoableChange } = useUndoable();
-  const inputId = useId();
-  const messageId = useId();
+  const { state: roster, reload } = useShell().residents;
   const [bounds] = useState(() => completionBounds(new Date(), today, timeZone));
-  const [value, setValue] = useState(() => toLocalInput(completion.completedAt));
+  const [value, setValue] = useState(() => toLocalInput(entry.completedAt));
+  // Null until a choice is made: then it is the entry's Residents who are still in the roster.
+  const [chosen, setChosen] = useState<string[] | null>(null);
   const [problem, setProblem] = useState<MessageKey | null>(null);
+  const [countProblem, setCountProblem] = useState(false);
+  const before: CompletionFields = { completedAt: entry.completedAt, residentIds: entry.residents.map((resident) => resident.id) };
+  const residents = roster.kind === "ready" ? roster.residents : null;
+  const selected = chosen ?? before.residentIds.filter((rid) => residents?.some((resident) => resident.id === rid));
+  const whoId = useId();
+  const whoErrorId = useId();
+
+  function choose(next: string[]) {
+    setChosen(next);
+    setCountProblem(false);
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const picked = parsePicked(value, bounds);
     if ("problem" in picked) return setProblem(pickedProblemKey(picked.problem));
-    const before = completion.completedAt;
-    let refusal: MessageKey = "completion.changeTime.error";
+    // Without the roster nobody can be picked, so the Residents stay as they are and only the time can change.
+    if (residents !== null && residentChoiceProblem(selected.length, people) !== null) return setCountProblem(true);
+    const body = correctionBody(before, { completedAt: picked.date.toISOString(), residentIds: residents === null ? before.residentIds : selected });
+    onClose();
+    if (body === null) return;
+    let refusal: MessageKey = "completion.edit.error";
     // Both writes say why they failed in the toast's words, which are known only once the server answered.
-    const write = async (completedAt: string) => {
-      const result = await move({ id: completion.id, completedAt });
-      if (result.kind === "ok") onMoved?.();
-      else refusal = moveFailureKey(result);
+    const write = async (sent: typeof body) => {
+      const result = await correct({ id: entry.id, body: sent });
+      if (result.kind !== "ok") refusal = moveFailureKey(result);
       return result;
     };
-    onClose();
     void undoableChange({
-      key: `move-completion:${completion.id}`,
-      titleKey: "completion.changeTime.undo.title",
-      titleParams: { chore: completion.choreName },
+      key: `correct-completion:${entry.id}`,
+      titleKey: "completion.edit.undo.title",
       get failedKey() {
         return refusal;
       },
-      // The card changes when the server answers, so there is nothing to show or restore here.
+      // The entry changes when the history is read again, so there is nothing to show or restore here.
       apply: () => {},
       revert: () => {},
-      send: () => write(picked.date.toISOString()),
-      sendRevert: () => write(before),
+      send: () => write(body),
+      sendRevert: () => write(undoBody(before, body)),
     });
   }
 
   return (
-    <form id={id} onSubmit={onSubmit} noValidate className="flex flex-col gap-2 pb-4">
-      <label htmlFor={inputId} className="font-semibold">
-        {t("completion.changeTime.label")}
-      </label>
-      <input
-        id={inputId}
+    <form id={id} onSubmit={onSubmit} noValidate className="flex flex-col gap-4 pb-4">
+      <Input
+        label={t("completion.edit.label")}
         type="datetime-local"
         value={value}
         min={toLocalInput(bounds.min)}
@@ -125,17 +138,75 @@ function ChangeTimeForm({
           setValue(event.target.value);
           setProblem(null);
         }}
-        aria-describedby={problem === null ? undefined : messageId}
+        hint={t("completion.edit.hint")}
+        error={problem === null ? undefined : t(problem)}
       />
-      <p className="my-0 text-sm text-text-muted">{t("completion.changeTime.hint")}</p>
-      {/* Always in the page, so a screen reader speaks what is put into it. Calm: plain text colour and no "!". */}
-      <div role="alert">
-        {problem !== null && (
-          <p id={messageId} className="my-0 font-semibold">
-            {t(problem)}
-          </p>
+      <div className="flex flex-col gap-2">
+        <span id={whoId} className="label text-text-muted">{t("completion.edit.who")}</span>
+        {roster.kind === "failed" && <ResidentsError onRetry={reload} />}
+        {residents !== null && (
+          <RosterChoice
+            labelledBy={whoId}
+            describedBy={countProblem ? whoErrorId : undefined}
+            residents={residents}
+            people={people}
+            selected={selected}
+            onChange={choose}
+          />
         )}
+        {/* Always in the page, so a screen reader speaks what is put into it. */}
+        <div role="alert">
+          {countProblem && (
+            <p id={whoErrorId} className="caption m-0 flex items-start gap-1 text-danger">
+              <TriangleAlert aria-hidden className="size-4 shrink-0" />
+              {t(people === 1 ? "completion.edit.choose.one" : "completion.edit.choose.two")}
+            </p>
+          )}
+        </div>
       </div>
     </form>
+  );
+}
+
+/** One person: radios, as Bedrock draws a single choice. Two: checkboxes with the name. Each row has the face. */
+function RosterChoice({
+  labelledBy,
+  describedBy,
+  residents,
+  people,
+  selected,
+  onChange,
+}: {
+  labelledBy: string;
+  describedBy: string | undefined;
+  residents: Resident[];
+  people: number;
+  selected: string[];
+  onChange(next: string[]): void;
+}) {
+  const { t } = useI18n();
+  const nameOf = (resident: Resident) => (resident.you ? `${resident.name} (${t("home.residents.you")})` : resident.name);
+  if (people === 1) {
+    return (
+      <ChoiceGroup label={t("completion.edit.who")} value={selected[0]} onValueChange={(rid) => onChange([rid])}>
+        {residents.map((resident) => (
+          <Choice key={resident.id} value={resident.id} label={nameOf(resident)} leading={<Avatar resident={resident} size="sm" />} />
+        ))}
+      </ChoiceGroup>
+    );
+  }
+  return (
+    <div role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} className="flex flex-col">
+      {residents.map((resident) => (
+        <div key={resident.id} className="flex items-center gap-4">
+          <Avatar resident={resident} size="sm" />
+          <Checkbox
+            label={nameOf(resident)}
+            checked={selected.includes(resident.id)}
+            onCheckedChange={(on) => onChange(on === true ? [...selected, resident.id] : selected.filter((rid) => rid !== resident.id))}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
