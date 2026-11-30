@@ -10,7 +10,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 )
 
-// Handler serves the Day Plan, its Task and Swap actions and the Check-in.
+// Handler serves the Day Plan, its Task actions and the Check-in.
 type Handler struct {
 	planner  *Planner
 	store    *Store

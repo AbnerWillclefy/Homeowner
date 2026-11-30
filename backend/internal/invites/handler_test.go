@@ -300,13 +300,17 @@ func TestLookingAtAnInviteDoesNotUseItUpOrRevealTheHome(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	a := apitest.HomeWithResident(t, app, "a@example.com")
-	token := apitest.CreateInvite(t, a)
+	created := a.Post("/home/invites", nil)
+	token := created.Body["token"].(string)
 
 	for range 3 {
 		r := app.Get("/invites/" + token)
 		apitest.ExpectStatus(t, r, http.StatusOK)
-		if len(r.Body) != 1 || r.Body["valid"] != true {
-			t.Fatalf("lookup body = %s, want only the valid flag", r.Raw)
+		if len(r.Body) != 2 || r.Body["valid"] != true || r.Body["expiresAt"] != created.Body["expiresAt"] {
+			t.Fatalf("lookup body = %s, want only valid and the creation's expiresAt", r.Raw)
+		}
+		if _, err := time.Parse(time.RFC3339, r.Body["expiresAt"].(string)); err != nil || !strings.HasSuffix(r.Body["expiresAt"].(string), "Z") {
+			t.Fatalf("expiresAt = %v, want RFC 3339 UTC", r.Body["expiresAt"])
 		}
 	}
 	apitest.ExpectStatus(t, apitest.AcceptInvite(app.SignInAs("b@example.com"), token, nil), http.StatusOK)
@@ -373,5 +377,24 @@ func TestInviteTokensNeverReachTheLogs(t *testing.T) {
 
 	if app.Logs.Contains(token) {
 		t.Errorf("the log contains the Invite token:\n%s", app.Logs.String())
+	}
+}
+
+func TestAcceptingAnInviteAnswersTheHomesNameAndLookupRevealsNothing(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := app.SignInAs("a@example.com")
+	body := apitest.HomeBody("UTC", "07:00")
+	body["name"] = "Nosso lar"
+	a.Post("/home", body)
+	token := a.Post("/home/invites", nil).Body["token"].(string)
+
+	look := app.Get("/invites/" + token)
+	if len(look.Body) != 2 || look.Body["valid"] != true || look.Body["expiresAt"] == nil || strings.Contains(string(look.Raw), "Nosso") {
+		t.Fatalf("lookup = %s, want only valid and expiresAt", look.Raw)
+	}
+	acc := apitest.AcceptInvite(app.SignInAs("b@example.com"), token, nil)
+	if acc.Status != http.StatusOK || acc.Body["name"] != "Nosso lar" {
+		t.Fatalf("accept = %d %s, want the Home's name", acc.Status, acc.Raw)
 	}
 }

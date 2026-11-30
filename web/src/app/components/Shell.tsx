@@ -16,19 +16,19 @@ import { BottomNav } from "./BottomNav";
 import { LazyDialog } from "./LazyPage";
 import { dialogToShow } from "../logic/dialogToShow";
 import { PageFrame } from "./PageFrame";
+import { RatingPage } from "./RatingPage";
 import { useSession } from "./SessionProvider";
 import { ShellContext } from "./ShellContext";
-import { TopBar } from "./TopBar";
 import { TODAY_PATH } from "../logic/routes";
 import { useFocusOnNavigate } from "../hooks/useFocusOnNavigate";
 import { useShellCheckIn } from "../hooks/useShellCheckIn";
 
-// The dialogs load on demand: most launches never show them.
+// The join dialog loads on demand: most launches never show it.
 const JoinInvite = lazyNamed(() => import("../../domains/invite/components/JoinInvite"), "JoinInvite");
-const RatingStep = lazyNamed(() => import("../../domains/invite/components/RatingStep"), "RatingStep");
 
 /**
- * The app once onboarding is done: the current tab, the bottom nav, and the dialogs over Today. The Home loads
+ * The app once onboarding is done: the current tab, the bottom nav, and the dialogs over Today. Right after a join
+ * the rating page takes the place of the tab and the nav. The Home loads
  * here, not above the welcome routes, so it is fresh when the walk ends and never a stale "no Home".
  */
 export function Shell() {
@@ -38,7 +38,7 @@ export function Shell() {
   const me = useMe();
   const hasHome = home.state.kind === "ready";
   const streak = useStreak(hasHome);
-  const { checkIn, note, energy, planned, openCheckIn, openFor, closeCheckIn, latchCheckIn, pillRef, returnFocusRef } = useShellCheckIn(hasHome);
+  const { checkIn, note, energy, openCheckIn, openFor, closeCheckIn, latchCheckIn, heroRef, returnFocusRef, chosenLevel } = useShellCheckIn(hasHome);
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const invite = useInvite();
@@ -58,7 +58,8 @@ export function Shell() {
   const content = useRef<HTMLDivElement>(null);
   useFocusOnNavigate(content, pathname, t("app.name"));
 
-  // Dialogs wait on the other tabs; a pending Invite sends every path to Today anyway (see resolveRoute).
+  // Dialogs wait on the other tabs; a pending Invite sends every path to Today anyway (see resolveRoute). The rating
+  // after a join is a page, not a dialog, so dialogToShow has no word for it.
   const dialog = dialogToShow({
     onToday: pathname === TODAY_PATH,
     inviteToken: invite.token,
@@ -68,49 +69,48 @@ export function Shell() {
     checkInDismissedFor: session.checkInDismissedFor,
   });
 
-  // The Check-in dialog latches once it shows (set during render, from the same decision), so a refetch cannot close
+  // The Check-in Sheet latches once it shows (set during render, from the same decision), so a refetch cannot close
   // it. Any other dialog takes priority over a latched one. A close dismisses the date the Home reads now: if the day
   // rolled over under the open form, the Resident has seen the new day's prompt, and dismissing only the old date
-  // would reopen it the moment they tap "Not now".
+  // would reopen it the moment they close it.
   const autoDate = dialog === "checkin" && checkIn.state.kind === "ready" ? checkIn.state.checkIn.date : null;
   if (autoDate !== null && openFor === null) latchCheckIn(autoDate);
   const checkInShown = dialog === "checkin" || (openFor !== null && dialog === null);
   const dismissCheckIn = () => {
     const shownFor = checkIn.state.kind === "ready" ? checkIn.state.checkIn.date : openFor;
     if (shownFor !== null) session.dismissCheckIn(shownFor);
-    // The dialog opened by itself has no opener: focus goes back to the pill, the control that reopens it.
-    returnFocusRef.current ??= pillRef.current;
+    // The dialog opened by itself has no opener: focus goes back to the hero card, which holds the control that reopens it.
+    returnFocusRef.current ??= heroRef.current;
     closeCheckIn();
   };
 
   return (
-    <ShellContext.Provider value={{ home, residents, me, streak, checkIn, note, energy, openCheckIn, pillRef }}>
-      <div className="flex min-h-dvh flex-col">
-        <PageFrame className="flex-1" top={<TopBar />}>
-          <div ref={content}>
-            <Outlet />
-          </div>
-        </PageFrame>
-        <BottomNav />
-      </div>
+    <ShellContext.Provider value={{ home, residents, me, streak, checkIn, note, energy, openCheckIn, heroRef }}>
+      {session.after === "rating" ? (
+        <RatingPage />
+      ) : (
+        <div className="flex min-h-dvh flex-col">
+          <PageFrame className="flex-1" top={null}>
+            <div ref={content}>
+              <Outlet />
+            </div>
+          </PageFrame>
+          <BottomNav />
+        </div>
+      )}
       {dialog === "join" && invite.token !== null && (
         <LazyDialog>
           <JoinInvite token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
         </LazyDialog>
       )}
-      {dialog === "rating" && (
-        <LazyDialog>
-          <RatingStep onClose={session.closeRating} />
-        </LazyDialog>
-      )}
       {dialog === "start-choice" && <StartChoice onDecided={session.decide} />}
-      {/* The one Check-in dialog, opened by the pill or by itself on launch. Never two. */}
+      {/* The one Check-in Sheet, opened from the hero card or by itself on launch. Never two. */}
       <ShellCheckInDialog
         checkIn={checkIn}
         open={checkInShown}
-        planned={planned}
         onClose={dismissCheckIn}
         returnFocusRef={returnFocusRef}
+        initialLevel={chosenLevel}
       />
     </ShellContext.Provider>
   );

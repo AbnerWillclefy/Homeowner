@@ -8,7 +8,6 @@ import { launchApp } from "../pages/launch";
 // What this covers: Today names Residents instead of numbering them, in pt-BR. Another
 // Resident's group and a two-person Task show a name and an avatar, a photo that answers
 // text/html falls back to initials, and a failed residents call still leaves Today working with a placeholder.
-// The Swap offer cards, which name the other Resident the same way, are covered in today-swap.spec.ts.
 
 const PHOTO_URL = "https://photos.test/carlos.jpg";
 const LONG_NAME = "Abcdefghijklmnopqrstuvwxyzabcdefghijklmn"; // 40 characters, no break opportunity
@@ -26,14 +25,14 @@ function housemates(): FakeState {
   const [dishes, mop] = plan.mine as [(typeof plan.mine)[number], (typeof plan.mine)[number]];
   plan.mine = [dishes, { ...mop, with: ["resident-2"] }];
   plan.others = [
-    { residentId: "resident-2", tasks: [{ ...dishes, id: "task-5", choreName: "Water the plants", with: ["resident-1"] }] },
-    { residentId: "resident-3", tasks: [{ ...dishes, id: "task-6", choreName: "Sweep the porch" }] },
+    { residentId: "resident-2", tasks: [{ ...dishes, id: "task-5", choreName: "Water the plants", with: ["resident-1"] }], done: [] },
+    { residentId: "resident-3", tasks: [{ ...dishes, id: "task-6", choreName: "Sweep the porch" }], done: [] },
   ];
   return state;
 }
 
 const LOCALES = [
-  { locale: "pt-BR", withAna: "Com Ana Souza", withYou: "Com você", someone: "Um morador" },
+  { locale: "pt-BR", withAna: "Com Ana Souza", people: "Pessoas", two: "2 pessoas", someone: "Um morador" },
 ] as const;
 
 for (const l of LOCALES) {
@@ -47,32 +46,43 @@ for (const l of LOCALES) {
       await page.route(PHOTO_URL, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }));
     });
 
-    test("another Resident's group shows their name and initials", async ({ page, baseURL }) => {
+    const row = (page: import("@playwright/test").Page, chore: string) => page.getByRole("listitem").filter({ has: page.getByText(chore, { exact: true }) });
+
+    test("another Resident's Task shows their name and initials, and opens their page", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      const group = page.getByRole("heading", { level: 4, name: "Ana Souza" });
-      await expect(group).toBeVisible();
-      await expect(group.getByText("AS", { exact: true })).toBeVisible();
-      await expect(page.getByText("Water the plants")).toBeVisible();
+      const ana = row(page, "Water the plants");
+      await expect(ana).toBeVisible();
+      await expect(ana.getByText("AS", { exact: true })).toBeVisible();
+      await expect(ana).toContainText("Ana Souza");
+      await expect(ana.getByRole("link")).toHaveAttribute("href", "/home/residents/resident-2");
     });
 
-    test("a two-person Task says who it is with", async ({ page, baseURL }) => {
+    test("a two-person Task says it is for two people in its Sheet, not on the card", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      await expect(page.getByText(l.withAna, { exact: true })).toBeVisible();
-      await expect(page.getByText(l.withYou, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.withAna, { exact: true })).toHaveCount(0);
+
+      // Your own Task, shared with Ana.
+      await page.getByRole("button", { name: "Mop the floors", exact: true }).click();
+      const mine = page.getByRole("dialog", { name: "Mop the floors" });
+      await expect(mine.getByText(l.people, { exact: true })).toBeVisible();
+      await expect(mine.getByText(l.two, { exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(mine).toHaveCount(0);
     });
 
     test("a photo that answers text/html falls back to initials", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      const group = page.getByRole("heading", { level: 4, name: "Carlos Lima" });
-      await expect(group.getByText("CL", { exact: true })).toBeVisible();
-      await expect(group.locator("img")).toHaveCount(0);
+      const carlos = row(page, "Sweep the porch");
+      await expect(carlos.getByText("CL", { exact: true })).toBeVisible();
+      await expect(carlos.locator("img")).toHaveCount(0);
     });
 
     test("a residents call that fails leaves Today working with a placeholder", async ({ page, baseURL, fakeApi }) => {
       fakeApi.override("GET /home/residents", json(500, { error: "internal error" }));
       await launchApp(page, baseURL!);
       await expect(page.getByText("Water the plants")).toBeVisible();
-      await expect(page.getByText(l.someone, { exact: true })).toHaveCount(2);
+      await expect(row(page, "Water the plants")).toContainText(l.someone);
+      await expect(row(page, "Sweep the porch")).toContainText(l.someone);
       await expect(page.getByText("Ana Souza")).toHaveCount(0);
     });
 
@@ -80,7 +90,7 @@ for (const l of LOCALES) {
       fakeApi.state.residents![1]!.name = LONG_NAME;
       fakeApi.state.user.displayName = LONG_NAME;
       await launchApp(page, baseURL!);
-      await expect(page.getByRole("heading", { level: 4, name: LONG_NAME })).toBeVisible();
+      await expect(row(page, "Water the plants")).toContainText(LONG_NAME);
       const overflows = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       expect(overflows).toBe(false);
     });

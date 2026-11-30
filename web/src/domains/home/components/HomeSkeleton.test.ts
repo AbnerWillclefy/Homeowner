@@ -10,17 +10,24 @@ describe("TodaySkeleton", () => {
     expect(render()).not.toContain('data-skeleton="replan"');
   });
 
-  it("is the header, one summary line and the Task cards, with no Check-in card or folded explanation", () => {
+  it("is the header, a heading bar and two Task cards (two buttons, then one), with no summary line", () => {
     const markup = render();
-    expect(markup.match(/data-skeleton="summary"/g)).toHaveLength(1);
-    expect(markup).not.toContain('data-skeleton="explanation"');
-    expect(markup.match(/data-skeleton="task"/g)).toHaveLength(3);
-    expect(markup.indexOf("data-skeleton=\"summary\"")).toBeLessThan(markup.indexOf('data-skeleton="task"'));
+    expect(markup).not.toContain('data-skeleton="summary"');
+    expect(markup.match(/data-skeleton="task"/g)).toHaveLength(2);
+    expect(markup.match(/h-12 flex-1/g)).toHaveLength(3);
+    expect(markup.match(/h-6 w-34/g)).toHaveLength(1);
+  });
+
+  it("reserves the hero card's box between the header and the Task cards, so they do not jump", () => {
+    const markup = render();
+    expect(markup.match(/data-testid="hero-skeleton"/g)).toHaveLength(1);
+    expect(markup.indexOf('data-testid="hero-skeleton"')).toBeLessThan(markup.indexOf('data-skeleton="task"'));
   });
 
   it("draws the page header once, with no line under the title", () => {
     const markup = render();
-    expect(markup.match(/h-8 w-2\/3/g)).toHaveLength(1);
+    expect(markup.match(/h-8 w-1\/2/g)).toHaveLength(1);
+    expect(markup.match(/h-10 w-16/g)).toHaveLength(1); // the Streak's placeholder, next to the mic's size-10
     expect(markup.match(/h-5 w-1\/3/g)).toBeNull();
     expect(markup).toContain('data-testid="day-plan-skeleton"');
   });

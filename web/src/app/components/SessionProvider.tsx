@@ -15,7 +15,7 @@ interface Session {
   onboarding: Onboarding;
   /** The one push hook: shared by onboarding, the Me tab and the launch re-subscribe (which runs once the first page load settles). */
   push: Push;
-  /** The onboarding steps that apply on this device. */
+  /** The onboarding screens this User walks (no Home screen for a joiner). */
   steps: ReturnType<typeof stepsFor>;
   /** What to show right after an Invite is dealt with. */
   after: FlowNotice | null;
@@ -33,7 +33,7 @@ interface Session {
   recordJoin(outcome: JoinOutcome): void;
   closeRating(): void;
   decide(): void;
-  /** The Home step of onboarding ended, by creating the Home or finding one already made. */
+  /** The onboarding walk ended; `notice` is what the Home step recovered, if anything. */
   onHomeFinished(notice: RecoveredNotice | null): void;
 }
 
@@ -49,9 +49,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const onboarding = useOnboarding();
   const push = usePush();
   const invite = useInvite();
-  const kind = push.availability.kind;
-  // Keyed on the kind: `availability` is a fresh object every render.
-  const steps = useMemo(() => stepsFor(push.availability), [kind]);
+  // A joiner is a User whose Home came with an Invite: `joined` of the first ready onboarding answer, or a join in
+  // this session. Creating the Home half-way through never changes the count.
+  const [firstJoined, setFirstJoined] = useState<boolean | null>(null);
+  if (firstJoined === null && onboarding.state.kind === "ready") setFirstJoined(onboarding.state.joined);
+  const [joined, setJoined] = useState(false);
+  const joiner = joined || firstJoined === true;
+  const steps = useMemo(() => stepsFor(joiner), [joiner]);
   const [after, setAfter] = useState<FlowNotice | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [checkInDismissedFor, setCheckInDismissedFor] = useState<string | null>(null);
@@ -61,6 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const recordJoin = useCallback(
     (outcome: JoinOutcome) => {
       clearInvite();
+      if (outcome === "joined") setJoined(true);
       setAfter(outcome === "joined" ? "rating" : "already-here");
     },
     [clearInvite],

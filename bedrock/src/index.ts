@@ -1,4 +1,5 @@
 // The exports of this file are Bedrock's public interface: named and side-effect free.
+export { Field } from "./components/field";
 export { Input, type InputProps } from "./components/input";
 export { SearchField } from "./components/search-field";
 export { Select, type SelectProps } from "./components/select";
@@ -7,9 +8,15 @@ export { Banner, type BannerProps } from "./components/banner";
 export { Button,type ButtonProps } from "./components/button";
 export { Switch, type SwitchProps } from "./components/switch";
 export { Checkbox, type CheckboxProps } from "./components/checkbox";
-export { Stepper, type StepperProps } from "./components/stepper";
+export { Stepper, Stepper as Counter, type StepperProps, type StepperProps as CounterProps } from "./components/stepper";
+export { StepIndicator, type StepIndicatorProps } from "./components/step-indicator";
+export { Avatar, type AvatarProps, type AvatarSize } from "./components/avatar";
+export { ChoiceGroup, Choice, type ChoiceGroupProps, type ChoiceProps } from "./components/choice-group";
+export { PageHeader, type PageHeaderProps } from "./components/page-header";
+export { SectionHeading, type SectionHeadingProps } from "./components/section-heading";
 export { SegmentedControl, type SegmentedControlProps } from "./components/segmented-control";
 export { ProgressBar, progressTone, type ProgressBarProps } from "./components/progress-bar";
+export { List, Row } from "./components/list";
 export { Card, CardHeader, CardLabel, CardContent, CardFooter, type CardProps } from "./components/card";
 export { DescriptionList, type DescriptionListItem, type DescriptionListProps } from "./components/description-list";
 export { EmptyState } from "./components/empty-state";

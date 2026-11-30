@@ -1,22 +1,21 @@
 import type { ReactNode } from "react";
 import { MeHeaderSkeleton } from "../../domains/profile/components/MeHeaderSkeleton";
 import { ProfileSkeleton } from "../../domains/profile/components/ProfileSkeleton";
-import { BackToHome } from "../../domains/residents/components/BackToHome";
 import { ResidentPageSkeleton } from "../../domains/residents/components/ResidentPageSkeleton";
 import { useI18n } from "../../shared/i18n";
 import { SkeletonBar, SkeletonPill } from "../../shared/ui/Skeleton";
 import { SkeletonHeader } from "../../shared/ui/SkeletonHeader";
-import { useShell } from "./ShellContext";
+import { BackLink } from "../../shared/ui/BackLink";
+import { HOME_PATH, ME_PATH } from "../logic/routes";
 
 // What shows while a screen without a skeleton of its own loads. They live here, in the main bundle, so they are
 // there before the screen's chunk is.
 
-/** Me: the header's shape, then the three profile cards. The Streak line is reserved only for a Resident with a Home, as MeHeader does. */
+/** Me: the person's row, then the profile rows. */
 export function MeFallback() {
-  const { home } = useShell();
   return (
-    <div aria-hidden="true" className="flex flex-col gap-4">
-      <MeHeaderSkeleton showBars hasHome={home.state.kind === "ready"} />
+    <div aria-hidden="true" className="flex flex-col gap-4 pt-6 pb-6">
+      <MeHeaderSkeleton showBars />
       <ProfileSkeleton />
     </div>
   );
@@ -24,36 +23,38 @@ export function MeFallback() {
 
 /** A Resident's page: the back link, then the page's skeleton. ResidentRoute shows the same pair once loaded, so nothing jumps. */
 export function ResidentFallback() {
+  const { t } = useI18n();
   return (
-    <>
-      <BackToHome />
+    <div className="pb-6">
+      <BackLink to={HOME_PATH} label={t("resident.back")} />
       <ResidentPageSkeleton />
-    </>
+    </div>
   );
 }
 
-/** The edit screen: the Back link, the title, the photo and the name field, at roughly the loaded sizes. */
+/** The edit screen: the Back link, the title, the picture with its button and the name field, at roughly the loaded sizes. */
 export function MeEditFallback() {
+  const { t } = useI18n();
   return (
-    <div aria-hidden="true" className="flex flex-col gap-4">
-      <SkeletonPill className="w-24" />
-      <SkeletonHeader withLine={false} />
-      <div className="flex flex-col items-center gap-3">
-        <SkeletonBar className="h-5 w-12" />
-        <span className="block size-20 rounded-pill bg-muted/20 motion-safe:animate-pulse" />
+    <div aria-hidden="true" className="flex flex-col gap-6 pb-8">
+      <div>
+        <BackLink to={ME_PATH} label={t("me.edit.back")} />
+        <SkeletonHeader withLine={false} />
+      </div>
+      <div className="flex items-center gap-4">
+        <span className="block size-18 shrink-0 rounded-full bg-text-muted/20 motion-safe:animate-pulse" />
         <SkeletonPill className="w-40" />
       </div>
       <SkeletonBar className="h-5 w-16" />
-      <SkeletonPill className="w-full" />
       <SkeletonPill className="w-full" />
     </div>
   );
 }
 
-/** Onboarding's gradient frame, the one the screen draws, so nothing jumps when the step arrives. */
+/** Onboarding's flat frame, the one the screen draws, so nothing jumps when the step arrives. */
 export function OnboardingFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-linear-to-b from-welcome-from to-welcome-to pt-[env(safe-area-inset-top)] text-text">
+    <div className="flex min-h-dvh flex-col bg-bg pt-[env(safe-area-inset-top)] text-text">
       <div className="onboarding-x mx-auto w-full max-w-lg pt-6">{children}</div>
     </div>
   );
@@ -63,7 +64,7 @@ export function OnboardingFrame({ children }: { children: ReactNode }) {
 export function OnboardingFallback() {
   const { t } = useI18n();
   return (
-    <p aria-hidden="true" className="my-0 text-muted">
+    <p aria-hidden="true" className="my-0 text-text-muted">
       {t("onboarding.loading")}
     </p>
   );

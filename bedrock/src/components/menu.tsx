@@ -14,6 +14,14 @@ type MenuProps = {
   closeLabel: string;
   /** `danger` items are drawn last, after a separator. */
   items: MenuItem[];
+  /** The trigger's icon; the ellipsis when omitted. */
+  icon?: LucideIcon;
+  /** Draws the trigger as a round filled icon button, as a Sheet's header does beside its ✕. */
+  filled?: boolean;
+  /** Draws the trigger as a screen's primary action: a round brand button, as `PageHeader`'s `action` does on a phone. */
+  primary?: boolean;
+  /** `auto` (default): a dropdown from the tablet breakpoint up, a Sheet below it. `dropdown`: always the dropdown, for a Menu inside a Sheet (a Sheet on a Sheet otherwise). */
+  presentation?: "auto" | "dropdown";
 };
 
 // Exported so other dropdowns (Select) look the same.
@@ -28,7 +36,7 @@ const rowClass =
  * Rare actions behind an icon button: a dropdown from the tablet breakpoint up,
  * the same items in the Sheet below it.
  */
-export function Menu({ label, closeLabel, items }: MenuProps) {
+export function Menu({ label, closeLabel, items, icon: TriggerIcon = Ellipsis, primary, filled, presentation = "auto" }: MenuProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
   const wide = useMediaQuery("(min-width: 768px)");
   const [open, setOpen] = useState(false);
@@ -37,13 +45,17 @@ export function Menu({ label, closeLabel, items }: MenuProps) {
   const separated = normal.length > 0 && danger.length > 0;
 
   const trigger = (
-    <Button variant="ghost" size="sm">
-      <Ellipsis className="size-4" aria-hidden />
+    <Button
+      variant={primary ? "primary" : filled ? "secondary" : "ghost"}
+      size={primary ? "lg" : "sm"}
+      className={primary ? "rounded-full px-0 size-control-lg" : filled ? "size-control-sm! rounded-full px-0 bg-surface-hover border-transparent" : undefined}
+    >
+      <TriggerIcon className="size-4" aria-hidden />
       <span className="sr-only">{label}</span>
     </Button>
   );
 
-  if (!wide) {
+  if (!wide && presentation === "auto") {
     const row = (item: MenuItem) => (
       <li key={item.label}>
         <button

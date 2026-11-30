@@ -1,7 +1,7 @@
 import type { Locale, MessageKey, Translate } from "../../../shared/i18n";
 import { choreWeekdays } from "../../chores/logic/facts";
 import { effortName } from "../../chores/logic/effortLevels";
-import { intervalText } from "../../chores/logic/intervalPresets";
+import { intervalText } from "../../chores/logic/intervalText";
 import { categoryLabel, importanceLabel, labelText } from "../../profile/logic/labels";
 import type { ChangedField, VoiceAction } from "../api/api";
 import type { ChoreWire } from "../../chores/api/api";

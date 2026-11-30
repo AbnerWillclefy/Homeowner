@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ONBOARDING_STEPS, type OnboardingPosition } from "../../domains/onboarding/api/api";
+import { ONBOARDING_SCREENS } from "../../domains/onboarding/logic/screens";
 import { stepsFor } from "../../domains/onboarding/logic/steps";
 import { onboardingInput, resolveRoute, type OnboardingInput, type RouteDecision, type RouteInput } from "./resolveRoute";
 import { AUTH_PATHS, SHELL_PATHS, stepPath } from "./routes";
 
-const ANDROID = stepsFor({ kind: "available" });
-const IOS_TAB = stepsFor({ kind: "needs-install" });
+const CREATOR = stepsFor(false);
+const JOINER = stepsFor(true);
 
 const ready = (position: OnboardingPosition): OnboardingInput => ({ kind: "ready", position });
 
@@ -15,7 +16,7 @@ function input(over: Partial<RouteInput> & { pathname: string }): RouteInput {
     onboarding: ready("done"),
     wanted: null,
     hasPendingInvite: false,
-    steps: ANDROID,
+    steps: CREATOR,
     ...over,
   };
 }
@@ -38,12 +39,16 @@ const rows: Row[] = [
     input: input({ auth: "signed-out", pathname }),
     expected: to("/signin"),
   })),
-  ...AUTH_PATHS.map((pathname) => ({
+  ...AUTH_PATHS.filter((pathname) => pathname !== "/invite").map((pathname) => ({
     name: `signed out on ${pathname} renders`,
     input: input({ auth: "signed-out", pathname }),
     expected: render,
   })),
-  { name: "signed out with an Invite on / goes to sign-up", input: input({ auth: "signed-out", pathname: "/", hasPendingInvite: true }), expected: to("/signup") },
+  { name: "signed out with an Invite on / goes to the Invite screen", input: input({ auth: "signed-out", pathname: "/", hasPendingInvite: true }), expected: to("/invite") },
+  { name: "signed out with an Invite on /chores goes to the Invite screen", input: input({ auth: "signed-out", pathname: "/chores", hasPendingInvite: true }), expected: to("/invite") },
+  { name: "signed out on /invite with an Invite renders", input: input({ auth: "signed-out", pathname: "/invite", hasPendingInvite: true }), expected: render },
+  { name: "signed out on /invite without an Invite goes to sign-in", input: input({ auth: "signed-out", pathname: "/invite", hasPendingInvite: false }), expected: to("/signin") },
+  { name: "signed in on /invite goes to Today", input: input({ auth: "signed-in", pathname: "/invite" }), expected: to("/") },
   { name: "signed out with an Invite on /signin renders", input: input({ auth: "signed-out", pathname: "/signin", hasPendingInvite: true }), expected: render },
 
   // Auth loading
@@ -57,18 +62,20 @@ const rows: Row[] = [
   { name: "unfinished at baseline on / goes to the step", input: input({ pathname: "/", onboarding: ready("baseline") }), expected: to("/welcome/baseline") },
   { name: "unfinished on /chores goes to the step", input: input({ pathname: "/chores", onboarding: ready("baseline") }), expected: to("/welcome/baseline") },
   { name: "unfinished on the saved step renders", input: input({ pathname: "/welcome/baseline", onboarding: ready("baseline") }), expected: render },
-  { name: "unfinished on an earlier step renders (going back)", input: input({ pathname: "/welcome/reminders", onboarding: ready("preferences") }), expected: render },
-  { name: "unfinished on a later step goes to the saved step", input: input({ pathname: "/welcome/home", onboarding: ready("restrictions") }), expected: to("/welcome/restrictions") },
+  { name: "unfinished on an earlier step renders (going back)", input: input({ pathname: "/welcome/baseline", onboarding: ready("preferences") }), expected: render },
+  { name: "unfinished on a later step goes to the saved step", input: input({ pathname: "/welcome/preferences", onboarding: ready("restrictions") }), expected: to("/welcome/restrictions") },
   { name: "unfinished on an unknown step goes to the saved step", input: input({ pathname: "/welcome/nope", onboarding: ready("baseline") }), expected: to("/welcome/baseline") },
   { name: "unfinished on /welcome goes to the saved step", input: input({ pathname: "/welcome", onboarding: ready("baseline") }), expected: to("/welcome/baseline") },
   { name: "unfinished on /welcome/ goes to the saved step", input: input({ pathname: "/welcome/", onboarding: ready("baseline") }), expected: to("/welcome/baseline") },
-  { name: "unfinished on install without install goes to reminders", input: input({ pathname: "/welcome/install", onboarding: ready("install") }), expected: to("/welcome/reminders") },
-  { name: "install stored, no install step: effective step", input: input({ pathname: "/", onboarding: ready("install") }), expected: to("/welcome/reminders") },
-  { name: "iOS tab at install renders install", input: input({ pathname: "/welcome/install", onboarding: ready("install"), steps: IOS_TAB }), expected: render },
-  { name: "iOS tab at install, on /", input: input({ pathname: "/", onboarding: ready("install"), steps: IOS_TAB }), expected: to("/welcome/install") },
-  { name: "iOS tab at home may revisit install", input: input({ pathname: "/welcome/install", onboarding: ready("home"), steps: IOS_TAB }), expected: render },
+  { name: "stored install shows the finish screen", input: input({ pathname: "/", onboarding: ready("install") }), expected: to("/welcome/finish") },
+  { name: "stored reminders shows the finish screen", input: input({ pathname: "/", onboarding: ready("reminders") }), expected: to("/welcome/finish") },
+  { name: "finish renders at install", input: input({ pathname: "/welcome/finish", onboarding: ready("install") }), expected: render },
+  { name: "an old /welcome/install address renders the finish screen", input: input({ pathname: "/welcome/install", onboarding: ready("install") }), expected: render },
+  { name: "an old /welcome/reminders address renders the finish screen", input: input({ pathname: "/welcome/reminders", onboarding: ready("reminders") }), expected: render },
+  { name: "finish may be revisited from nowhere ahead: Preferences stored, finish goes back", input: input({ pathname: "/welcome/finish", onboarding: ready("preferences") }), expected: to("/welcome/preferences") },
+  { name: "a joiner never gets the home screen", input: input({ pathname: "/welcome/home", onboarding: ready("baseline"), steps: JOINER }), expected: to("/welcome/baseline") },
+  { name: "no screens left counts as done", input: input({ pathname: "/welcome/finish", onboarding: ready("install"), steps: [] }), expected: to("/") },
   { name: "unfinished on /signin goes straight to the step", input: input({ pathname: "/signin", onboarding: ready("preferences"), wanted: "/chores" }), expected: to("/welcome/preferences") },
-  { name: "all remaining steps skipped counts as done", input: input({ pathname: "/welcome/install", onboarding: ready("install"), steps: [] }), expected: to("/") },
 
   // Onboarding unknown: never a guess
   ...["/", "/chores", "/welcome/home", "/signin"].map((pathname) => ({
@@ -103,6 +110,7 @@ const rows: Row[] = [
 
   // A screen under a tab (the edit screen under Me) is part of the shell, not an unknown path
   { name: "signed out on /me/edit goes to sign-in", input: input({ auth: "signed-out", pathname: "/me/edit" }), expected: to("/signin") },
+  { name: "done on the old /me/completions goes to Today", input: input({ pathname: "/me/completions" }), expected: to("/") },
   { name: "done on /me/edit renders", input: input({ pathname: "/me/edit" }), expected: render },
   // The old Finances address is an unknown path now, so a stale link lands on Today.
   ...["/finances", "/finances/gastos", "/finances/gastos/groceries", "/finances/ajustes"].map((pathname) => ({
@@ -159,8 +167,10 @@ describe("resolveRoute table", () => {
 
   it("never loops over every path, state and device", () => {
     const paths = [
-      "/", "/chores", "/home", "/me", "/me/edit", "/home/residents/abc", "/home/residents", "/signin", "/signup", "/confirm", "/welcome", "/welcome/", "/nope", "/chores/",
-      ...ONBOARDING_STEPS.map(stepPath),
+      "/", "/chores", "/home", "/me", "/me/edit", "/home/residents/abc", "/home/residents", "/signin", "/signup", "/confirm", "/invite", "/forgot-password", "/welcome", "/welcome/", "/nope", "/chores/",
+      ...ONBOARDING_SCREENS.map(stepPath),
+      "/welcome/install",
+      "/welcome/reminders",
     ];
     const onboardings: OnboardingInput[] = [
       { kind: "loading" },
@@ -174,7 +184,7 @@ describe("resolveRoute table", () => {
       for (const pathname of paths) {
         for (const onboarding of onboardings) {
           for (const hasPendingInvite of [false, true]) {
-            for (const steps of [ANDROID, IOS_TAB]) {
+            for (const steps of [CREATOR, JOINER]) {
               for (const wanted of wanteds) {
                 const row = { auth, pathname, onboarding, hasPendingInvite, steps, wanted };
                 const decision = resolveRoute(row);
@@ -208,6 +218,6 @@ describe("onboardingInput", () => {
     expect(onboardingInput({ kind: "problem", problem: "offline" })).toEqual({ kind: "problem" });
   });
   it("carries the saved position when ready", () => {
-    expect(onboardingInput({ kind: "ready", position: "preferences" })).toEqual({ kind: "ready", position: "preferences" });
+    expect(onboardingInput({ kind: "ready", position: "preferences", joined: false })).toEqual({ kind: "ready", position: "preferences" });
   });
 });

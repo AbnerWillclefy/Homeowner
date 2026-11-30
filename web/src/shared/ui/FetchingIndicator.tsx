@@ -13,7 +13,7 @@ export function FetchingIndicator({ active }: { active: boolean }) {
   if (!shown) return null;
   return (
     <span role="img" aria-label={t("common.refreshing")} className="inline-flex">
-      <LoaderCircle aria-hidden="true" size={16} className="text-muted motion-safe:animate-spin" />
+      <LoaderCircle aria-hidden="true" size={16} className="text-text-muted motion-safe:animate-spin" />
     </span>
   );
 }

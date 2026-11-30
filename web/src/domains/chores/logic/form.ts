@@ -17,6 +17,20 @@ export interface ChoreFormState {
   responsible: string;
 }
 
+/** The API's longest repeat (`backend/internal/chores/validate.go`); the stepper stops here. */
+export const MAX_INTERVAL_DAYS = 365;
+
+/** The stepper's number for the form's interval text: 0 is a one-off (blank), and so is text that is not a whole number of days. */
+export function daysToStepper(text: string): number {
+  const trimmed = text.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : 0;
+}
+
+/** The form's interval text for the stepper's number: 0 is a one-off, so it is blank. */
+export function daysFromStepper(days: number): string {
+  return days === 0 ? "" : String(days);
+}
+
 /** The form for a new Chore: nothing chosen that the Resident has not decided. */
 export function emptyForm(): ChoreFormState {
   return {

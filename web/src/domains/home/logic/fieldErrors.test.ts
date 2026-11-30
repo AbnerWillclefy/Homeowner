@@ -5,6 +5,8 @@ import { fieldErrorKey } from "./fieldErrors";
 
 // Every code backend/internal/server/home.go can return, per field.
 const API_CODES: [string, string][] = [
+  ["name", "too_long"],
+  ["name", "invalid"],
   ["timezone", "required"],
   ["timezone", "unknown"],
   ["allocationTime", "required"],

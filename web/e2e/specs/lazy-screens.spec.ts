@@ -57,7 +57,7 @@ const SCREENS: LazyScreen[] = [
     open: async (page) => {
       await visit(page, "/home/residents/resident-2");
     },
-    loaded: (page) => page.getByRole("heading", { name: "Bruna Souza", level: 2 }),
+    loaded: (page) => page.getByRole("heading", { name: "Bruna Souza", level: 1 }),
   },
   {
     name: "Me",
@@ -75,7 +75,7 @@ const SCREENS: LazyScreen[] = [
     open: async (page) => {
       await visit(page, "/me/edit");
     },
-    loaded: (page) => page.getByRole("heading", { name: "Your name", level: 2 }),
+    loaded: (page) => page.getByRole("heading", { name: "Name and photo", level: 1 }),
   },
 ];
 
@@ -156,11 +156,11 @@ test.describe("a signed-in Resident", () => {
 });
 
 test.describe("onboarding mid-walk", () => {
-  test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: "reminders" } });
+  // The Home exists and `home` is stored, so the walk is at the Baseline.
+  test.use({ fakeState: { ...signedInResident(), onboardingStored: "home" } });
 
   test.beforeEach(async ({ page, fakeApi }) => {
     fakeApi.use(onboardingHandlers);
-    // Launching on Today starts its reads at once; with no Home they answer "none" (ADR 0016).
     fakeApi.use(todayHandlers);
     fakeApi.use(residentsHandlers);
     await seedSession(page, { email: RESIDENT_EMAIL });
@@ -180,7 +180,7 @@ test.describe("onboarding mid-walk", () => {
     await expect(spinner(page)).toHaveCount(0);
 
     held.release();
-    await expect(page.getByRole("heading", { name: "Your Baseline", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How much can you usually handle?", level: 1 })).toBeVisible();
     await expect(skeleton(page)).toHaveCount(0);
   });
 });

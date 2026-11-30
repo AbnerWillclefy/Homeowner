@@ -19,6 +19,7 @@ const resident = (over: Partial<Resident>): Resident => ({
   avatarTone: "kitchen",
   streak: 0,
   doneToday: 0,
+  checkedInToday: false,
   ...over,
 });
 

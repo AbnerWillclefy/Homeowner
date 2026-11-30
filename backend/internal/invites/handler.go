@@ -61,12 +61,14 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Lookup is open to signed-out callers, so it says only whether the link is
-// good: never the Home, its creator or any Resident. It does not write.
+// Lookup answers GET /invites/{token}. It is open to signed-out callers, so it
+// says only that the link is good and when it expires, as
+// {"valid":true,"expiresAt":"<RFC 3339 UTC>"}: never the Home, its creator or
+// any Resident. It does not write.
 func (h *Handler) Lookup(w http.ResponseWriter, r *http.Request) {
-	err := h.store.Lookup(r.Context(), r.PathValue("token"), h.clock.Now())
+	expiresAt, err := h.store.Lookup(r.Context(), r.PathValue("token"), h.clock.Now())
 	if err == nil {
-		httpx.WriteJSON(w, http.StatusOK, map[string]bool{"valid": true})
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"valid": true, "expiresAt": expiresAt.UTC().Format(time.RFC3339)})
 		return
 	}
 	if writeFailure(w, err) {

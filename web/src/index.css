@@ -1,7 +1,19 @@
 @import "tailwindcss";
-@import "./tokens.css";
+@import "@homeowner/bedrock/tokens.css";
+/* Tailwind must see the classes Bedrock's components use (ADR 0022, Consequences). */
+@source "../../bedrock/src";
+
+@theme inline {
+  /* Bedrock's spacing step is 4px; web's sizes are in rem so Dynamic Type and Android font scaling grow them (ADR 0007). */
+  --spacing: 0.25rem;
+}
 
 @layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
   /*
     Dynamic Type: -apple-system-body makes rem follow the iOS text size. Browsers that
     do not know it drop that declaration, so the standard font-size and font-family come
@@ -9,19 +21,19 @@
   */
   html {
     font-size: 100%;
-    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     font: -apple-system-body;
-    /* Nunito is self-hosted (imported in main.tsx); the shorthand above reset the family, so it is repeated. */
-    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Inter comes with Bedrock's tokens; the shorthand above reset the family, so it is repeated. */
+    font-family: var(--font-sans);
     /* The overscroll area on iOS shows the html background, so it is themed here. */
-    background-color: var(--color-surface);
+    background-color: var(--color-bg);
     color: var(--color-text);
     -webkit-text-size-adjust: 100%;
   }
 
   body {
     margin: 0;
-    background-color: var(--color-surface);
+    background-color: var(--color-bg);
     color: var(--color-text);
   }
 
@@ -86,8 +98,8 @@
     font-size: 1rem;
     color: var(--color-text);
     background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
   }
 
   /* Chrome paints autofilled fields light blue, which would break the contrast. */
@@ -104,23 +116,27 @@
   margin-inline: auto;
   padding-block-start: calc(2rem + env(safe-area-inset-top));
   padding-block-end: calc(2rem + env(safe-area-inset-bottom));
-  padding-inline-start: calc(1.5rem + env(safe-area-inset-left));
-  padding-inline-end: calc(1.5rem + env(safe-area-inset-right));
+  padding-inline-start: calc(1rem + env(safe-area-inset-left));
+  padding-inline-end: calc(1rem + env(safe-area-inset-right));
 }
 
-/* Horizontal safe-area padding of the full-bleed onboarding screen: 1.5rem for content, 0.75rem for the top bar. */
+/* A tab under the Shell: the page without block padding, because the tab's head (pt-6 pb-2) and body (pt-2 pb-6) set it. */
+@utility tab-page {
+  box-sizing: border-box;
+  max-width: 32rem;
+  margin-inline: auto;
+  padding-block-start: env(safe-area-inset-top);
+  padding-block-end: env(safe-area-inset-bottom);
+  padding-inline-start: calc(1rem + env(safe-area-inset-left));
+  padding-inline-end: calc(1rem + env(safe-area-inset-right));
+}
+
+/* Horizontal safe-area padding of the full-bleed onboarding screen: 1rem for content, 0.75rem for the top bar. */
 @utility onboarding-x {
-  padding-inline-start: calc(1.5rem + env(safe-area-inset-left));
-  padding-inline-end: calc(1.5rem + env(safe-area-inset-right));
+  padding-inline-start: calc(1rem + env(safe-area-inset-left));
+  padding-inline-end: calc(1rem + env(safe-area-inset-right));
 }
 @utility onboarding-x-bar {
   padding-inline-start: calc(0.75rem + env(safe-area-inset-left));
   padding-inline-end: calc(0.75rem + env(safe-area-inset-right));
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
 }

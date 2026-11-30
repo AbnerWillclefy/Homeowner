@@ -85,21 +85,127 @@ func TestMoveRejectsABodyWithoutAValidInstant(t *testing.T) {
 	a := dailyHome(t, app, "a@example.com")[0]
 	id := completionOf(t, app, doneOn(t, app, a, apitest.MondayAt(9)))
 
-	for _, body := range []any{map[string]any{}, map[string]any{"completedAt": ""}, map[string]any{"completedAt": "yesterday"}, map[string]any{"completedAt": "2026-03-01"}} {
+	for _, body := range []any{map[string]any{"completedAt": ""}, map[string]any{"completedAt": "yesterday"}, map[string]any{"completedAt": "2026-03-01"}} {
 		res := a.Do(http.MethodPatch, "/home/completions/"+id, body, nil)
 		wantMoveError(t, res, http.StatusBadRequest, "invalid_completed_at")
 	}
+	wantMoveError(t, a.Do(http.MethodPatch, "/home/completions/"+id, map[string]any{}, nil), http.StatusBadRequest, "nothing_to_change")
 	if res := a.SendRaw(http.MethodPatch, "/home/completions/"+id, nil); res.Status != http.StatusBadRequest {
 		t.Errorf("no body = %d %s, want 400", res.Status, res.Raw)
 	}
 }
 
-func TestMoveIsForTheResidentsNamedOnTheCompletion(t *testing.T) {
+func TestAnyResidentOfTheHomeMayCorrectACompletion(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	cs := dailyHome(t, app, "a@example.com", "b@example.com")
-	id := completionOf(t, app, doneOn(t, app, cs[0], apitest.MondayAt(9)))
-	wantMoveError(t, move(cs[1], id, apitest.MondayAt(8)), http.StatusConflict, "not_yours")
+	task := doneOn(t, app, cs[0], apitest.MondayAt(9))
+	id := completionOf(t, app, task)
+	apitest.ExpectStatus(t, move(cs[1], id, apitest.MondayAt(8)), http.StatusOK)
+	if got := stored(t, app, task); !strings.HasPrefix(got, "2026-03-02 08:00:00") {
+		t.Errorf("stored = %s, want the Completion moved to 08:00", got)
+	}
+}
+
+// residentsOf is the ids named on a Completion, sorted.
+func residentsOf(t *testing.T, app *apitest.App, completion string) string {
+	t.Helper()
+	var s string
+	err := app.DB.QueryRow(context.Background(), `
+		SELECT coalesce(string_agg(resident_id::text, ',' ORDER BY resident_id), '') FROM completion_residents WHERE completion_id = $1`, completion).Scan(&s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func correct(c *apitest.Client, id string, body map[string]any) apitest.Response {
+	return c.Do(http.MethodPatch, "/home/completions/"+id, body, nil)
+}
+
+func TestCorrectingResidentsRejectsWhatIsNotAValidSetAndChangesNothing(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	cs := dailyHome(t, app, "a@example.com", "b@example.com")
+	a, b := ownID(t, cs[0]), ownID(t, cs[1])
+	outsider := apitest.HomeWithResident(t, app, "other@example.com")
+	task := doneOn(t, app, cs[0], apitest.MondayAt(9))
+	id := completionOf(t, app, task)
+	before, named := stored(t, app, task), residentsOf(t, app, id)
+
+	for name, tc := range map[string]struct {
+		ids  []string
+		code string
+	}{
+		"empty":       {[]string{}, "wrong_resident_count"},
+		"two for one": {[]string{a, b}, "wrong_resident_count"},
+		"duplicates":  {[]string{a, a}, "wrong_resident_count"},
+		"unknown":     {[]string{unknownID}, "not_a_resident"},
+		"other home":  {[]string{ownID(t, outsider)}, "not_a_resident"},
+		"malformed":   {[]string{"not-a-uuid"}, "not_a_resident"},
+	} {
+		wantMoveError(t, correct(cs[1], id, map[string]any{"residentIds": tc.ids}), http.StatusBadRequest, tc.code)
+		// a valid time next to bad ids: one transaction, neither changes
+		wantMoveError(t, correct(cs[1], id, map[string]any{"completedAt": apitest.MondayAt(8).Format(time.RFC3339), "residentIds": tc.ids}), http.StatusBadRequest, tc.code)
+		if got := stored(t, app, task); got != before {
+			t.Errorf("%s: stored = %s, want %s", name, got, before)
+		}
+		if got := residentsOf(t, app, id); got != named {
+			t.Errorf("%s: residents = %s, want %s", name, got, named)
+		}
+	}
+	// a Resident of another Home cannot correct it
+	wantMoveError(t, correct(outsider, id, map[string]any{"residentIds": []string{a}}), http.StatusNotFound, "completion not found")
+}
+
+func TestCorrectingResidentsReplacesTheNamesAndTheStreak(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	cs := dailyHome(t, app, "a@example.com", "b@example.com")
+	a, b := cs[0], cs[1]
+	id := completionOf(t, app, doneOn(t, app, a, apitest.MondayAt(9)))
+
+	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 1))
+	if res := a.Get("/home/streak"); res.Body["current"] != float64(1) {
+		t.Fatalf("before: A streak = %s, want 1", res.Raw)
+	}
+	apitest.ExpectStatus(t, correct(b, id, map[string]any{"residentIds": []string{ownID(t, b)}}), http.StatusOK)
+	if got := residentsOf(t, app, id); got != ownID(t, b) {
+		t.Errorf("residents = %s, want only B", got)
+	}
+	if res := a.Get("/home/streak"); res.Body["current"] != float64(0) {
+		t.Errorf("A streak = %s, want 0 (Monday no longer theirs)", res.Raw)
+	}
+	if res := b.Get("/home/streak"); res.Body["current"] != float64(1) {
+		t.Errorf("B streak = %s, want 1", res.Raw)
+	}
+}
+
+func TestCorrectingATwoPersonCompletionNeedsBothNames(t *testing.T) {
+	t.Parallel()
+	app, a, b := apitest.DuoHome(t, 4, 4)
+	app.Clock.Set(apitest.MondayAt(9))
+	task := apitest.MineOf(t, a)[0]["id"].(string)
+	apitest.MustAct(t, b, "complete", task)
+	id := completionOf(t, app, task)
+	wantMoveError(t, correct(a, id, map[string]any{"residentIds": []string{ownID(t, a)}}), http.StatusBadRequest, "wrong_resident_count")
+	apitest.ExpectStatus(t, correct(a, id, map[string]any{"residentIds": []string{ownID(t, b), ownID(t, a)}}), http.StatusOK)
+}
+
+func TestACompletionOlderThanThirtyDaysCannotBeCorrected(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	cs := dailyHome(t, app, "a@example.com", "b@example.com")
+	task := doneOn(t, app, cs[0], apitest.MondayAt(9))
+	id := completionOf(t, app, task)
+	before, named := stored(t, app, task), residentsOf(t, app, id)
+
+	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 31))
+	wantMoveError(t, correct(cs[1], id, map[string]any{"residentIds": []string{ownID(t, cs[1])}}), http.StatusBadRequest, "too_old")
+	wantMoveError(t, move(cs[1], id, apitest.MondayAt(9).AddDate(0, 0, 30)), http.StatusBadRequest, "too_old")
+	if stored(t, app, task) != before || residentsOf(t, app, id) != named {
+		t.Error("a refused correction changed the Completion")
+	}
 }
 
 func TestMovingATwoPersonCompletionMovesItForBothAndEitherMayMoveIt(t *testing.T) {

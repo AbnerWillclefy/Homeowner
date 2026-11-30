@@ -1,23 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
+import { Banner, Button, Input, PageHeader, StepIndicator } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
-import { Card } from "../../../shared/ui/Card";
 import { FormError } from "../../../shared/ui/FormError";
-import { PageHeader } from "../../../shared/ui/PageHeader";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import type { CognitoFailure, CognitoResult } from "../api/cognito";
 import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
-import { failureMessage, fieldError } from "../logic/failureText";
+import { fieldMessage, formMessage } from "../logic/failureText";
 import { createStepSubmitter } from "../logic/authSubmit";
-import { evaluate } from "../logic/passwordPolicy";
-import { ruleChange, type RuleChange } from "../logic/ruleAnnouncement";
-import { announcementText } from "../logic/ruleText";
+import { weakPasswordMessage } from "../logic/newPassword";
+import { BackRow } from "./BackRow";
 import { PasswordField } from "./PasswordField";
-import { PasswordRules } from "./PasswordRules";
 
-const ANNOUNCE_DELAY_MS = 600;
 const FORM = "forgot";
+const STEPS = 2;
 
 type Step = { step: "email" } | { step: "code"; email: string };
 
@@ -26,30 +23,23 @@ interface Props {
   reset(email: string, code: string, password: string): Promise<CognitoResult>;
   /** The password was changed; go to sign-in with this email filled in. */
   onReset(email: string): void;
+  /** The back link, "Entrar". */
   onBack(): void;
 }
 
-/** Two steps in local state: ask for a code by email, then trade the code for a new password. */
+/**
+ * Two steps in local state: ask for a code by email, then trade the code for a new password. A new password that
+ * breaks the policy is answered on the field, from the policy itself, and no request is sent.
+ */
 export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
   const { t } = useI18n();
   const [at, setAt] = useState<Step>({ step: "email" });
   const [busy, setBusy] = useState(false);
   // The failure, not its words, so a language switch re-words it.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  // Once a save was tried with a weak password the rule error shows, and follows the field as it is edited.
+  const [tried, setTried] = useState(false);
   const [password, setPassword] = useState("");
-  const [announcement, setAnnouncement] = useState<RuleChange | null>(null);
-
-  // Announce what changed once typing pauses, against the rules as last announced.
-  const announced = useRef(evaluate(config.passwordPolicy, ""));
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const now = evaluate(config.passwordPolicy, password);
-      const next = ruleChange(announced.current, now, password);
-      announced.current = now;
-      if (next) setAnnouncement(next);
-    }, ANNOUNCE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [password]);
 
   const stable = useStableHandlers({ request, reset, onReset });
   const ask = useMemo(
@@ -76,106 +66,108 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
     event.preventDefault();
     if (at.step !== "code") return;
     const form = new FormData(event.currentTarget);
-    void change(at.email, String(form.get("code") ?? "").trim(), String(form.get("password") ?? ""));
+    const newPassword = String(form.get("password") ?? "");
+    setTried(true);
+    // Cognito would refuse it anyway: say why on the field now, and send nothing.
+    if (weakPasswordMessage(t, config.passwordPolicy, newPassword) !== null) return;
+    void change(at.email, String(form.get("code") ?? "").trim(), newPassword);
   }
 
   function startAgain() {
     setProblem(null);
     setPassword("");
-    setAnnouncement(null);
+    setTried(false);
     setAt({ step: "email" });
   }
 
-  // No resend button here, so an expired code points at "Start again" instead.
-  const message = problem && (problem.kind === "expired-code" ? t("forgot.failure.expiredCode") : failureMessage(t, problem, config.passwordPolicy));
-  const back = (
-    <p className="mt-2 text-center">
-      <Button variant="link" onClick={onBack}>
-        {t("forgot.back")}
-      </Button>
-    </p>
+  const back = <BackRow label={t("signIn.heading")} onClick={onBack} />;
+  const progress = (step: number, name: string) => (
+    <StepIndicator label={t("forgot.progress", { step, total: STEPS })} current={step} total={STEPS} name={name} />
   );
 
   // The keys stop React reusing the email input as the code input, which would carry the typed email into it.
   if (at.step === "email") {
     return (
-      <section key="email" aria-labelledby="forgot-heading">
-        <PageHeader id="forgot-heading" title={t("forgot.heading")}>
-          {t("forgot.intro")}
-        </PageHeader>
-        <Card>
-          <form onSubmit={submitEmail}>
-            <label htmlFor="forgot-email" className="mt-0">{t("signIn.emailLabel")}</label>
-            <input
-              id="forgot-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              {...fieldError(problem, "email", FORM)}
-            />
-            <FormError form={FORM}>{message}</FormError>
-            <Button type="submit" fullWidth className="mt-4" pending={busy}>
+      <>
+        {back}
+        <form key="email" onSubmit={submitEmail} aria-labelledby="forgot-heading" className="flex flex-1 flex-col gap-6">
+          <PageHeader id="forgot-heading" title={t("forgot.heading")} subtitle={t("forgot.intro")} wrapSubtitle />
+          {progress(1, t("forgot.step.email"))}
+          <Input
+            label={t("signIn.emailLabel")}
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+          />
+          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email"])}</FormError>
+          <div className="mt-auto flex flex-col gap-2">
+            <Button type="submit" size="lg" className="w-full" loading={busy}>
               {t("forgot.send")}
             </Button>
-          </form>
-        </Card>
-        {back}
-      </section>
+          </div>
+        </form>
+      </>
     );
   }
 
   const [before, after] = splitAtEmail(t("forgot.sent", { email: EMAIL_MARKER }));
+  // No resend button here, so an expired code points at "Start again" instead.
+  const expired = problem?.kind === "expired-code";
+  const codeError = expired ? t("forgot.failure.expiredCode") : fieldMessage(t, problem, "code", config.passwordPolicy);
+  const passwordError =
+    (tried ? weakPasswordMessage(t, config.passwordPolicy, password) : null) ?? fieldMessage(t, problem, "password", config.passwordPolicy);
   return (
-    <section key="code" aria-labelledby="forgot-heading">
-      <PageHeader id="forgot-heading" title={t("forgot.heading")}>
-        {before}
-        <strong className="text-text [overflow-wrap:anywhere]">{at.email}</strong>
-        {after}
-      </PageHeader>
-      <Card>
-        <form
-          onSubmit={submitCode}
-          onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
-        >
-          <label htmlFor="forgot-code" className="mt-0">{t("confirm.codeLabel")}</label>
-          <input
-            id="forgot-code"
-            name="code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            {...fieldError(problem, "code", FORM)}
-          />
-          <label htmlFor="forgot-password">{t("forgot.newPasswordLabel")}</label>
-          <PasswordField
-            id="forgot-password"
-            name="password"
-            autoComplete="new-password"
-            required
-            {...fieldError(problem, "password", FORM, "forgot-password-rules")}
-          />
-          <PasswordRules id="forgot-password-rules" rules={evaluate(config.passwordPolicy, password)} />
-          <div role="status" aria-atomic="true" className="sr-only">
-            {announcementText(t, announcement)}
-          </div>
-          <FormError form={FORM}>{message}</FormError>
-          <Button type="submit" fullWidth className="mt-4" pending={busy}>
+    <>
+      {back}
+      <form
+        key="code"
+        onSubmit={submitCode}
+        onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
+        aria-labelledby="forgot-heading"
+        className="flex flex-1 flex-col gap-6"
+      >
+        <PageHeader id="forgot-heading" title={t("forgot.heading")} subtitle={t("forgot.subtitle")} wrapSubtitle />
+        {progress(2, t("forgot.step.code"))}
+        <Banner icon={Mail}>
+          {before}
+          <span className="[overflow-wrap:anywhere]">{at.email}</span>
+          {after}
+        </Banner>
+        <Input
+          label={t("confirm.codeLabel")}
+          name="code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          error={codeError}
+        />
+        <PasswordField
+          label={t("forgot.newPasswordLabel")}
+          name="password"
+          autoComplete="new-password"
+          required
+          error={passwordError}
+        />
+        <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["code", "password"])}</FormError>
+        <div className="mt-auto flex flex-col gap-2">
+          <Button type="submit" size="lg" className="w-full" loading={busy}>
             {t("forgot.submit")}
           </Button>
-        </form>
-        <Button variant="secondary" fullWidth className="mt-3" onClick={startAgain} disabled={busy}>
-          {t("forgot.startAgain")}
-        </Button>
-      </Card>
-      {back}
-    </section>
+          {expired && (
+            <Button variant="ghost" size="lg" className="w-full" onClick={startAgain} disabled={busy}>
+              {t("forgot.startAgain")}
+            </Button>
+          )}
+        </div>
+      </form>
+    </>
   );
 }

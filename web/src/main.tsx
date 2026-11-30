@@ -4,9 +4,11 @@ import { BrowserRouter } from "react-router";
 import App from "./App";
 import { chunkRecovery } from "./app/lazyWithReload";
 import { HealthProvider } from "./app/components/HealthProvider";
+import { EnvironmentBadge } from "./app/components/EnvironmentBadge";
 import { ToastProvider } from "./shared/ui/ToastProvider";
 import { I18nProvider } from "./shared/i18n";
 import { PendingInviteProvider } from "./domains/invite/components/PendingInviteProvider";
+import { UndoProvider } from "./shared/undo/UndoProvider";
 import { ThemeProvider } from "./shared/theme";
 import { QueryClientProvider, type FetchQueryOptions } from "@tanstack/react-query";
 import { createQueryClient } from "./shared/query/queryClient";
@@ -14,12 +16,6 @@ import { getBoot } from "./app/api/bootApi";
 import { boot } from "./app/logic/boot";
 import { launchReads } from "./app/logic/launchReads";
 import { browserSession } from "./domains/auth/logic/browserSession";
-// Only the latin subset and the weights in use; the bare package would pull every subset.
-import "@fontsource/nunito/latin-400.css";
-import "@fontsource/nunito/latin-600.css";
-import "@fontsource/nunito/latin-700.css";
-// 800 is for the wordmark only (DESIGN.md).
-import "@fontsource/nunito/latin-800.css";
 import "./index.css";
 
 // Vite fires this when a chunk or its CSS cannot be fetched (usually after a deploy). The first time, reload for the
@@ -44,6 +40,7 @@ for (const read of reads) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <EnvironmentBadge environment={import.meta.env.VITE_ENVIRONMENT} />
     <ThemeProvider>
       <I18nProvider>
         {/* Before the router: capturing the Invite strips its #invite= fragment, and the router reads the
@@ -54,7 +51,10 @@ createRoot(document.getElementById("root")!).render(
               {/* Above the router: nothing under it can remount the check, so /healthz is asked once per load. */}
               <HealthProvider>
                 <BrowserRouter>
-                  <App />
+                  {/* Inside the router (a tab change sends the held write) and the toast provider (Desfazer). */}
+                  <UndoProvider>
+                    <App />
+                  </UndoProvider>
                 </BrowserRouter>
               </HealthProvider>
             </PendingInviteProvider>

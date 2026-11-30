@@ -25,7 +25,7 @@ Chore apps track what needs doing. Homeowner decides who does what today, from e
 ## Operating Context
 
 - Used on a phone, installed to the Home Screen as a PWA (iPhone and Android). One centred column, mobile-first; no desktop layout in v1.
-- Daily ritual: a morning Check-in (Drained, Low, Normal, Energized, plus optional one-day Restrictions), then the Day Plan at the Home's Allocation time, then accepting, refusing, swapping or taking Tasks and marking them done.
+- Daily ritual: a morning Check-in (Drained, Low, Normal, Energized, plus optional one-day Restrictions), then the Day Plan at the Home's Allocation time, then accepting, refusing or taking Tasks and marking them done.
 - Residents often open it on low-Energy days. Push reminders are a best-effort nudge only; the app asks for the Check-in whenever it opens.
 - Four bottom tabs: Today, Chores, Home, Me. Auth and onboarding are full-screen outside the tabs.
 - Shown in US English or Brazilian Portuguese, chosen from the device language or in Settings. Most Residents use Brazilian Portuguese, so it is the primary locale for design and review.
@@ -43,7 +43,7 @@ Chore apps track what needs doing. Homeowner decides who does what today, from e
 
 - Name: Homeowner, the same in both languages.
 - Voice: calm, plain advisor. Neutral and matter-of-fact, kind but not cute. It explains; it does not cheer. Never guilt, never urgency, never commands.
-- Existing look commitments already recorded in ADR 0007 and ADR 0009 (calm and native-feeling, Nunito, one teal accent for primary actions, a pastel per Category with the Category name always shown as text). These live in the ADRs and code; this file does not restate them as a visual system.
+- Existing look commitments are recorded in ADR 0022 and the Bedrock design system it adopts (calm and native-feeling, Inter, one brand colour for primary actions, a colour per Chore Category with the Category name always shown as text). These live in the ADRs, `docs/design/` and code; this file does not restate them as a visual system.
 - Icons: `web/public/icon-*.png`, `apple-touch-icon.png`.
 
 ## Evidence on Hand

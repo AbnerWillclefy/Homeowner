@@ -28,7 +28,7 @@ test("Today shows the planned day", async ({ page, baseURL }) => {
   await expect(tabs.today.mine(page)).toBeVisible();
   for (const name of TASKS) await expect(tabs.today.task(page, name)).toBeVisible();
   await expect(tabs.today.others(page)).toBeVisible();
-  await expect(page.getByText("Bruna Souza")).toBeVisible();
+  await expect(tabs.today.othersProgress(page, "Bruna Souza · 0 of 1 done")).toBeVisible();
   await expect(tabs.today.pool(page)).toBeVisible();
 });
 
@@ -55,8 +55,11 @@ test("Home shows the Home's settings and invite", async ({ page, baseURL }) => {
 
   await shell.expectOnTab(page, "Home");
   await expect(tabs.home.heading(page)).toBeVisible();
-  await expect(tabs.home.timezone(page)).toHaveValue("America/Sao_Paulo");
-  await expect(tabs.home.allocationTime(page)).toHaveValue("07:00");
+  await expect(tabs.home.subtitle(page)).toHaveText("Plan every day at 7:00 AM · Sao Paulo");
+  await tabs.home.settingsRow(page).click();
+  await expect(tabs.home.timezone(page)).toHaveText("America/Sao Paulo");
+  await expect(tabs.home.allocationTime(page)).toHaveText("7:00 AM");
+  await page.keyboard.press("Escape");
   await expect(tabs.home.invite(page)).toBeVisible();
 });
 
@@ -66,16 +69,17 @@ test("Me shows the Resident's Profile", async ({ page, baseURL }) => {
 
   await shell.expectOnTab(page, "Me");
   await expect(tabs.me.heading(page)).toBeVisible();
-  // The three cards start closed (see me-cards.spec.ts); open each to read what it holds.
-  await expect(tabs.me.baseline(page)).toBeVisible();
+  // Each row opens a Sheet (see me-cards.spec.ts); open each to read what it holds.
   await tabs.me.open(page, "Baseline");
-  await expect(tabs.me.day(page, "Monday").getByLabel("Normal")).toBeChecked();
-  await expect(tabs.me.preferences(page)).toBeVisible();
+  await expect(tabs.me.day(page, "Monday").getByRole("radio", { name: "Normal" })).toBeChecked();
+  await page.keyboard.press("Escape");
   await tabs.me.open(page, "Preferences");
   await expect(tabs.me.kitchenLike(page)).toBeChecked();
-  await expect(tabs.me.restrictions(page)).toBeVisible();
+  await page.keyboard.press("Escape");
   await tabs.me.open(page, "Restrictions");
   await expect(tabs.me.bending(page)).toBeChecked();
+  await page.keyboard.press("Escape");
+  await tabs.me.open(page, "Account");
   await expect(tabs.me.signedInAs(page, RESIDENT_EMAIL)).toBeVisible();
 });
 
@@ -139,7 +143,7 @@ test.describe("a refresh with the Home on screen", () => {
     await regainFocus(page);
 
     await expect(page.getByRole("img", { name: "Refreshing" })).toBeVisible();
-    await expect(tabs.home.timezone(page)).toHaveValue("America/Sao_Paulo");
+    await expect(tabs.home.subtitle(page)).toBeVisible();
     await expect(page.getByRole("img", { name: "Refreshing" })).toHaveCount(0);
   });
 
@@ -152,7 +156,7 @@ test.describe("a refresh with the Home on screen", () => {
     await regainFocus(page);
     await expect.poll(() => fakeApi.requests.filter((r) => r.method === "GET" && r.path === "/home").length).toBe(1);
 
-    await expect(tabs.home.timezone(page)).toHaveValue("America/Sao_Paulo");
+    await expect(tabs.home.subtitle(page)).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 });

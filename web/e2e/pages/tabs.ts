@@ -1,52 +1,62 @@
 import { expect, type Page } from "@playwright/test";
 
-const h2 = (page: Page, name: string) => page.getByRole("heading", { name, level: 2, exact: true });
-// Group headings carry a count ("Your Tasks 2"), so the name is matched as a substring.
-const h3 = (page: Page, name: string) => page.getByRole("heading", { name, level: 3 });
+const h1 = (page: Page, name: string) => page.getByRole("heading", { name, level: 1, exact: true });
+const h2 = (page: Page, name: string) => page.getByRole("heading", { name, level: 2 });
 
 /** What each signed-in tab shows, by role, label and text only. */
 export const tabs = {
   today: {
-    // Today's title is "Your Tasks", the tab's h2; it carries the count, so it is matched as a substring.
-    heading: (page: Page) => page.getByRole("heading", { name: "Your Tasks", level: 2 }),
-    mine: (page: Page) => page.getByRole("heading", { name: "Your Tasks", level: 2 }),
-    others: (page: Page) => h3(page, "Other Residents' Tasks"),
-    pool: (page: Page) => h3(page, "Still to do"),
+    // Today's title is "Today", the tab's h1.
+    heading: (page: Page) => h1(page, "Today"),
+    mine: (page: Page) => h1(page, "Today"),
+    others: (page: Page) => h2(page, "From others"),
+    /** The "From others" heading's caption: who has done how many of the others' Tasks. */
+    othersProgress: (page: Page, text: string) => page.getByText(text, { exact: true }),
+    pool: (page: Page) => h2(page, "Still to do"),
     task: (page: Page, name: string) => page.getByText(name, { exact: true }),
     empty: (page: Page) => page.getByText("Nothing for you today. Enjoy the day."),
     loadError: (page: Page) => page.getByRole("alert").filter({ hasText: "Something went wrong loading today's plan." }),
     retry: (page: Page) => page.getByRole("button", { name: "Try again" }),
   },
   chores: {
-    heading: (page: Page) => h2(page, "Chores"),
+    heading: (page: Page) => h1(page, "Chores"),
     chore: (page: Page, name: string) => page.getByText(name, { exact: true }),
-    empty: (page: Page) => page.getByText("No Chores yet."),
+    empty: (page: Page) => page.getByText("What needs doing in your Home?"),
+    /** A Chore's row: the one button whose name starts with the Chore's name. */
+    row: (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) }),
   },
   home: {
-    heading: (page: Page) => h2(page, "Your Home"),
-    timezone: (page: Page) => page.getByLabel("Timezone"),
-    allocationTime: (page: Page) => page.getByLabel("Allocation time"),
-    invite: (page: Page) => page.getByRole("heading", { name: "Invite a Resident", level: 3 }),
+    heading: (page: Page) => h1(page, "Your Home"),
+    /** The header's subtitle: when plans are made, and the zone's city. */
+    subtitle: (page: Page) => page.getByText(/^Plan every day at .* · Sao Paulo$/),
+    /** The Afazeres row of the Lar list: a link to Chores. */
+    choresRow: (page: Page) => page.getByRole("link", { name: /^Chores/ }),
+    /** The Rows of the Home tab; each opens a Sheet (the last one a Dialog). */
+    settingsRow: (page: Page) => page.getByRole("button", { name: /^Home settings/ }),
+    invite: (page: Page) => page.getByRole("button", { name: /^Invite a Resident/ }),
+    leave: (page: Page) => page.getByRole("button", { name: /^Leave this Home/ }),
+    /** The settings Sheet's two controls. */
+    timezone: (page: Page) => page.getByRole("combobox", { name: "Timezone", exact: true }),
+    allocationTime: (page: Page) => page.getByRole("combobox", { name: "Allocation time", exact: true }),
   },
   me: {
-    heading: (page: Page) => h2(page, "About you"),
-    /** The two parts of Me, each a region named by its h3; the cards inside are h4. */
-    history: (page: Page) => page.getByRole("region", { name: "My Completions", exact: true }),
-    settings: (page: Page) => page.getByRole("region", { name: "Your settings", exact: true }),
-    baseline: (page: Page) => page.getByRole("heading", { name: "Baseline", level: 4 }),
-    preferences: (page: Page) => page.getByRole("heading", { name: "Preferences", level: 4 }),
-    restrictions: (page: Page) => page.getByRole("heading", { name: "Restrictions", level: 4 }),
-    /** The head row of a card: one native button (the heading wraps it) that opens and closes the card. */
-    trigger: (page: Page, name: string) => page.getByRole("button", { name, exact: true }),
-    /** Opens a card if it is closed. */
+    /** Me's one h1 is the person's name, in the row that links to the edit screen. */
+    heading: (page: Page) => page.getByRole("heading", { level: 1 }),
+    /** The parts of Me, each a region named by its heading. */
+    plan: (page: Page) => page.getByRole("region", { name: "How the plan knows you", exact: true }),
+    /** A row of Me: one native button that opens a Sheet, named by the row's title (and its current value). */
+    row: (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\b`) }),
+    /** The Sheet a row opened. */
+    sheet: (page: Page, name: string) => page.getByRole("dialog", { name }),
+    /** Opens a row's Sheet. */
     async open(page: Page, name: string): Promise<void> {
-      const trigger = tabs.me.trigger(page, name);
-      if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
-      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await tabs.me.row(page, name).click();
+      await expect(tabs.me.sheet(page, name)).toBeVisible();
     },
-    kitchenLike: (page: Page) => page.getByRole("group", { name: "Kitchen", exact: true }).getByRole("radio", { name: "Like", exact: true }),
-    bending: (page: Page) => page.getByRole("checkbox", { name: "Bending" }),
-    day: (page: Page, name: string) => page.getByRole("group", { name, exact: true }),
-    signedInAs: (page: Page, email: string) => page.getByText(`Signed in as ${email}.`),
+    kitchenLike: (page: Page) => page.getByRole("radiogroup", { name: "Kitchen", exact: true }).getByRole("radio", { name: "Like", exact: true }),
+    bending: (page: Page) => page.getByRole("switch", { name: "Bending" }),
+    day: (page: Page, name: string) => page.getByRole("radiogroup", { name, exact: true }),
+    /** Who the Account Sheet says is signed in. */
+    signedInAs: (page: Page, email: string) => tabs.me.sheet(page, "Account").getByText(email, { exact: true }),
   },
 };

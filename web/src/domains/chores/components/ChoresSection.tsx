@@ -1,70 +1,78 @@
+import { ChoreIcon } from "@homeowner/bedrock/home";
+import { List, Menu, EmptyState, SearchField, SectionHeading } from "@homeowner/bedrock";
+import { Library, ListChecks, Plus, SearchX } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import type { CatalogEntry } from "../../catalog/api/api";
 import { createChore, updateChore, type Chore } from "../api/api";
-import { CatalogPicker } from "../../catalog/components/CatalogPicker";
-import { ButtonRow } from "../../../shared/ui/ButtonRow";
-import { Card } from "../../../shared/ui/Card";
-import { formFromEntry } from "../../catalog/logic/review";
+import { CatalogFlow } from "../../catalog/components/CatalogFlow";
 import { useToast } from "../../../shared/ui/useToast";
 import { useI18n } from "../../../shared/i18n";
 import { Button } from "../../../shared/ui/Button";
-import { GroupHeading } from "../../../shared/ui/GroupHeading";
-import { PageHeader } from "../../../shared/ui/PageHeader";
-import { categoryLabel, labelText } from "../../profile/logic/labels";
-import { CategoryTile } from "./FactList";
-import { groupByCategory } from "../logic/groups";
 import { useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLoading";
+import { categoryLabel, labelText } from "../../profile/logic/labels";
+import { TabBody } from "../../../app/components/TabBody";
+import { TabHeader } from "../../../app/components/TabHeader";
 import { useShell } from "../../../app/components/ShellContext";
 import { ChoreForm, type ResponsibleProps } from "./ChoreForm";
 import { ChoresSkeleton } from "./ChoresSkeleton";
 import { ChoreItem } from "./ChoreItem";
+import { choreCategory } from "../logic/choreCategory";
+import { CHIP } from "../../../shared/ui/chip";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
+import { filterChores } from "../logic/filter";
 import { emptyForm, formFromChore } from "../logic/form";
+import { groupByCategory } from "../logic/groups";
 import { useChores } from "../hooks/useChores";
 
 /** The query parameter that opens a Chore's edit form on arrival. */
 export const EDIT_PARAM = "edit";
 
-/** Which dialog is open: none, a new Chore, the Chore with this id, or one of the two Catalog steps. */
+/** Which Sheet is open: none, a new Chore, the Chore with this id, or the Catalog's questions and review. */
 type Editing =
   | { kind: "none" }
   | { kind: "new" }
   | { kind: "edit"; id: string }
-  /** Choosing a Catalog Chore. */
-  | { kind: "catalog" }
-  /** A new Chore pre-filled from this Catalog entry, over the Catalog. */
-  | { kind: "fromCatalog"; entry: CatalogEntry };
+  | { kind: "catalog" };
 
 /**
- * A Home's Chores grouped by Category, with add (by hand or from the Catalog) at the top, and edit and delete
- * on each. Adding and editing happen in dialogs. Rendered inside the Home section, so it only exists while the
+ * A Home's Chores: a search, Category chips, then the Chores grouped by Category. "+" adds one by hand or from the
+ * Catalog (questions, then a review of suggested Chores); a tap on a row opens its Sheet, where it is edited or deleted (with Desfazer). Search and chip are
+ * local: they start over each time the tab opens. Rendered inside the Home section, so it only exists while the
  * signed-in User has a Home.
  */
 export function ChoresSection() {
   const { t } = useI18n();
   const toast = useToast();
   const { residents } = useShell();
-  const { state, refreshing, reload, upsert, remove } = useChores();
+  const { state, refreshing, reload, upsert, destroy } = useChores();
   // The page's one status announces the wait; the skeleton shows after 300ms. Only the first load and a Retry load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   // A refetch behind the cached lists shows the quiet indicator in the page header, never a skeleton.
   useReportFetching(refreshing);
-  // A Task card's two-person hint links here with ?edit=<choreId>, which opens that Chore's edit form.
+  // A Task Sheet's two-person hint links here with ?edit=<choreId>, which opens that Chore's Sheet.
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState<Editing>(() => {
     const id = params.get(EDIT_PARAM);
     return id ? { kind: "edit", id } : { kind: "none" };
   });
+  const [query, setQuery] = useState("");
+  // The chosen Category chip's id, or null for All.
+  const [chip, setChip] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const addRef = useRef<HTMLDivElement>(null);
 
-  // After a Chore goes away, the focused element is gone: land on the heading. A closing dialog returns focus
-  // to the button that opened it by itself.
+  // After a Chore goes away, the focused element is gone: land on the heading.
   function focusHeading() {
     requestAnimationFrame(() => headingRef.current?.focus());
   }
 
+  // A Sheet opened from "+" has no row to return to, so focus goes back to "+" by hand.
+  function focusAdd() {
+    requestAnimationFrame(() => (addRef.current?.querySelector("button") ?? headingRef.current)?.focus());
+  }
+
   const close = () => {
+    if (editing.kind === "new" || editing.kind === "catalog") focusAdd();
     setEditing({ kind: "none" });
     if (params.has(EDIT_PARAM)) setParams({}, { replace: true });
   };
@@ -75,10 +83,6 @@ export function ChoresSection() {
     close();
   };
 
-  function open(next: Editing) {
-    setEditing(next);
-  }
-
   // The Responsible field needs the shared Residents list, which is not ready while it loads or after it failed.
   const responsibleFor = (existing: Chore | null): ResponsibleProps => ({
     residents: residents.state.kind === "ready" ? residents.state.residents : null,
@@ -87,40 +91,119 @@ export function ChoresSection() {
     existing,
   });
 
-  const editedChore =
-    state.kind === "ready" && editing.kind === "edit"
-      ? state.chores.find((chore) => chore.id === editing.id)
-      : undefined;
+  const ready = state.kind === "ready";
+  const editedChore = ready && editing.kind === "edit" ? state.chores.find((chore) => chore.id === editing.id) : undefined;
+  const clearFilters = () => {
+    setQuery("");
+    setChip(null);
+  };
+
+  // The chips: every Category the list offers, plus any a Chore is under, each resolved to an id the app knows.
+  const chipIds = ready ? [...new Set([...state.categories, ...state.chores.map((chore) => chore.category)].map((id) => choreCategory(id).id))] : [];
+  const groups = ready
+    ? groupByCategory(filterChores(state.chores, query, chip, (chore) => choreCategory(chore.category).id), state.categories)
+    : [];
 
   return (
     <section aria-labelledby="chores-heading" className="mt-0">
-      <PageHeader id="chores-heading" headingRef={headingRef} title={t("chores.heading")}>
-        {state.kind === "ready" && state.chores.length > 0 && t("chores.count", { count: state.chores.length })}
-      </PageHeader>
+      <TabHeader
+        id="chores-heading"
+        headingRef={headingRef}
+        title={t("chores.heading")}
+        subtitle={ready ? (state.chores.length > 0 ? t("chores.count", { count: state.chores.length }) : t("chores.empty.subtitle")) : undefined}
+        tools={
+          ready &&
+          state.chores.length > 0 && (
+            <div ref={addRef}>
+              <Menu
+                primary
+                icon={Plus}
+                label={t("chores.add")}
+                closeLabel={t("chores.sheet.close")}
+                items={[
+                  { label: t("chores.menu.new"), icon: Plus, onSelect: () => setEditing({ kind: "new" }) },
+                  { label: t("chores.menu.catalog"), icon: Library, onSelect: () => setEditing({ kind: "catalog" }) },
+                ]}
+              />
+            </div>
+          )
+        }
+      />
 
+      <TabBody>
       {showSkeleton && <ChoresSkeleton />}
 
       {state.kind === "failed" && (
         <>
-          <p role="alert" className="text-danger">
+          <p role="alert" className="my-0 text-danger">
             {t(LOAD_FAILURE_KEY[state.reason])}
           </p>
           {state.reason !== "not-signed-in" && (
-            <Button variant="secondary" onClick={reload}>
+            <Button variant="secondary" onClick={reload} className="self-start">
               {t("chores.retry")}
             </Button>
           )}
         </>
       )}
 
-      {state.kind === "ready" && (
-        <div className="flex flex-col gap-8">
-          <ButtonRow stretch>
-            <Button onClick={() => open({ kind: "new" })}>{t("chores.add")}</Button>
-            <Button variant="secondary" onClick={() => open({ kind: "catalog" })}>
-              {t("chores.addFromCatalog")}
-            </Button>
-          </ButtonRow>
+      {ready && (
+        <>
+          {state.chores.length === 0 ? (
+            <EmptyState
+              icon={ListChecks}
+              title={t("chores.empty.title")}
+              message={t("chores.empty.message")}
+              action={{ label: t("chores.empty.suggest"), icon: Library, onClick: () => setEditing({ kind: "catalog" }) }}
+              secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new" }) }}
+            />
+          ) : (
+            <>
+              <SearchField
+                label={t("chores.search.label")}
+                placeholder={t("chores.search.label")}
+                clearLabel={t("chores.search.clear")}
+                value={query}
+                onValueChange={setQuery}
+              />
+              {/* The strip scrolls sideways: pt-BR's long Category names do not fit one row. */}
+              <div role="group" aria-label={t("chores.filter.label")} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                <button type="button" aria-pressed={chip === null} onClick={() => setChip(null)} className={CHIP}>
+                  {t("chores.filter.all")}
+                </button>
+                {chipIds.map((id) => (
+                  <button key={id} type="button" aria-pressed={chip === id} onClick={() => setChip(chip === id ? null : id)} className={CHIP}>
+                    <ChoreIcon size="sm" category={choreCategory(id)} />
+                    {labelText(t, categoryLabel(id))}
+                  </button>
+                ))}
+              </div>
+
+              {groups.length === 0 && (
+                <EmptyState
+                  kind="no-results"
+                  icon={SearchX}
+                  title={t("chores.noResults.title")}
+                  message={t("chores.noResults.message")}
+                  action={{ label: t("chores.noResults.clear"), onClick: clearFilters }}
+                />
+              )}
+
+              {groups.map((group) => (
+                <section key={group.category} aria-labelledby={`chores-${group.category}`} className="mt-0 flex flex-col gap-2">
+                  <SectionHeading
+                    variant="label"
+                    id={`chores-${group.category}`}
+                    title={`${labelText(t, categoryLabel(group.category))} · ${group.chores.length}`}
+                  />
+                  <List>
+                    {group.chores.map((chore: Chore) => (
+                      <ChoreItem key={chore.id} chore={chore} onOpen={() => setEditing({ kind: "edit", id: chore.id })} />
+                    ))}
+                  </List>
+                </section>
+              ))}
+            </>
+          )}
 
           {editing.kind === "new" && (
             <ChoreForm
@@ -137,27 +220,20 @@ export function ChoresSection() {
             />
           )}
 
-          {(editing.kind === "catalog" || editing.kind === "fromCatalog") && (
-            <CatalogPicker onPick={(entry) => open({ kind: "fromCatalog", entry })} onClose={close} />
-          )}
-
-          {editing.kind === "fromCatalog" && (
-            <ChoreForm
-              inDialog
-              initial={formFromEntry(editing.entry, t)}
-              mode="create"
-              idKey={`catalog-${editing.entry.id}`}
-              categories={state.categories}
-              demands={state.demands}
-              save={createChore}
-              responsible={responsibleFor(null)}
-              onSaved={onSaved}
-              onCancel={() => open({ kind: "catalog" })}
+          {editing.kind === "catalog" && (
+            <CatalogFlow
+              onCreated={upsert}
+              onDone={(count) => {
+                if (count > 0) toast.show({ messageKey: "chores.catalog.saved", params: { count }, tone: "success" });
+                close();
+              }}
+              onClose={close}
             />
           )}
 
           {editedChore && (
             <ChoreForm
+              key={editedChore.id}
               inDialog
               initial={formFromChore(editedChore)}
               mode="edit"
@@ -168,37 +244,16 @@ export function ChoresSection() {
               responsible={responsibleFor(editedChore)}
               onSaved={onSaved}
               onCancel={close}
+              onDelete={() => {
+                destroy(editedChore);
+                close();
+                focusHeading();
+              }}
             />
           )}
-
-          {state.chores.length === 0 && (
-            <Card className="border-dashed">
-              <p className="my-0 text-muted">{t("chores.empty")}</p>
-            </Card>
-          )}
-
-          {groupByCategory(state.chores, state.categories).map((group) => (
-            <section key={group.category} aria-labelledby={`chores-${group.category}`} className="mt-0">
-              <GroupHeading count={group.chores.length} icon={<CategoryTile category={group.category} />}>
-                <span id={`chores-${group.category}`}>{labelText(t, categoryLabel(group.category))}</span>
-              </GroupHeading>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {group.chores.map((chore: Chore) => (
-                  <ChoreItem
-                    key={chore.id}
-                    chore={chore}
-                    onEdit={() => open({ kind: "edit", id: chore.id })}
-                    onDeleted={(id) => {
-                      remove(id);
-                      focusHeading();
-                    }}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        </>
       )}
+      </TabBody>
     </section>
   );
 }

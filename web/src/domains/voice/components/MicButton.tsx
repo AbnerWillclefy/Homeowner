@@ -8,13 +8,13 @@ import { useVoice } from "../hooks/useVoice";
 // Only this button is in the first load; the panel comes with the first tap.
 const VoicePanel = lazyNamed(() => import("./VoicePanel"), "VoicePanel");
 
-/** The top bar's microphone. The caller shows it only where the browser has speech recognition. */
+/** Today's header microphone. The caller shows it only where the browser has speech recognition. */
 export function MicButton() {
   const { t } = useI18n();
   const voice = useVoice();
   return (
     <>
-      <Button variant="ghost" icon aria-label={t("voice.mic")} onClick={voice.open}>
+      <Button variant="secondary" icon aria-label={t("voice.mic")} onClick={voice.open}>
         <Mic aria-hidden="true" size={20} />
       </Button>
       {voice.isOpen && (

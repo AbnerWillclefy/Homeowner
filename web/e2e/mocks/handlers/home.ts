@@ -1,10 +1,14 @@
 import type { ChoreWire } from "../../../src/domains/chores/api/api";
 import type { Home, HomeSettings } from "../../../src/domains/home/api/api";
 import { json, signedIn, type FakeApi, type FakeState } from "../api";
+import { FAKE_NOW } from "./today";
 
 // Mirrors maxNewHomeChores in backend/internal/homes/handler.go: more Chores than this is `chores: too_many`.
 const MAX_NEW_HOME_CHORES = 100;
 const MAX_NAME_RUNES = 100;
+// Mirrors users.MaxNameLength, which a Home name shares.
+const MAX_HOME_NAME_RUNES = 40;
+const WEEK_MS = 7 * 86_400_000;
 const IMPORTANCES = ["essential", "normal", "nice_to_have"];
 const ALLOCATION_TIME = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
 
@@ -18,8 +22,9 @@ const isStrings = (value: unknown): value is string[] => Array.isArray(value) &&
 const isNumbers = (value: unknown): value is number[] => Array.isArray(value) && value.every((item) => typeof item === "number");
 
 /** Mirrors `settingsBody.validate` in backend/internal/homes/dto.go. */
-function settingsErrors({ timezone, allocationTime }: Record<string, unknown>): Fields {
+function settingsErrors({ name, timezone, allocationTime }: Record<string, unknown>): Fields {
   const fields: Fields = {};
+  if (typeof name === "string" && [...name.trim()].length > MAX_HOME_NAME_RUNES) fields["name"] = "too_long";
   if (typeof timezone !== "string" || timezone === "") fields["timezone"] = "required";
   else if (timezone === "Local" || !isZone(timezone)) fields["timezone"] = "unknown";
 
@@ -116,10 +121,11 @@ function parseHome(body: unknown, state: FakeState): { home: HomeSettings; chore
   const chores = raw.filter(isChoreWire);
   // Unreachable once the errors above are empty; keeps the narrowing honest.
   if (chores.length !== raw.length) return { fields: { chores: "invalid" } };
-  return { home: { timezone, allocationTime }, chores };
+  const name = typeof record["name"] === "string" ? record["name"].trim() : "";
+  return { home: { name, timezone, allocationTime }, chores };
 }
 
-/** `POST /home`: creates the Home and the reviewed Chores together, as one step of onboarding. */
+/** `POST /home` creates the Home and the reviewed Chores together, as one step of onboarding; `PUT /home` replaces its settings. */
 export function homeHandlers(api: FakeApi): void {
   api.on(
     "POST /home",
@@ -128,7 +134,7 @@ export function homeHandlers(api: FakeApi): void {
       if ("fields" in result) return invalidHome(result.fields);
       if (state.home !== null) return json(409, { error: "already a resident" });
 
-      const home: Home = { id: "home-1", ...result.home };
+      const home: Home = { id: "home-1", ...result.home, name: result.home.name ?? "" };
       state.home = home;
       state.chores = result.chores.map((chore, index) => ({
         id: `chore-${index + 1}`,
@@ -143,9 +149,34 @@ export function homeHandlers(api: FakeApi): void {
         buildsUp: chore.buildsUp,
         responsibleResidentId: null,
       }));
-      // Creating the Home completes the last onboarding step on the server.
-      state.onboardingStored = "done";
+      // Creating the Home stores `home` as the last step completed, unless the User is already further on.
+      if (state.onboardingStored === null) state.onboardingStored = "home";
       return json(201, home);
+    }),
+  );
+
+  // Replaces both settings, like the API: a missing field is an error, so a client must send the whole Home.
+  api.on(
+    "PUT /home",
+    signedIn((request, state) => {
+      const fields = settingsErrors(isRecord(request.body) ? request.body : {});
+      if (Object.keys(fields).length > 0) return invalidHome(fields);
+      if (state.home === null) return json(404, { error: "no home" });
+      const { name, timezone, allocationTime } = request.body as HomeSettings;
+      // Like the API, an omitted name clears it.
+      state.home = { ...state.home, name: typeof name === "string" ? name.trim() : "", timezone, allocationTime };
+      return json(200, state.home);
+    }),
+  );
+
+  // A single-use Invite: the token and the instant it stops working, 7 days after the fake clock (`invites.Validity`).
+  // Each call makes the next one ("k7Q2-1", "k7Q2-2", ...), so a spec can tell a new link from the old.
+  api.on(
+    "POST /home/invites",
+    signedIn((_, state) => {
+      if (state.home === null) return json(404, { error: "no home" });
+      state.invitesMade = (state.invitesMade ?? 0) + 1;
+      return json(201, { token: `k7Q2-${state.invitesMade}`, expiresAt: new Date(Date.parse(FAKE_NOW) + WEEK_MS).toISOString() });
     }),
   );
 }

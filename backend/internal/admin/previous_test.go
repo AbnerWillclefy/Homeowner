@@ -76,7 +76,7 @@ func TestOverviewPreviousOfAnEmptyWindowIsZeroNotNull(t *testing.T) {
 	if !ok {
 		t.Fatalf("previous = %v in %s, want an object", res.Body["previous"], res.Raw)
 	}
-	for _, k := range []string{"runs", "rejected", "fallbacks", "checkins", "completions", "refuses", "takes", "swapsAccepted"} {
+	for _, k := range []string{"runs", "rejected", "fallbacks", "checkins", "completions", "refuses", "takes"} {
 		if v, ok := p[k].(float64); !ok || v != 0 {
 			t.Errorf("previous.%s = %v, want 0", k, p[k])
 		}

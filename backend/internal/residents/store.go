@@ -25,10 +25,10 @@ func (s *Store) Find(ctx context.Context, homeID, residentID string) (Member, er
 	var displayName *string
 	var email string
 	err := s.db.QueryRow(ctx, `
-		SELECT r.id, u.id, u.display_name, u.email, u.photo_key
+		SELECT r.id, u.id, u.display_name, u.email, u.photo_key, r.created_at
 		FROM residents r JOIN users u ON u.id = r.user_id
 		WHERE r.id = $1 AND r.home_id = $2`, residentID, homeID).
-		Scan(&m.ID, &m.UserID, &displayName, &email, &m.PhotoKey)
+		Scan(&m.ID, &m.UserID, &displayName, &email, &m.PhotoKey, &m.JoinedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Member{}, ErrNotFound
 	}
@@ -153,17 +153,24 @@ type Member struct {
 	UserID   string
 	Name     string
 	PhotoKey *string
+	// JoinedAt is when the Resident joined; only Find fills it.
+	JoinedAt time.Time
+	// CheckedIn says the Resident checked in on the date Roster was asked for.
+	// Only whether: the Energy level is never selected.
+	CheckedIn bool
 }
 
 // Roster lists the Residents of homeID in one query: the caller first, then
-// the others in joining order. Leaving deletes the residents row, so a former
+// the others in joining order, each with whether they checked in on today (the
+// Home's local date). Leaving deletes the residents row, so a former
 // Resident cannot appear.
-func (s *Store) Roster(ctx context.Context, homeID, callerResidentID string) ([]Member, error) {
+func (s *Store) Roster(ctx context.Context, homeID, callerResidentID string, today time.Time) ([]Member, error) {
 	rows, err := s.db.Query(ctx, `
-		SELECT r.id, u.id, u.display_name, u.email, u.photo_key
+		SELECT r.id, u.id, u.display_name, u.email, u.photo_key,
+		       EXISTS (SELECT 1 FROM checkins c WHERE c.resident_id = r.id AND c.checkin_date = $3)
 		FROM residents r JOIN users u ON u.id = r.user_id
 		WHERE r.home_id = $1
-		ORDER BY (r.id = $2) DESC, r.created_at, r.id`, homeID, callerResidentID)
+		ORDER BY (r.id = $2) DESC, r.created_at, r.id`, homeID, callerResidentID, today)
 	if err != nil {
 		return nil, fmt.Errorf("list residents: %w", err)
 	}
@@ -173,7 +180,7 @@ func (s *Store) Roster(ctx context.Context, homeID, callerResidentID string) ([]
 		var m Member
 		var displayName *string
 		var email string
-		if err := rows.Scan(&m.ID, &m.UserID, &displayName, &email, &m.PhotoKey); err != nil {
+		if err := rows.Scan(&m.ID, &m.UserID, &displayName, &email, &m.PhotoKey, &m.CheckedIn); err != nil {
 			return nil, fmt.Errorf("list residents: %w", err)
 		}
 		m.Name = identity.ShownName(displayName, email)

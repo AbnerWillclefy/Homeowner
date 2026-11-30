@@ -31,8 +31,8 @@ var (
 	ErrNotYours = errors.New("task is not yours")
 	// ErrAlreadyDone: the Task was completed.
 	ErrAlreadyDone = errors.New("task is already done")
-	// ErrTwoPersonTask: a Task for two people is never taken from the pool or
-	// swapped: only the Allocation hands it out, to both partners at once.
+	// ErrTwoPersonTask: a Task for two people is never taken from the pool:
+	// only the Allocation hands it out, to both partners at once.
 	ErrTwoPersonTask = errors.New("task needs two people")
 	// ErrRestricted: the Resident may not do the Task today, because of a
 	// Restriction or because its Chore is not allowed on this weekday.
@@ -94,7 +94,7 @@ func (a *acting) lockProposed(ctx context.Context, residentID, taskID string) (t
 // is no plan today, and do says what that means (most call requirePlan); any
 // error rolls everything back.
 func (p *Planner) act(ctx context.Context, homeID string, now time.Time, name string, do func(a *acting) error) error {
-	// No Refresh: Accept, Refuse, Take and the swaps never open Tasks.
+	// No Refresh: Accept, Refuse and Take never open Tasks.
 	return p.inHomeTx(ctx, homeID, now, name, func(tx pgx.Tx, clock homeClock) error {
 		date := clock.date
 		run, found, err := loadRun(ctx, tx, homeID, date)
@@ -287,7 +287,7 @@ func (a *acting) takeFromPool(ctx context.Context, residentID, taskID string, ts
 // mayDo has the referee look at a plan of only this Task for only this
 // Resident, and turns what it finds into ErrRestricted. Going over Energy is
 // the one thing a Resident may choose, so it is not held against them. reason
-// is the assignment reason of the action asking (taken, swapped).
+// is the assignment reason of the action asking (taken).
 func (a *acting) mayDo(ctx context.Context, residentID, taskID, reason string) error {
 	st, err := loadState(ctx, a.tx, a.home, a.date)
 	if err != nil {
@@ -356,8 +356,8 @@ func (p *Planner) Complete(ctx context.Context, homeID, residentID, taskID strin
 		}
 		var completionID string
 		err = a.tx.QueryRow(ctx, `
-			INSERT INTO completions (task_id, completed_at, completed_on) VALUES ($1, $2, $3) RETURNING id`,
-			taskID, a.now, a.date.Time()).Scan(&completionID)
+			INSERT INTO completions (task_id, completed_at, completed_on, home_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+			taskID, a.now, a.date.Time(), a.home).Scan(&completionID)
 		if err != nil {
 			return fmt.Errorf("complete: %w", err)
 		}

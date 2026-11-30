@@ -16,7 +16,6 @@ const COLUMNS: DataColumn<OverviewDay>[] = [
   { key: "completions", label: "Completions", value: (d) => d.completions },
   { key: "refuses", label: "Refuses (lower bound)", value: (d) => d.refuses },
   { key: "takes", label: "Takes", value: (d) => d.takes },
-  { key: "swaps", label: "Swaps accepted", value: (d) => d.swapsAccepted },
   { key: "delivered", label: "Pushes accepted by push service", value: (d) => d.pushes.delivered },
   { key: "failed", label: "Pushes failed", value: (d) => d.pushes.failed },
   { key: "gone", label: "Pushes gone", value: (d) => d.pushes.gone },

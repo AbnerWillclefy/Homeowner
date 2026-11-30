@@ -56,7 +56,7 @@ start; `GET /admin/me` reports it), `LLM_MONTHLY_SPEND_LIMIT_USD` (optional,
 positive decimal dollars; the Anthropic Console's monthly limit, shown by
 `GET /admin/ai` and never enforced; unset shows no limit), `PLUGGY_BASE_URL`
 (default `https://api.pluggy.ai`; tests point it at the fake, never at Pluggy),
-`VOICE_ENABLED` (default false; turns on `POST /home/voice/interpret`, which
+`VOICE_ENABLED` (default false; turns on `POST /home/voice/interpret` and `GET /home/voice`, which
 answers 503 while off; needs `ANTHROPIC_API_KEY` and uses `LLM_MODEL`).
 
 ### The super admin role
@@ -130,32 +130,65 @@ The React PWA is in `web/` (Vite, TypeScript, `vite-plugin-pwa`). Node 22 (`web/
 
 ```sh
 docker compose up -d        # the API, at localhost:8080
-cd web
-npm ci
-npm run dev                 # http://localhost:5173 shows the API status
+npm ci                      # at the root: web is a workspace member
+npm run dev -w web          # http://localhost:5173 shows the API status
 ```
 
 ### Typecheck and build
 
 ```sh
-cd web
-npm run typecheck
-npm run build               # typecheck, then a production build with the service worker
-npm run preview             # serve the build to test the manifest and install
+npm run typecheck -w web
+npm run build -w web        # typecheck, then a production build with the service worker
+npm run preview -w web      # serve the build to test the manifest and install
 ```
 
 CI runs `npm ci`, `npm run typecheck` and `npm run build` on every pull request.
 
+### Design pairs
+
+A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
+theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as an App / Design table under `### pt-BR`.
+Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
+(`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. A screen at 390px that scrolls sideways fails the check
+and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
+Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
+check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too, and a test fails when an
+exempt screen has none left). Moderate and minor violations do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
+
+To shoot them yourself (all artboards with `PAIRS_ALL=1`, otherwise the files in `CHANGED`, one per line):
+
+```sh
+npm run build:e2e -w web
+PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
+```
+
+The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
+
+Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a design selector with the `data-slot` Bedrock sets, the x, width,
+height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows,
+the measure file has the rest). The check never fails on a difference; it fails only if the measurement itself throws. See ADR 0030.
+
+### Spacing grid
+
+The `ui-screenshots` check fails a pull request that adds an off-grid spacing class under `web/`, `revenue/` or `bedrock/`
+(`.github/scripts/spacing-grid.mjs`). It reads only the lines the pull request adds, so existing off-grid classes do not block
+unrelated work. On padding, margin, gap, space between, inset and the four sides (negatives included) it fails odd steps other than
+`1` (`gap-3`, `p-5`), fractional steps (`mt-0.5`) and arbitrary px values other than 4 that are not a multiple of 8 (`px-[12px]`). Step `1`
+(4px) passes everywhere, because a static check cannot tell outer spacing from spacing inside a component. A file whose diff GitHub
+leaves out for size fails too, naming the file: split the change.
+
+To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
+8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+
 ### README screenshots
 
 The screenshots in `docs/screenshots/` come from the built app running against the
-end-to-end fakes (sample data, a 390x844 phone, both locales). After a UI change,
+end-to-end fakes (sample data, a 390x844 phone in the default dark theme, both locales). After a UI change,
 capture them again:
 
 ```sh
-cd web
-npm run build:e2e
-npx playwright test -c playwright.readme.config.ts   # rewrites docs/screenshots/*.png
+npm run build:e2e -w web
+npm exec -w web -- playwright test -c playwright.readme.config.ts  # rewrites docs/screenshots/*.png
 ```
 
 The capture lives in `web/e2e/readme/`, outside the e2e suite, so CI never rewrites the images.
@@ -183,9 +216,8 @@ allows `http://localhost:5173`).
 
 The maintainer's admin app is in `admin/` (Vite, React, TypeScript; Node 22 from
 `admin/.nvmrc`). It is desktop-first and English only, with no service worker,
-manifest or push. It shares only the design tokens with the PWA
-(`web/src/tokens.css`, imported by both apps' `index.css`); it imports nothing
-else from `web/`.
+manifest or push. It imports nothing from `web/`. Its design tokens are
+`admin/src/tokens.css`, its own file (the PWA's tokens are Bedrock's).
 
 ### Run locally
 
@@ -213,7 +245,7 @@ npm run build               # typecheck, then a production build
 ```
 
 CI (`admin-typecheck.yml`) runs `npm ci`, typecheck, tests and build when a pull
-request changes `admin/` or `web/src/tokens.css` (or anything under `.github/workflows/` or `.github/scripts/`), and is skipped otherwise.
+request changes `admin/` (or anything under `.github/workflows/` or `.github/scripts/`), and is skipped otherwise.
 
 ### Configuration
 

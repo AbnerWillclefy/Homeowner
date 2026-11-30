@@ -11,9 +11,9 @@ These pages describe the system **as built**. Anything the spec calls for that d
 3. [Daily Allocation](allocation.md): from the scheduled job to a Day Plan, and the referee.
 4. [Data model](data-model.md): what the migrations contain.
 5. [Infrastructure and delivery](infrastructure.md): AWS, Terraform, CI/CD, cost.
-6. [The React PWA](web.md): its modules, localization, UI layer and data layer (query keys and cache writes).
+6. [The React PWA](web.md): its modules, end-to-end tests and design check, localization, UI layer and data layer (query keys and cache writes).
 7. [The admin dashboard](admin.md): the maintainer's app per environment, its deploy, the super-admin guard and the `/admin/` routes.
-8. [Bedrock](bedrock.md): the shared design system package, its two entry points, the token flow, the showcase and its checks.
+8. [Bedrock](bedrock.md): the shared design system package, its Core, Finance and Home layers, the `data-slot` contract, the token flow, the showcase and its checks.
 9. [Revenue](revenue.md): the finance app on Bedrock, how it is built and deployed, sign-in and the `GET /me/finance` gate, Onboarding, language and theme, install and notifications (Bill reminders), its frame, its screens and the endpoints each calls, and the Pantry.
 
 ## Legend
@@ -35,10 +35,10 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0004](../adr/0004-ai-allocates-behind-a-deterministic-referee.md) | AI allocates behind a deterministic referee |
 | [0005](../adr/0005-ship-a-react-pwa-not-a-native-app.md) | React PWA, not a native app |
 | [0006](../adr/0006-localize-with-a-small-typed-module.md) | Localize with a small typed module, not a library |
-| [0007](../adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md) | Tailwind and Radix for an accessible, calm UI |
+| [0007](../adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md) | Tailwind and Radix for an accessible, calm UI (superseded for `web/` by 0022, except the rules 0022 keeps) |
 | [0008](../adr/0008-scheduled-jobs-run-as-a-second-lambda-from-the-api-image.md) | Scheduled jobs run as a second Lambda from the API image |
-| [0009](../adr/0009-navigate-with-a-bottom-tab-router-and-amend-the-look.md) | Navigate with a bottom-tab router and amend the look of ADR 0007 |
-| [0010](../adr/0010-organise-the-pwa-by-domain-module.md) | Organise the PWA by domain module |
+| [0009](../adr/0009-navigate-with-a-bottom-tab-router-and-amend-the-look.md) | Navigate with a bottom-tab router and amend the look of ADR 0007 (its Look half superseded for `web/` by 0022) |
+| [0010](../adr/0010-organise-the-pwa-by-domain-module.md) | Organise the PWA by domain module, with a shared folder for the rest (amended by 0011) |
 | [0011](../adr/0011-split-each-domain-into-layer-folders.md) | Split each domain into the same layers, in the PWA and the backend |
 | [0012](../adr/0012-serve-resident-photos-from-a-private-bucket-through-the-web-cloudfront.md) | Serve Resident photos from a private bucket through the web CloudFront under unguessable keys |
 | [0013](../adr/0013-own-server-state-with-tanstack-query-over-one-axios-client.md) | Own server state with TanStack Query over one Axios client |
@@ -56,6 +56,9 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0025](../adr/0025-responsibility-binds-allocation-not-residents.md) | Responsibility binds Allocation, not Residents |
 | [0026](../adr/0026-read-grocery-receipts-from-sefaz-with-an-ai-read-photo-as-a-confirmed-fallback.md) | Read grocery receipts from SEFAZ, with an AI-read photo as a confirmed fallback |
 | [0027](../adr/0027-the-finance-chat-sends-a-users-own-finances-to-the-model-through-read-only-tools.md) | The finance chat sends a User's own Finances to the model through read-only tools |
+| [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime |
+| [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes |
+| [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` |
 
 ## Keeping this current
 

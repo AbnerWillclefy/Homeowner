@@ -10,7 +10,7 @@ import { hold } from "../mocks/hold";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
 import { launchApp, visit } from "../pages/launch";
-import { onboarding } from "../pages/onboarding";
+import { onboarding, type WalkInput } from "../pages/onboarding";
 import { shell } from "../pages/shell";
 import { tabs } from "../pages/tabs";
 
@@ -18,6 +18,14 @@ import { tabs } from "../pages/tabs";
 // Day Plan, Check-in, Streak, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
 // answers from it. A boot that fails, or a section that fails, falls back to that read's own endpoint. Other paths
 // start none of it, and a person still in onboarding sees no error from the reads that answer "none".
+
+// What the steps after the Home need; the values are not under test here.
+const PROFILE: WalkInput = {
+  baseline: { Monday: "Normal", Tuesday: "Normal", Wednesday: "Normal", Thursday: "Normal", Friday: "Normal", Saturday: "Normal", Sunday: "Normal" },
+  restrictions: [],
+  preferences: [],
+  home: { name: "Nosso lar", allocationTime: "07:30" },
+};
 
 const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/check-in", "/home/streak", "/home/residents", "/demands"];
 
@@ -43,7 +51,7 @@ test.describe("signed in with a Home", () => {
 
     boot.release();
     await expect(tabs.today.mine(page)).toBeVisible();
-    await expect(page.getByText("Bruna Souza")).toBeVisible();
+    await expect(tabs.today.othersProgress(page, "Bruna Souza · 0 of 1 done")).toBeVisible();
 
     expect(count(fakeApi, "/boot")).toBe(1);
     for (const path of ALL_READS) expect(count(fakeApi, path), path).toBe(0);
@@ -86,8 +94,9 @@ test.describe("signed in with a Home", () => {
     await expect(tabs.chores.heading(page)).toBeVisible();
     await expect(tabs.chores.chore(page, "Wash the dishes")).toBeVisible();
     // The Shell reads the Residents, the Streak, the Check-in and the Day Plan on every tab once the Home answers
-    // (the top bar needs them), but the launch wave is Today's only (ADR 0016). Each is asked once, not twice.
-    await expect(page.getByTestId("top-bar").getByRole("button", { name: /check-in|check in/i })).toBeVisible();
+    // (the Check-in's dialog and Today's tools need them), but the launch wave is Today's only (ADR 0016). Each is
+    // asked once, not twice. The hero card is on Today only.
+    await expect(page.getByRole("button", { name: /check-in|check in/i })).toHaveCount(0);
     for (const path of ["/home/day-plan", "/home/check-in", "/home/streak"]) {
       await expect.poll(() => count(fakeApi, path), { message: path }).toBe(1);
     }
@@ -95,7 +104,7 @@ test.describe("signed in with a Home", () => {
 });
 
 test.describe("still in onboarding", () => {
-  test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: "preferences" } });
+  test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: "baseline" } });
 
   test.beforeEach(async ({ page, fakeApi }) => {
     fakeApi.use(onboardingHandlers);
@@ -110,14 +119,18 @@ test.describe("still in onboarding", () => {
     await launchApp(page, baseURL!);
 
     await expect(page).toHaveURL(/\/welcome\/home$/);
-    await onboarding.expectOnStep(page, "Create your Home", 5, 5);
+    // Whatever is stored, a User with no Home starts at the Home step.
+    await onboarding.expectOnStep(page, "Where do you live?", 1, 5);
     // The launch reads ran inside the boot and were told there is no Home; the person sees none of that.
     expect(count(fakeApi, "/boot")).toBe(1);
     await expect(page.getByRole("alert")).toHaveCount(0);
 
-    await onboarding.completeHomeSettings(page, { timezone: "Europe/Lisbon", allocationTime: "07:30" });
-    await onboarding.suggestChores(page);
-    await onboarding.createHome(page);
+    await onboarding.completeHome(page, PROFILE.home);
+    // The server kept `baseline` as done, so the walk goes on to the Restrictions.
+    await expect(page).toHaveURL(/\/welcome\/restrictions$/);
+    await onboarding.completeRestrictions(page, PROFILE.restrictions);
+    await onboarding.completePreferences(page, PROFILE.preferences);
+    await onboarding.completeReminders(page);
     await onboarding.dismissStartChoice(page);
     await shell.expectOnToday(page);
 

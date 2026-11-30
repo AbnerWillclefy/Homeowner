@@ -1,0 +1,144 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "../fixtures";
+import { json } from "../mocks/api";
+import { signedInHandlers } from "../mocks/handlers/signedIn";
+import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
+import { seedSession } from "../mocks/session";
+import { visit } from "../pages/launch";
+
+// What this covers, in both locales: the Afazeres row of the Lar list (its count, and the link to Chores); the Invite
+// Sheet (an Invite made when it opens, "Vale até" and "Usos", the link in a read-only field, the same Invite when it
+// is opened again, a new one from "Criar um link novo", a Home at its limit of open Invites); and the Leave Dialog (its
+// text names the one other Resident, a failure shows inside it and it stays open for another try).
+
+const LOCALES = [
+  {
+    locale: "pt-BR",
+    chores: "Afazeres",
+    count: (n: number) => `${n} afazeres`,
+    invite: "Convidar um morador",
+    validUntil: "Vale até",
+    until: "22 de janeiro",
+    uses: "Usos",
+    usesValue: "1 pessoa",
+    link: "Link do convite",
+    renew: "Criar um link novo",
+    tooMany: "Seu lar já tem o máximo de convites abertos.",
+    leave: "Sair deste lar",
+    leaveConfirm: "Sair do lar",
+    cancel: "Cancelar",
+    named: "Para voltar, Bruna Souza precisa te convidar de novo.",
+    last: "Se você for o último morador, o lar e seus afazeres são apagados de vez.",
+    failed: "Algo deu errado e você ainda não saiu. Tente novamente em instantes.",
+  },
+  {
+    locale: "en-US",
+    chores: "Chores",
+    count: (n: number) => `${n} Chores`,
+    invite: "Invite a Resident",
+    validUntil: "Valid until",
+    until: "January 22",
+    uses: "Uses",
+    usesValue: "1 person",
+    link: "Invite link",
+    renew: "Create a new link",
+    tooMany: "Your Home already has the most open Invites allowed.",
+    leave: "Leave this Home",
+    leaveConfirm: "Leave Home",
+    cancel: "Cancel",
+    named: "To come back, Bruna Souza has to invite you again.",
+    last: "If you are the last Resident, the Home and its Chores are deleted for good.",
+    failed: "Something went wrong and you have not left. Try again in a moment.",
+  },
+] as const;
+
+const posts = (requests: { method: string; path: string }[]) => requests.filter((r) => r.method === "POST" && r.path === "/home/invites").length;
+const open = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  return page.getByRole("dialog").or(page.getByRole("alertdialog"));
+};
+
+for (const l of LOCALES) {
+  test.describe(l.locale, () => {
+    test.use({ locale: l.locale, viewport: { width: 390, height: 844 }, fakeState: signedInResident() });
+
+    test.beforeEach(async ({ page, fakeApi }) => {
+      fakeApi.use(signedInHandlers);
+      await seedSession(page, { email: RESIDENT_EMAIL });
+    });
+
+    test("the Afazeres row says how many Chores there are and opens Chores", async ({ page, fakeApi }) => {
+      await visit(page, "/home");
+      const row = page.getByRole("link", { name: new RegExp(`^${l.chores}`) }).filter({ hasText: l.count(fakeApi.state.chores.length) });
+      await expect(row).toBeVisible();
+      await row.click();
+      await expect(page).toHaveURL((url) => url.pathname === "/chores");
+    });
+
+    test("the Invite Sheet makes an Invite when it opens and shows when it ends, who can use it and the link", async ({ page, fakeApi }) => {
+      await visit(page, "/home");
+      expect(posts(fakeApi.requests)).toBe(0);
+      const sheet = await open(page, l.invite);
+      await expect(sheet.getByText(l.validUntil, { exact: true })).toBeVisible();
+      await expect(sheet.getByText(l.until, { exact: true })).toBeVisible();
+      await expect(sheet.getByText(l.uses, { exact: true })).toBeVisible();
+      await expect(sheet.getByText(l.usesValue, { exact: true })).toBeVisible();
+      const field = sheet.getByRole("textbox", { name: l.link });
+      await expect(field).toHaveValue(/\/#invite=k7Q2-1$/);
+      await expect(field).toHaveJSProperty("readOnly", true);
+      expect(posts(fakeApi.requests)).toBe(1);
+    });
+
+    test("opening it again reuses the Invite, and the new-link button replaces it", async ({ page, fakeApi }) => {
+      await visit(page, "/home");
+      let sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-1$/);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+
+      sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-1$/);
+      expect(posts(fakeApi.requests)).toBe(1);
+
+      await sheet.getByRole("button", { name: l.renew }).click();
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-2$/);
+      expect(posts(fakeApi.requests)).toBe(2);
+    });
+
+    test("a Home at its limit shows the reason in the Sheet with no link and no Retry", async ({ page, fakeApi }) => {
+      fakeApi.override("POST /home/invites", json(429, { error: "too many open invites" }));
+      await visit(page, "/home");
+      const sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("alert")).toContainText(l.tooMany);
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveCount(0);
+      await expect(sheet.getByRole("button", { name: l.renew })).toBeDisabled();
+      await expect(sheet.getByRole("alert").getByRole("button")).toHaveCount(0);
+    });
+
+    test("Leave names the one other Resident, and a failure shows inside the Dialog, which stays open", async ({ page, fakeApi }) => {
+      fakeApi.on("DELETE /home/residents/me", () => json(500, { error: "internal error" }));
+      await visit(page, "/home");
+      const dialog = await open(page, l.leave);
+      await expect(dialog.getByText(l.named)).toBeVisible();
+      await expect(dialog.getByText(l.last)).toHaveCount(0);
+      await expect(dialog.getByRole("button", { name: l.cancel })).toBeFocused();
+
+      await dialog.getByRole("button", { name: l.leaveConfirm }).click();
+      await expect(dialog.getByRole("alert")).toHaveText(l.failed);
+      await expect(dialog).toBeVisible();
+      expect(fakeApi.requests.filter((r) => r.method === "DELETE" && r.path === "/home/residents/me")).toHaveLength(1);
+
+      await dialog.getByRole("button", { name: l.cancel }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("button", { name: new RegExp(`^${l.leave}`) })).toBeFocused();
+    });
+
+    test("the last Resident is warned that the Home goes too, and nobody is named", async ({ page, fakeApi }) => {
+      fakeApi.state.residents = [fakeApi.state.residents![0]!];
+      await visit(page, "/home");
+      const dialog = await open(page, l.leave);
+      await expect(dialog.getByText(l.last)).toBeVisible();
+      await expect(dialog.getByText(l.named)).toHaveCount(0);
+    });
+  });
+}

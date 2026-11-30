@@ -1,4 +1,4 @@
-import type { CatalogEntry, Proposal } from "../api/api";
+import type { Proposal } from "../api/api";
 import type { ChoreInput, ChoreWire, SaveChoreResult } from "../../chores/api/api";
 import type { FieldCodes } from "../../home/api/api";
 import type { Translate } from "../../../shared/i18n";
@@ -108,9 +108,4 @@ export function splitSaveErrors(fields: FieldCodes, items: readonly ReviewItem[]
 export function keepLocally(key: string, input: ChoreWire): SaveChoreResult {
   if (typeof input.intervalDays === "string") return { kind: "invalid", fields: { intervalDays: "invalid" } };
   return { kind: "ok", chore: { id: key, ...input, intervalDays: input.intervalDays, responsibleResidentId: null } };
-}
-
-/** The Chore form for a Catalog entry added to an existing Home: pre-filled, in the app's language, editable. */
-export function formFromEntry(entry: CatalogEntry, t: Translate): ChoreFormState {
-  return { ...formFromChore(entry), name: catalogName(entry.id, null, entry.name, t) };
 }

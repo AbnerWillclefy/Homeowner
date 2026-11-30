@@ -46,7 +46,7 @@ describe("writeAcceptedAnswer", () => {
     expect(client.getQueryState(streakKey)?.isInvalidated).toBe(true);
   });
 
-  it("marks every Resident's page stale, so My Completions reads again inside its staleTime", async () => {
+  it("marks every Resident's page stale, so the page reads again inside its staleTime", async () => {
     const client = createTestQueryClient();
     client.setQueryData(residentKey("me"), null);
     await writeAcceptedAnswer(client, NEW);

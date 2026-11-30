@@ -176,7 +176,7 @@ func TestListHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 		}
 		for _, it := range items {
 			wantKeys(t, "resident", it.(map[string]any),
-				"avatarTone", "doneToday", "id", "initials", "name", "photoUrl", "streak", "you")
+				"avatarTone", "checkedInToday", "doneToday", "id", "initials", "name", "photoUrl", "streak", "you")
 		}
 		raw := strings.ToLower(string(res.Raw))
 		leaks := []string{
@@ -378,5 +378,41 @@ func TestTheNumberOfQueriesDoesNotGrowWithTheNumberOfResidents(t *testing.T) {
 	five := count("a@example.com", "b@example.com", "c@example.com", "d@example.com", "e@example.com")
 	if two == 0 || two != five {
 		t.Errorf("queries: %d with 2 Residents, %d with 5; want the same non-zero number", two, five)
+	}
+}
+
+func checkedInOf(t *testing.T, c *apitest.Client) map[string]bool {
+	t.Helper()
+	out := map[string]bool{}
+	res := c.Get("/home/residents")
+	for _, it := range res.Body["residents"].([]any) {
+		m := it.(map[string]any)
+		v, ok := m["checkedInToday"].(bool)
+		if !ok {
+			t.Fatalf("checkedInToday is not a boolean: %s", res.Raw)
+		}
+		out[m["name"].(string)] = v
+	}
+	return out
+}
+
+func TestListSaysWhoCheckedInTodayAndNeverTheEnergyLevel(t *testing.T) {
+	t.Parallel()
+	app, cs := homeOf(t, "ana@example.com", "bia@example.com")
+	apitest.CheckIn(t, cs[1], "energized")
+
+	for _, viewer := range cs {
+		got := checkedInOf(t, viewer)
+		if len(got) != 2 || got["ana"] || !got["bia"] {
+			t.Fatalf("checkedInToday = %v, want only bia", got)
+		}
+		if raw := viewer.Get("/home/residents").Raw; strings.Contains(string(raw), "energized") || strings.Contains(string(raw), "level") {
+			t.Fatalf("the Energy level leaked: %s", raw)
+		}
+	}
+	// Yesterday's Check-in is not today's.
+	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 1))
+	if got := checkedInOf(t, cs[0]); got["ana"] || got["bia"] {
+		t.Fatalf("checkedInToday on the next day = %v, want both false", got)
 	}
 }

@@ -191,7 +191,7 @@ for (const l of LOCALES) {
         expect(put.authorization).toBeNull();
         expect(put.headers).not.toHaveProperty("authorization");
 
-        await page.getByRole("link", { name: /^(Back|Voltar)$/ }).click();
+        await page.getByRole("main").getByRole("link", { name: /^(Me|Eu)$/ }).click();
         await expect(newPhotos(page).first()).toBeVisible();
         // The Residents list behind Today and the Home screen was asked for again, so it holds the new photo.
         expect(fakeApi.requests.filter((r) => r.method === "GET" && r.path === "/home/residents").length).toBeGreaterThan(residentsBefore);

@@ -1,9 +1,10 @@
-import type { OnboardingPosition, OnboardingStep } from "../../domains/onboarding/api/api";
+import type { OnboardingPosition } from "../../domains/onboarding/api/api";
+import type { OnboardingScreen } from "../../domains/onboarding/logic/screens";
 import { effectiveStep } from "../../domains/onboarding/logic/steps";
 import type { OnboardingState } from "../../domains/onboarding/logic/onboardingState";
 import {
+  INVITE_PATH,
   SIGN_IN_PATH,
-  SIGN_UP_PATH,
   TODAY_PATH,
   isAuthPath,
   isShellPath,
@@ -34,8 +35,8 @@ export interface RouteInput {
   /** Where a signed-out person was headed; used only when they land on an auth path while signed in. */
   wanted: string | null;
   hasPendingInvite: boolean;
-  /** The onboarding steps that apply on this device. */
-  steps: readonly OnboardingStep[];
+  /** The onboarding screens this User walks. */
+  steps: readonly OnboardingScreen[];
 }
 
 export type RouteDecision =
@@ -55,8 +56,10 @@ export function resolveRoute(input: RouteInput): RouteDecision {
   if (input.auth === "loading") return { kind: "wait" };
 
   if (input.auth === "signed-out") {
+    // /invite shows a pending Invite; without one there is nothing to show, so it is sign-in.
+    if (path === INVITE_PATH && !input.hasPendingInvite) return redirect(SIGN_IN_PATH);
     if (isAuthPath(path)) return render;
-    return redirect(input.hasPendingInvite ? SIGN_UP_PATH : SIGN_IN_PATH);
+    return redirect(input.hasPendingInvite ? INVITE_PATH : SIGN_IN_PATH);
   }
 
   // Signed in on an auth screen: decide for the place they were headed, in one hop.

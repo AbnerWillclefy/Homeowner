@@ -2,13 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
 import {
   acceptAll,
-  acceptSwap,
   acceptTask,
-  cancelSwap,
   completeTask,
-  declineSwap,
   getDayPlan,
-  offerSwap,
   planMyDay,
   refuseTask,
   takeTask,
@@ -55,10 +51,9 @@ const PLAN = {
   allocator: "baseline",
   energy: 5,
   mine: [{ ...TASK, reason: "fits_energy" }],
-  others: [{ residentId: "r2", tasks: [{ ...TASK, id: "t2", reason: "deadline_today" }] }],
+  others: [{ residentId: "r2", tasks: [{ ...TASK, id: "t2", reason: "deadline_today" }], done: [] }],
   pool: [{ ...TASK, id: "t3", reason: "no_energy_left" }],
   doneToday: [],
-  swaps: { incoming: [], outgoing: [] },
 };
 
 beforeEach(() => stubStorage(true));
@@ -84,7 +79,6 @@ describe("getDayPlan", () => {
       others: [],
       pool: [{ ...TASK }],
       doneToday: [],
-      swaps: { incoming: [], outgoing: [] },
     };
     stubFetch(Response.json(body));
     expect(await getDayPlan()).toEqual({ kind: "ok", plan: body });
@@ -125,6 +119,24 @@ describe("getDayPlan", () => {
     stubFetch(Response.json({ ...PLAN, mine: null, others: null, pool: null }));
     const result = await getDayPlan();
     expect(result.kind === "ok" && [result.plan.mine, result.plan.others, result.plan.pool]).toEqual([[], [], []]);
+  });
+
+  it("reads what another Resident completed today, and an absent or odd done as empty", async () => {
+    const entry = { id: "d1", choreName: "Aspirar a sala", category: "floors", completedAt: "2026-10-11T11:40:00Z", with: ["r3"] };
+    const bare = { id: "d2", choreName: "Lavar a louça", completedAt: "2026-10-11T12:00:00Z" };
+    const tasks = PLAN.others[0]!.tasks;
+    stubFetch(
+      Response.json({
+        ...PLAN,
+        others: [
+          { residentId: "r2", tasks, done: [entry, bare, { id: 1 }, null] },
+          { residentId: "r3", tasks },
+          { residentId: "r4", tasks, done: "x" },
+        ],
+      }),
+    );
+    const result = await getDayPlan();
+    expect(result.kind === "ok" && result.plan.others.map((o) => o.done)).toEqual([[entry, { ...bare, with: [] }], [], []]);
   });
 
   it("keeps a Task's Category when the API sends one", async () => {
@@ -264,6 +276,36 @@ describe("a Task's responsibleResidentId", () => {
   });
 });
 
+describe("a Task's lastDone", () => {
+  const planWith = (extra: object) => Response.json({ ...PLAN, mine: [{ ...TASK, ...extra }] });
+  const mineTask = async () => {
+    const result = await getDayPlan();
+    return result.kind === "ok" ? result.plan.mine[0] : undefined;
+  };
+
+  it("keeps a date and Resident ids, an empty list included", async () => {
+    for (const residentIds of [["r1", "r2"], []]) {
+      stubFetch(planWith({ lastDone: { date: "2030-01-14", residentIds } }));
+      expect((await mineTask())?.lastDone).toEqual({ date: "2030-01-14", residentIds });
+    }
+  });
+
+  it.each([
+    ["null", { lastDone: null }],
+    ["absent", {}],
+    ["a string", { lastDone: "2030-01-14" }],
+    ["a date that is not YYYY-MM-DD", { lastDone: { date: "yesterday", residentIds: [] } }],
+    ["a datetime", { lastDone: { date: "2030-01-14T10:00:00Z", residentIds: [] } }],
+    ["no residentIds", { lastDone: { date: "2030-01-14" } }],
+    ["residentIds that are not all strings", { lastDone: { date: "2030-01-14", residentIds: ["r1", 2] } }],
+  ])("leaves it out for %s, without failing the plan", async (_name, extra) => {
+    stubFetch(planWith(extra));
+    const task = await mineTask();
+    expect(task?.choreName).toBe("Wash dishes");
+    expect(task && "lastDone" in task).toBe(false);
+  });
+});
+
 describe("doneToday with and category", () => {
   const read = async (entry: unknown) => {
     stubFetch(Response.json({ ...PLAN, doneToday: [entry] }));
@@ -274,12 +316,6 @@ describe("doneToday with and category", () => {
   it("keeps a well formed with and category", async () => {
     const entry = { ...DONE, with: ["r2"], category: "kitchen" };
     expect(await read(entry)).toEqual({ kind: "ok", plan: { ...PLAN, doneToday: [entry] } });
-  });
-
-  it("keeps the completionId the Change time action needs, and leaves it out when missing or odd", async () => {
-    const entry = { ...DONE, completionId: "c7" };
-    expect(await read(entry)).toEqual({ kind: "ok", plan: { ...PLAN, doneToday: [entry] } });
-    expect(await read({ ...DONE, completionId: 7 })).toEqual({ kind: "ok", plan: { ...PLAN, doneToday: [DONE] } });
   });
 
   it("reads a missing with (an older API) as empty", async () => {
@@ -326,14 +362,24 @@ describe("two-person fields", () => {
 });
 
 describe.each([
+  ["refuseTask", (options?: { keepalive?: boolean }) => refuseTask("t1", options)],
+  ["completeTask", (options?: { keepalive?: boolean }) => completeTask("t1", options)],
+])("%s keepalive", (_name, call) => {
+  it("asks fetch to keep the request alive only when told to", async () => {
+    const fetch = stubFetch(Response.json(PLAN));
+    await call({ keepalive: true });
+    await call();
+    expect(fetch.mock.calls[0]![1]?.keepalive).toBe(true);
+    expect(fetch.mock.calls[1]![1]?.keepalive).toBeUndefined();
+  });
+});
+
+describe.each([
   ["acceptTask", () => acceptTask("t 1/x"), "/home/tasks/t%201%2Fx/accept"],
   ["refuseTask", () => refuseTask("t 1/x"), "/home/tasks/t%201%2Fx/refuse"],
   ["takeTask", () => takeTask("t 1/x"), "/home/tasks/t%201%2Fx/take"],
   ["completeTask", () => completeTask("t 1/x"), "/home/tasks/t%201%2Fx/complete"],
   ["acceptAll", () => acceptAll(), "/home/day-plan/accept-all"],
-  ["acceptSwap", () => acceptSwap("s 1/x"), "/home/swaps/s%201%2Fx/accept"],
-  ["declineSwap", () => declineSwap("s 1/x"), "/home/swaps/s%201%2Fx/decline"],
-  ["cancelSwap", () => cancelSwap("s 1/x"), "/home/swaps/s%201%2Fx/cancel"],
 ])("%s", (_name, call, path) => {
   it("posts to the route with no body and returns the Day Plan", async () => {
     const fetch = stubFetch(Response.json(PLAN));
@@ -372,90 +418,17 @@ describe.each([
   });
 });
 
-const EMPTY_SWAPS = { incoming: [], outgoing: [] };
-const OFFER = { id: "s1", residentId: "r2", offered: { ...TASK, id: "t1" }, requested: { ...TASK, id: "t2" } };
-
-async function readSwaps(swaps: unknown) {
-  stubFetch(Response.json({ ...PLAN, swaps }));
-  const result = await getDayPlan();
-  if (result.kind !== "ok") throw new Error(`expected ok, got ${result.kind}`);
-  return result.plan.swaps;
-}
-
-describe("swaps", () => {
+describe("a 404", () => {
   it.each([
-    ["absent", undefined],
-    ["null", null],
-    ["a string", "x"],
-    ["an empty object", {}],
-    ["null lists", { incoming: null, outgoing: null }],
-    ["non-array lists", { incoming: "x", outgoing: 3 }],
-    ["empty lists", EMPTY_SWAPS],
-  ])("reads %s as no offers", async (_name, swaps) => {
-    expect(await readSwaps(swaps)).toEqual(EMPTY_SWAPS);
-  });
-
-  it("reads a valid incoming and a valid outgoing offer", async () => {
-    const out = { ...OFFER, id: "s2", residentId: "r3" };
-    expect(await readSwaps({ incoming: [OFFER], outgoing: [out] })).toEqual({ incoming: [OFFER], outgoing: [out] });
-  });
-
-  it("drops a malformed offer, keeps its siblings and the plan stays ok", async () => {
-    const badTask = { ...OFFER, id: "bad", offered: { id: "x" } };
-    const noId = { ...OFFER, id: undefined };
-    const blankId = { ...OFFER, id: "" };
-    const noResident = { ...OFFER, id: "s9", residentId: 4 };
-    const noRequested = { ...OFFER, id: "s8", requested: null };
-    const emptyTask = { ...OFFER, id: "s7", requested: { ...TASK, id: "" } };
-    const swaps = await readSwaps({
-      incoming: [badTask, OFFER, noId, blankId, null, "x", 7, noResident, noRequested, emptyTask],
-      outgoing: [badTask],
-    });
-    expect(swaps).toEqual({ incoming: [OFFER], outgoing: [] });
-  });
-});
-
-describe("offerSwap", () => {
-  it("posts the two Task ids as JSON and returns the Day Plan", async () => {
-    const fetch = stubFetch(Response.json(PLAN));
-    expect(await offerSwap("t1", "t2")).toEqual({ kind: "ok", plan: PLAN });
-    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/swaps");
-    const init = fetch.mock.calls[0]![1];
-    expect(init?.method).toBe("POST");
-    expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
-    expect(JSON.parse(init?.body as string)).toEqual({ offeredTaskId: "t1", requestedTaskId: "t2" });
-  });
-
-  it("is a conflict with the code on 409, and none on 404 task not found", async () => {
-    stubFetch(Response.json({ error: "swap_pending" }, { status: 409 }));
-    expect(await offerSwap("t1", "t2")).toEqual({ kind: "conflict", code: "swap_pending" });
-    stubFetch(Response.json({ error: "task not found" }, { status: 404 }));
-    expect(await offerSwap("t1", "t2")).toEqual({ kind: "none" });
-  });
-});
-
-describe("a 404 on a Swap route", () => {
-  it("is a conflict when the code is swap_not_found", async () => {
-    stubFetch(Response.json({ error: "swap_not_found" }, { status: 404 }));
-    expect(await acceptSwap("s1")).toEqual({ kind: "conflict", code: "swap_not_found" });
-  });
-
-  it.each([
+    ["swap_not_found, a code of the removed Swap routes", () => Response.json({ error: "swap_not_found" }, { status: 404 })],
     ["another code", () => Response.json({ error: "no home" }, { status: 404 })],
-    ["task not found", () => Response.json({ error: "task not found" }, { status: 404 })],
     ["no body", () => new Response("", { status: 404 })],
     ["an unreadable body", () => new Response("<html>", { status: 404 })],
-  ])("stays none with %s", async (_name, reply) => {
-    stubFetch(reply());
-    expect(await declineSwap("s1")).toEqual({ kind: "none" });
+  ])("is none with %s", async (_name, reply) => {
     stubFetch(reply());
     expect(await takeTask("t1")).toEqual({ kind: "none" });
   });
 
-  it("is an error, not a conflict, when a read gets swap_not_found", async () => {
-    stubFetch(Response.json({ error: "swap_not_found" }, { status: 404 }));
-    expect(await getDayPlan()).toEqual({ kind: "error" });
-  });
 });
 
 describe("planMyDay", () => {

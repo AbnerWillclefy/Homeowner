@@ -1,4 +1,4 @@
-import { ONBOARDING_STEPS, type OnboardingStep } from "../../domains/onboarding/api/api";
+import { screenFromId, type OnboardingScreen } from "../../domains/onboarding/logic/screens";
 
 export const TODAY_PATH = "/";
 export const CHORES_PATH = "/chores";
@@ -15,6 +15,8 @@ export const SIGN_IN_PATH = "/signin";
 export const SIGN_UP_PATH = "/signup";
 export const CONFIRM_PATH = "/confirm";
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
+/** A signed-out visitor with a pending Invite lands here, on the Invite's own screen. */
+export const INVITE_PATH = "/invite";
 export const WELCOME_PREFIX = "/welcome";
 
 /** The four tabs, in nav order. */
@@ -28,7 +30,7 @@ export const SHELL_PATHS = [TODAY_PATH, CHORES_PATH, HOME_PATH, ME_PATH] as cons
 export const SHELL_SUBPATHS = [ME_EDIT_PATH] as const;
 
 /** The full-screen signed-out screens. */
-export const AUTH_PATHS = [SIGN_IN_PATH, SIGN_UP_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH] as const;
+export const AUTH_PATHS = [SIGN_IN_PATH, SIGN_UP_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, INVITE_PATH] as const;
 
 /** Drops the search, the hash and a trailing slash, so `/chores/?x=1#y` is `/chores`. */
 export function normalizePath(path: string): string {
@@ -67,14 +69,13 @@ export function isWelcomePath(path: string): boolean {
   return p === WELCOME_PREFIX || p.startsWith(`${WELCOME_PREFIX}/`);
 }
 
-export const stepPath = (step: OnboardingStep): string => `${WELCOME_PREFIX}/${step}`;
+export const stepPath = (step: OnboardingScreen): string => `${WELCOME_PREFIX}/${step}`;
 
-/** The onboarding step a path names, or null for anything else (including `/welcome` and unknown ids). */
-export function stepFromPath(path: string): OnboardingStep | null {
+/** The onboarding screen a path names, or null for anything else (including `/welcome` and unknown ids). */
+export function stepFromPath(path: string): OnboardingScreen | null {
   const p = normalizePath(path);
   if (!p.startsWith(`${WELCOME_PREFIX}/`)) return null;
-  const id = p.slice(WELCOME_PREFIX.length + 1);
-  return (ONBOARDING_STEPS as readonly string[]).includes(id) ? (id as OnboardingStep) : null;
+  return screenFromId(p.slice(WELCOME_PREFIX.length + 1));
 }
 
 /**
@@ -89,7 +90,7 @@ export function safeWantedPath(value: unknown): string | null {
   return p;
 }
 
-/** What the four auth screens carry in router state between hops. */
+/** What the auth screens carry in router state between hops. */
 export interface AuthRouteState {
   /** Where the person was headed before they were sent to sign in. */
   from?: string;

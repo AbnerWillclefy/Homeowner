@@ -40,7 +40,7 @@ export function Stepper({ label, decrementLabel, incrementLabel, value, onValueC
         <Minus className="size-4" aria-hidden="true" />
       </button>
       {/* role=status announces the new value after each press */}
-      <output role="status" className="body-strong min-w-12 text-center tabular-nums">
+      <output role="status" className="section-title min-w-8 text-center tabular-nums">
         {format ? format(value) : value}
       </output>
       <button type="button" className={button} aria-label={incrementLabel} disabled={disabled} aria-disabled={atMax || undefined} onClick={() => !atMax && onValueChange(round(value + step))}>

@@ -8,12 +8,14 @@ type CheckboxProps = Omit<ComponentProps<typeof CheckboxPrimitive.Root>, "id" | 
   label: string;
   /** Hides the label visually (it stays for screen readers) when a row's own text already names it. */
   hideLabel?: boolean;
+  /** A 48px row instead of 56px, for a checkbox inside a Card. */
+  compact?: boolean;
 };
 
-export function Checkbox({ label, hideLabel, className, ...props }: CheckboxProps) {
+export function Checkbox({ label, hideLabel, compact, className, ...props }: CheckboxProps) {
   const id = useId();
   return (
-    <div className="flex min-h-control-lg items-center gap-2">
+    <div className={cn("flex items-center gap-4", compact ? "min-h-12" : "min-h-14")}>
       <CheckboxPrimitive.Root
         id={id}
         className={cn(
@@ -26,7 +28,7 @@ export function Checkbox({ label, hideLabel, className, ...props }: CheckboxProp
           <Check className="size-4" strokeWidth={3} aria-hidden="true" />
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Root>
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "body text-text"}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "body m-0 text-text"}>
         {label}
       </label>
     </div>

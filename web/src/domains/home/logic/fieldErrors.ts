@@ -2,6 +2,8 @@ import type { MessageKey } from "../../../shared/i18n";
 
 /** Every field code the API can return (backend/internal/server/home.go), keyed "field.code". */
 const FIELD_ERROR_KEY: Record<string, MessageKey> = {
+  "name.too_long": "home.field.name.too_long",
+  "name.invalid": "home.field.name.invalid",
   "timezone.required": "home.field.timezone.required",
   "timezone.unknown": "home.field.timezone.unknown",
   "allocationTime.required": "home.field.allocationTime.required",

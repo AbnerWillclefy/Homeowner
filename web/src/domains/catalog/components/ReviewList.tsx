@@ -3,10 +3,12 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { FieldCodes } from "../../home/api/api";
 import { ButtonRow } from "../../../shared/ui/ButtonRow";
 import { Card } from "../../../shared/ui/Card";
-import { GroupHeading } from "../../../shared/ui/GroupHeading";
+import { SectionHeading } from "@homeowner/bedrock";
+import { sectionTitle } from "../../../shared/i18n/sectionTitle";
 import { ChoreFacts } from "../../chores/components/ChoreFacts";
 import { ChoreForm } from "../../chores/components/ChoreForm";
-import { CategoryTile } from "../../chores/components/FactList";
+import { ChoreIcon } from "@homeowner/bedrock/home";
+import { choreCategory } from "../../chores/logic/choreCategory";
 import { choreFieldErrorKey } from "../../chores/logic/fieldErrors";
 import { groupByCategory } from "../../chores/logic/groups";
 import { useChoreLists } from "../../chores/hooks/useChoreLists";
@@ -25,6 +27,8 @@ interface Props {
   tooMany: boolean;
   onChange(items: ReviewItem[]): void;
   disabled: boolean;
+  /** The heading's level: h1 where no page header renders above it. */
+  headingLevel?: "h1" | "h2";
 }
 
 /**
@@ -32,7 +36,7 @@ interface Props {
  * with the normal Chore form or removed after a second tap. Edits are local until the parent saves the Home. An
  * empty list is allowed.
  */
-export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props) {
+export function ReviewList({ items, errors, tooMany, onChange, disabled, headingLevel: Heading = "h2" }: Props) {
   const { t } = useI18n();
   const toast = useToast();
   const lists = useChoreLists();
@@ -60,9 +64,9 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props
 
   return (
     <section aria-labelledby="review-heading">
-      <h2 id="review-heading" ref={headingRef} tabIndex={-1}>
+      <Heading id="review-heading" ref={headingRef} tabIndex={-1}>
         {t("catalog.review.heading")}
-      </h2>
+      </Heading>
       <p>{t("catalog.review.count", { count: items.length })}</p>
 
       {tooMany && (
@@ -88,9 +92,17 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props
       <div className="mt-6 flex flex-col gap-8">
         {groups.map((group) => (
           <section key={group.category} aria-labelledby={`review-${group.category}`} className="mt-0">
-            <GroupHeading count={group.chores.length} icon={<CategoryTile category={group.category} />}>
-              <span id={`review-${group.category}`}>{labelText(t, categoryLabel(group.category))}</span>
-            </GroupHeading>
+            <div className="mb-3 flex items-center gap-2">
+              <ChoreIcon size="sm" category={choreCategory(group.category)} />
+              <div className="min-w-0 flex-1">
+                <SectionHeading
+                  as="h3"
+                  variant="label"
+                  id={`review-${group.category}`}
+                  title={sectionTitle(t, labelText(t, categoryLabel(group.category)), group.chores.length)}
+                />
+              </div>
+            </div>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {group.chores.map(({ item }) => {
                 const itemErrors = errors[item.key] ?? {};
@@ -243,7 +255,7 @@ function ReviewRow({
           <div
             role="group"
             aria-label={t("catalog.review.remove.label", { name })}
-            className="flex flex-col gap-2 border-t border-border/40 pt-3"
+            className="flex flex-col gap-2 border-t border-border-strong/40 pt-3"
           >
             <p className="my-0">{t("catalog.review.remove.prompt", { name })}</p>
             <ButtonRow

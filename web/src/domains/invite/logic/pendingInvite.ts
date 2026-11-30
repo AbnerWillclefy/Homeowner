@@ -23,8 +23,25 @@ export function inviteTokenFromHash(hash: string): string | null {
   return isToken(token) ? token : null;
 }
 
+/** The token in text a person pasted: a whole Invite link (its `#invite=` fragment) or the bare token. Null for anything else. */
+export function inviteTokenFromText(text: string): string | null {
+  const trimmed = text.trim();
+  if (TOKEN_PATTERN.test(trimmed)) return trimmed;
+  const at = trimmed.indexOf(FRAGMENT_PREFIX);
+  return at === -1 ? null : inviteTokenFromHash(trimmed.slice(at));
+}
+
 function browserStorage(): InviteStorage {
   return globalThis.localStorage;
+}
+
+/** Keep the token for the launches that follow. Never throws. */
+export function storePendingInvite(token: string, storage?: InviteStorage): void {
+  try {
+    (storage ?? browserStorage()).setItem(INVITE_STORAGE_KEY, token);
+  } catch {
+    // Not persisted; the Invite still works for this session.
+  }
 }
 
 /** The stored token, or null when there is none, it is malformed, or storage is unusable. */
@@ -66,11 +83,7 @@ function browserDeps(): CaptureDeps {
 export function captureInvite(deps: CaptureDeps = browserDeps()): string | null {
   const fromLink = inviteTokenFromHash(deps.hash);
   if (fromLink === null) return readPendingInvite(deps.storage);
-  try {
-    (deps.storage ?? browserStorage()).setItem(INVITE_STORAGE_KEY, fromLink);
-  } catch {
-    // Not persisted; the Invite still works for this session.
-  }
+  storePendingInvite(fromLink, deps.storage);
   try {
     deps.replaceState(null, "", `${deps.pathname}${deps.search}`);
   } catch {

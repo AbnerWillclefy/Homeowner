@@ -22,7 +22,7 @@ type Streaks interface {
 	CurrentFor(ctx context.Context, residentIDs []string, today allocation.Date) (map[string]streak.Reading, error)
 }
 
-// Handler serves the /home/residents routes.
+// Handler serves the /home/residents routes and the Home's Completion history.
 type Handler struct {
 	store    *Store
 	streaks  Streaks
@@ -74,6 +74,10 @@ func (h *Handler) detail(ctx context.Context, m identity.Membership, id string) 
 	if err != nil {
 		return detailResponse{}, err
 	}
+	loc, err := time.LoadLocation(m.Home.Timezone)
+	if err != nil {
+		return detailResponse{}, err
+	}
 	readings, err := h.streaks.CurrentFor(ctx, []string{id}, today)
 	if err != nil {
 		return detailResponse{}, err
@@ -83,7 +87,7 @@ func (h *Handler) detail(ctx context.Context, m identity.Membership, id string) 
 		return detailResponse{}, err
 	}
 	return detailResponse{
-		Date: today.Time().Format(time.DateOnly), ID: member.ID, You: member.ID == m.ResidentID,
+		Date: today.Time().Format(time.DateOnly), JoinedAt: member.JoinedAt.In(loc).Format(time.DateOnly), ID: member.ID, You: member.ID == m.ResidentID,
 		Name: member.Name, PhotoURL: h.photoURL(member.PhotoKey),
 		Initials:       users.Initials(member.Name),
 		AvatarTone:     users.AvatarTone(member.UserID),
@@ -129,7 +133,8 @@ func groupByDay(done []Completion) []dayView {
 
 // List answers GET /home/residents: every Resident of the caller's Home, the
 // caller first, then the others in joining order (never by Streak), each with
-// the name to show, their Streak and what they completed today. It only reads:
+// the name to show, their Streak, what they completed today and whether they
+// checked in today (a boolean: never the Energy level). It only reads:
 // it never plans. It costs two queries, whatever the number of Residents.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	m := identity.CurrentMembership(r.Context())
@@ -138,7 +143,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "list residents", err)
 		return
 	}
-	roster, err := h.store.Roster(r.Context(), m.Home.ID, m.ResidentID)
+	roster, err := h.store.Roster(r.Context(), m.Home.ID, m.ResidentID, today.Time())
 	if err != nil {
 		httpx.InternalError(w, h.log, "list residents", err)
 		return
@@ -158,11 +163,12 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		reading := readings[member.ID]
 		out.Residents = append(out.Residents, residentView{
 			ID: member.ID, You: member.ID == m.ResidentID, Name: name,
-			PhotoURL:   h.photoURL(member.PhotoKey),
-			Initials:   users.Initials(name),
-			AvatarTone: users.AvatarTone(member.UserID),
-			Streak:     reading.Current,
-			DoneToday:  reading.DoneToday,
+			PhotoURL:       h.photoURL(member.PhotoKey),
+			Initials:       users.Initials(name),
+			AvatarTone:     users.AvatarTone(member.UserID),
+			Streak:         reading.Current,
+			DoneToday:      reading.DoneToday,
+			CheckedInToday: member.CheckedIn,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)

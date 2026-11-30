@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Eye, EyeOff } from "lucide-react";
+import { Button, Input, type InputProps } from "@homeowner/bedrock";
 import { useI18n } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "defaultValue" | "value" | "onChange" | "ref">;
+type Props = Omit<InputProps, "type" | "defaultValue" | "value" | "onChange" | "ref" | "end">;
 
 /**
- * A password input with an icon button, on the same row, that shows or hides what is typed. The
- * label stays in the screen (`<label htmlFor>`); every other input attribute is passed through.
+ * A password field with an icon button, inside the field's box, that shows or hides what is typed. Bedrock's
+ * `Input` draws the label, hint and error; every other attribute is passed through.
  * The input stays uncontrolled and is never remounted, so toggling cannot lose the typed value.
  */
 export function PasswordField(props: Props) {
@@ -39,28 +39,27 @@ export function PasswordField(props: Props) {
   const Icon = shown ? EyeOff : Eye;
 
   return (
-    <div className="flex items-end gap-x-2">
-      <input
-        {...props}
-        ref={inputRef}
-        type={shown ? "text" : "password"}
-        autoCapitalize={shown ? "none" : props.autoCapitalize}
-        autoCorrect={shown ? "off" : props.autoCorrect}
-        spellCheck={shown ? false : props.spellCheck}
-        className="min-w-0 flex-1"
-      />
-      {/* A mousedown would move focus off the input; keyboard users still reach the button by Tab. */}
-      <Button
-        variant="secondary"
-        icon
-        className="shrink-0"
-        aria-label={t("auth.showPassword")}
-        aria-pressed={shown}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={toggle}
-      >
-        <Icon aria-hidden="true" size={20} className="shrink-0" />
-      </Button>
-    </div>
+    <Input
+      {...props}
+      ref={inputRef}
+      type={shown ? "text" : "password"}
+      autoCapitalize={shown ? "none" : props.autoCapitalize}
+      autoCorrect={shown ? "off" : props.autoCorrect}
+      spellCheck={shown ? false : props.spellCheck}
+      end={
+        // A mousedown would move focus off the input; keyboard users still reach the button by Tab.
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-control-sm! shrink-0 rounded-full bg-surface-hover px-0 text-text-muted"
+          aria-label={t("auth.showPassword")}
+          aria-pressed={shown}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={toggle}
+        >
+          <Icon aria-hidden="true" size={16} className="shrink-0" />
+        </Button>
+      }
+    />
   );
 }

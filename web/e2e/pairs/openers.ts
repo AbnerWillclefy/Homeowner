@@ -1,0 +1,186 @@
+import type { Page } from "@playwright/test";
+import { ptBR } from "../../src/shared/i18n/catalogs/pt-BR";
+import type { State } from "./screens";
+
+// Each opener takes the loaded screen to its state, by role and by the pt-BR catalog's own words, so a reworded
+// button follows the catalog. No `expect` here: screens.test.ts imports this file under Vitest, not Playwright.
+
+// A Bedrock Dialog is an alertdialog; a Sheet is a dialog.
+const dialog = (page: Page) => page.getByRole("dialog").or(page.getByRole("alertdialog"));
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+
+/** Runs in the page. Resolves once the open dialog's box is the same on three frames in a row and its finite animations are over. */
+async function settle(): Promise<void> {
+  const selector = "[data-slot=sheet], [data-slot=dialog], [role=dialog]";
+  const open = () => [...document.querySelectorAll(selector)].filter((el) => el.getClientRects().length > 0).at(-1);
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const key = (el: Element | undefined) => {
+    const r = el?.getBoundingClientRect();
+    return r ? `${r.x},${r.y},${r.width},${r.height}` : "";
+  };
+  // performance.now(), not Date.now(): the pairs clock is fixed with page.clock, which freezes Date.now().
+  const start = performance.now();
+  let last = "";
+  let equal = 0;
+  while (equal < 2) {
+    if (performance.now() - start > 5000) throw new Error("the dialog did not stop moving in 5s");
+    await frame();
+    const el = open();
+    // A spinner repeats forever, so only animations with an end count.
+    const running = (el?.getAnimations({ subtree: true }) ?? []).some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+    const now = key(el);
+    equal = now !== "" && now === last && !running ? equal + 1 : 0;
+    last = now;
+  }
+}
+
+/** A dialog or Sheet is visible from the first frame of its slide-in: wait for it to stop, so the pair shows its fields. */
+async function opened(page: Page): Promise<void> {
+  await dialog(page).last().waitFor({ state: "visible" });
+  await page.evaluate(settle);
+}
+
+/** The Invite link's dialog, and its "join" button: the one way to the rating page and the start choice. */
+async function join(page: Page): Promise<void> {
+  await button(page, ptBR["invite.leave.confirm"]).click();
+  await page.getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
+}
+
+/** A row of Me: the button named by its title (a second line can follow), which opens its Sheet. */
+const row = (title: string) => async (page: Page) => {
+  await page.getByRole("button", { name: new RegExp(`^${title}\\b`) }).click();
+  await opened(page);
+};
+
+/** The Histórico Sheet from its row on Home, once its first entries (or its empty state) are in. */
+async function openHistory(page: Page): Promise<void> {
+  await button(page, new RegExp(`^${ptBR["history.title"]}`)).click();
+  await dialog(page).getByRole("listitem").or(dialog(page).getByText(ptBR["history.empty.title"])).first().waitFor();
+  await opened(page);
+}
+
+/** The Corrigir conclusão Sheet of one entry of the open Histórico. */
+async function openEdit(page: Page, chore: string): Promise<void> {
+  await dialog(page).getByRole("button", { name: new RegExp(`^${chore}`) }).click();
+  await dialog(page).getByRole("dialog", { name: ptBR["completion.edit.title"] }).or(page.getByRole("dialog", { name: ptBR["completion.edit.title"] })).waitFor();
+  await opened(page);
+}
+
+/** The Afazer filter set to one Chore of the household. */
+async function choreFilter(page: Page): Promise<void> {
+  await dialog(page).getByRole("combobox", { name: ptBR["history.filter.chore"] }).click();
+  await page.getByRole("option", { name: "Lavar a louça" }).click();
+}
+
+/** The Chores screen's "+" menu, then "Do Catálogo": the Catalog's questions. */
+async function questions(page: Page): Promise<void> {
+  await button(page, ptBR["chores.add"]).click();
+  // On a phone the menu is a drawer of buttons, on a desktop a menu of menuitems.
+  await page.getByRole("menuitem", { name: ptBR["chores.menu.catalog"] }).or(dialog(page).getByRole("button", { name: ptBR["chores.menu.catalog"] })).click();
+  await opened(page);
+}
+
+export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
+  "check-in": opened,
+  // The Sheet is closed with its ✕, as its artboard's "Fechar" link does.
+  "check-in-later": async (page) => {
+    await dialog(page).getByRole("button", { name: ptBR["checkin.close"], exact: true }).click();
+    await dialog(page).waitFor({ state: "hidden" });
+  },
+  // The Task cards' name buttons are the h3's buttons; the first card is the first of your own Tasks.
+  task: async (page) => {
+    await page.locator("article h3 button").first().click();
+    await opened(page);
+  },
+  streak: async (page) => {
+    await button(page, /^Sequência: /).click();
+    await opened(page);
+  },
+  voice: async (page) => {
+    await button(page, ptBR["voice.mic"]).click();
+    await opened(page);
+  },
+  "invite-rating": join,
+  "start-choice": async (page) => {
+    await join(page);
+    await button(page, ptBR["invite.rating.done"]).click();
+    await dialog(page).getByRole("heading", { name: ptBR["startChoice.heading"] }).waitFor();
+  },
+  leave: async (page) => {
+    await button(page, new RegExp(`^${ptBR["home.leave.open"]}`)).click();
+    await opened(page);
+  },
+  "me-baseline": row(ptBR["profile.baseline.heading"]),
+  "me-preferences": row(ptBR["profile.preferences.heading"]),
+  "me-restrictions": row(ptBR["profile.restrictions.heading"]),
+  "me-appearance": row(ptBR["settings.appearanceLanguage.label"]),
+  "me-account": row(ptBR["me.account.title"]),
+  "invite-sheet": async (page) => {
+    await button(page, new RegExp(`^${ptBR["invite.share.heading"]}`)).click();
+    await opened(page);
+  },
+  "home-settings": async (page) => {
+    await button(page, new RegExp(`^${ptBR["home.settings.card.title"]}`)).click();
+    await opened(page);
+  },
+  "home-history": openHistory,
+  "home-history-chore": async (page) => {
+    await openHistory(page);
+    await choreFilter(page);
+    await opened(page);
+  },
+  "home-history-filtered-empty": async (page) => {
+    await openHistory(page);
+    await choreFilter(page);
+    await dialog(page).getByRole("group", { name: ptBR["history.filter.categories"] }).getByRole("button", { name: "Lixo" }).click();
+    await dialog(page).getByText(ptBR["history.noResults.title"]).waitFor();
+    await opened(page);
+  },
+  "edit-completion": async (page) => {
+    await openHistory(page);
+    await openEdit(page, "Regar as plantas");
+  },
+  // Ana is unchecked, so one of the two is picked, and Salvar says so in the Sheet.
+  "edit-completion-pair": async (page) => {
+    await openHistory(page);
+    await openEdit(page, "Lavar a louça");
+    await page.getByRole("checkbox", { name: "Ana" }).click();
+    await button(page, ptBR["completion.edit.save"]).click();
+    await page.getByText(ptBR["completion.edit.choose.two"]).waitFor();
+    await opened(page);
+  },
+  // Ana did the plants, not Abner: saved, the Sheet closes and the Toast offers Desfazer over the Histórico.
+  "history-toast": async (page) => {
+    await openHistory(page);
+    await openEdit(page, "Regar as plantas");
+    await page.getByRole("radio", { name: "Ana" }).check({ force: true });
+    await button(page, ptBR["completion.edit.save"]).click();
+    await page.locator('[data-slot="toast"]').getByText(ptBR["completion.edit.undo.title"]).waitFor();
+    await opened(page);
+  },
+  // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
+  // The artboard is step 2 with the rule error: ask for the code, type it and a weak password, and save.
+  "forgot-code": async (page) => {
+    await page.getByLabel(ptBR["signIn.emailLabel"]).fill("ana@example.test");
+    await button(page, ptBR["forgot.send"]).click();
+    await page.getByLabel(ptBR["confirm.codeLabel"]).fill("193027");
+    await page.getByLabel(ptBR["forgot.newPasswordLabel"], { exact: true }).fill("casa");
+    await button(page, ptBR["forgot.submit"]).click();
+    await page.getByRole("alert").filter({ hasText: ptBR["forgot.weakPassword"].replace("{rules}", "") }).waitFor();
+  },
+  "catalog-questions": questions,
+  "catalog-review": async (page) => {
+    await questions(page);
+    await dialog(page).getByRole("button", { name: ptBR["catalog.questions.submit"], exact: true }).click();
+    await dialog(page).getByRole("heading", { name: ptBR["catalog.review.heading"] }).waitFor();
+    await opened(page);
+  },
+  "confirm-email": async (page) => {
+    await page.evaluate(() => {
+      const state = { usr: { email: "ana@example.test" }, key: "pairs", idx: 1 };
+      history.pushState(state, "", "/confirm");
+      dispatchEvent(new PopStateEvent("popstate", { state }));
+    });
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  },
+};

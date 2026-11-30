@@ -56,4 +56,20 @@ describe("Menu", () => {
     expect(onEdit).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("primary: the trigger is a round brand button with the icon given", () => {
+    stubViewport(true);
+    render(<Menu label="Adicionar" closeLabel="Fechar" icon={Pencil} primary items={[{ label: "Novo", onSelect: () => {} }]} />);
+    const trigger = screen.getByRole("button", { name: "Adicionar" });
+    expect(trigger.className).toContain("bg-brand");
+    expect(trigger.className).toContain("rounded-full");
+  });
+
+  it('presentation="dropdown": a dropdown even at phone width, with no Sheet', async () => {
+    stubViewport(false);
+    render(<Menu label="Mais ações" closeLabel="Fechar" presentation="dropdown" items={[{ label: "Editar", onSelect: () => {} }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    expect(screen.getByRole("menuitem", { name: "Editar" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

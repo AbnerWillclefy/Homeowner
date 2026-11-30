@@ -1,0 +1,162 @@
+// Which artboard of docs/design/homeowner/ shows which screen of the app, and which artboards a change selects.
+// Plain data and pure functions, so Vitest can check them (screens.test.ts) without a browser.
+
+/** The world a screen is shot in: the fake state it starts from and what is done around the first load. */
+export type Data =
+  | "default" // a Resident with a planned day, checked in
+  | "unchecked" // today has no Check-in yet
+  | "done" // every Task of the plan is done
+  | "no-chores" // a Home with no Chores
+  | "no-history" // a Home that completed nothing yet
+  | "two-people" // Lavar a louça takes two people and was done by Ana and Abner today
+  | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
+  | "offline" // the network goes away and a refocus reads the plan again, which fails
+  | "signed-out" // no session
+  | "onboarding" // signed in, no Home yet
+  | "invite" // signed in, with an Invite link to open
+  | "signed-out-invite"; // no session, with an Invite link to open
+
+/** What is done on the loaded screen before the shot. Each name has an opener in openers.ts. */
+export const STATES = [
+  "check-in", // the Check-in Sheet (it opens by itself on an unchecked day)
+  "check-in-later", // the Check-in Sheet closed with its ✕, so the hero asks the question
+  "task", // the Sheet of the first Task card
+  "streak", // the Streak Sheet
+  "voice", // the voice Sheet
+  "start-choice", // the start choice, after joining through an Invite
+  "invite-rating", // the rating page, after joining through an Invite
+  "leave", // the Leave Home confirm
+  "invite-sheet", // the Sheet of the Invite row on Home
+  "home-settings", // the Sheet of the Home settings row on Home
+  "home-history", // the Histórico Sheet, from its row on Home
+  "home-history-chore", // the Histórico Sheet filtered by one Chore
+  "home-history-filtered-empty", // the Histórico Sheet filtered by a Chore and a Category that never met
+  "edit-completion", // the Corrigir conclusão Sheet of a one-person entry, opened from the Histórico
+  "edit-completion-pair", // the same for a two-person entry, with one of the two unchecked and the wrong-count error
+  "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
+  "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
+  "forgot-code", // the second step of Forgot password, with the rule error on the new password
+  "me-baseline", // the Baseline Sheet, from its row on Me
+  "me-preferences", // the Preferences Sheet
+  "me-restrictions", // the Restrictions Sheet
+  "me-appearance", // the Appearance and language Sheet
+  "me-account", // the Account Sheet, with Sign out
+  "catalog-questions", // the Catalog's questions, from the Chores screen's + menu
+  "catalog-review", // the suggested Chores, after answering with the first questions' defaults
+] as const;
+export type State = (typeof STATES)[number];
+
+/** An artboard the app shows today. */
+export interface Screen {
+  /** The folders of `web/src/domains/` that own it: a change in one of them selects this screen. */
+  domains: string[];
+  /** The path to open, search included. */
+  path: string;
+  data?: Data;
+  state?: State;
+  /** For "onboarding" data: the step already walked, so the Home exists and this screen is reachable. Absent: no Home yet. */
+  stored?: string;
+  /** A browser to shoot with, when the screen depends on it: the iPhone Safari tab that needs the app installed before reminders. */
+  userAgent?: string;
+}
+/** An artboard with nothing to shoot yet: why, and the ticket that removes the entry when it names one. */
+export interface NoScreen {
+  none: string;
+}
+export type Entry = Screen | NoScreen;
+
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent"> = {}): Screen => ({ path, domains, ...rest });
+const none = (reason: string): NoScreen => ({ none: reason });
+
+const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
+  at(`/welcome/${step}`, ["onboarding", ...domains], { data: "onboarding", stored, userAgent });
+const IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const TODAY = ["dayplan"];
+
+/** One entry per file of docs/design/homeowner/, by artboard name. screens.test.ts fails when a file has none. */
+export const SCREENS: Record<string, Entry> = {
+  // Hoje
+  Main: at("/", [...TODAY, "streak", "voice"]),
+  TodayCheckIn: at("/", ["checkin", ...TODAY], { data: "unchecked", state: "check-in-later" }),
+  TodayDone: at("/", TODAY, { data: "done" }),
+  TodayLoading: at("/", TODAY, { data: "loading" }),
+  TodayOffline: at("/", TODAY, { data: "offline" }),
+  CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
+  TaskSheet: at("/", TODAY, { state: "task" }),
+  StreakSheet: at("/", ["streak"], { state: "streak" }),
+  VoiceSheet: at("/", ["voice"], { state: "voice" }),
+  StartChoice: at("/#invite=abc123", ["startchoice", "invite"], { data: "invite", state: "start-choice" }),
+  // Afazeres
+  Chores: at("/chores", ["chores"]),
+  ChoreSheet: at("/chores?edit=louca", ["chores"]),
+  ChoresEmpty: at("/chores", ["chores"], { data: "no-chores" }),
+  CatalogQuestions: at("/chores", ["catalog", "chores"], { state: "catalog-questions" }),
+  CatalogReview: at("/chores", ["catalog", "chores"], { state: "catalog-review" }),
+  // Lar
+  Home: at("/home", ["home", "residents"]),
+  Resident: at("/home/residents/resident-2", ["residents"]),
+  InviteSheet: at("/home", ["home", "invite"], { state: "invite-sheet" }),
+  HomeSettings: at("/home", ["home"], { state: "home-settings" }),
+  LeaveDialog: at("/home", ["home"], { state: "leave" }),
+  HistorySheet: at("/home", ["residents", "home"], { state: "home-history" }),
+  HistoryFiltered: at("/home", ["residents", "home"], { state: "home-history-chore" }),
+  HistoryEmpty: at("/home", ["residents", "home"], { data: "no-history", state: "home-history" }),
+  HistoryFilteredEmpty: at("/home", ["residents", "home"], { state: "home-history-filtered-empty" }),
+  EditCompletionSheet: at("/home", ["residents", "home"], { state: "edit-completion" }),
+  EditCompletionPair: at("/home", ["residents", "home"], { data: "two-people", state: "edit-completion-pair" }),
+  HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
+  // Eu
+  Me: at("/me", ["profile", "settings", "residents", "push"]),
+  NameEdit: at("/me/edit", ["profile"]),
+  BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
+  PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
+  RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
+  AppearanceSheet: at("/me", ["settings"], { state: "me-appearance" }),
+  AccountSheet: at("/me", ["auth"], { state: "me-account" }),
+  // Entrada
+  SignIn: at("/signin", ["auth"], { data: "signed-out" }),
+  SignUp: at("/signup", ["auth"], { data: "signed-out" }),
+  Confirm: at("/signup", ["auth"], { data: "signed-out", state: "confirm-email" }),
+  ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out", state: "forgot-code" }),
+  OnboardHome: onboard("home", ["home"]),
+  OnboardBaseline: onboard("baseline", ["profile"], "home"),
+  OnboardRestrictions: onboard("restrictions", ["profile"], "baseline"),
+  OnboardPreferences: onboard("preferences", ["profile"], "restrictions"),
+  OnboardReminders: onboard("finish", ["push"], "preferences", IPHONE_SAFARI),
+  // The signed-out visitor with an Invite link is sent to /invite.
+  InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
+  InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
+  // Partes
+  BottomBar: none("A part: every tab shot shows it."),
+  Parts: none("A component sheet, not a screen."),
+};
+
+/** The four tabs: a change to the app frame alone shoots them all. */
+const TABS = ["Main", "Chores", "Home", "Me"];
+
+/**
+ * Artboards that overflow the 390px phone today, each with the screen ticket that removes the entry.
+ * Lowering MAX_EXEMPT is how that ticket proves it: the list only shrinks (screens.test.ts).
+ */
+export const OVERFLOW_EXEMPT = new Set<string>([]);
+export const MAX_EXEMPT = 0;
+
+/**
+ * Artboards with a serious or critical axe violation that is not fixed yet: each entry needs a reason comment and a ticket.
+ * Lowering MAX_AXE_EXEMPT is how the fix proves it: the list only shrinks (screens.test.ts).
+ */
+export const AXE_EXEMPT = new Set<string>([]);
+export const MAX_AXE_EXEMPT = 0;
+
+/**
+ * The artboards a pull request's changed files select, sorted: the ones of each domain folder changed; else the four
+ * tabs for an app frame change; else `Main` for shared code. A frame change that comes with a domain's screens is
+ * wiring for them (routes, session), so the tabs would only bury the screens the change is about.
+ */
+export function changedArtboards(changedFiles: string[]): string[] {
+  const files = changedFiles.filter((f) => !/\.test\.tsx?$/.test(f) && !f.startsWith("web/src/sw"));
+  const domains = new Set(files.map((f) => /^web\/src\/domains\/([^/]+)\//.exec(f)?.[1]).filter((d): d is string => d !== undefined));
+  const picked = Object.entries(SCREENS).flatMap(([name, entry]) => ("domains" in entry && entry.domains.some((d) => domains.has(d)) ? [name] : []));
+  if (picked.length > 0) return picked.sort();
+  return files.some((f) => f.startsWith("web/src/app/")) ? [...TABS].sort() : ["Main"];
+}

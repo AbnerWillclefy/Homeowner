@@ -55,6 +55,12 @@ func TestCompleteRecordsTheCompletionWithTheResidentAndTheTime(t *testing.T) {
 	if !at.Equal(apitest.MondayAt(11)) || on != "2026-03-02" || status != "done" {
 		t.Fatalf("completion at %v on %s, task %s", at, on, status)
 	}
+	var homeMatches bool
+	if err := app.DB.QueryRow(ctx, `
+		SELECT k.home_id = c.home_id FROM completions k JOIN tasks t ON t.id = k.task_id JOIN chores c ON c.id = t.chore_id
+		WHERE k.task_id = $1`, task["id"]).Scan(&homeMatches); err != nil || !homeMatches {
+		t.Fatalf("completions.home_id = Chore's Home: %v, %v", homeMatches, err)
+	}
 	rows, err := app.DB.Query(ctx, `
 		SELECT u.email FROM completion_residents cr JOIN completions c ON c.id = cr.completion_id
 		JOIN residents r ON r.id = cr.resident_id JOIN users u ON u.id = r.user_id WHERE c.task_id = $1`, task["id"])

@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
@@ -5,25 +6,92 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
-// What this covers: the Me tab's Baseline, Preferences and Restrictions as collapsible cards, in pt-BR.
-// Closed on first view, the whole head row toggles, an edit inside an open card still saves, and the open state is
-// not remembered. Labels are per locale because the cards are found by role and name.
+// What this covers, in pt-BR and English: the Me tab's rows (Baseline, Preferences, Restrictions, one for Appearance
+// and language, Reminders, Account), each opening a Sheet and not a collapsible card; each row's caption (the
+// artboard's own: Low on Friday and Sunday, "Altura"); focus back on the row when the Sheet closes; every change sent
+// at once with Desfazer in a toast that writes the old value back (a Baseline day, a Restriction, Appearance,
+// Language); the toast on a lasting Restriction that says its Responsibilities do not come back; the Restrictions
+// Sheet's "{count} Chores need this" captions; the icon-only Preference choice keeping its names; and the Lembretes
+// row. Labels are per locale because rows are found by role and name.
 
 const LOCALES = [
   {
     locale: "pt-BR",
     me: "Eu",
-    today: "Hoje",
-    cards: ["Energia base", "Preferências", "Restrições"],
+    rows: ["Energia base", "Preferências", "Restrições", "Aparência e idioma", "Lembretes", "Conta"],
+    baseline: "Energia base",
     restrictions: "Restrições",
+    preferences: "Preferências",
+    appearance: "Aparência e idioma",
+    theme: "Aparência",
+    language: "Idioma",
+    reminders: "Lembretes",
+    captions: { "Energia base": "Varia com o dia", Preferências: "Gosta de Cozinha", Restrições: "Abaixar-se", "Aparência e idioma": "Sistema · Português" },
+    noChoreCaption: "Nenhum afazer exige",
+    bendingCaption: "1 afazer exige",
+    remindersOff: "Desligados",
+    enable: "Ativar lembretes",
+    kitchenGroup: "Cozinha",
+    like: "Gosto",
+    dislike: "Não gosto",
+    monday: "segunda-feira",
+    low: "Baixa",
+    normal: "Normal",
+    bending: "Abaixar-se",
     heights: "Altura",
+    twoRestrictions: "2 restrições",
     saved: "Salvo.",
+    undo: "Desfazer",
+    added: "Restrição adicionada. As responsabilidades removidas não voltam.",
+    dark: "Escuro",
+    otherLanguage: "English",
+    otherLanguageRow: "Appearance and language",
+    ownLanguage: "Português",
+  },
+  {
+    locale: "en-US",
+    me: "Me",
+    rows: ["Baseline", "Preferences", "Restrictions", "Appearance and language", "Reminders", "Account"],
+    baseline: "Baseline",
+    restrictions: "Restrictions",
+    preferences: "Preferences",
+    appearance: "Appearance and language",
+    theme: "Appearance",
+    language: "Language",
+    reminders: "Reminders",
+    captions: { Baseline: "Varies by day", Preferences: "Likes Kitchen", Restrictions: "Bending", "Appearance and language": "System · English" },
+    noChoreCaption: "No Chore needs this",
+    bendingCaption: "1 Chore needs this",
+    remindersOff: "Off",
+    enable: "Enable reminders",
+    kitchenGroup: "Kitchen",
+    like: "Like",
+    dislike: "Dislike",
+    monday: "Monday",
+    low: "Low",
+    normal: "Normal",
+    bending: "Bending",
+    heights: "Heights",
+    twoRestrictions: "2 restrictions",
+    saved: "Saved.",
+    undo: "Undo",
+    added: "Restriction added. Responsibilities it removed do not come back.",
+    dark: "Dark",
+    otherLanguage: "Português",
+    otherLanguageRow: "Aparência e idioma",
+    ownLanguage: "English",
   },
 ] as const;
 
+// The toast sits outside the open Sheet, so the Sheet's modal hides it from the accessibility tree: find its button by markup.
+const undoButton = (page: Page, name: string) => page.locator('[data-slot="toast"]').getByText(name, { exact: true });
+
+const requests = (fakeApi: { requests: { method: string; path: string; body?: unknown }[] }, method: string, path: string) =>
+  fakeApi.requests.filter((r) => r.method === method && r.path === path);
+
 for (const l of LOCALES) {
   test.describe(l.locale, () => {
-    test.use({ locale: l.locale, fakeState: signedInResident() });
+    test.use({ locale: l.locale, viewport: { width: 390, height: 844 }, fakeState: signedInResident() });
 
     test.beforeEach(async ({ page, baseURL, fakeApi }) => {
       fakeApi.use(signedInHandlers);
@@ -32,47 +100,146 @@ for (const l of LOCALES) {
       await page.getByRole("navigation").getByRole("link", { name: l.me, exact: true }).click();
     });
 
-    test("all three cards start closed", async ({ page }) => {
-      for (const name of l.cards) {
-        const button = tabs.me.trigger(page,name);
-        await expect(button).toHaveAttribute("aria-expanded", "false");
-        const body = page.locator(`#${await button.getAttribute("aria-controls")}`);
-        await expect(body).toBeHidden();
-        await expect(body).toBeAttached();
+    test("every setting is a row that opens a Sheet, not a card that expands", async ({ page }) => {
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      for (const name of l.rows) {
+        const row = tabs.me.row(page, name);
+        await expect(row).toBeVisible();
+        await expect(row).toHaveAttribute("aria-haspopup", "dialog");
+        await expect(row).not.toHaveAttribute("aria-expanded", /.*/);
       }
+      await tabs.me.open(page, l.baseline);
+      await expect(page.getByRole("dialog")).toHaveCount(1);
     });
 
-    test("the head row opens a card and Space closes it", async ({ page }) => {
-      const button = tabs.me.trigger(page,l.cards[0]);
-      // Click the row's left edge, on the icon tile: not the chevron, not the title text.
-      const box = (await button.boundingBox())!;
-      await page.mouse.click(box.x + 8, box.y + box.height / 2);
-      await expect(button).toHaveAttribute("aria-expanded", "true");
-      await expect(page.locator(`#${await button.getAttribute("aria-controls")}`)).toBeVisible();
-
-      await button.focus();
-      await page.keyboard.press("Space");
-      await expect(button).toHaveAttribute("aria-expanded", "false");
-      await page.keyboard.press("Enter");
-      await expect(button).toHaveAttribute("aria-expanded", "true");
+    test("keeps Me in the artboard's order: the plan rows, then Appearance, Reminders and Account", async ({ page }) => {
+      // The Histórico moved to Lar, so Me has no link to Minhas conclusões any more.
+      await expect(page.getByRole("link", { name: /^(My Completions|Minhas conclusões)/ })).toHaveCount(0);
+      const targets = l.rows.map((n) => tabs.me.row(page, n));
+      expect(targets).toHaveLength(6);
+      const ys: number[] = [];
+      for (const target of targets) ys.push((await target.boundingBox())!.y);
+      expect(ys).toEqual([...ys].sort((a, b) => a - b));
+      expect(new Set(ys).size).toBe(6);
     });
 
-    test("an edit inside an open Restrictions card still saves", async ({ page, fakeApi }) => {
-      await tabs.me.trigger(page,l.restrictions).click();
-      await page.getByRole("checkbox", { name: l.heights }).check();
+    test("each row says what it holds, in one line under its name", async ({ page }) => {
+      for (const [name, caption] of Object.entries(l.captions)) await expect(tabs.me.row(page, name)).toContainText(caption);
+    });
 
+    test("every Restriction names how many Chores need it, and a Preference choice keeps its names as icons", async ({ page }) => {
+      await tabs.me.open(page, l.restrictions);
+      await expect(page.getByRole("switch", { name: l.bending })).toHaveAccessibleDescription(l.bendingCaption);
+      await expect(page.getByRole("switch", { name: l.heights })).toHaveAccessibleDescription(l.noChoreCaption);
+      await page.keyboard.press("Escape");
+
+      await tabs.me.open(page, l.preferences);
+      const kitchen = page.getByRole("radiogroup", { name: l.kitchenGroup, exact: true });
+      await expect(kitchen.getByRole("radio", { name: l.like, exact: true })).toBeChecked();
+      await expect(kitchen.getByRole("radio")).toHaveText(["", "", ""]);
+      const box = (await kitchen.getByRole("radio", { name: l.dislike, exact: true }).boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    });
+
+    test("the Reminders row opens its Sheet, and with no subscription says Off", async ({ page }) => {
+      await expect(tabs.me.row(page, l.reminders)).toContainText(l.remindersOff);
+      await tabs.me.open(page, l.reminders);
+      await expect(tabs.me.sheet(page, l.reminders).getByRole("button", { name: l.enable })).toBeVisible();
+    });
+
+    test("Escape closes the Sheet and focus returns to its row", async ({ page }) => {
+      await tabs.me.open(page, l.restrictions);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(tabs.me.row(page, l.restrictions)).toBeFocused();
+    });
+
+    test("a Baseline day is sent at once and Desfazer sends the old value back for that day only", async ({ page, fakeApi }) => {
+      await tabs.me.open(page, l.baseline);
+      const monday = tabs.me.day(page, l.monday);
+      await monday.getByRole("radio", { name: l.low, exact: true }).click();
+      await expect(monday.getByRole("radio", { name: l.low, exact: true })).toBeChecked();
       await expect(page.getByText(l.saved, { exact: true })).toBeVisible();
-      expect(fakeApi.requests.some((r) => r.method === "PUT" && r.path === "/me/restrictions/heights")).toBe(true);
+      expect(requests(fakeApi, "PUT", "/me/baseline").map((r) => r.body)).toEqual([{ monday: 4 }]);
+
+      await undoButton(page, l.undo).click();
+      await expect(monday.getByRole("radio", { name: l.normal, exact: true })).toBeChecked();
+      expect(requests(fakeApi, "PUT", "/me/baseline").map((r) => r.body)).toEqual([{ monday: 4 }, { monday: 8 }]);
     });
 
-    test("leaving the tab and coming back shows the cards closed again", async ({ page }) => {
-      await tabs.me.trigger(page,l.cards[2]).click();
-      await expect(tabs.me.trigger(page,l.cards[2])).toHaveAttribute("aria-expanded", "true");
+    test("a Restriction is sent at once, saved with Desfazer, and Desfazer removes it", async ({ page, fakeApi }) => {
+      await tabs.me.open(page, l.restrictions);
+      const heights = page.getByRole("switch", { name: l.heights });
+      await heights.click();
+      await expect(heights).toBeChecked();
+      expect(requests(fakeApi, "PUT", "/me/restrictions/heights")).toHaveLength(1);
 
-      await page.getByRole("navigation").getByRole("link", { name: l.today, exact: true }).click();
-      await page.getByRole("navigation").getByRole("link", { name: l.me, exact: true }).click();
+      await undoButton(page, l.undo).click();
+      await expect(heights).not.toBeChecked();
+      expect(requests(fakeApi, "DELETE", "/me/restrictions/heights")).toHaveLength(1);
+    });
 
-      for (const name of l.cards) await expect(tabs.me.trigger(page,name)).toHaveAttribute("aria-expanded", "false");
+    test.describe("with two Restrictions", () => {
+      const state = signedInResident();
+      state.profile.restrictions = ["heights", "bending"];
+      test.use({ fakeState: state });
+
+      test("the Restrictions row shows a count, not a caption the row would cut", async ({ page }) => {
+        await expect(tabs.me.row(page, l.restrictions)).toContainText(l.twoRestrictions);
+      });
+    });
+
+    test.describe("with a Chore this Resident is Responsible for", () => {
+      const state = signedInResident();
+      state.profile.restrictions = [];
+      state.chores.find((chore) => chore.id === "chore-2")!.responsibleResidentId = "resident-1";
+      test.use({ fakeState: state });
+
+      test("adding a lasting Restriction says the removed Responsibilities do not come back, and Desfazer does not give them back", async ({ page, fakeApi }) => {
+        await tabs.me.open(page, l.restrictions);
+        await page.getByRole("switch", { name: l.bending }).click();
+        await expect(page.getByText(l.added, { exact: true })).toBeVisible();
+        expect(fakeApi.state.chores.find((chore) => chore.id === "chore-2")!.responsibleResidentId).toBeNull();
+
+        await undoButton(page, l.undo).click();
+        await expect(page.getByRole("switch", { name: l.bending })).not.toBeChecked();
+        expect(requests(fakeApi, "DELETE", "/me/restrictions/bending")).toHaveLength(1);
+        expect(fakeApi.state.chores.find((chore) => chore.id === "chore-2")!.responsibleResidentId).toBeNull();
+      });
+    });
+
+    test("Appearance applies at once and Desfazer flips it back without a reload", async ({ page }) => {
+      await page.evaluate(() => ((window as unknown as { alive: boolean }).alive = true));
+      const html = page.locator("html");
+      const before = await html.getAttribute("data-theme");
+      expect(before).not.toBe("dark");
+      await tabs.me.open(page, l.appearance);
+      await page.getByRole("radio", { name: l.dark, exact: true }).click();
+      await expect(html).toHaveAttribute("data-theme", "dark");
+
+      await undoButton(page, l.undo).click();
+      await expect(html).toHaveAttribute("data-theme", before!);
+      expect(await page.evaluate(() => (window as unknown as { alive?: boolean }).alive)).toBe(true);
+      expect(await page.evaluate(() => localStorage.getItem("homeowner.theme"))).not.toBe("dark");
+    });
+
+    test("Language switches at once, and Desfazer, now worded in the new language, writes the old one back", async ({ page }) => {
+      await tabs.me.open(page, l.appearance);
+      await page.getByRole("radio", { name: l.otherLanguage, exact: true }).click();
+      await expect(tabs.me.sheet(page, l.otherLanguageRow)).toBeVisible();
+      // Focus stays on the pressed segment while every label is reworded at once.
+      await expect(page.getByRole("radio", { name: l.otherLanguage, exact: true })).toBeFocused();
+
+      const undo = otherUndo(l.locale);
+      await undoButton(page, undo).click();
+      await expect(tabs.me.sheet(page, l.appearance)).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", l.locale);
     });
   });
 }
+
+/** Desfazer after the language switched is in the other language. */
+function otherUndo(locale: string): string {
+  return locale === "pt-BR" ? "Undo" : "Desfazer";
+}
+

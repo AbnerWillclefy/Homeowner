@@ -31,6 +31,10 @@ type residentView struct {
 	// today (a two-person Completion counts for both).
 	Streak    int `json:"streak"`
 	DoneToday int `json:"doneToday"`
+	// CheckedInToday says whether they made today's Check-in, in the Home's
+	// zone. It is a boolean derived from the Check-in: the Energy level it holds
+	// is never sent, not even for the caller.
+	CheckedInToday bool `json:"checkedInToday"`
 }
 
 // detailResponse is GET /home/residents/{id} on the wire: one Resident, their
@@ -40,7 +44,9 @@ type residentView struct {
 // Check-ins, Preferences, Restrictions, email or user id.
 type detailResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
-	Date       string  `json:"date"`
+	Date string `json:"date"`
+	// JoinedAt is the Home-local date the Resident joined, as YYYY-MM-DD.
+	JoinedAt   string  `json:"joinedAt"`
 	ID         string  `json:"id"`
 	You        bool    `json:"you"`
 	Name       string  `json:"name"`
@@ -51,8 +57,8 @@ type detailResponse struct {
 	Streak int `json:"streak"`
 	// DoneLast30Days is the number of Completions in Days.
 	DoneLast30Days int `json:"doneLast30Days"`
-	// DoneLast7Days counts those of the last 7 local dates. Cached PWAs still
-	// read it; a cleanup ticket removes it.
+	// DoneLast7Days counts those of the last 7 local dates; the Resident page
+	// shows it.
 	DoneLast7Days int `json:"doneLast7Days"`
 	// Days has only the local dates with Completions, newest first.
 	Days []dayView `json:"days"`

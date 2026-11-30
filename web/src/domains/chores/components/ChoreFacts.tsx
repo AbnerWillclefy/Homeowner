@@ -6,7 +6,7 @@ import { importanceLabel, labelText } from "../../profile/logic/labels";
 import { effortName } from "../logic/effortLevels";
 import { EffortDots, Fact, FactIcon, FactList } from "./FactList";
 import { choreWeekdays } from "../logic/facts";
-import { intervalText } from "../logic/intervalPresets";
+import { intervalText } from "../logic/intervalText";
 
 /**
  * A Chore's facts under its name. Importance and people show only when they differ from the usual (Normal, one

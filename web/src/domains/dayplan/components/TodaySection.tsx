@@ -1,32 +1,31 @@
-import { Clock } from "lucide-react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { CircleCheck, Clock } from "lucide-react";
+import { useEffect, useRef, type RefObject } from "react";
 import { Link } from "react-router";
 import { useShell } from "../../../app/components/ShellContext";
 import type { DayPlan, PlanTask } from "../api/api";
-import { pendingAction, type Acting, type SwapAction, type TaskAction, type TaskRole } from "../logic/actions";
+import { actionsFor, pendingAction, type Acting, type TaskAction } from "../logic/actions";
 import { ME_PATH } from "../../../app/logic/routes";
-import { noTasksReason, type EnergyNote, type NoTasksReason } from "../../checkin/logic/state";
+import type { EnergyNote } from "../../checkin/logic/state";
+import type { NoTasksReason } from "../../checkin/logic/state";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
+import { Button, EmptyState, SectionHeading } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
-import { GroupHeading } from "../../../shared/ui/GroupHeading";
+import { Button as RetryButton } from "../../../shared/ui/Button";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
-import { ResidentLabel } from "../../residents/components/ResidentLabel";
-import { DaySummary } from "./DaySummary";
-import { ChangeTimeAction } from "../../residents/components/ChangeTimeAction";
-import { DoneCard } from "./DoneCard";
+import { dayView } from "../logic/dayView";
+import { otherRows } from "../logic/others";
+import { DoneToday } from "./DoneToday";
+import { OthersList } from "./OthersList";
+import { PoolList } from "./PoolList";
 import { useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { DayPlanSkeleton } from "./DayPlanSkeleton";
-import { canOfferFor, offerableTasks } from "../logic/swaps";
-import { OfferGroup } from "./SwapOffers";
-import { OfferSwapDialog } from "./OfferSwapDialog";
+import { proposedCount, showAcceptAll } from "../logic/summaryCounts";
 import { TaskCard } from "./TaskCard";
 import type { ActionNotice, useDayPlan } from "../hooks/useDayPlan";
 
 const LIST = "m-0 flex list-none flex-col gap-3 p-0";
 
 type Day = ReturnType<typeof useDayPlan>;
-type SwapOffering = { task: PlanTask; holderId: string };
 
 /**
  * Today's Day Plan: your Tasks, other Residents' Tasks and the pool that remains, and what you did today. A Day
@@ -38,42 +37,39 @@ type SwapOffering = { task: PlanTask; holderId: string };
 export function TodaySection({
   day,
   note,
+  offline,
   headingId,
   headingRef,
 }: {
   day: Day;
   note: EnergyNote | null;
+  /** The browser has no connection, so every action is disabled. */
+  offline: boolean;
   /** The id of the page's header title, which names this section. */
   headingId: string;
   /** The header title's element: where focus returns after the plan changed. */
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useI18n();
-  const { state, reload, run, acceptAll, answerSwap, offerSwap, acting, notice, changed } = day;
+  const { state, reload, run, acceptAll, acting, notice, changed } = day;
   // The page's one status announces the wait; the skeleton shows after 300ms and only for a first load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   const section = useRef<HTMLElement>(null);
   const heading = headingRef;
-  // The Task a Swap is being offered for and who holds it, both known at the tap. One dialog for the whole plan,
-  // mounted only after a tap on Swap.
-  const [offer, setOffer] = useState<SwapOffering | null>(null);
 
   // A Task that leaves its list takes its button with it, so focus would fall to <body>. Bring it back to the
   // section's heading, unless focus is still on something inside the section. `preventScroll`: the heading is at
   // the top of the section, and a plain focus() would scroll the page up to it.
-  // It waits for the offer dialog to be gone (its focus trap owns focus while open): closing it re-runs this
-  // effect, after the dialog has unmounted. Where the Swap button is still there, the dialog's own return of focus
-  // to it runs after this and wins.
   useEffect(() => {
-    if (changed === 0 || offer !== null) return;
+    if (changed === 0) return;
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === section.current || !section.current?.contains(active)) {
       heading.current?.focus({ preventScroll: true });
     }
-  }, [changed, offer]);
+  }, [changed]);
 
   return (
-    <section ref={section} aria-labelledby={headingId}>
+    <section ref={section} aria-labelledby={headingId} className="mt-0">
       <Notice notice={notice} />
 
       {showSkeleton && <DayPlanSkeleton />}
@@ -83,9 +79,9 @@ export function TodaySection({
             {t(LOAD_FAILURE_KEY[state.reason])}
           </p>
           {state.reason !== "not-signed-in" && (
-            <Button variant="secondary" onClick={reload}>
+            <RetryButton variant="secondary" onClick={reload}>
               {t("dayplan.retry")}
-            </Button>
+            </RetryButton>
           )}
         </>
       )}
@@ -93,15 +89,11 @@ export function TodaySection({
       {state.kind === "ready" && (
         <PlanView
           plan={state.plan}
-          refreshing={day.refreshing}
           note={note}
+          offline={offline}
           acting={acting}
           onAccept={acceptAll}
           onAction={run}
-          onAnswer={answerSwap}
-          onOffer={offerSwap}
-          offer={offer}
-          onOfferChange={setOffer}
         />
       )}
     </section>
@@ -142,10 +134,10 @@ function EmptyMine({ reason }: { reason: NoTasksReason | null }) {
   if (!reason) return null;
   return (
     <>
-      <p className="my-0 text-muted">{t(EMPTY_MINE[reason])}</p>
+      <p className="my-0 text-text-muted">{t(EMPTY_MINE[reason])}</p>
       {reason === "no-baseline" && (
         <p className="mt-1 mb-0">
-          <Link to={ME_PATH} className="font-semibold text-accent underline">
+          <Link to={ME_PATH} className="font-semibold text-brand underline">
             {t("dayplan.mine.empty.noBaseline.link")}
           </Link>
         </p>
@@ -156,173 +148,103 @@ function EmptyMine({ reason }: { reason: NoTasksReason | null }) {
 
 function PlanView({
   plan,
-  refreshing,
   note,
+  offline,
   acting,
   onAccept,
   onAction,
-  onAnswer,
-  onOffer,
-  offer,
-  onOfferChange,
 }: {
   plan: DayPlan;
-  /** The Day Plan is being read again behind what is on screen. */
-  refreshing: boolean;
   note: EnergyNote | null;
+  /** The browser has no connection: every action waits, and the first card with actions says why. */
+  offline: boolean;
   acting: Acting;
   onAccept(): void;
   onAction(action: TaskAction, task: PlanTask): void;
-  onAnswer(action: SwapAction, swapId: string): void;
-  onOffer(offeredTaskId: string, requestedTaskId: string): Promise<void>;
-  offer: SwapOffering | null;
-  onOfferChange(offer: SwapOffering | null): void;
 }) {
   const { t, locale } = useI18n();
-  // The chip's note picks the reason for an empty list, so the two can never disagree.
-  const reason = note && noTasksReason(note);
-  // Every button waits while anything runs; only the pressed one shows its spinner.
-  const busy = acting !== null;
-  const proposed = plan.mine.filter((task) => !task.committed).length;
-  // Change time needs the Home's zone for its bounds; without it the Done cards stay plain records.
+  // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
+  const busy = acting !== null || offline;
+  const proposed = proposedCount(plan);
+  const view = dayView(plan, note);
+  const allDone = view === "all-done";
+  const others = otherRows(plan.others);
   const { home } = useShell();
   const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
-  // The Done card just moved: it stays, dimmed and busy, until the Day Plan read behind it answers.
-  const [movedId, setMovedId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!refreshing) setMovedId(null);
-  }, [refreshing]);
-  const card = (task: PlanTask, role: TaskRole, holderId?: string) => (
+  // Said once, on the first card that has buttons, so it is not repeated down the list.
+  const noteOn = offline ? plan.mine.find((task) => actionsFor(task, "mine").primary.length > 0)?.id : undefined;
+  const card = (task: PlanTask) => (
     <TaskCard
       key={task.id}
       task={task}
-      role={role}
+      role="mine"
       today={plan.date}
+      explanation={plan.explanation}
       busy={busy}
       pending={pendingAction(acting, task.id)}
+      note={task.id === noteOn ? t("today.offline.actions") : undefined}
       onAction={onAction}
-      onSwap={
-        role === "other" && holderId !== undefined && canOfferFor(plan, task)
-          ? () => onOfferChange({ task, holderId })
-          : undefined
-      }
     />
   );
 
   return (
-    <div className="flex flex-col gap-8">
-      {plan.planned && <DaySummary plan={plan} />}
+    <div className="flex flex-col gap-4">
       {!plan.planned && !plan.rejected && (
-        <p role="status" className="my-0 flex items-center gap-2 font-semibold text-muted">
+        <p role="status" className="my-0 flex items-center gap-2 font-semibold text-text-muted">
           <Clock aria-hidden="true" size={18} className="shrink-0" />
           {t("dayplan.notPlanned", { time: formatAllocationTime(plan.allocationTime, locale) })}
         </p>
       )}
       {plan.rejected && (
-        <p role="status" className="my-0 text-muted">
+        <p role="status" className="my-0 text-text-muted">
           {t("dayplan.rejected")}
         </p>
       )}
 
-      <OfferGroup
-        offers={plan.planned ? plan.swaps.incoming : []}
-        direction="incoming"
-        acting={acting}
-        onAnswer={onAnswer}
-      />
-
-      {plan.planned && (
-        <div>
-          {proposed > 0 && (
-            <Button
-              fullWidth
-              className="mb-3"
-              disabled={busy}
-              pending={acting?.action === "acceptAll"}
-              onClick={onAccept}
-            >
-              {t("dayplan.action.acceptAll", { count: proposed })}
-            </Button>
-          )}
-          {plan.mine.length > 0 ? (
-            <ul className={LIST}>{plan.mine.map((task) => card(task, "mine"))}</ul>
+      {plan.planned && allDone && (
+        <EmptyState compact kind="done" icon={CircleCheck} title={t("dayplan.allDone.title")} message={t("dayplan.allDone.text")} />
+      )}
+      {plan.planned && !allDone && (
+        <div className="flex flex-col gap-3">
+          <SectionHeading
+            variant="title"
+            title={t("dayplan.mine.heading")}
+            end={
+              showAcceptAll(plan) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t("dayplan.action.acceptAll", { count: proposed })}
+                  disabled={busy}
+                  loading={acting?.action === "acceptAll"}
+                  onClick={onAccept}
+                >
+                  {t("dayplan.action.acceptAll.short")}
+                </Button>
+              )
+            }
+          />
+          {view === "tasks" ? (
+            <ul className={LIST}>{plan.mine.map(card)}</ul>
           ) : (
-            <EmptyMine reason={reason} />
+            <EmptyMine reason={view === "unknown" ? null : view} />
           )}
         </div>
       )}
 
-      <OfferGroup
-        offers={plan.planned ? plan.swaps.outgoing : []}
-        direction="outgoing"
+      <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} />
+
+      {plan.planned && <OthersList rows={others} timeZone={timeZone} />}
+
+      <PoolList
+        pool={plan.pool}
+        today={plan.date}
+        explanation={plan.explanation}
+        allDone={allDone}
+        busy={busy}
         acting={acting}
-        onAnswer={onAnswer}
+        onAction={onAction}
       />
-
-      {plan.planned && plan.others.length > 0 && (
-        <div>
-          <GroupHeading>{t("dayplan.others.heading")}</GroupHeading>
-          <div className="flex flex-col gap-5">
-            {plan.others.map((other, index) => (
-              <section key={other.residentId} aria-labelledby={`resident-${index}`} className="mt-0">
-                <h4 id={`resident-${index}`} className="mt-0 mb-2 text-base font-bold">
-                  <ResidentLabel residentId={other.residentId} />
-                </h4>
-                <ul className={LIST}>
-                  {other.tasks.map((task) => card(task, "other", other.residentId))}
-                </ul>
-              </section>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div>
-        <GroupHeading count={plan.pool.length}>{t("dayplan.pool.heading")}</GroupHeading>
-        {plan.pool.length === 0 ? (
-          <p className="my-0 text-muted">{t("dayplan.pool.empty")}</p>
-        ) : (
-          <ul className={LIST}>
-            {plan.pool.map((task) => card(task, "pool"))}
-          </ul>
-        )}
-      </div>
-
-      {offer && (
-        <OfferSwapDialog
-          requested={offer.task}
-          holderId={offer.holderId}
-          options={offerableTasks(plan)}
-          offer={onOffer}
-          onClose={() => onOfferChange(null)}
-        />
-      )}
-
-      {plan.doneToday.length > 0 && (
-        <div>
-          <GroupHeading count={plan.doneToday.length}>{t("dayplan.done.heading")}</GroupHeading>
-          <ul className={LIST}>
-            {plan.doneToday.map((done) => (
-              <DoneCard
-                key={done.id}
-                done={done}
-                action={
-                  timeZone !== null && done.completionId !== undefined ? (
-                    <ChangeTimeAction
-                      completion={{ id: done.completionId, choreName: done.choreName, completedAt: done.completedAt }}
-                      today={plan.date}
-                      timeZone={timeZone}
-                      onMoved={() => setMovedId(done.id)}
-                    />
-                  ) : undefined
-                }
-                busy={refreshing && movedId === done.id}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }
-

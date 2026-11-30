@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
+import type { Translate } from "../../../shared/i18n";
 import { createTranslate } from "../../../shared/i18n/translate";
 import type { CognitoFailure } from "../api/cognito";
-import { formErrorId } from "../../../shared/ui/formErrorId";
-import { failureField, failureKey, failureMessage, fieldError } from "./failureText";
+import { failureField, failureKey, failureMessage, fieldMessage, formMessage } from "./failureText";
 import { parsePolicy } from "./passwordPolicy";
 
 const kinds: CognitoFailure["kind"][] = [
@@ -149,35 +149,32 @@ describe("failureField", () => {
   });
 });
 
-describe("fieldError", () => {
-  const none = { "aria-invalid": undefined, "aria-describedby": undefined };
+describe("fieldMessage and formMessage", () => {
+  const t: Translate = (key, params) => translate("en-US", key, params);
 
-  it("marks the field a failure is about and points it at the form's error", () => {
-    expect(fieldError({ kind: "wrong-code" }, "code", "confirm")).toEqual({
-      "aria-invalid": true,
-      "aria-describedby": formErrorId("confirm"),
-    });
+  it("gives a failure to the field it is about, and only to that one", () => {
+    expect(fieldMessage(t, { kind: "wrong-code" }, "code", policy)).toBe(failureMessage(t, { kind: "wrong-code" }, policy));
+    expect(fieldMessage(t, { kind: "wrong-code" }, "email", policy)).toBeUndefined();
+    expect(fieldMessage(t, { kind: "invalid-password" }, "password", policy)).toContain("10");
+    expect(fieldMessage(t, null, "email", policy)).toBeUndefined();
   });
 
-  it("keeps the field's own hints ahead of the error", () => {
-    expect(fieldError({ kind: "invalid-password" }, "password", "signup", "why rules")).toEqual({
-      "aria-invalid": true,
-      "aria-describedby": "why rules signup-error",
-    });
+  it("gives the form only what no field owns", () => {
+    expect(formMessage(t, { kind: "network" }, policy, ["code"])).toBe(failureMessage(t, { kind: "network" }, policy));
+    expect(formMessage(t, { kind: "wrong-code" }, policy, ["code"])).toBeUndefined();
+    expect(formMessage(t, null, policy, ["code"])).toBeUndefined();
   });
 
-  it("leaves a field alone when the failure is about another field or the whole form", () => {
-    expect(fieldError({ kind: "wrong-code" }, "email", "signin", "hint")).toEqual({
-      "aria-invalid": undefined,
-      "aria-describedby": "hint",
-    });
-    expect(fieldError({ kind: "network" }, "email", "signin")).toEqual(none);
-    expect(fieldError(null, "email", "signin")).toEqual(none);
+  it("gives the form a failure whose field the screen does not draw", () => {
+    expect(formMessage(t, { kind: "invalid-input" }, policy, ["code"])).toBe(failureMessage(t, { kind: "invalid-input" }, policy));
+    expect(formMessage(t, { kind: "invalid-input" }, policy, ["email"])).toBeUndefined();
   });
-});
 
-describe("formErrorId", () => {
-  it("derives the error's id from the form's name", () => {
-    expect(formErrorId("signin")).toBe("signin-error");
+  it("never gives one failure to a field and the form at once", () => {
+    for (const kind of kinds) {
+      const problem = { kind } as CognitoFailure;
+      const owners = (["email", "password", "code"] as const).filter((f) => fieldMessage(t, problem, f, policy) !== undefined).length;
+      expect(owners + (formMessage(t, problem, policy, ["email", "password", "code"]) === undefined ? 0 : 1), kind).toBe(1);
+    }
   });
 });

@@ -29,7 +29,7 @@ function requirePasswordPolicy(): Plugin {
 }
 
 /**
- * Preloads every latin Nunito woff2 in the bundle by its hashed name, so text does not wait for the CSS to name the
+ * Preloads every latin Inter woff2 in the bundle by its hashed name, so text does not wait for the CSS to name the
  * file and change weight after first paint. Fails `vite build` when none is emitted, e.g. the package renamed them.
  */
 function preloadFonts(): Plugin {
@@ -40,11 +40,11 @@ function preloadFonts(): Plugin {
       order: "post",
       handler(_html, ctx) {
         const fonts = Object.keys(ctx.bundle ?? {}).filter((name) =>
-          /(^|\/)nunito-latin-\d+-normal-[^/]*\.woff2$/.test(name),
+          /(^|\/)inter-latin-\d+-normal-[^/]*\.woff2$/.test(name),
         );
         if (fonts.length === 0) {
           throw new Error(
-            "preload-fonts: no built file matches nunito-latin-<weight>-normal-*.woff2. Import @fontsource/nunito/latin-<weight>.css in src/main.tsx.",
+            "preload-fonts: no built file matches inter-latin-<weight>-normal-*.woff2. Bedrock's tokens.css should import @fontsource/inter/<weight>.css.",
           );
         }
         return fonts.map((file): HtmlTagDescriptor => ({
@@ -93,52 +93,72 @@ function preconnectApi(): Plugin {
   };
 }
 
-export default defineConfig({
-  // Writes dist/.vite/manifest.json, which scripts/check-bundle-budget.mjs reads.
-  build: { manifest: true },
-  plugins: [
-    requirePasswordPolicy(),
-    preloadFonts(),
-    preconnectApi(),
-    react(),
-    tailwindcss(),
-    VitePWA({
-      // A deploy replaces the app shell on next load instead of stranding users on an old one.
-      registerType: "autoUpdate",
-      // Same registerSW.js file name, but deferred so it does not block first paint.
-      injectRegister: "script-defer",
-      // A custom worker (src/sw.ts) holds the push handlers. It precaches the app shell only;
-      // no runtime caching, so API responses are never served stale.
-      strategies: "injectManifest",
-      srcDir: "src",
-      filename: "sw.ts",
-      injectManifest: {
-        globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2}"],
-      },
-      includeAssets: ["apple-touch-icon.png"],
-      manifest: {
-        name: "Homeowner",
-        short_name: "Homeowner",
-        description: "Share the housework fairly.",
-        start_url: "/",
-        scope: "/",
-        display: "standalone",
-        // Static, so they cannot follow the in-app theme: a dark-mode launch shows a brief light splash.
-        background_color: "#f7f8f5",
-        theme_color: "#f7f8f5",
-        icons: [
-          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
-          {
-            src: "icon-512-maskable.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
-        ],
-      },
-      // Service worker only in the production build.
-      devOptions: { enabled: false },
-    }),
-  ],
+/**
+ * The app's name in index.html (title, iOS home-screen name) and the manifest. A staging build's says so, because its
+ * CloudFront URL is random; its deploy also swaps in the amber icons from staging-icons/.
+ */
+function nameOf(app: string, mode: string): string {
+  return loadEnv(mode, process.cwd(), "VITE_").VITE_ENVIRONMENT === "staging" ? `${app} Staging` : app;
+}
+
+function htmlName(name: string): Plugin {
+  // pre: before Vite's own %ENV% replacement.
+  return { name: "html-name", transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("%APP_NAME%", name) } };
+}
+
+export default defineConfig(({ mode }) => {
+  const name = nameOf("Homeowner", mode);
+  return {
+    // Writes dist/.vite/manifest.json, which scripts/check-bundle-budget.mjs reads.
+    build: { manifest: true },
+    plugins: [
+      htmlName(name),
+      requirePasswordPolicy(),
+      preloadFonts(),
+      preconnectApi(),
+      react(),
+      tailwindcss(),
+      VitePWA({
+        // A deploy replaces the app shell on next load instead of stranding users on an old one.
+        registerType: "autoUpdate",
+        // Same registerSW.js file name, but deferred so it does not block first paint.
+        injectRegister: "script-defer",
+        // A custom worker (src/sw.ts) holds the push handlers. It precaches the app shell only;
+        // no runtime caching, so API responses are never served stale.
+        strategies: "injectManifest",
+        srcDir: "src",
+        filename: "sw.ts",
+        injectManifest: {
+          globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2}"],
+          // Bedrock imports every Inter subset; only latin is precached, so the first install stays small.
+          globIgnores: ["**/inter-{cyrillic,greek,vietnamese,latin-ext}-*.woff2"],
+        },
+        includeAssets: ["apple-touch-icon.png"],
+        manifest: {
+          name,
+          short_name: name,
+          description: "Share the housework fairly.",
+          start_url: "/",
+          scope: "/",
+          display: "standalone",
+          // Static, so they cannot follow the in-app theme: they take Bedrock's dark `bg`, the default, so a light-theme
+          // launch shows a brief dark splash.
+          background_color: "#0e1110",
+          theme_color: "#0e1110",
+          icons: [
+            { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "icon-512.png", sizes: "512x512", type: "image/png" },
+            {
+              src: "icon-512-maskable.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+        },
+        // Service worker only in the production build.
+        devOptions: { enabled: false },
+      }),
+    ],
+  };
 });

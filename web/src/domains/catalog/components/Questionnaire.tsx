@@ -24,17 +24,17 @@ import {
   type OutdoorType,
 } from "../logic/answers";
 
-const CHECK = "size-5 w-5 min-h-0 mt-0 shrink-0 accent-accent";
+const CHECK = "size-5 w-5 min-h-0 mt-0 shrink-0 accent-brand";
 const CHOICE = "flex items-center gap-3 min-h-11 mt-0 font-normal";
 
 // A choice drawn as a pill around a hidden radio or checkbox, filled when picked. Wraps at large text sizes.
 const CHIP =
-  "relative mt-0 flex min-h-11 cursor-pointer items-center justify-center rounded-pill border border-border bg-surface-raised px-4 text-center font-semibold has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-contrast has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed";
+  "relative mt-0 flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-border-strong bg-surface-raised px-4 text-center font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed";
 const CHIPS = "flex flex-wrap gap-2 mt-2";
 
 // The round − and + beside a room count. Pointer-only: the number field itself takes the keyboard and screen readers.
 const STEP =
-  "flex size-11 shrink-0 items-center justify-center rounded-pill border border-border bg-surface-raised text-text disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted";
+  "flex size-11 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-text disabled:cursor-not-allowed disabled:border-dashed disabled:text-text-muted";
 
 interface CountRowProps {
   id: string;
@@ -134,7 +134,7 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
         disabled={disabled}
         aria-describedby={describedBy || undefined}
       >
-        <legend className={nested ? "p-0 text-sm text-muted" : "p-0 text-lg font-semibold"}>{legend}</legend>
+        <legend className={nested ? "p-0 text-sm text-text-muted" : "p-0 text-lg font-semibold"}>{legend}</legend>
         {children}
         {messages.map((m) => (
           <p key={m.field} id={`${idPrefix}-${m.field}-error`} className="text-danger">
@@ -232,7 +232,7 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
               <button
                 key={type}
                 type="button"
-                className={`${CHIP} gap-2 disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted`}
+                className={`${CHIP} gap-2 disabled:cursor-not-allowed disabled:border-dashed disabled:text-text-muted`}
                 disabled={disabled}
                 aria-label={t("catalog.outdoor.add", { area: area.toLocaleLowerCase(locale) })}
                 onClick={() => {

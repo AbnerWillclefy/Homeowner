@@ -1,51 +1,53 @@
-import { SkeletonBar,SkeletonCard, SkeletonPill, SkeletonTile } from "../../../shared/ui/Skeleton";
+import { List } from "@homeowner/bedrock";
+import { SkeletonBar } from "../../../shared/ui/Skeleton";
+import { TabBody } from "../../../app/components/TabBody";
 import { SkeletonHeader } from "../../../shared/ui/SkeletonHeader";
 import { ChoresSkeleton } from "../../chores/components/ChoresSkeleton";
-import { DayPlanSkeleton } from "../../dayplan/components/DayPlanSkeleton";
-import { ResidentRowsSkeleton } from "../../residents/components/ResidentRowSkeleton";
+import { DayPlanSkeleton, HeroSkeleton } from "../../dayplan/components/DayPlanSkeleton";
+import { ResidentRowSkeleton, ResidentRowsSkeleton } from "../../residents/components/ResidentRowSkeleton";
 
-function TitledCardSkeleton({ lines }: { lines: number }) {
+/** The Home tab while its Home loads: the header, the Residents list and the settings and Leave rows. */
+export function HomeSkeleton() {
   return (
-    <SkeletonCard>
-      <div className="flex items-center gap-3">
-        <SkeletonTile />
-        <SkeletonBar className="h-5 w-1/2" />
-      </div>
-      {Array.from({ length: lines }, (_, line) => (
-        <SkeletonBar key={line} className={line % 2 === 0 ? "h-4 w-full" : "h-4 w-2/3"} />
-      ))}
-    </SkeletonCard>
+    <div aria-hidden="true">
+      <SkeletonHeader withLine={false} />
+      <TabBody>
+      <List>
+        <ResidentRowsSkeleton />
+      </List>
+      <List>
+        <ResidentRowSkeleton />
+        <ResidentRowSkeleton />
+      </List>
+      </TabBody>
+    </div>
   );
 }
 
-/** The Home tab while its Home loads: the header, the Residents card, the Invite card, the folded settings card and the Leave card. */
-export function HomeSkeleton() {
+/** Today's header: a title bar in the row the tools' 2.75rem slots make, so the real header takes its place without moving. */
+function TodayHeaderSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-4">
-      <SkeletonHeader />
-      <SkeletonCard className="py-1">
-        <ResidentRowsSkeleton />
-      </SkeletonCard>
-      <TitledCardSkeleton lines={2} />
-      <TitledCardSkeleton lines={1} />
-      <SkeletonCard>
-        <SkeletonBar className="h-4 w-2/3" />
-        <SkeletonPill className="w-32" />
-      </SkeletonCard>
+    <div className="mb-6 flex min-h-11 items-center justify-between gap-4">
+      <SkeletonBar className="h-8 w-1/2" />
+      <div className="flex items-center gap-2">
+        <SkeletonBar className="h-10 w-16" />
+        <SkeletonBar className="size-10" />
+      </div>
     </div>
   );
 }
 
 /**
- * Today's final layout, for the wait before its reads answer (the Home, then the Check-in and Day Plan):
- * the header (a title, no line under it), the one-line summary and the Task cards. Spaced as `HomeDay` spaces
+ * Today's final layout, for the wait before the Home answers: the header (a title and the tools' placeholders), the hero card's box and the
+ * Task cards. Once the Home is known `HomeDay` draws the real header and this skeleton's cards. Spaced as `HomeDay` spaces
  * them, by structure and `rem`, so pt-BR and the largest text size grow it as they grow the page.
  */
 export function TodaySkeleton() {
   return (
     <div aria-hidden="true">
-      <SkeletonHeader withLine={false} tight />
-      <DayPlanSkeleton summary />
+      <TodayHeaderSkeleton />
+      <HeroSkeleton />
+      <DayPlanSkeleton />
     </div>
   );
 }
@@ -55,7 +57,9 @@ export function ChoresPageSkeleton() {
   return (
     <div aria-hidden="true">
       <SkeletonHeader withLine={false} />
-      <ChoresSkeleton />
+      <TabBody>
+        <ChoresSkeleton />
+      </TabBody>
     </div>
   );
 }

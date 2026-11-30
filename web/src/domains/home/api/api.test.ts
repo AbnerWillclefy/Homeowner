@@ -23,7 +23,7 @@ function stubFetch(response: Response | Error) {
   return fn;
 }
 
-const HOME = { id: "h1", timezone: "America/Sao_Paulo", allocationTime: "07:30" };
+const HOME = { id: "h1", name: "Nosso lar", timezone: "America/Sao_Paulo", allocationTime: "07:30" };
 const SETTINGS = { timezone: "America/Sao_Paulo", allocationTime: "07:30" };
 
 beforeEach(() => stubStorage(true));
@@ -53,6 +53,14 @@ describe("getHome", () => {
     expect(await getHome()).toEqual({ kind: "offline" });
   });
 
+  it("reads a missing or non-string name as empty", async () => {
+    const { name: _name, ...unnamed } = HOME;
+    stubFetch(Response.json(unnamed));
+    expect(await getHome()).toEqual({ kind: "ok", home: { ...unnamed, name: "" } });
+    stubFetch(Response.json({ ...HOME, name: 7 }));
+    expect(await getHome()).toEqual({ kind: "ok", home: { ...HOME, name: "" } });
+  });
+
   it("is an error for a server failure or an unexpected body", async () => {
     stubFetch(Response.json({ error: "internal error" }, { status: 500 }));
     expect(await getHome()).toEqual({ kind: "error" });
@@ -70,6 +78,12 @@ describe("createHome", () => {
     expect(init?.method).toBe("POST");
     expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
     expect(JSON.parse(init?.body as string)).toEqual(SETTINGS);
+  });
+
+  it("sends the name when there is one", async () => {
+    const fetch = stubFetch(Response.json(HOME, { status: 201 }));
+    await createHome({ ...SETTINGS, name: "Nosso lar" });
+    expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toEqual({ ...SETTINGS, name: "Nosso lar" });
   });
 
   it("sends the reviewed Chores only when there are some", async () => {

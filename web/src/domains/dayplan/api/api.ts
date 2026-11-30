@@ -35,6 +35,11 @@ export interface PlanTask {
    * (an older API omits it). Read leniently, like `with`.
    */
   responsibleResidentId?: string | null;
+  /**
+   * When the Chore was last done: the Home-local day and the Residents on that Completion (empty when they have
+   * left). Absent when never done, or from an older API; read leniently, like `with`.
+   */
+  lastDone?: { date: string; residentIds: string[] };
 }
 
 /** A Task the signed-in Resident completed today. */
@@ -50,13 +55,25 @@ export interface CompletedTask {
    * reads as empty.
    */
   with: string[];
-  /** The Completion's id, for `PATCH /home/completions/{id}`. Optional like `category`: without it there is no Change time. */
-  completionId?: string;
+}
+
+/** A Task another Resident completed today. It carries no Completion id: only its owner can move it. */
+export interface OtherDone {
+  id: string;
+  choreName: string;
+  /** An instant, RFC 3339. */
+  completedAt: string;
+  /** The Chore's Category id. Optional and read leniently, as on `PlanTask`. */
+  category?: string;
+  /** The other Residents' ids on the Completion: empty for a one-person Task. */
+  with: string[];
 }
 
 export interface ResidentTasks {
   residentId: string;
   tasks: PlanTask[];
+  /** What this Resident completed today, oldest first. Always an array: an absent or odd `done` reads as empty. */
+  done: OtherDone[];
 }
 
 /** The Home's Day Plan for today, seen by the signed-in Resident. */
@@ -73,23 +90,10 @@ export interface DayPlan {
   mine: PlanTask[];
   others: ResidentTasks[];
   pool: PlanTask[];
-  /** The caller's Tasks completed today, oldest first. */
+  /** The caller's Tasks completed today, oldest first. The other Residents' are in `others[].done`. */
   doneToday: CompletedTask[];
-  /** The Swap offers the caller is part of. Always present: an absent or odd `swaps` reads as no offers. */
-  swaps: { incoming: SwapOffer[]; outgoing: SwapOffer[] };
   /** Absent when there is none: before the plan, after a rejected run, or from an older API. */
   explanation?: Explanation;
-}
-
-/**
- * A live Swap offer. `residentId` is the other Resident: the offerer on an incoming offer, the recipient on an
- * outgoing one. `offered` is always what the offerer gives and `requested` what they ask for.
- */
-export interface SwapOffer {
-  id: string;
-  residentId: string;
-  offered: PlanTask;
-  requested: PlanTask;
 }
 
 /**
@@ -149,6 +153,10 @@ function parseTask(body: unknown): PlanTask | null {
     if (partners.length > 0) task.with = partners;
   }
   if (typeof body.responsibleResidentId === "string") task.responsibleResidentId = body.responsibleResidentId;
+  const last = body.lastDone;
+  if (isRecord(last) && typeof last.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(last.date) && Array.isArray(last.residentIds) && last.residentIds.every((r) => typeof r === "string")) {
+    task.lastDone = { date: last.date, residentIds: last.residentIds as string[] };
+  }
   return reason === undefined ? task : { ...task, reason };
 }
 
@@ -160,8 +168,16 @@ function parseCompleted(body: unknown): CompletedTask | null {
   const partners = Array.isArray(body.with) && body.with.every((p) => typeof p === "string") ? (body.with as string[]) : [];
   const done: CompletedTask = { id, choreName, completedAt, with: partners };
   if (typeof body.category === "string") done.category = body.category;
-  if (typeof body.completionId === "string") done.completionId = body.completionId;
   return done;
+}
+
+/** Lenient like `parseCompleted`: an entry that cannot be read is dropped, never an error for the plan. */
+function parseOtherDone(value: unknown): OtherDone[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item): OtherDone[] => {
+    const done = parseCompleted(item);
+    return done ? [{ id: done.id, choreName: done.choreName, completedAt: done.completedAt, ...(done.category !== undefined && { category: done.category }), with: done.with }] : [];
+  });
 }
 
 function parseDone(value: unknown): CompletedTask[] | null {
@@ -187,7 +203,7 @@ function parseOthers(value: unknown): ResidentTasks[] | null {
     if (!isRecord(item) || typeof item.residentId !== "string") return null;
     const tasks = parseTasks(item.tasks);
     if (!tasks) return null;
-    others.push({ residentId: item.residentId, tasks });
+    others.push({ residentId: item.residentId, tasks, done: parseOtherDone(item.done) });
   }
   return others;
 }
@@ -214,32 +230,6 @@ function parseExplanation(value: unknown): Explanation | null {
   return { source, headline, detail };
 }
 
-function parseSwapOffer(body: unknown): SwapOffer | null {
-  if (!isRecord(body)) return null;
-  const { id, residentId } = body;
-  if (typeof id !== "string" || id === "" || typeof residentId !== "string") return null;
-  const offered = parseTask(body.offered);
-  const requested = parseTask(body.requested);
-  // A Task missing on the server arrives as an empty one (id ""): not an offer anyone can act on.
-  if (!offered || !requested || offered.id === "" || requested.id === "") return null;
-  return { id, residentId, offered, requested };
-}
-
-/** Never null: a bad list or entry must not cost the Resident their plan. */
-function parseSwapList(value: unknown): SwapOffer[] {
-  if (!Array.isArray(value)) return [];
-  return value.map(parseSwapOffer).filter((offer): offer is SwapOffer => offer !== null);
-}
-
-/**
- * Lenient, the opposite of `parseTasks`: Swap offers are secondary to the plan, so an offer that cannot be read
- * is dropped (like `category`) instead of turning the whole Day Plan into an error.
- */
-function parseSwaps(value: unknown): DayPlan["swaps"] {
-  if (!isRecord(value)) return { incoming: [], outgoing: [] };
-  return { incoming: parseSwapList(value.incoming), outgoing: parseSwapList(value.outgoing) };
-}
-
 function parseDayPlan(body: unknown): DayPlan | null {
   if (!isRecord(body)) return null;
   const { date, allocationTime, planned, rejected, allocator, energy } = body;
@@ -261,7 +251,6 @@ function parseDayPlan(body: unknown): DayPlan | null {
   ) {
     return null;
   }
-  const swaps = parseSwaps(body.swaps);
   const plan: DayPlan = {
     date,
     allocationTime,
@@ -273,7 +262,6 @@ function parseDayPlan(body: unknown): DayPlan | null {
     others,
     pool,
     doneToday,
-    swaps,
   };
   const explanation = parseExplanation(body.explanation);
   return explanation ? { ...plan, explanation } : plan;
@@ -292,7 +280,13 @@ export function planMyDay(): Promise<DayPlanResult> {
   return dayPlanCall("/home/day-plan/me", { method: "POST" });
 }
 
-const post = (path: string) => send(path, { method: "POST" });
+/** Lets a request outlive the page, for a write sent as the page is hidden (ADR 0029). */
+export interface KeepAlive {
+  keepalive?: boolean;
+}
+
+const post = (path: string, { keepalive }: KeepAlive = {}) =>
+  send(path, { method: "POST", ...(keepalive && { fetchOptions: { keepalive } }) });
 const taskPath = (id: string, action: string) => `/home/tasks/${encodeURIComponent(id)}/${action}`;
 
 /** Accepts one of the caller's Proposed Tasks: it becomes Committed. */
@@ -300,26 +294,11 @@ export const acceptTask = (id: string) => post(taskPath(id, "accept"));
 /** Accepts every Proposed Task of the caller at once. */
 export const acceptAll = () => post("/home/day-plan/accept-all");
 /** Refuses one of the caller's Proposed Tasks: it goes back to the pool. */
-export const refuseTask = (id: string) => post(taskPath(id, "refuse"));
+export const refuseTask = (id: string, options?: KeepAlive) => post(taskPath(id, "refuse"), options);
 /** Takes a Task from the pool. */
 export const takeTask = (id: string) => post(taskPath(id, "take"));
 /** Records the Completion of one of the caller's Tasks. */
-export const completeTask = (id: string) => post(taskPath(id, "complete"));
-
-const swapPath = (id: string, action: string) => `/home/swaps/${encodeURIComponent(id)}/${action}`;
-
-/** Offers one of the caller's Tasks for another Resident's. Nothing moves until they accept. */
-export const offerSwap = (offeredTaskId: string, requestedTaskId: string) =>
-  send("/home/swaps", {
-    method: "POST",
-    data: { offeredTaskId, requestedTaskId },
-  });
-/** Accepts a Swap offered to the caller: the two Tasks change hands. */
-export const acceptSwap = (id: string) => post(swapPath(id, "accept"));
-/** Declines a Swap offered to the caller. */
-export const declineSwap = (id: string) => post(swapPath(id, "decline"));
-/** Takes back a Swap the caller offered. */
-export const cancelSwap = (id: string) => post(swapPath(id, "cancel"));
+export const completeTask = (id: string, options?: KeepAlive) => post(taskPath(id, "complete"), options);
 
 /** A read: a 409 is not something a read can get, so it counts as an error. */
 async function dayPlanCall(path: string, init?: AxiosRequestConfig): Promise<DayPlanResult> {
@@ -331,12 +310,7 @@ async function send(path: string, init?: AxiosRequestConfig): Promise<ActionResu
   try {
     const result = await authedRequest({ ...init, url: path });
     if (result.kind === "not-signed-in") return result;
-    if (result.response.status === 404) {
-      // A Swap that was answered or vanished: the screen is stale, like a 409. Any other 404 is a missing Home or Task.
-      return errorCode(result.response) === "swap_not_found"
-        ? { kind: "conflict", code: "swap_not_found" }
-        : { kind: "none" };
-    }
+    if (result.response.status === 404) return { kind: "none" };
     if (result.response.status === 409) return { kind: "conflict", code: errorCode(result.response) ?? "unknown" };
     if (result.response.status !== 200) return { kind: "error" };
     const plan = parseDayPlan(result.response.data);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Profile } from "../api/api";
-import { withBaseline, withPreference, withRestriction } from "./changes";
+import { withBaseline, withBaselineAll, withPreference, withRestriction } from "./changes";
 
 const base: Profile = {
   baseline: { sunday: null, monday: 5, tuesday: null, wednesday: null, thursday: null, friday: null, saturday: null },
@@ -15,6 +15,14 @@ describe("withBaseline", () => {
     expect(next.baseline.monday).toBe(5);
     expect(base.baseline.tuesday).toBeNull();
     expect(withBaseline(base, "monday", null).baseline.monday).toBeNull();
+  });
+});
+
+describe("withBaselineAll", () => {
+  it("sets all seven days and leaves the input untouched", () => {
+    const next = withBaselineAll(base, 14);
+    expect(Object.values(next.baseline)).toEqual([14, 14, 14, 14, 14, 14, 14]);
+    expect(base.baseline.monday).toBe(5);
   });
 });
 

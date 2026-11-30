@@ -38,10 +38,9 @@ function plannedDay(): DayPlan {
     allocator: "template",
     energy: 8,
     mine: [task("task-1", dishes, "due"), task("task-2", mop, "due")],
-    others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")] }],
+    others: [{ residentId: "resident-2", tasks: [task("task-3", trash, "due")], done: [] }],
     pool: [task("task-4", trash, "no_energy_left")],
     doneToday: [],
-    swaps: { incoming: [], outgoing: [] },
   };
 }
 
@@ -51,7 +50,7 @@ export function signedInResident(): FakeState {
     ...initialState(),
     user: { id: "user-1", email: RESIDENT_EMAIL },
     onboardingStored: "done",
-    home: { id: "home-1", timezone: "America/Sao_Paulo", allocationTime: "07:00" },
+    home: { id: "home-1", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" },
     profile: {
       baseline: { sunday: 4, monday: 8, tuesday: 8, wednesday: 14, thursday: 4, friday: 8, saturday: 14 },
       preferences: { kitchen: "like" },
@@ -90,7 +89,7 @@ export function secondResident(): FakeState {
   const state = signedInResident();
   const plants: Chore = { ...CHORES[0]!, id: "chore-4", name: "Water the plants", category: "outdoor" };
   state.user = { id: "user-2", email: SECOND_RESIDENT_EMAIL, displayName: "Beto Bezerra" };
-  state.home = { id: "home-2", timezone: "America/Manaus", allocationTime: "06:30" };
+  state.home = { id: "home-2", name: "", timezone: "America/Manaus", allocationTime: "06:30" };
   state.chores = [plants];
   state.residents = [{ id: "resident-3", you: true, name: "Beto Bezerra", photoUrl: null }];
   state.dayPlan = { ...plannedDay(), allocationTime: "06:30", mine: [task("task-5", plants, "due")], others: [], pool: [] };
@@ -104,29 +103,5 @@ export function withExplanation(state: FakeState, source: "llm" | "template", he
     headline: headline ?? { "en-US": "A light day for you", "pt-BR": "Um dia leve para você" },
     detail: { "en-US": "Two small Tasks, and the rest can wait.", "pt-BR": "Duas tarefas pequenas, o resto pode esperar." },
   };
-  return state;
-}
-
-/** Bruna Souza (`resident-2`) offers her `task-3` for your `task-1`. Edits the state and returns it. */
-export function withIncomingOffer(state: FakeState): FakeState {
-  const plan = state.dayPlan!;
-  plan.swaps.incoming.push({
-    id: "swap-in-1",
-    residentId: "resident-2",
-    offered: plan.others[0]!.tasks[0]!,
-    requested: plan.mine[0]!,
-  });
-  return state;
-}
-
-/** You offer your `task-2` to Bruna Souza (`resident-2`) for her `task-3`. Edits the state and returns it. */
-export function withOutgoingOffer(state: FakeState): FakeState {
-  const plan = state.dayPlan!;
-  plan.swaps.outgoing.push({
-    id: "swap-out-1",
-    residentId: "resident-2",
-    offered: plan.mine[1]!,
-    requested: plan.others[0]!.tasks[0]!,
-  });
   return state;
 }

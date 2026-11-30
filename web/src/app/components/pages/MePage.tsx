@@ -1,37 +1,40 @@
-import { SignedIn } from "../../../domains/auth/components/SignedIn";
+import { useId } from "react";
+import { List, SectionHeading } from "@homeowner/bedrock";
+import { AccountRow } from "../../../domains/auth/components/AccountRow";
 import { MeHeader } from "../../../domains/profile/components/MeHeader";
 import { MeProfile } from "../../../domains/profile/components/MeProfile";
-import { SettingsCard } from "../../../domains/settings/components/Settings";
+import { RemindersRow } from "../../../domains/push/components/RemindersRow";
+import { AppearanceRow } from "../../../domains/settings/components/Settings";
 import { useI18n } from "../../../shared/i18n";
-import { HeadedSection } from "../../../shared/ui/HeadedSection";
 import { PageLoading } from "../../../shared/ui/PageLoading";
-import { MyCompletions } from "../../../domains/residents/components/MyCompletions";
+import { useFocusFromState } from "../../hooks/useFocusFromState";
 import { useAppAuth } from "../AuthProvider";
-import { useShell } from "../ShellContext";
 
 /**
- * Me: the header (Avatar, name, email, Streak), then two separate parts under the tab's h2, each a section named by
- * an h3: My Completions (only with a Home), and the settings, whose h4 cards are the Baseline, Preferences,
- * Restrictions, Appearance and Language, and the account card with sign out last. MePage owns the settings column,
- * so the cards after the Restrictions still show when the details fail to load.
+ * Me, in the order of the Eu artboard: the person's row (name as the page's `h1`), "how the plan knows you" (rows
+ * for the Baseline, Preferences and Restrictions, each opening a Sheet), and the App rows (Appearance and language, Reminders and the account with sign out, each opening a
+ * Sheet). There is no page header: the name is the title, and the column starts 24px down (the artboard's `hm-scroll` with `padding-top: 24px`). MePage owns the column, so the App rows still show when the profile details fail to load.
  */
 export function MePage() {
   const { t } = useI18n();
+  const appId = useId();
   const auth = useAppAuth();
-  const { home } = useShell();
+  useFocusFromState();
   if (auth.state.kind !== "signed-in") return null;
   return (
     <PageLoading message={t("profile.loading")}>
-      <div className="flex flex-col gap-8">
+      <div data-slot="tab-body" className="flex flex-col gap-4 pt-6 pb-6">
         <MeHeader />
-        {/* Only a Resident with a Home has a history; the section stands alone, so the cards below never wait on it. */}
-        {home.state.kind === "ready" && <MyCompletions timeZone={home.state.home.timezone} />}
-        <HeadedSection title={t("me.settings.heading")}>
-          <MeProfile />
-          <SettingsCard headingLevel={4} />
-          {/* Signing out is on purpose: the guard then sends the person to sign-in without remembering this tab. */}
-          <SignedIn email={auth.state.email} offline={auth.state.offline} onSignOut={auth.signOut} />
-        </HeadedSection>
+        <MeProfile />
+        <section aria-labelledby={appId} className="mt-0 flex flex-col gap-2">
+          <SectionHeading variant="label" id={appId} title={t("me.group.app")} />
+          <List>
+            <AppearanceRow />
+            <RemindersRow />
+            {/* Signing out is on purpose: the guard then sends the person to sign-in without remembering this tab. */}
+            <AccountRow email={auth.state.email} offline={auth.state.offline} onSignOut={auth.signOut} />
+          </List>
+        </section>
       </div>
     </PageLoading>
   );
