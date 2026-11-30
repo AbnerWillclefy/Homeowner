@@ -78,7 +78,6 @@ var clauses = []clause{
 	{"spared_dislike", "less of what you dislike", "menos do que você não gosta"},
 	{"fits_energy", "work sized for your energy", "tarefas do tamanho da sua energia"},
 	{"taken", "work you took on", "tarefas que você pegou"},
-	{"swapped", "swapped work", "tarefas trocadas"},
 }
 
 // otherClause stands in for a reason the table does not know, so a new reason

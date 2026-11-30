@@ -127,11 +127,23 @@ func TestDetailUsesAtMostTwoReasons(t *testing.T) {
 
 func TestDetailPrefersTheMostFrequentReasons(t *testing.T) {
 	t.Parallel()
-	f := explain.Facts{Energy: 40, Tasks: append(tasks(3, "liked", 1, 1), tasks(2, "swapped", 1, 1)...)}
+	f := explain.Facts{Energy: 40, Tasks: append(tasks(3, "liked", 1, 1), tasks(2, "taken", 1, 1)...)}
 	f.Tasks = append(f.Tasks, tasks(1, "deadline_today", 1, 1)...)
 	got := explain.Template(f).Detail.EnUS
-	if !strings.Contains(got, "work you like") || !strings.Contains(got, "swapped work") || strings.Contains(got, "due today") {
+	if !strings.Contains(got, "work you like") || !strings.Contains(got, "work you took on") || strings.Contains(got, "due today") {
 		t.Fatalf("got %q", got)
+	}
+}
+
+// Swap is gone, but a past assignment row can still say "swapped".
+func TestALegacySwappedReasonReadsAsOtherWork(t *testing.T) {
+	t.Parallel()
+	got := explain.Template(explain.Facts{Energy: 300, Tasks: tasks(1, "swapped", 1, 1)})
+	for lang, s := range map[string]string{"en": got.Detail.EnUS, "pt": got.Detail.PtBR} {
+		want := map[string]string{"en": "other work", "pt": "outras tarefas"}[lang]
+		if !strings.Contains(s, want) || strings.Contains(s, "swapped") {
+			t.Errorf("%s detail %q", lang, s)
+		}
 	}
 }
 
@@ -171,7 +183,7 @@ func TestTemplateOfAnUnknownReasonIsGenericNeverEmpty(t *testing.T) {
 }
 
 var allReasons = []string{
-	"deadline_today", "importance", "lateness", "turn_taking", "liked", "spared_dislike", "fits_energy", "taken", "swapped",
+	"deadline_today", "importance", "lateness", "turn_taking", "liked", "spared_dislike", "fits_energy", "taken", "swapped", // swapped: legacy, old rows only
 	"no_energy_left", "restricted_for_all", "two_person_deferred", "weekday_not_allowed", "invalid_effort", "refused", "added_after_plan",
 	"waiting_for_responsible", "brand_new",
 }
@@ -287,7 +299,7 @@ func TestJoinedIsTheHeadlineThenTheDetail(t *testing.T) {
 // fails this test instead of producing generic text.
 func TestEveryRecordedReasonIsHandled(t *testing.T) {
 	t.Parallel()
-	reasons := []string{dayplan.ReasonTaken, dayplan.ReasonSwapped, dayplan.ReasonRefused, dayplan.ReasonAddedAfterPlan}
+	reasons := []string{dayplan.ReasonTaken, dayplan.ReasonRefused, dayplan.ReasonAddedAfterPlan}
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "../allocation/types.go", nil, 0)
 	if err != nil {
