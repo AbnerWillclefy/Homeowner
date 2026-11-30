@@ -204,6 +204,18 @@ func TestListTransactionsCardKeepsPluggySign(t *testing.T) {
 	if inst == nil || inst.CreditCardMetadata.InstallmentNumber != 2 || inst.CreditCardMetadata.TotalInstallments != 6 {
 		t.Errorf("installment row = %+v", inst)
 	}
+	if inst != nil && inst.CreditCardMetadata.BillID != "fb914966-a8c8-47ad-afab-2ff7c6720f9b" {
+		t.Errorf("installment bill id = %q, want the capture's bill", inst.CreditCardMetadata.BillID)
+	}
+	named := 0
+	for _, tx := range page.Transactions {
+		if tx.CreditCardMetadata != nil && tx.CreditCardMetadata.BillID != "" {
+			named++
+		}
+	}
+	if named != 1 { // every other card row of the capture has null metadata
+		t.Errorf("%d rows name a bill, want 1", named)
+	}
 }
 
 func TestListBillsReadsTheCapture(t *testing.T) {
