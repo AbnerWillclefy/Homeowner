@@ -14,7 +14,7 @@ export async function writeActionAnswer(client: QueryClient, plan: DayPlan): Pro
 }
 
 /**
- * An action the server accepted may change the Streak: a Completion does, and so can a Task taken or swapped,
+ * An action the server accepted may change the Streak: a Completion does, and so can a Task taken,
  * because the Streak reads who holds today's Tasks. Mark it stale, and read it again if Today is showing it.
  */
 export function invalidateStreak(client: QueryClient): Promise<void> {
