@@ -89,13 +89,11 @@ func TestCorrectingACompletionsResidentsMovesTurnTaking(t *testing.T) {
 	task := apitest.MineOf(t, first)[0]["id"].(string)
 	apitest.MustAct(t, first, "complete", task)
 
-	var completion, secondID string
+	var completion string
 	if err := app.DB.QueryRow(context.Background(), `SELECT id FROM completions WHERE task_id = $1`, task).Scan(&completion); err != nil {
 		t.Fatal(err)
 	}
-	if err := app.DB.QueryRow(context.Background(), `SELECT id FROM residents WHERE user_id = (SELECT id FROM users WHERE email = $1)`, map[bool]string{true: "a@example.com", false: "b@example.com"}[second == a]).Scan(&secondID); err != nil {
-		t.Fatal(err)
-	}
+	secondID := apitest.ResidentID(t, second)
 	res := second.Do(http.MethodPatch, "/home/completions/"+completion, map[string]any{"residentIds": []string{secondID}}, nil)
 	apitest.ExpectStatus(t, res, http.StatusOK)
 
