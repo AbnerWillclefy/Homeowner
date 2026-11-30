@@ -52,6 +52,19 @@ const row = (title: string) => async (page: Page) => {
   await opened(page);
 };
 
+/** The Histórico Sheet from its row on Home, once its first entries (or its empty state) are in. */
+async function openHistory(page: Page): Promise<void> {
+  await button(page, new RegExp(`^${ptBR["history.title"]}`)).click();
+  await dialog(page).getByRole("listitem").or(dialog(page).getByText(ptBR["history.empty.title"])).first().waitFor();
+  await opened(page);
+}
+
+/** The Afazer filter set to one Chore of the household. */
+async function choreFilter(page: Page): Promise<void> {
+  await dialog(page).getByRole("combobox", { name: ptBR["history.filter.chore"] }).click();
+  await page.getByRole("option", { name: "Lavar a louça" }).click();
+}
+
 /** The Chores screen's "+" menu, then "Do Catálogo": the Catalog's questions. */
 async function questions(page: Page): Promise<void> {
   await button(page, ptBR["chores.add"]).click();
@@ -101,6 +114,19 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   },
   "home-settings": async (page) => {
     await button(page, new RegExp(`^${ptBR["home.settings.card.title"]}`)).click();
+    await opened(page);
+  },
+  "home-history": openHistory,
+  "home-history-chore": async (page) => {
+    await openHistory(page);
+    await choreFilter(page);
+    await opened(page);
+  },
+  "home-history-filtered-empty": async (page) => {
+    await openHistory(page);
+    await choreFilter(page);
+    await dialog(page).getByRole("group", { name: ptBR["history.filter.categories"] }).getByRole("button", { name: "Lixo" }).click();
+    await dialog(page).getByText(ptBR["history.noResults.title"]).waitFor();
     await opened(page);
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
