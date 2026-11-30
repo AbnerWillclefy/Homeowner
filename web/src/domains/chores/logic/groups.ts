@@ -1,4 +1,4 @@
-import { categoryStyle } from "./categoryStyle";
+import { choreCategory } from "./choreCategory";
 
 export interface CategoryGroup<T> {
   /** A Category id the app knows; anything else is "other". */
@@ -12,9 +12,9 @@ export interface CategoryGroup<T> {
  * style for is grouped under "other", last.
  */
 export function groupByCategory<T extends { category: string }>(chores: readonly T[], categories: readonly string[]): CategoryGroup<T>[] {
-  const known = chores.map((chore) => categoryStyle(chore.category).id);
+  const known = chores.map((chore) => choreCategory(chore.category).id);
   const order = [...new Set([...categories, ...known])].filter((id) => id !== "other").concat("other");
   return order
-    .map((category) => ({ category, chores: chores.filter((chore) => categoryStyle(chore.category).id === category) }))
+    .map((category) => ({ category, chores: chores.filter((chore) => choreCategory(chore.category).id === category) }))
     .filter((group) => group.chores.length > 0);
 }

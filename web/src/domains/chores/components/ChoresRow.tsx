@@ -18,7 +18,7 @@ export function ChoresRow() {
       leading={<RowTile icon={ListChecks} />}
       title={t("home.chores.row")}
       caption={count === undefined ? undefined : t("home.chores.count", { count })}
-      trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+      trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
     >
       <Link to={CHORES_PATH} />
     </Row>

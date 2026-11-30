@@ -24,7 +24,7 @@ export function ChoreItem({ chore, onOpen }: { chore: Chore; onOpen(): void }) {
       leading={<ChoreIcon size="md" category={category} />}
       title={chore.name}
       caption={choreRowMeta(chore, t, resident ? (resident.you ? t("home.residents.you") : resident.name) : null)}
-      trailing={<ChevronRight size={20} aria-hidden="true" className="text-muted" />}
+      trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
     >
       <button type="button" onClick={onOpen} />
     </Row>

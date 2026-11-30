@@ -76,7 +76,7 @@ export interface Partner {
 export interface ResidentCompletion {
   id: string;
   choreName: string;
-  /** The Category id, or "" when the API did not send one; `categoryStyle` turns it into "other". */
+  /** The Category id, or "" when the API did not send one; `choreCategory` turns it into "other". */
   category: string;
   /** The instant, RFC 3339 (UTC). */
   completedAt: string;
