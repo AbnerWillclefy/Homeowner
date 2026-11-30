@@ -9,7 +9,7 @@ const Onboarding = lazyNamed(() => import("../../domains/onboarding/components/O
 /**
  * Onboarding at /welcome/<step>: full screen, no nav and no page chrome. While a join's rating is pending it shows
  * that page instead. The guard has already put the person on
- * a valid step. The layout inside Onboarding carries the health banner and the Settings (appearance and language).
+ * a valid step. The layout inside Onboarding carries the health banner.
  * Its code loads on demand, so a Resident who has finished onboarding never downloads it.
  */
 export function WelcomeLayout() {

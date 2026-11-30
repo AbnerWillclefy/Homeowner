@@ -131,6 +131,17 @@ describe("Desfazer on a profile change", () => {
     expect(read().baseline).toEqual(SEED.baseline);
   });
 
+  it("keeps a day changed meanwhile when the all-days write fails", async () => {
+    let fail!: (r: WriteResult) => void;
+    putBaseline.mockReset().mockImplementationOnce(() => new Promise<WriteResult>((r) => (fail = r))).mockResolvedValue({ kind: "ok" });
+    const { read, hook } = mount();
+    await settle();
+    await act(async () => void hook().setBaselineAll(14));
+    await act(async () => hook().setBaseline("tuesday", 2));
+    await act(async () => fail({ kind: "error" }));
+    expect(read().baseline).toEqual({ ...SEED.baseline, tuesday: 2 });
+  });
+
   it("says the Responsibilities do not come back when a Restriction is added, and removes it on Desfazer", async () => {
     setRestriction.mockReset().mockResolvedValue({ kind: "ok" });
     const { undo, read, hook } = mount();

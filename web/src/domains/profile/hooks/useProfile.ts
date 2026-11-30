@@ -126,15 +126,22 @@ export function useProfile() {
       if (!readyProfile) return;
       const before = readyProfile.baseline;
       if (WEEKDAYS.every((day) => before[day] === points)) return;
+      // Only the days still holding `points` go back: a day edited meanwhile keeps its newer value, on screen and on the server.
+      const stillAll = (p: Profile) => WEEKDAYS.filter((day) => p.baseline[day] === points);
       void change(
         "baseline:all",
         "profile.saved",
         (p) => withBaselineAll(p, points),
-        (p) => ({ ...p, baseline: before }),
-        (forward) => putBaseline(forward ? Object.fromEntries(WEEKDAYS.map((day) => [day, points])) : before),
+        (p) => ({ ...p, baseline: { ...p.baseline, ...Object.fromEntries(stillAll(p).map((day) => [day, before[day]])) } }),
+        (forward) => {
+          if (forward) return putBaseline(Object.fromEntries(WEEKDAYS.map((day) => [day, points])));
+          const current = queryClient.getQueryData<Profile>(profileKey);
+          const days = current ? stillAll(current) : WEEKDAYS;
+          return putBaseline(Object.fromEntries(days.map((day) => [day, before[day]])));
+        },
       );
     },
-    [readyProfile, change],
+    [readyProfile, change, queryClient],
   );
 
   const setPreference = useCallback(
