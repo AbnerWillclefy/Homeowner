@@ -1,4 +1,4 @@
-/* The design tokens, shared with admin/ (DESIGN.md is the source). Import after @import "tailwindcss". */
+/* Admin's own design tokens (once a copy of the PWA's, which moved to Bedrock). Import after @import "tailwindcss". */
 
 /*
   Semantic colour tokens (ADR 0007). Components use bg-surface, text-text and so on,
