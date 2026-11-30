@@ -7,6 +7,7 @@ export type Data =
   | "unchecked" // today has no Check-in yet
   | "done" // every Task of the plan is done
   | "no-chores" // a Home with no Chores
+  | "no-history" // a Home that completed nothing yet
   | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
   | "offline" // the network goes away and a refocus reads the plan again, which fails
   | "signed-out" // no session
@@ -26,6 +27,9 @@ export const STATES = [
   "leave", // the Leave Home confirm
   "invite-sheet", // the Sheet of the Invite row on Home
   "home-settings", // the Sheet of the Home settings row on Home
+  "home-history", // the Histórico Sheet, from its row on Home
+  "home-history-chore", // the Histórico Sheet filtered by one Chore
+  "home-history-filtered-empty", // the Histórico Sheet filtered by a Chore and a Category that never met
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
   "forgot-code", // the second step of Forgot password, with the rule error on the new password
   "me-baseline", // the Baseline Sheet, from its row on Me
@@ -90,10 +94,10 @@ export const SCREENS: Record<string, Entry> = {
   InviteSheet: at("/home", ["home", "invite"], { state: "invite-sheet" }),
   HomeSettings: at("/home", ["home"], { state: "home-settings" }),
   LeaveDialog: at("/home", ["home"], { state: "leave" }),
-  HistorySheet: none("Built in #976"),
-  HistoryFiltered: none("Built in #976"),
-  HistoryEmpty: none("Built in #976"),
-  HistoryFilteredEmpty: none("Built in #976"),
+  HistorySheet: at("/home", ["residents", "home"], { state: "home-history" }),
+  HistoryFiltered: at("/home", ["residents", "home"], { state: "home-history-chore" }),
+  HistoryEmpty: at("/home", ["residents", "home"], { data: "no-history", state: "home-history" }),
+  HistoryFilteredEmpty: at("/home", ["residents", "home"], { state: "home-history-filtered-empty" }),
   EditCompletionSheet: none("Built in #977"),
   EditCompletionPair: none("Built in #977"),
   HistoryToast: none("Built in #977"),

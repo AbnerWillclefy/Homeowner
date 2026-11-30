@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getResident, getResidents, moveCompletion } from "./api";
+import { getHistory, getResident, getResidents, moveCompletion } from "./api";
 
 function stubStorage(signedIn: boolean) {
   const data = new Map<string, string>();
@@ -300,5 +300,71 @@ describe("moveCompletion", () => {
     stubStorage(true);
     stubFetch(new TypeError("Failed to fetch"));
     expect(await moveCompletion("c1", AT)).toEqual({ kind: "offline" });
+  });
+});
+
+describe("getHistory", () => {
+  const ENTRY = {
+    id: "k1",
+    choreId: "c1",
+    choreName: "Lavar a louça",
+    category: "kitchen",
+    completedAt: "2030-01-15T12:00:00Z",
+    completedOn: "2030-01-15",
+    residents: [{ id: "r1", name: "Abner", photoUrl: null, initials: "A", avatarTone: "kitchen" }],
+    editable: true,
+  };
+  const page = (over: Record<string, unknown> = {}) => ({ date: "2030-01-15", entries: [ENTRY], next: "abc", ...over });
+  const urlOf = (fetch: ReturnType<typeof stubFetch>) => fetch.mock.calls[0]![0];
+
+  it("reads the page, with the cursor", async () => {
+    const fetch = stubFetch(Response.json(page()));
+    expect(await getHistory()).toEqual({ kind: "ok", date: "2030-01-15", entries: [ENTRY], next: "abc" });
+    expect(urlOf(fetch)).toBe("http://api.test/home/completions");
+  });
+
+  it("sends each filter and the cursor, and skips empty ones", async () => {
+    const fetch = stubFetch(Response.json(page()));
+    await getHistory({ resident: "r 1", category: "kitchen", chore: "", before: "abc" });
+    const url = new URL(urlOf(fetch));
+    expect(url.pathname).toBe("/home/completions");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ resident: "r 1", category: "kitchen", before: "abc" });
+  });
+
+  it("sends only the chore filter when it is the only one", async () => {
+    const fetch = stubFetch(Response.json(page()));
+    await getHistory({ chore: "c1" });
+    expect(urlOf(fetch)).toBe("http://api.test/home/completions?chore=c1");
+  });
+
+  it("reads next: null as the last page, and a missing residents as nobody", async () => {
+    const { residents: _drop, ...bare } = ENTRY;
+    stubFetch(Response.json(page({ next: null, entries: [bare] })));
+    const result = await getHistory();
+    expect(result).toMatchObject({ kind: "ok", next: null });
+    expect(result.kind === "ok" && result.entries[0]!.residents).toEqual([]);
+  });
+
+  it.each([
+    ["no entries array", { date: "2030-01-15" }],
+    ["an entry without a time", page({ entries: [{ ...ENTRY, completedAt: "soon" }] })],
+    ["an entry without its day", page({ entries: [{ ...ENTRY, completedOn: "yesterday" }] })],
+    ["a Resident without a name", page({ entries: [{ ...ENTRY, residents: [{ id: "r1" }] }] })],
+    ["a cursor that is not text", page({ next: 5 })],
+    ["a page that is not an object", []],
+  ])("is an error for %s", async (_name, malformed) => {
+    stubFetch(Response.json(malformed));
+    expect(await getHistory()).toEqual({ kind: "error" });
+  });
+
+  it("maps 404 to none, 400 and 500 to error, and a network failure to offline", async () => {
+    stubFetch(Response.json({ error: "no home" }, { status: 404 }));
+    expect(await getHistory()).toEqual({ kind: "none" });
+    stubFetch(Response.json({ error: "bad cursor" }, { status: 400 }));
+    expect(await getHistory({ before: "x" })).toEqual({ kind: "error" });
+    stubFetch(new Response("", { status: 500 }));
+    expect(await getHistory()).toEqual({ kind: "error" });
+    stubFetch(new TypeError("down"));
+    expect(await getHistory()).toEqual({ kind: "offline" });
   });
 });

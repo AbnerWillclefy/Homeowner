@@ -8,6 +8,7 @@ import { LeaveHome } from "../../../domains/home/components/LeaveHome";
 import { formatAllocationTime } from "../../../domains/home/logic/allocationTimes";
 import { zoneCity } from "../../../domains/home/logic/homeSubtitle";
 import { InviteShare } from "../../../domains/invite/components/InviteShare";
+import { HistoryRow } from "../../../domains/residents/components/HistoryRow";
 import { ResidentsCard } from "../../../domains/residents/components/ResidentsCard";
 import { useI18n } from "../../../shared/i18n";
 import { PageLoading } from "../../../shared/ui/PageLoading";
@@ -52,6 +53,7 @@ export function HomePage() {
                     }}
                   />
                   <ChoresRow />
+                  <HistoryRow timeZone={current.timezone} />
                 </List>
               </section>
               <LeaveHome

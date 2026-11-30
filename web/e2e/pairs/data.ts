@@ -88,9 +88,17 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
         { id: "c-louca", choreName: "Lavar a louça", category: "kitchen", completedAt: "2030-01-14T23:10:00Z" },
         { id: "c-lavar", choreName: "Lavar a roupa", category: "laundry", completedAt: "2030-01-14T21:30:00Z", with: [{ id: "resident-1", name: "Abner" }] },
         { id: "c-areia", choreName: "Limpar a caixa de areia", category: "pets", completedAt: "2030-01-14T11:05:00Z" },
+        // HistorySheet.dc.html's last entry: older than the 30 days, so it cannot be corrected.
+        { id: "c-fogao-old", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2029-10-14T19:40:00Z" },
       ],
     },
   ];
+  // HistorySheet.dc.html's "Quem fez saiu do lar": a Completion whose Resident left, at 7:50 today.
+  state.leftCompletions = [{ id: "c-lixo-left", choreName: "Tirar o lixo", category: "trash", completedAt: "2030-01-15T10:50:00Z" }];
+  if (data === "no-history") {
+    for (const resident of state.residents) resident.completions = [];
+    state.leftCompletions = [];
+  }
   // Me.dc.html: Low on Friday and Sunday, Normal on the other days, likes Roupas and Cozinha, and the Altura Restriction.
   state.profile = {
     baseline: { sunday: 4, monday: 8, tuesday: 8, wednesday: 8, thursday: 8, friday: 4, saturday: 8 },

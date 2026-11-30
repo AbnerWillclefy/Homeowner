@@ -56,6 +56,11 @@ function detailOf(resident: FakeResident, timeZone: string) {
 }
 
 /**
+ * `GET /home/completions`: every Resident's Completions (and `leftCompletions`, with no Residents), newest first, in pages of
+ * `historyPageSize` (50 by default) with `{date, entries, next}`. `resident`, `category` and `chore` narrow it (the chore
+ * is the id of the Home's Chore with the Completion's name), and `before` is the cursor `next` gave, `<completedAt>|<id>`; a bad one is 400.
+ * `editable` is whether its Home-local day is within the last 30 (the window of PATCH).
+ *
  * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, Streak,
  * done-today count and Check-in flag, and no emails or user ids. Without `state.residents` it lists only the caller, so a spec
  * that does not care about housemates still gets a valid answer. 404 without a Home.
@@ -89,6 +94,57 @@ export function residentsHandlers(api: FakeApi): void {
         checkedInToday: resident.checkedInToday ?? false,
       }));
       return json(200, { date: FAKE_TODAY, residents });
+    }),
+  );
+
+  api.on(
+    "GET /home/completions",
+    signedIn((request, state) => {
+      if (state.home === null) return json(404, { error: "no home" });
+      const zone = state.home.timezone;
+      const everyone = list(state);
+      const params = request.url.searchParams;
+      const before = params.get("before");
+      if (before !== null && !/^[^|]+\|[^|]+$/.test(before)) return json(400, { error: "invalid cursor" });
+      // The Chore of a Completion, by name; one the Home no longer has keeps the id `detailOf` makes up.
+      const choreIdOf = (completion: FakeCompletion) => state.chores.find((chore) => chore.name === completion.choreName)?.id ?? `chore-of-${completion.id}`;
+      const entries = [
+        ...everyone.flatMap((resident) => (resident.completions ?? []).map((completion) => ({ completion, owners: [resident, ...(completion.with ?? []).flatMap(({ id }) => everyone.filter((other) => other.id === id))] }))),
+        ...(state.leftCompletions ?? []).map((completion) => ({ completion, owners: [] as FakeResident[] })),
+      ]
+        .filter(({ completion }, at, all) => all.findIndex((other) => other.completion.id === completion.id) === at)
+        .filter(({ completion, owners }) => {
+          const resident = params.get("resident");
+          const category = params.get("category");
+          const chore = params.get("chore");
+          return (
+            (resident === null || owners.some((owner) => owner.id === resident)) &&
+            (category === null || completion.category === category) &&
+            (chore === null || choreIdOf(completion) === chore) &&
+            (before === null || `${completion.completedAt}|${completion.id}` < before)
+          );
+        })
+        .sort((a, b) => `${b.completion.completedAt}|${b.completion.id}`.localeCompare(`${a.completion.completedAt}|${a.completion.id}`));
+      const size = state.historyPageSize ?? 50;
+      const page = entries.slice(0, size);
+      const last = page[page.length - 1]?.completion;
+      return json(200, {
+        date: FAKE_TODAY,
+        entries: page.map(({ completion, owners }) => {
+          const completedOn = localDate(completion.completedAt, zone);
+          return {
+            id: completion.id,
+            choreId: choreIdOf(completion),
+            choreName: completion.choreName,
+            category: completion.category,
+            completedAt: completion.completedAt,
+            completedOn,
+            residents: owners.map((owner) => ({ id: owner.id, name: owner.name, photoUrl: owner.photoUrl, ...avatarFor(owner.name) })),
+            editable: completedOn >= windowStart(FAKE_TODAY),
+          };
+        }),
+        next: entries.length > size && last ? `${last.completedAt}|${last.id}` : null,
+      });
     }),
   );
 

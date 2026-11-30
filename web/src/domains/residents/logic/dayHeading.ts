@@ -12,8 +12,8 @@ function utcMidnight(day: string): number {
 
 /**
  * What a day's group is called, against the Home's own date. Both arguments are "YYYY-MM-DD": `today` is the
- * `date` the API answered (today in the Home's zone), never the device clock. The window is 30 days, so older
- * days carry their date as well as the weekday.
+ * `date` the API answered (today in the Home's zone), never the device clock. Older days carry their date as well
+ * as the weekday, and the Home's history reaches back any number of years.
  */
 export function dayHeading(day: string, today: string): DayHeading {
   const apart = Math.round((utcMidnight(today) - utcMidnight(day)) / MS_PER_DAY);
@@ -22,15 +22,20 @@ export function dayHeading(day: string, today: string): DayHeading {
   return { kind: "weekday", day };
 }
 
-/** The heading's words. The weekday and date come from `Intl` in the locale, not from the catalogs. */
+/**
+ * The heading's words. The weekday and date come from `Intl` in the locale, not from the catalogs. With `today`
+ * (the Home's date), a day in another year also says its year.
+ */
 export function dayHeadingText(
   heading: DayHeading,
   locale: string,
   words: { today: string; yesterday: string },
+  today?: string,
 ): string {
   if (heading.kind === "today") return words.today;
   if (heading.kind === "yesterday") return words.yesterday;
   const at = utcMidnight(heading.day);
   if (Number.isNaN(at)) return heading.day;
-  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(at);
+  const otherYear = today !== undefined && heading.day.slice(0, 4) !== today.slice(0, 4);
+  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", ...(otherYear && { year: "numeric" }), timeZone: "UTC" }).format(at);
 }
