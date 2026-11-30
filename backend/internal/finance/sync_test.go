@@ -382,3 +382,54 @@ func TestDailySyncRereadsAnOpenBillsCharges(t *testing.T) {
 		t.Errorf("rows = %d, want %d: the late charge imported", n, fixtureRows)
 	}
 }
+
+// A card charge that names a bill keeps its id, and a later sync that does not name one leaves it.
+func TestSyncStoresTheBillIDAChargeNames(t *testing.T) {
+	t.Parallel()
+	app, _ := startSync(t, []string{"ana@example.com"})
+	app.RunFinanceSync(t)
+
+	const captured = "fb914966-a8c8-47ad-afab-2ff7c6720f9b"
+	if n := scalar(t, app, `SELECT count(*) FROM finance_transactions WHERE bill_provider_id IS NOT NULL`); n != 1 {
+		t.Fatalf("rows with a bill id = %d, want 1, the capture's installment", n)
+	}
+	if n := scalar(t, app, `SELECT count(*) FROM finance_transactions WHERE installment_number = 2 AND bill_provider_id = $1`, captured); n != 1 {
+		t.Errorf("the installment's bill id is not %s", captured)
+	}
+	tag, err := app.DB.Exec(context.Background(), `UPDATE finance_transactions SET bill_provider_id = 'kept-bill' WHERE description = 'NETFLIX.COM' AND posted_on = '2026-11-01'`)
+	if err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("name a bill on the NETFLIX.COM row: %v (rows %d)", err, tag.RowsAffected())
+	}
+	app.Clock.Advance(25 * time.Hour)
+	app.RunFinanceSync(t)
+	if n := scalar(t, app, `SELECT count(*) FROM finance_transactions WHERE description = 'NETFLIX.COM' AND posted_on = '2026-11-01' AND bill_provider_id = 'kept-bill'`); n != 1 {
+		t.Errorf("a sync without a bill id lost the known one")
+	}
+}
+
+// A charge the bank moved to another bill takes the new bill id.
+func TestUpsertTransactionsTakesAMovedChargesBill(t *testing.T) {
+	t.Parallel()
+	app, _ := startSync(t, []string{"ana@example.com"})
+	app.RunFinanceSync(t)
+	var uid, src string
+	if err := app.DB.QueryRow(context.Background(), `SELECT user_id, source_id FROM finance_transactions WHERE description = 'NETFLIX.COM' AND posted_on = '2026-11-01'`).Scan(&uid, &src); err != nil {
+		t.Fatal(err)
+	}
+	var pid string
+	if err := app.DB.QueryRow(context.Background(), `SELECT provider_id FROM finance_transactions WHERE source_id = $1 AND description = 'NETFLIX.COM' AND posted_on = '2026-11-01'`, src).Scan(&pid); err != nil {
+		t.Fatal(err)
+	}
+	row := func(bill string) []finance.Row {
+		return []finance.Row{{ProviderID: pid, PostedOn: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), AmountCents: -5590, Description: "NETFLIX.COM", MerchantKey: "NETFLIX.COM", Type: "expense", BillProviderID: bill}}
+	}
+	store := finance.NewStore(app.DB)
+	for _, bill := range []string{"first-bill", "", "second-bill"} {
+		if err := store.UpsertTransactions(context.Background(), uid, src, row(bill), afterFixtures); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := scalar(t, app, `SELECT count(*) FROM finance_transactions WHERE provider_id = $1 AND bill_provider_id = 'second-bill'`, pid); n != 1 {
+		t.Errorf("the moved charge did not take its new bill")
+	}
+}

@@ -460,6 +460,8 @@ type Row struct {
 	// OwnCounterpart: the other side of the payment is the User, or a debit went to the
 	// Pix recipient of a manual card.
 	OwnCounterpart bool
+	// BillProviderID is the id of the bank bill Pluggy put the charge in, "" when it named none.
+	BillProviderID string
 }
 
 // samePurchase holds when installment rows a and b are parts of one purchase: the same
@@ -489,23 +491,23 @@ const samePurchase = `a.user_id = b.user_id AND a.source_id = b.source_id AND a.
 func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string, rows []Row, now time.Time) error {
 	n := len(rows)
 	ids, days, cents, descs, keys, types := make([]string, n), make([]time.Time, n), make([]int64, n), make([]string, n), make([]string, n), make([]string, n)
-	inst, total, cats, own := make([]int32, n), make([]int32, n), make([]string, n), make([]bool, n)
+	inst, total, cats, own, billIDs := make([]int32, n), make([]int32, n), make([]string, n), make([]bool, n), make([]string, n)
 	for i, r := range rows {
-		cats[i], own[i] = r.Category, r.OwnCounterpart
+		cats[i], own[i], billIDs[i] = r.Category, r.OwnCounterpart, r.BillProviderID
 		ids[i], days[i], cents[i], descs[i], keys[i], types[i] = r.ProviderID, r.PostedOn, r.AmountCents, r.Description, r.MerchantKey, r.Type
 		inst[i], total[i] = r.InstallmentNumber, r.TotalInstallments
 	}
 	_, err := s.db.Exec(ctx, `
 		INSERT INTO finance_transactions (user_id, source_id, provider_id, posted_on, amount_cents, currency, description,
-			merchant_key, type, type_set_by, spending_category, category_set_by, installment_number, total_installments, own_counterpart, note, created_at, updated_at)
+			merchant_key, type, type_set_by, spending_category, category_set_by, installment_number, total_installments, own_counterpart, bill_provider_id, note, created_at, updated_at)
 		SELECT $1, $2, p.provider_id, p.posted_on, p.amount_cents, 'BRL', p.description, p.merchant_key, p.type, 'auto',
 			CASE WHEN p.type = 'expense' THEN COALESCE(sib.spending_category, mc.spending_category, NULLIF(p.category, ''), 'other') END,
 			CASE WHEN p.type = 'expense' THEN
 				CASE WHEN sib.spending_category IS NOT NULL THEN 'user'
 					WHEN mc.spending_category IS NOT NULL OR p.category <> '' THEN 'auto' ELSE 'fallback' END END,
-			NULLIF(p.inst, 0), NULLIF(p.total, 0), p.own, nsib.note, $3, $3
-		FROM unnest($4::text[], $5::date[], $6::bigint[], $7::text[], $8::text[], $9::text[], $10::int[], $11::int[], $12::text[], $13::bool[])
-			AS p (provider_id, posted_on, amount_cents, description, merchant_key, type, inst, total, category, own)
+			NULLIF(p.inst, 0), NULLIF(p.total, 0), p.own, NULLIF(p.bill, ''), nsib.note, $3, $3
+		FROM unnest($4::text[], $5::date[], $6::bigint[], $7::text[], $8::text[], $9::text[], $10::int[], $11::int[], $12::text[], $13::bool[], $14::text[])
+			AS p (provider_id, posted_on, amount_cents, description, merchant_key, type, inst, total, category, own, bill)
 		LEFT JOIN finance_merchant_categories mc ON mc.user_id = $1 AND mc.merchant_key = p.merchant_key
 		LEFT JOIN LATERAL (
 			SELECT a.spending_category FROM finance_transactions a
@@ -524,6 +526,8 @@ func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string,
 		ON CONFLICT (source_id, provider_id) DO UPDATE SET
 			posted_on = EXCLUDED.posted_on, amount_cents = EXCLUDED.amount_cents, description = EXCLUDED.description,
 			merchant_key = EXCLUDED.merchant_key, own_counterpart = EXCLUDED.own_counterpart,
+			-- a later sync that names no bill keeps the known one; a moved charge takes the new
+			bill_provider_id = COALESCE(EXCLUDED.bill_provider_id, finance_transactions.bill_provider_id),
 			installment_number = COALESCE(finance_transactions.installment_number, EXCLUDED.installment_number),
 			total_installments = COALESCE(finance_transactions.total_installments, EXCLUDED.total_installments),
 			-- a user-set part keeps its updated_at: the sibling lookup reads it as the User's last edit
@@ -533,7 +537,7 @@ func (s *Store) UpsertTransactions(ctx context.Context, userID, sourceID string,
 				AND EXCLUDED.type = 'expense' THEN EXCLUDED.spending_category ELSE finance_transactions.spending_category END,
 			category_set_by = CASE WHEN finance_transactions.category_set_by = 'fallback' AND finance_transactions.type_set_by = 'auto'
 				AND EXCLUDED.type = 'expense' THEN EXCLUDED.category_set_by ELSE finance_transactions.category_set_by END`,
-		userID, sourceID, now, ids, days, cents, descs, keys, types, inst, total, cats, own)
+		userID, sourceID, now, ids, days, cents, descs, keys, types, inst, total, cats, own, billIDs)
 	return err
 }
 

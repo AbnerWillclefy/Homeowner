@@ -395,6 +395,7 @@ func toRows(txs []pluggy.Transaction, card bool, owner pluggy.Party, recipients 
 		var metaN, metaM int
 		if m := tx.CreditCardMetadata; m != nil {
 			metaN, metaM = m.InstallmentNumber, m.TotalInstallments
+			r.BillProviderID = m.BillID
 		}
 		if n, m, ok := ParseInstallment(tx.Description, metaN, metaM); ok {
 			r.InstallmentNumber, r.TotalInstallments = int32(n), int32(m)
