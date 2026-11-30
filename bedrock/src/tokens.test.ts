@@ -11,7 +11,7 @@ const json = JSON.parse(readFileSync("../docs/design/bedrock/tokens.json", "utf8
 const choreSpec = json.color.tokens.filter((t) => t.name.startsWith("chore-"));
 const notChore = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([n]) => !n.startsWith("chore-")));
 
-// Copied from web/src/shared/theme/contrast.ts: Bedrock must not import an app.
+// WCAG relative luminance, kept here because Bedrock must not import an app.
 function luminance(hex: string): number {
   const digits = hex.replace("#", "");
   const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
