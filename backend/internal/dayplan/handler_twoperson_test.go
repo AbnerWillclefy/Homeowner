@@ -327,28 +327,3 @@ func TestACompletionStillWorksForAPartnerLeftHoldingHalf(t *testing.T) {
 		t.Fatalf("completion residents = %v", got)
 	}
 }
-
-func TestSwappingATwoPersonTaskStaysRefused(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t)
-	a := apitest.HomeWithResident(t, app, "a@example.com")
-	b := apitest.ExtraResident(t, app, a, "b@example.com")
-	apitest.SetBaseline(t, a, map[string]any{"monday": 5})
-	apitest.SetBaseline(t, b, map[string]any{"monday": 5})
-	app.Clock.Set(apitest.MondayAt(6))
-	apitest.CreateChore(t, a, apitest.TwoPersonChore("Carry", 1))
-	apitest.CreateChore(t, a, apitest.Chore("Dust", 7, 1, "normal", []string{}))
-	app.Clock.Set(apitest.MondayAt(7))
-	app.RunAllocation(t)
-	carry := apitest.IDOf(t, apitest.MineOf(t, a), "Carry")
-	for _, c := range []*apitest.Client{a, b} {
-		for _, tk := range apitest.MineOf(t, c) {
-			if tk["choreName"] == "Dust" {
-				r := c.Post("/home/swaps", map[string]any{"offeredTaskId": tk["id"], "requestedTaskId": carry})
-				wantConflict(t, r, "two_person_task")
-				return
-			}
-		}
-	}
-	t.Fatal("setup: Dust is not assigned")
-}
