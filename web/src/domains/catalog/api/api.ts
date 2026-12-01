@@ -3,6 +3,7 @@ import type { FieldCodes } from "../../home/api/api";
 import { authedRequest } from "../../auth/api/client";
 
 /** One Catalog Chore. `id` is the Catalog id (for example `clean_bathroom`), not a stored Chore's id. */
+/** @internal used only by tests or e2e/ */
 export interface CatalogEntry extends Omit<Chore, "responsibleResidentId"> {
   /** Whether the entry repeats once per room. */
   perRoom: boolean;
@@ -23,6 +24,7 @@ export interface AnswersBody {
   habits?: { cooking: string; dishwasher: boolean; washingMachine: boolean };
 }
 
+/** @internal used only by tests or e2e/ */
 export type GetCatalogResult = { kind: "ok"; entries: CatalogEntry[] } | Failure;
 
 export type ProposeResult = { kind: "ok"; proposals: Proposal[] } | { kind: "invalid"; fields: FieldCodes } | Failure;
@@ -85,6 +87,7 @@ function parseList<T>(body: unknown, key: string, parse: (item: unknown) => T | 
   return items;
 }
 
+/** @internal used only by tests or e2e/ */
 export async function getCatalog(): Promise<GetCatalogResult> {
   try {
     const result = await authedRequest({ url: "/catalog" });

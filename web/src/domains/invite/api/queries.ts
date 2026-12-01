@@ -6,6 +6,7 @@ import { createInvite, lookupInvite, type CreateInviteResult } from "./api";
  * `GET /invites/{token}`: whether an Invite can be used. It runs signed out, and it is not under the Home's key,
  * so neither a join or leave nor the signed-in to signed-out clear (ADR 0013) takes it away.
  */
+/** @internal used only by tests or e2e/ */
 export const inviteKey = (token: string) => ["invites", token] as const;
 
 /**
@@ -38,6 +39,7 @@ export class CreateInviteFailure extends Error {
  * (ADR 0013). The Residents count is in the key too: someone using the link changes it, and an Invite is single-use, so
  * the used one must not be shown again.
  */
+/** @internal used only by tests or e2e/ */
 export const homeInviteKey = (homeId: string, residents: number | null) => ["home", homeId, "invite", residents] as const;
 
 /** An Invite is valid 7 days (`invites.Validity`); the cache keeps it that long, so reopening the Sheet never makes another. */

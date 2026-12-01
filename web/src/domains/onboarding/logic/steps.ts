@@ -20,6 +20,7 @@ export function effectiveStep(steps: readonly OnboardingScreen[], step: Onboardi
   return steps.find((s) => ONBOARDING_SCREENS.indexOf(s) >= order(step)) ?? "done";
 }
 
+/** @internal used only by tests or e2e/ */
 export function nextStep(steps: readonly OnboardingScreen[], step: OnboardingScreen): OnboardingScreen | "done" {
   return steps[steps.indexOf(step) + 1] ?? "done";
 }
@@ -37,6 +38,7 @@ export function previousStep(steps: readonly OnboardingScreen[], step: Onboardin
  * What to show after the server accepted `current` as finished. One screen on from it, not the stored step, so
  * a User who went back walks forward through the screens they revisit. Only `done` is taken from the server.
  */
+/** @internal used only by tests or e2e/ */
 export function stepAfter(
   steps: readonly OnboardingScreen[],
   current: OnboardingScreen,

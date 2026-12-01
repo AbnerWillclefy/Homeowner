@@ -12,7 +12,7 @@ import { choreSettingsKey, choreSettingsQuery } from "../../profile/api/queries"
 import type { Preference, WriteResult } from "../../profile/api/api";
 import { selectChoresToRate } from "../logic/ratingChores";
 
-export type RatingState =
+type RatingState =
   | { kind: "loading" }
   | { kind: "problem" }
   | { kind: "ready"; chores: Chore[]; settings: OwnChoreSettings };

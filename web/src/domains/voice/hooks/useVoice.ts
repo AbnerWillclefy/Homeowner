@@ -15,7 +15,7 @@ import { listenOnce, recognitionCtor } from "../logic/speech";
 import { hideMic } from "./useMicHidden";
 
 /** What the server accepts; a longer transcript is never sent. */
-export const MAX_TRANSCRIPT = 500;
+const MAX_TRANSCRIPT = 500;
 
 /**
  * `unavailable` is voice off (503). `failed` is the AI failing or timing out, retried with the same words. `error` is

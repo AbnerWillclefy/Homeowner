@@ -10,7 +10,7 @@ export interface ThemeEnv {
 }
 
 /** The only place that reaches for localStorage and the document. */
-export function browserEnv(): ThemeEnv {
+function browserEnv(): ThemeEnv {
   return {
     getItem: (key) => localStorage.getItem(key),
     setItem: (key, value) => localStorage.setItem(key, value),

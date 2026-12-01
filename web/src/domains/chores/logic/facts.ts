@@ -7,11 +7,13 @@ import { effortName } from "./effortLevels";
 import { intervalText } from "./intervalText";
 
 /** The short facts about a Chore, in the order they are listed: Category, then its schedule facts. */
+/** @internal used only by tests or e2e/ */
 export function choreFacts(chore: ChoreInput, t: Translate, locale: Locale): string[] {
   return [labelText(t, categoryLabel(chore.category)), ...choreScheduleFacts(chore, t, locale)];
 }
 
 /** Everything after the Category: Effort, Importance, people, repeat, days, builds-up. */
+/** @internal used only by tests or e2e/ */
 export function choreScheduleFacts(chore: ChoreInput, t: Translate, locale: Locale): string[] {
   const text = (label: Label) => labelText(t, label);
   const weekdays = choreWeekdays(chore, locale);

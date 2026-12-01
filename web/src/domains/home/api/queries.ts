@@ -21,6 +21,7 @@ const inHomeScope = (key: readonly unknown[]) => key[0] === homeKey[0] && key.le
  * itself. Called when the Home changes hands: whatever was cached belongs to another Home, and it is removed
  * rather than marked stale so the new Home never shows the old one's data while it loads.
  */
+/** @internal used only by tests or e2e/ */
 export async function forgetHomeScope(client: QueryClient): Promise<void> {
   await client.cancelQueries({ predicate: (query) => inHomeScope(query.queryKey) });
   client.removeQueries({ predicate: (query) => inHomeScope(query.queryKey) });

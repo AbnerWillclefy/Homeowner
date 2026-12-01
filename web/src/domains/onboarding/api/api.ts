@@ -2,6 +2,7 @@ import type { AxiosRequestConfig } from "axios";
 import { authedRequest } from "../../auth/api/client";
 
 /** The ids are stored on the server, so they are permanent. Order matters: this is the server's walk. The app shows five screens over it (`install` and `reminders` share the last), see `logic/screens.ts`. */
+/** @internal used only by tests or e2e/ */
 export const ONBOARDING_STEPS = ["home", "baseline", "restrictions", "preferences", "install", "reminders"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 

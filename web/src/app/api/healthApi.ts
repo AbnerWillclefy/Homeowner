@@ -5,7 +5,7 @@ export type HealthResult =
   | { kind: "unavailable" }
   | { kind: "unreachable" };
 
-export const HEALTH_TIMEOUT_MS = 5000;
+const HEALTH_TIMEOUT_MS = 5000;
 
 function hasStatus(body: unknown, status: string): boolean {
   return typeof body === "object" && body !== null && (body as { status?: unknown }).status === status;

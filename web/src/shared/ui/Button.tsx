@@ -2,6 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { LoaderCircle } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
+/** @internal used only by tests or e2e/ */
 export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "link";
 
 interface Props extends ComponentProps<"button"> {

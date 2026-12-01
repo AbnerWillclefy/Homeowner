@@ -80,6 +80,7 @@ export interface AnswersState {
 }
 
 /** Answers that say none: what the API assumes for a part that is left out. */
+/** @internal used only by tests or e2e/ */
 export function emptyAnswers(): AnswersState {
   return {
     rooms: { bedrooms: 0, bathrooms: 0, kitchens: 0, livingRooms: 0, laundryAreas: 0 },

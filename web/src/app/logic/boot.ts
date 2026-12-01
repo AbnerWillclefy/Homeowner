@@ -1,7 +1,7 @@
 import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 /** One answer inside `GET /boot`: the status and the JSON body its own endpoint would have given. */
-export interface BootSection {
+interface BootSection {
   status: number;
   body: unknown;
 }
@@ -10,6 +10,7 @@ export interface BootSection {
 export type BootSections = Record<string, BootSection>;
 
 /** shortcut: one fixed window, upgrade if slow phones miss it. */
+/** @internal used only by tests or e2e/ */
 export const BOOT_WINDOW_MS = 10_000;
 
 /** `path?a=1&b=2` with the query sorted, so the order of the params never decides a match. */
@@ -28,6 +29,7 @@ function keyOf(url: string, params?: unknown): string {
  * The launch reads, served from one `GET /boot` (ADR 0016). `take` hands a read its section as a ready response, once;
  * anything else (a failed section, a later refetch, a mutation) returns null and goes to the network.
  */
+/** @internal used only by tests or e2e/ */
 export function createBoot(now: () => number = Date.now) {
   let pending: Promise<BootSections | null> | null = null;
   let sections: BootSections = {};

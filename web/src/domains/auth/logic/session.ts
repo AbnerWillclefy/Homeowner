@@ -1,3 +1,4 @@
+/** @internal used only by tests or e2e/ */
 export const SESSION_KEY = "homeowner.session";
 
 /** The part of localStorage the session needs, so tests can pass a plain object. */

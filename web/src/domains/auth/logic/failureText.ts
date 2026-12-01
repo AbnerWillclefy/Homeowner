@@ -17,6 +17,7 @@ const KEY: Record<CognitoFailure["kind"], MessageKey> = {
 };
 
 /** The catalog key for a failed Cognito call. Never Cognito's own message. Pure and language-free. */
+/** @internal used only by tests or e2e/ */
 export function failureKey(failure: CognitoFailure): MessageKey {
   return KEY[failure.kind];
 }
@@ -32,6 +33,7 @@ const FIELD: Partial<Record<CognitoFailure["kind"], FailureField>> = {
 };
 
 /** The field a failure is about, or null when it belongs to the whole form. Lets a screen link the field to the message. */
+/** @internal used only by tests or e2e/ */
 export function failureField(failure: CognitoFailure): FailureField | null {
   return FIELD[failure.kind] ?? null;
 }
@@ -41,6 +43,7 @@ export function failureField(failure: CognitoFailure): FailureField | null {
  * failure kept in state, so a language switch changes the words. A refused password carries the
  * policy's rules, which depend on the language too.
  */
+/** @internal used only by tests or e2e/ */
 export function failureMessage(t: Translate, failure: CognitoFailure, policy: PasswordPolicy): string {
   const params =
     failure.kind === "invalid-password" ? { rules: ruleSentence(t, describeRules(policy)) } : undefined;

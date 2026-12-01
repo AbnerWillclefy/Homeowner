@@ -21,12 +21,13 @@ export function checkInStateOf(
   return checkIn.data === null ? { kind: "failed", reason: "none" } : { kind: "ready", checkIn: checkIn.data };
 }
 
-export type CheckInView = "loading" | "failed" | "prompt" | "summary";
+type CheckInView = "loading" | "failed" | "prompt" | "summary";
 
 /**
  * What the Today row shows (the form itself is in the dialog). The prompt appears exactly when today's Check-in is missing, and nothing is kept
  * about it being skipped, so it comes back on every open.
  */
+/** @internal used only by tests or e2e/ */
 export function checkInView(state: CheckInState): CheckInView {
   if (state.kind !== "ready") return state.kind;
   if (!state.checkIn.checkedIn) return "prompt";

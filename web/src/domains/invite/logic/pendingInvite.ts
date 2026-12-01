@@ -4,6 +4,7 @@
 // CloudFront and API logs. It is copied to localStorage (not sessionStorage) because the Cognito confirmation
 // email can open a new tab, and the token must survive sign-up, the confirmation code and sign-in. Every
 // storage or history failure is silent, like localeStorage.ts: the token then lives only for this session.
+/** @internal used only by tests or e2e/ */
 export const INVITE_STORAGE_KEY = "homeowner.invite";
 
 const FRAGMENT_PREFIX = "#invite=";
@@ -17,6 +18,7 @@ function isToken(value: string | null | undefined): value is string {
 }
 
 /** The token in a location hash such as "#invite=abc", or null. */
+/** @internal used only by tests or e2e/ */
 export function inviteTokenFromHash(hash: string): string | null {
   if (!hash.startsWith(FRAGMENT_PREFIX)) return null;
   const token = hash.slice(FRAGMENT_PREFIX.length);
@@ -45,6 +47,7 @@ export function storePendingInvite(token: string, storage?: InviteStorage): void
 }
 
 /** The stored token, or null when there is none, it is malformed, or storage is unusable. */
+/** @internal used only by tests or e2e/ */
 export function readPendingInvite(storage?: InviteStorage): string | null {
   try {
     const value = (storage ?? browserStorage()).getItem(INVITE_STORAGE_KEY);

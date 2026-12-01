@@ -4,6 +4,7 @@ import { categoriesQuery, demandsQuery } from "../../profile/api/queries";
 import { choreListsStateOf, type ChoreListsState } from "../logic/choresState";
 import { viewOf } from "../../../shared/query/view";
 
+/** @internal used only by tests or e2e/ */
 export type { ChoreListsState };
 
 /** The Category and Demand lists the Chore form offers, from the cache. For forms shown before the Home has Chores. */

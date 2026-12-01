@@ -10,6 +10,7 @@ export type Submission =
   | { ok: true; level: Level; restrictions: string[] }
   | { ok: false; error: "level-required" };
 
+/** @internal used only by tests or e2e/ */
 export const emptyForm = (): CheckInFormState => ({ level: null, restrictions: [] });
 
 /** A missing Check-in starts empty; changing one starts from what was saved. `chosen` is a level already picked on Today's hero card, and wins over the saved one. */

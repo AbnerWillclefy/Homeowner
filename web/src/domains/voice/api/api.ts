@@ -13,13 +13,13 @@ export type VoiceAction =
   /** Several matches: the Resident picks one, which replaces this; until then it is never sent. */
   | { kind: "choice"; candidates: PlainAction[] };
 
-export const TASK_KINDS = ["accept", "take", "refuse", "complete"] as const;
-export type TaskKind = (typeof TASK_KINDS)[number];
+const TASK_KINDS = ["accept", "take", "refuse", "complete"] as const;
+type TaskKind = (typeof TASK_KINDS)[number];
 
-export const CHANGED_FIELDS = ["name", "category", "baseEffort", "importance", "intervalDays", "allowedWeekdays"] as const;
+const CHANGED_FIELDS = ["name", "category", "baseEffort", "importance", "intervalDays", "allowedWeekdays"] as const;
 export type ChangedField = (typeof CHANGED_FIELDS)[number];
 
-export interface Interpretation {
+interface Interpretation {
   status: "ok" | "nothing_understood" | "too_many";
   actions: VoiceAction[];
   remaining: number;
@@ -78,6 +78,7 @@ function parseAction(raw: unknown, allowChoice: boolean): VoiceAction | null {
 }
 
 /** Strict: anything outside the closed set makes the whole answer an error, so nothing odd is ever applied. */
+/** @internal used only by tests or e2e/ */
 export function parseInterpretation(body: unknown): Interpretation | null {
   if (!isRecord(body) || !Array.isArray(body.actions) || typeof body.remaining !== "number") return null;
   const status = body.status;

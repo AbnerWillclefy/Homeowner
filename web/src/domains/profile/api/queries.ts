@@ -5,8 +5,10 @@ import { getCategories, getDemands, getProfile, type Profile } from "./api";
 import { getOwnChoreSettings, type OwnChoreSettings } from "./choreSettingsApi";
 
 /** `GET /categories`. The list is the same for every Home, so the key sits outside `["home"]`. */
+/** @internal used only by tests or e2e/ */
 export const categoriesKey = ["categories"] as const;
 /** `GET /demands`. The list is the same for every Home, so the key sits outside `["home"]`. */
+/** @internal used only by tests or e2e/ */
 export const demandsKey = ["demands"] as const;
 
 /** The Category ids. The queryFn throws an `ApiFailure` on a failed call. */

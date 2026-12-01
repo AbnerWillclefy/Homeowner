@@ -9,6 +9,7 @@ type Failure = Exclude<MoveResult, { kind: "ok" }>;
  * `satisfies` makes the table exhaustive both ways, so a new code or kind fails the typecheck until it has a
  * message. The wording is calm: no alarm colour, no "!", and no blame.
  */
+/** @internal used only by tests or e2e/ */
 export const MOVE_FAILURE_KEY = {
   in_future: "completion.edit.in_future",
   too_old: "completion.edit.too_old",

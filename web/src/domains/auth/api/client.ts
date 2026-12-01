@@ -13,12 +13,12 @@ import { createBaseClient } from "../../../shared/api/http";
 import { refuseAbsoluteUrl } from "../../../shared/api/absoluteUrl";
 import { boot } from "../../../app/logic/boot";
 
-export type AuthedResult =
+type AuthedResult =
   | { kind: "response"; response: AxiosResponse }
   /** There is no session, or Cognito and the API both turned it down; the person must sign in again. */
   | { kind: "not-signed-in" };
 
-export interface ApiClientDeps {
+interface ApiClientDeps {
   /** Shared with other transports so they never send two refreshes at once. */
   keeper: TokenKeeper;
   baseUrl: string;
@@ -26,7 +26,7 @@ export interface ApiClientDeps {
 }
 
 /** Thrown inside the client when the person has no usable session. `authedRequest` turns it into a result. */
-export class NotSignedIn extends Error {
+class NotSignedIn extends Error {
   constructor() {
     super("not signed in");
     this.name = "NotSignedIn";
@@ -38,6 +38,7 @@ export class NotSignedIn extends Error {
  * the bearer token, refreshes first when the token is near expiry, and on a 401 refreshes once and retries
  * once. It refuses absolute URLs, so the token only ever goes to `baseUrl`.
  */
+/** @internal used only by tests or e2e/ */
 export function createApiClient(deps: ApiClientDeps): AxiosInstance {
   const { keeper } = deps;
   // The session each request carried, kept here so no auth state shows on callers' request configs.
@@ -86,6 +87,7 @@ export function createApiClient(deps: ApiClientDeps): AxiosInstance {
  * Sends a request through the client. Only "no usable session" becomes a result; every other error throws.
  * A launch read the boot already answered is served from it instead (`take`, ADR 0016); everything else is sent.
  */
+/** @internal used only by tests or e2e/ */
 export function createAuthedRequest(client: AxiosInstance, served: Pick<typeof boot, "take"> = boot) {
   return async function authedRequest(request: AxiosRequestConfig): Promise<AuthedResult> {
     try {
@@ -108,6 +110,6 @@ export function errorCode(response: AxiosResponse): string | null {
 }
 
 /** The app's own: the stored session, Cognito and the real API. */
-export const apiClient = createApiClient({ keeper: browserKeeper, baseUrl: config.apiBaseUrl });
+const apiClient = createApiClient({ keeper: browserKeeper, baseUrl: config.apiBaseUrl });
 
 export const authedRequest = createAuthedRequest(apiClient);
