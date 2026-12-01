@@ -271,7 +271,6 @@ Keys are defined next to their query, never typed inline. The *scope* says what 
 | `["home","completions",filters]` | `GET /home/completions` | `domains/residents/api/queries.ts` (`historyQuery`) | Home | An infinite query, one entry per set of filters, its pages chained by the `next` cursor; page 1 is prefetched when Lar mounts |
 | `["categories"]` | `GET /categories` | `domains/profile/api/queries.ts` | Global | Shared by Chores, Check-in and Profile |
 | `["demands"]` | `GET /demands` | `domains/profile/api/queries.ts` | Global | Launch read (from `GET /boot`); shared by Chores, Check-in and Profile |
-| `["catalog"]` | `GET /catalog` | `domains/catalog/api/queries.ts` | Global | `POST /catalog/proposals` builds a proposal and stays out of the cache |
 | `["invites",token]` | `GET /invites/{token}` | `domains/invite/api/queries.ts` | Global, signed out | Through `httpClient`; dead Invites are data, only `offline` and `error` fail |
 
 To add a screen: define its key and `queryOptions` in the domain's `api/queries.ts`, put it under `["home", ...]` if it belongs to one Home, read it with `useQuery` and `viewOf`, and add a row here.
@@ -427,7 +426,7 @@ flowchart TD
 
 ## Catalog
 
-The Catalog and its rules are Go code (see [backend.md](backend.md)); the PWA only asks for them. `src/domains/catalog/api/api.ts` has `getCatalog` (`GET /catalog`) and `proposeChores` (`POST /catalog/proposals`, which writes nothing; a POST that builds a proposal, so it stays out of the cache). No screen calls `getCatalog` now (it is kept for its test): the Catalog flow works from the questionnaire's proposals. The calls return the usual result union (`ok`, `not-signed-in`, `offline`, `error`, and `invalid` with the field codes for the proposals call). `createHome` in `domains/home/api/api.ts` takes an optional list of Chores, sent as `chores` on `POST /home` only when there are some.
+The Catalog and its rules are Go code (see [backend.md](backend.md)); the PWA only asks for them. `src/domains/catalog/api/api.ts` has `proposeChores` (`POST /catalog/proposals`, which writes nothing; a POST that builds a proposal, so it stays out of the cache): the Catalog flow works from the questionnaire's proposals. The call returns the usual result union (`ok`, `not-signed-in`, `offline`, `error`, and `invalid` with the field codes for the proposals call). `createHome` in `domains/home/api/api.ts` takes an optional list of Chores, sent as `chores` on `POST /home` only when there are some.
 
 ```mermaid
 flowchart TD
