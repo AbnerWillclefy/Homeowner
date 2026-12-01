@@ -64,7 +64,7 @@ function Decide() {
     case "wait":
       return (
         <PageFrame>
-          <p role="status">{t(auth.state.kind === "loading" ? "auth.checking" : "onboarding.loading")}</p>
+          <p role="status" className="my-2">{t(auth.state.kind === "loading" ? "auth.checking" : "onboarding.loading")}</p>
         </PageFrame>
       );
   }
@@ -77,8 +77,8 @@ function Retry() {
   const { problem } = onboarding.state;
   return (
     <PageFrame>
-      <section>
-        <p role="alert">{t(PROBLEM_KEY[problem])}</p>
+      <section className="mt-8">
+        <p role="alert" className="my-2">{t(PROBLEM_KEY[problem])}</p>
         {problem !== "not-signed-in" && (
           <Button variant="secondary" onClick={onboarding.retry}>
             {t("onboarding.retry")}

@@ -127,7 +127,7 @@ export function ChoreForm({
     const error = errorFor(name);
     const errorId = `${idPrefix}-${name}-error`;
     const errorLine = error && (
-      <p id={errorId} role="alert" className="caption text-danger">
+      <p id={errorId} role="alert" className="my-2 caption text-danger">
         {error}
       </p>
     );
@@ -396,12 +396,12 @@ export function ChoreForm({
           </details>
 
           {status.kind === "invalid" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t("chores.form.invalid.summary")}
             </p>
           )}
           {status.kind === "failed" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t(SAVE_FAILURE_KEY[status.reason])}
             </p>
           )}
