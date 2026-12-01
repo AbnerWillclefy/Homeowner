@@ -40,7 +40,7 @@ Domain terms are in `GLOSSARY.md`, decisions in `docs/adr/`.
     element by role) or the details table under the pair in the description, which lists only the differences. Raise **one finding per
     difference over 4px** (role, property, app value, design value; a table of 20 rows is cut, the file has the rest). A count mismatch
     ("3 rows in app, 5 in artboard") is a difference. A role the app does not render through Bedrock yet is a count mismatch until the screen moves to Bedrock: raise it once, naming
-    the cause, never in `bedrock/src/`. Today that is web's dialog, bottom-bar and card (its own `AppDialog`, `BottomNav` and `Card`), and
+    the cause, and only when the pull request changes that screen or the role's component (see Out of scope), never in `bedrock/src/`. Today that is web's dialog, bottom-bar and card (its own `AppDialog`, `BottomNav` and `Card`), and
     Revenue's list and field. A difference inside a component with
     `bedrock: true` (`ROLES` in `.github/scripts/artboards.mjs`) is anchored on, and fixed in, the Bedrock component under `bedrock/src/`, not
     the screen. Do not raise the smaller ones.
@@ -61,3 +61,8 @@ Domain terms are in `GLOSSARY.md`, decisions in `docs/adr/`.
 - Do not flag that a Spending Category the User set is erased when sync reclassifies the row as a Transfer. Why: a
   Transfer has no category (the type/category CHECK), keeping it would leave the Transfer in spend totals, and the
   `Classify` doc comment records the trade-off (#452, #463).
+- Do not raise a pair difference in an element the pull request does not change and that the same pair shows on
+  `main`: web's page-header inset (x 16, width 358, height 52 against 0, 390 and 84), web's own `BottomNav`, and the
+  sections of a screen the pull request reaches only through a shared component. Raise it on the pull request that
+  changes that element. Why: the engineers rejected these as out of their ticket in three pull requests, and the
+  same gaps came back on every pair (#934, #961, #980).
