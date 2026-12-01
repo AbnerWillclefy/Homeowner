@@ -113,16 +113,16 @@ export function CatalogFlow({ onCreated, onDone, onClose }: Props) {
             disabled={working}
           />
           {suggest.kind === "invalid" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t("catalog.questions.invalid")}
             </p>
           )}
           {suggest.kind === "failed" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t(SUGGEST_FAILURE_KEY[suggest.reason])}
             </p>
           )}
-          {suggest.kind === "confirming" && <p role="alert">{t("catalog.regenerate.prompt")}</p>}
+          {suggest.kind === "confirming" && <p role="alert" className="my-2">{t("catalog.regenerate.prompt")}</p>}
         </form>
       ) : (
         <div ref={reviewRef} className="mt-6">
@@ -134,17 +134,17 @@ export function CatalogFlow({ onCreated, onDone, onClose }: Props) {
             disabled={saving}
           />
           {save.kind === "partial" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t("catalog.save.partial", { count: save.names.length, names: save.names.join(", ") })}
             </p>
           )}
           {save.kind === "failed" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t(SAVE_FAILURE_KEY[save.reason])}
             </p>
           )}
           {save.kind === "refused" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t("catalog.save.refused")}
             </p>
           )}

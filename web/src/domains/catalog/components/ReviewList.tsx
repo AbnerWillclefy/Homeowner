@@ -63,24 +63,24 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled, heading
   );
 
   return (
-    <section aria-labelledby="review-heading">
+    <section aria-labelledby="review-heading" className="mt-8">
       <Heading id="review-heading" ref={headingRef} tabIndex={-1}>
         {t("catalog.review.heading")}
       </Heading>
-      <p>{t("catalog.review.count", { count: items.length })}</p>
+      <p className="my-2">{t("catalog.review.count", { count: items.length })}</p>
 
       {tooMany && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="my-2 text-danger">
           {t("catalog.review.tooMany")}
         </p>
       )}
 
-      {items.length === 0 && <p>{t("catalog.review.empty")}</p>}
+      {items.length === 0 && <p className="my-2">{t("catalog.review.empty")}</p>}
 
-      {lists.state.kind === "loading" && items.length > 0 && <p role="status">{t("catalog.review.lists.loading")}</p>}
+      {lists.state.kind === "loading" && items.length > 0 && <p role="status" className="my-2">{t("catalog.review.lists.loading")}</p>}
       {lists.state.kind === "failed" && items.length > 0 && (
         <>
-          <p role="alert" className="text-danger">
+          <p role="alert" className="my-2 text-danger">
             {t("catalog.review.lists.error")}
           </p>
           <Button variant="secondary" onClick={lists.reload}>
@@ -243,9 +243,9 @@ function ReviewRow({
         {hasErrors && (
           <div role="alert" className="text-danger">
             <p className="my-0 font-semibold">{t("catalog.review.item.invalid")}</p>
-            <ul className="my-1">
+            <ul className="my-1 leading-normal">
               {Object.entries(itemErrors).map(([field, code]) => (
-                <li key={field}>{t(choreFieldErrorKey(field, code))}</li>
+                <li key={field} className="my-1">{t(choreFieldErrorKey(field, code))}</li>
               ))}
             </ul>
           </div>

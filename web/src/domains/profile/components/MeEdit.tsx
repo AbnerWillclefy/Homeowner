@@ -58,7 +58,7 @@ export function MeEdit() {
         <PageHeader title={t("me.edit.heading")} />
       </div>
       {me.state.kind === "ready" && <NameForm me={me.state.me} />}
-      {me.state.kind === "loading" && <p role="status">{t("profile.loading")}</p>}
+      {me.state.kind === "loading" && <p role="status" className="my-2">{t("profile.loading")}</p>}
       {me.state.kind === "failed" && <MeLoadFailed className="items-start" />}
     </div>
   );

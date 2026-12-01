@@ -14,7 +14,7 @@ export function TodayPage() {
   const { after } = useSession();
   return (
     <PageLoading message={t("dayplan.loading")}>
-      {after === "already-here" && <p role="status">{t("invite.alreadyHere")}</p>}
+      {after === "already-here" && <p role="status" className="my-2">{t("invite.alreadyHere")}</p>}
       <HomeGate reserve skeleton={<TodaySkeleton />}>{() => <HomeDay />}</HomeGate>
     </PageLoading>
   );
