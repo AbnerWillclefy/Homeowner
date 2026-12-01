@@ -77,6 +77,11 @@ describe("changedArtboards", () => {
     for (const file of ["web/src/shared/ui/Button.tsx", "web/index.html", "web/public/icon.svg"]) expect(changedArtboards([file]), file).toEqual(["Main"]);
   });
 
+  it("shoots every screen when the base styles changed", () => {
+    expect(changedArtboards(["web/src/index.css"])).toEqual(screens.map((s) => s.name).sort());
+    expect(screens.length).toBeGreaterThan(1);
+  });
+
   it("ignores test files and the service worker", () => {
     expect(changedArtboards(["web/src/domains/chores/components/ChoreForm.test.tsx", "web/src/sw.ts", "web/src/swHelpers.ts"])).toEqual(["Main"]);
   });
