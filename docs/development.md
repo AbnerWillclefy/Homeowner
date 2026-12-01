@@ -138,11 +138,12 @@ npm run dev -w web          # http://localhost:5173 shows the API status
 
 ```sh
 npm run typecheck -w web
+npm run knip -w web         # files and exports nothing in src/ imports (production mode)
 npm run build -w web        # typecheck, then a production build with the service worker
 npm run preview -w web      # serve the build to test the manifest and install
 ```
 
-CI runs `npm ci`, `npm run typecheck` and `npm run build` on every pull request.
+CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run build` and `npm run check:bundle` on every pull request.
 
 ### Design pairs
 

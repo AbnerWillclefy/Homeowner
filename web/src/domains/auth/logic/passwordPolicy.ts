@@ -9,7 +9,7 @@ export interface PasswordPolicy {
   requireSymbols: boolean;
 }
 
-export type RuleId = "length" | "lowercase" | "uppercase" | "number" | "symbol";
+type RuleId = "length" | "lowercase" | "uppercase" | "number" | "symbol";
 
 /** A rule and whether a password meets it. No wording: the screens choose the words by `id`. */
 export interface RuleResult {

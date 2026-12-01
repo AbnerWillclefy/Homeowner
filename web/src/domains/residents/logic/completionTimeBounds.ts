@@ -55,6 +55,7 @@ export function toLocalInput(at: Date | string, timeZone: string = deviceZone())
 }
 
 /** The instant a `datetime-local` value means in the device's zone (or the one given). Null when it is not a real time. */
+/** @internal used only by tests or e2e/ */
 export function fromLocalInput(value: string, timeZone: string = deviceZone()): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;

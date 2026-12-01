@@ -1,6 +1,7 @@
 import type { Chore } from "../../chores/api/api";
 
 /** "About eight": how many of the most demanding Chores a new Resident is asked to rate. */
+/** @internal used only by tests or e2e/ */
 export const RATING_CHORE_COUNT = 8;
 
 const IMPORTANCE_RANK: Readonly<Record<string, number>> = { essential: 0, normal: 1, nice_to_have: 2 };

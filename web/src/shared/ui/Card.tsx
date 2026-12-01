@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from "react";
 
-export interface Tint {
+interface Tint {
   fill: string;
   ink: string;
 }

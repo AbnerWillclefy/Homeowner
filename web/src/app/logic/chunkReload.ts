@@ -18,9 +18,11 @@ export function isChunkLoadError(error: unknown): boolean {
 }
 
 /** The sessionStorage key holding when the app last reloaded because a chunk would not load. */
+/** @internal used only by tests or e2e/ */
 export const CHUNK_RELOAD_KEY = "homeowner.chunk-reload";
 
 /** A failure this soon after a reload is not a stale deploy: reloading again would loop. */
+/** @internal used only by tests or e2e/ */
 export const CHUNK_RELOAD_WINDOW_MS = 60_000;
 
 /**
@@ -28,6 +30,7 @@ export const CHUNK_RELOAD_WINDOW_MS = 60_000;
  * the marker. False while the marker is newer than the window, and false when the storage cannot be used (a
  * reload that cannot be remembered could repeat forever).
  */
+/** @internal used only by tests or e2e/ */
 export function shouldReload(storage: StorageLike, now: number): boolean {
   try {
     const last = Number(storage.getItem(CHUNK_RELOAD_KEY));

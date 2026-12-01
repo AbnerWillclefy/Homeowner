@@ -1,6 +1,7 @@
 import type { MessageKey } from "../../../shared/i18n";
 
 // The ids the app has a translation for. A key that is not in the catalogs fails the typecheck.
+/** @internal used only by tests or e2e/ */
 export const CATEGORY_KEYS = {
   kitchen: "category.kitchen",
   bathroom: "category.bathroom",

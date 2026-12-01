@@ -1,4 +1,5 @@
 /** Lower case with the accent marks taken off: "Louça" and "louca" compare equal. */
+/** @internal used only by tests or e2e/ */
 export function normalizeText(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }

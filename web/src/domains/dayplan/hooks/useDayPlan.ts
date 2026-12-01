@@ -67,6 +67,7 @@ function callFor(running: NonNullable<Acting>): Promise<ActionResult> {
  * and what to say. After a 409 the screen was stale, so `fresh` is the plan fetched again; without a readable
  * one the Resident is told both things.
  */
+/** @internal used only by tests or e2e/ */
 export function outcome(
   result: ActionResult,
   fresh?: DayPlanResult,

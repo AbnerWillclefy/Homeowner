@@ -19,7 +19,7 @@ export function createBaseClient(overrides: CreateAxiosDefaults = {}): AxiosInst
 }
 
 /** The base client plus the absolute-URL guard, so a call can only reach the API. */
-export function createHttpClient(overrides: CreateAxiosDefaults = {}): AxiosInstance {
+function createHttpClient(overrides: CreateAxiosDefaults = {}): AxiosInstance {
   const client = createBaseClient(overrides);
   client.interceptors.request.use((request) => {
     refuseAbsoluteUrl(request.url);

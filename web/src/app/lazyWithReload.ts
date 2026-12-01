@@ -19,6 +19,7 @@ export const chunkRecovery = createChunkRecovery({
  */
 // `any` props, as React's own `lazy` has: the component's props are kept by T.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+/** @internal used only by tests or e2e/ */
 export function lazyWithReload<T extends ComponentType<any>>(importer: () => Promise<{ default: T }>) {
   return lazy(() => chunkRecovery.load(importer));
 }

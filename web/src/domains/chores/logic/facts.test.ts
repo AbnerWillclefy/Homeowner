@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
-import { choreFacts, choreRowMeta, choreScheduleFacts } from "./facts";
+import { choreRowMeta, choreScheduleFacts } from "./facts";
 
 const t: Translate = (key, params) => {
   let text = String(enUS[key]);
@@ -58,35 +58,6 @@ describe("choreScheduleFacts", () => {
 
   it("never shows a bare number for an Effort", () => {
     for (const baseEffort of [1, 2, 3, 4, 5]) expect(choreScheduleFacts({ ...CHORE, baseEffort }, t, "en-US")[0]).not.toMatch(/\d/);
-  });
-
-  it("is what choreFacts lists after the Category", () => {
-    expect(choreFacts(CHORE, t, "en-US")).toEqual(["Trash", ...choreScheduleFacts(CHORE, t, "en-US")]);
-  });
-});
-
-describe("choreFacts", () => {
-  it("lists the facts, with limited weekdays in display order", () => {
-    expect(choreFacts(CHORE, t, "en-US")).toEqual([
-      "Trash",
-      "Effort: Very light",
-      "Essential",
-      "1 person",
-      "Weekly",
-      "Only on Tuesday, Friday",
-    ]);
-  });
-
-  it("words a daily, a one-off and a building-up Chore", () => {
-    expect(choreFacts({ ...CHORE, intervalDays: 1, allowedWeekdays: [], buildsUp: true }, t, "en-US")).toEqual([
-      "Trash",
-      "Effort: Very light",
-      "Essential",
-      "1 person",
-      "Every day",
-      "Builds up while undone",
-    ]);
-    expect(choreFacts({ ...CHORE, intervalDays: null, allowedWeekdays: [] }, t, "en-US")[4]).toBe("One-off");
   });
 });
 

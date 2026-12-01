@@ -36,6 +36,7 @@ const NAME_KEYS = {
   care_for_pet: "catalog.care_for_pet",
 } as const satisfies Record<string, MessageKey>;
 
+/** @internal used only by tests or e2e/ */
 export const CATALOG_IDS: readonly string[] = Object.keys(NAME_KEYS);
 
 /**

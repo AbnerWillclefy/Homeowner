@@ -1,7 +1,7 @@
 import type { DayPlan } from "../api/api";
 
 /** The numbers on the Day Plan summary card. A count of zero is left out of the card. */
-export interface SummaryCounts {
+interface SummaryCounts {
   /** Tasks for the caller. */
   mine: number;
   /** Distinct Tasks held by other Residents, as one number. */
@@ -14,6 +14,7 @@ export interface SummaryCounts {
  * A two-person Task appears under each holder, so the other Residents' Tasks are counted by id, once, and a
  * Task the caller shares is theirs only.
  */
+/** @internal used only by tests or e2e/ */
 export function summaryCounts(plan: DayPlan): SummaryCounts {
   const mineIds = new Set(plan.mine.map((task) => task.id));
   const otherIds = new Set<string>();
