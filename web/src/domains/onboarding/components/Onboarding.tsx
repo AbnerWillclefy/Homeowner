@@ -158,7 +158,7 @@ export function Onboarding({ position, onPosition }: Props) {
     return {
       body: (
         <>
-          {profile.state.kind === "loading" && <p role="status">{t("profile.loading")}</p>}
+          {profile.state.kind === "loading" && <p role="status" className="my-2">{t("profile.loading")}</p>}
           <ProfileStatus state={profile.state} retry={profile.retry} />
           {profile.state.kind === "ready" && fields(profile.state)}
           {extra}

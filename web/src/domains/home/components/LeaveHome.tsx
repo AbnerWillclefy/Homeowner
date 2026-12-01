@@ -52,7 +52,7 @@ export function LeaveHome({ onLeft, housemates }: Props) {
         description={
           <>
             <p className="m-0">{t(wording.key, wording.params)}</p>
-            <ul className="m-0 flex list-disc flex-col gap-2 ps-4 [&_li]:m-0">
+            <ul className="m-0 flex list-disc flex-col gap-2 ps-4 leading-normal">
               <li>{t("home.leave.removes")}</li>
               <li>{t("home.leave.stays")}</li>
             </ul>

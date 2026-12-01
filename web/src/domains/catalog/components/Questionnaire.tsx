@@ -88,7 +88,7 @@ function CountRow({ id, label, range, count, max, disabled, error, autoFocus, on
         {range}
       </p>
       {error && (
-        <p id={`${id}-error`} className="text-danger">
+        <p id={`${id}-error`} className="my-2 text-danger">
           {error}
         </p>
       )}
@@ -137,7 +137,7 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
         <legend className={nested ? "p-0 text-sm text-text-muted" : "p-0 text-lg font-semibold"}>{legend}</legend>
         {children}
         {messages.map((m) => (
-          <p key={m.field} id={`${idPrefix}-${m.field}-error`} className="text-danger">
+          <p key={m.field} id={`${idPrefix}-${m.field}-error`} className="my-2 text-danger">
             {m.text}
           </p>
         ))}
