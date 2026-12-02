@@ -2,6 +2,7 @@
  * The Allocator job runs every 15 minutes, so the API accepts only :00, :15, :30 and :45.
  * These are the choices, as "HH:MM" in 24 hours: the same shape the API sends and takes.
  */
+/** @internal used only by tests or e2e/ */
 export const ALLOCATION_TIMES: readonly string[] = Array.from({ length: 96 }, (_, i) => {
   const hours = String(Math.floor(i / 4)).padStart(2, "0");
   const minutes = String((i % 4) * 15).padStart(2, "0");

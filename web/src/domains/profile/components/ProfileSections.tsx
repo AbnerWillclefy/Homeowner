@@ -52,7 +52,7 @@ export function ProfileStatus({ state, retry }: { state: ProfileState; retry(): 
   if (state.kind === "problem") {
     return (
       <>
-        <p role="alert">{t(PROBLEM_KEY[state.problem])}</p>
+        <p role="alert" className="my-2">{t(PROBLEM_KEY[state.problem])}</p>
         {state.problem !== "not-signed-in" && (
           <Button variant="secondary" onClick={retry}>
             {t("profile.retry")}

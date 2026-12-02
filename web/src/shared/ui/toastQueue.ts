@@ -14,7 +14,7 @@ export interface ToastRequest {
   onClose?: () => void;
 }
 
-export interface ToastItem extends ToastRequest {
+interface ToastItem extends ToastRequest {
   id: number;
 }
 
@@ -25,6 +25,7 @@ export interface ToastQueue {
 export type ToastAction = { type: "add"; id: number; request: ToastRequest } | { type: "dismiss"; id: number };
 
 /** Most toasts on screen at once; the oldest goes first. */
+/** @internal used only by tests or e2e/ */
 export const MAX_TOASTS = 3;
 
 function sameRequest(a: ToastRequest, b: ToastRequest): boolean {

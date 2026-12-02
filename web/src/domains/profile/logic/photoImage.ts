@@ -2,6 +2,7 @@
 export const PHOTO_SIZE = 512;
 
 /** The largest photo the API accepts. The same number as `MaxBytes` in `backend/internal/photos`. */
+/** @internal used only by tests or e2e/ */
 export const MAX_PHOTO_BYTES = 524288;
 
 /**
@@ -27,6 +28,7 @@ export function cropBox(width: number, height: number): CropBox {
 }
 
 /** True when an encoded photo is worth sending: not empty and not over the API's limit. */
+/** @internal used only by tests or e2e/ */
 export function fitsLimit(bytes: number): boolean {
   return bytes > 0 && bytes <= MAX_PHOTO_BYTES;
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getCatalog, proposeChores } from "./api";
+import { proposeChores } from "./api";
 
 function stubStorage(signedIn: boolean) {
   const data = new Map<string, string>();
@@ -43,30 +43,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-});
-
-describe("getCatalog", () => {
-  it("reads the entries in the order sent", async () => {
-    const fetch = stubFetch(Response.json({ entries: [{ id: "clean_bathroom", perRoom: true, ...FIELDS }] }));
-    const result = await getCatalog();
-    expect(result).toEqual({ kind: "ok", entries: [{ id: "clean_bathroom", perRoom: true, ...FIELDS }] });
-    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/catalog");
-  });
-
-  it("is an error for an entry that is malformed", async () => {
-    stubFetch(Response.json({ entries: [{ id: "x" }] }));
-    expect(await getCatalog()).toEqual({ kind: "error" });
-  });
-
-  it("is not-signed-in, offline or error like the other calls", async () => {
-    stubStorage(false);
-    expect(await getCatalog()).toEqual({ kind: "not-signed-in" });
-    stubStorage(true);
-    stubFetch(new TypeError("Failed to fetch"));
-    expect(await getCatalog()).toEqual({ kind: "offline" });
-    stubFetch(new Response("", { status: 500 }));
-    expect(await getCatalog()).toEqual({ kind: "error" });
-  });
 });
 
 describe("proposeChores", () => {

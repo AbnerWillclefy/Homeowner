@@ -15,15 +15,15 @@ export type CognitoFailure =
   | { kind: "network" }
   | { kind: "error" };
 
-export type CognitoOk = { kind: "ok" };
+type CognitoOk = { kind: "ok" };
 export type CognitoResult = CognitoOk | CognitoFailure;
 
-export interface SignInTokens {
+interface SignInTokens {
   idToken: string;
   refreshToken: string;
   expiresInSeconds: number;
 }
-export interface RefreshTokens {
+interface RefreshTokens {
   idToken: string;
   /** Present only if Cognito rotated it; otherwise keep the old one. */
   refreshToken?: string;

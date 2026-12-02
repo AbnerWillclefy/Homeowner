@@ -38,7 +38,7 @@ export function JoinInvite({ token, onDismiss, onFinished }: Props) {
 
   const failure = (reason: FailureReason | undefined) =>
     reason && (
-      <p role="alert" className="text-danger">
+      <p role="alert" className="my-2 text-danger">
         {t(FAILURE_KEY[reason])}
       </p>
     );
@@ -51,7 +51,7 @@ export function JoinInvite({ token, onDismiss, onFinished }: Props) {
 
   switch (state.kind) {
     case "loading":
-      return dialog("invite.join.heading", true, <p role="status">{t("invite.join.loading")}</p>);
+      return dialog("invite.join.heading", true, <p role="status" className="my-2">{t("invite.join.loading")}</p>);
 
     case "load-failed":
       return dialog(
@@ -70,7 +70,7 @@ export function JoinInvite({ token, onDismiss, onFinished }: Props) {
         "invite.join.heading",
         true,
         <>
-          <p role="alert">{t(DEAD_INVITE_KEY[state.why])}</p>
+          <p role="alert" className="my-2">{t(DEAD_INVITE_KEY[state.why])}</p>
           <ButtonRow
             end={
               <Button variant="secondary" onClick={onDismiss}>
@@ -86,7 +86,7 @@ export function JoinInvite({ token, onDismiss, onFinished }: Props) {
         "invite.leave.heading",
         true,
         <>
-          <p>{t("invite.leave.warning")}</p>
+          <p className="my-2">{t("invite.leave.warning")}</p>
           {failure(state.error)}
           <ButtonRow
             className="mt-2"

@@ -29,6 +29,7 @@ export function isIOS(env: PlatformEnv): boolean {
 }
 
 /** True when launched from the Home Screen icon rather than a browser tab. */
+/** @internal used only by tests or e2e/ */
 export function isStandalone(env: PlatformEnv): boolean {
   return env.displayModeStandalone || env.standaloneFlag === true;
 }

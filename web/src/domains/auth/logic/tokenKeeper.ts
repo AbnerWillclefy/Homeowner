@@ -2,9 +2,10 @@ import type { RefreshResult } from "../api/cognito";
 import type { Session, SessionStore } from "./session";
 
 /** Refresh a token that has less than this left, so a request does not race the expiry. */
+/** @internal used only by tests or e2e/ */
 export const REFRESH_MARGIN_MS = 60_000;
 
-export type RefreshOutcome = "refreshed" | "rejected" | "unavailable";
+type RefreshOutcome = "refreshed" | "rejected" | "unavailable";
 
 export interface TokenKeeperDeps {
   session: SessionStore;

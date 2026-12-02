@@ -2,7 +2,7 @@
 export interface Bar { up: number | null; down: number | null }
 export interface ChartLayout {
   bars: Bar[];
-  /** CSS `grid-template-rows`: the part above the baseline and the part below it share the plot by their largest values. */
+  /** CSS `grid-template-rows`: the part above the baseline and the part below it share the plot by their largest values, as fractions of 1fr. */
   rows: string;
   /** Every month is zero: the plot keeps its baseline and each bar is the 2px sliver. */
   empty: boolean;
@@ -18,7 +18,8 @@ export function chartLayout(values: number[]): ChartLayout {
   const empty = top === 0 && bottom === 0;
   return {
     bars: values.map((v) => ({ up: v >= 0 ? (top ? (v / top) * 100 : 0) : null, down: v < 0 ? (-v / bottom) * 100 : null })),
-    rows: empty ? "1fr 0fr" : `${top}fr ${bottom}fr`,
+    // Shares summing to 1fr: Chromium sizes a 0fr track's border as 1px per fr, so raw cents overflowed the plot.
+    rows: empty ? "1fr 0fr" : `${top / (top + bottom)}fr ${bottom / (top + bottom)}fr`,
     empty,
   };
 }

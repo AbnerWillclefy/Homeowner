@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    // named only in index.html's script tag
+    "src/main.tsx!",
+    // named only by VitePWA's srcDir/filename in vite.config.ts
+    "src/sw.ts!"
+  ],
+  // keeps e2e/, scripts/ and the config files out of the unused-file report
+  "project": ["src/**/*.{ts,tsx}!"],
+  "ignore": [
+    // test helpers: imported only by tests, which production mode does not count
+    "src/shared/query/testing.ts",
+    "src/shared/ui/testing.ts",
+    "src/shared/undo/testing.ts",
+    "src/domains/chores/testing/fixtures.ts",
+    "src/domains/dayplan/testing/fixtures.ts",
+    "src/domains/residents/testing/fixtures.ts"
+  ]
+}

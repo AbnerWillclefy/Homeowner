@@ -5,6 +5,7 @@ export const LEVELS = ["drained", "low", "normal", "energized"] as const;
 /** How much Energy a Resident says they have today. */
 export type Level = (typeof LEVELS)[number];
 
+/** @internal used only by tests or e2e/ */
 export function isLevel(value: unknown): value is Level {
   return typeof value === "string" && (LEVELS as readonly string[]).includes(value);
 }

@@ -36,19 +36,22 @@ function reasonLabel(keys: Readonly<Record<string, MessageKey>>, id: string | un
 }
 
 /** Why a Task is still in the pool; null before the day is planned, when there is no reason. */
+/** @internal used only by tests or e2e/ */
 export const poolReasonLabel = (id: string | undefined): Label | null => reasonLabel(POOL_REASON_KEYS, id);
 
 /** Why a Task was given to a Resident. */
+/** @internal used only by tests or e2e/ */
 export const assignmentReasonLabel = (id: string | undefined): Label | null =>
   reasonLabel(ASSIGNMENT_REASON_KEYS, id);
 
 /** The pool reason id for a Task its responsible Resident has not yet been given. Its words carry a name. */
-export const WAITING_FOR_RESPONSIBLE = "waiting_for_responsible";
+const WAITING_FOR_RESPONSIBLE = "waiting_for_responsible";
 
 /**
  * "Waiting for {name}". The caller reads "you"; a Resident the list does not hold (loading, failed, or they left
  * after the plan was made, which keeps its reason) reads as the responsible person.
  */
+/** @internal used only by tests or e2e/ */
 export function waitingForText(t: Translate, resident: Resident | undefined): string {
   if (!resident) return t("dayplan.pool.reason.waiting_for_responsible.unknown");
   if (resident.you) return t("dayplan.pool.reason.waiting_for_responsible.you");

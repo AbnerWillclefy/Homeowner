@@ -150,11 +150,13 @@ export const MAX_AXE_EXEMPT = 0;
 
 /**
  * The artboards a pull request's changed files select, sorted: the ones of each domain folder changed; else the four
- * tabs for an app frame change; else `Main` for shared code. A frame change that comes with a domain's screens is
+ * tabs for an app frame change; every screen for a change to `index.css`; else `Main` for shared code. A frame change that comes with a domain's screens is
  * wiring for them (routes, session), so the tabs would only bury the screens the change is about.
  */
 export function changedArtboards(changedFiles: string[]): string[] {
   const files = changedFiles.filter((f) => !/\.test\.tsx?$/.test(f) && !f.startsWith("web/src/sw"));
+  // The base styles reach every screen, so a change to them shoots all of them (what PAIRS_ALL does).
+  if (files.includes("web/src/index.css")) return Object.entries(SCREENS).flatMap(([name, entry]) => ("path" in entry ? [name] : [])).sort();
   const domains = new Set(files.map((f) => /^web\/src\/domains\/([^/]+)\//.exec(f)?.[1]).filter((d): d is string => d !== undefined));
   const picked = Object.entries(SCREENS).flatMap(([name, entry]) => ("domains" in entry && entry.domains.some((d) => domains.has(d)) ? [name] : []));
   if (picked.length > 0) return picked.sort();

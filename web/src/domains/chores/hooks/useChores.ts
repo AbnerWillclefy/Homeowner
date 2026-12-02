@@ -14,6 +14,7 @@ import { useUndoable, useUndoOverlay } from "../../../shared/undo/useUndoable";
 /** The overlay scope of the Chores list: its held and sending deletes (ADR 0029). */
 const SCOPE = "chores";
 
+/** @internal used only by tests or e2e/ */
 export type { ChoresState };
 
 /**

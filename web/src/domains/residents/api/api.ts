@@ -67,7 +67,7 @@ export async function getResidents(): Promise<ResidentsResult> {
 }
 
 /** The other Resident on a two-person Completion. */
-export interface Partner {
+interface Partner {
   id: string;
   name: string;
 }
@@ -197,6 +197,7 @@ export async function getResident(id: string): Promise<ResidentResult> {
 }
 
 /** The codes `PATCH /home/completions/{id}` refuses with (backend/internal/residents/move.go). */
+/** @internal used only by tests or e2e/ */
 export const MOVE_REJECTIONS = [
   "in_future",
   "too_old",

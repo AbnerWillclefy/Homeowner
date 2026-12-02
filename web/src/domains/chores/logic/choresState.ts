@@ -14,6 +14,7 @@ export type ChoreListsState =
 type Combined = { kind: "loading" } | { kind: "failed"; reason: Failure["kind"] } | { kind: "ready" };
 
 /** Loading while any view is loading; otherwise the first failure in order; otherwise ready. */
+/** @internal used only by tests or e2e/ */
 export function combineViews(views: QueryViewState<unknown>[]): Combined {
   if (views.some((v) => v.kind === "loading")) return { kind: "loading" };
   const failure = views.find((v) => v.kind === "failed");

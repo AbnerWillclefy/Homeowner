@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** Calls `onChange` when the browser goes online or offline; returns how to stop. */
-export function subscribeOnline(onChange: () => void): () => void {
+function subscribeOnline(onChange: () => void): () => void {
   window.addEventListener("online", onChange);
   window.addEventListener("offline", onChange);
   return () => {

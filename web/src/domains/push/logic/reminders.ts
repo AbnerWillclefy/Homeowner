@@ -1,6 +1,7 @@
 import type { SaveResult, SubscriptionJSON, VapidKeyResult } from "../api/api";
 import { base64UrlToBytes, bytesEqual } from "./vapidKey";
 
+/** @internal used only by tests or e2e/ */
 export interface PushSubscriptionLike {
   endpoint: string;
   options: { applicationServerKey: ArrayBuffer | null };

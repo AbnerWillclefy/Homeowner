@@ -6,6 +6,7 @@ export const EFFORT_LEVELS = ["very_light", "light", "medium", "heavy", "very_he
 export type EffortLevel = (typeof EFFORT_LEVELS)[number];
 
 /** The level for an Effort in points; null for anything outside 1 to 5, so the API's field error can still show. */
+/** @internal used only by tests or e2e/ */
 export function effortToLevel(effort: number): EffortLevel | null {
   return Number.isInteger(effort) ? (EFFORT_LEVELS[effort - 1] ?? null) : null;
 }
@@ -15,6 +16,7 @@ export function levelToEffort(level: EffortLevel): number {
 }
 
 /** The label key of a level. */
+/** @internal used only by tests or e2e/ */
 export function effortLevelKey(level: EffortLevel): MessageKey {
   return `effort.level.${level}`;
 }

@@ -5,7 +5,7 @@ import { residentsKey, residentsQuery } from "../api/queries";
 import { useLaunchStaleTime } from "../../../shared/query/useLaunchStaleTime";
 import { viewOf } from "../../../shared/query/view";
 
-export type ResidentsState =
+type ResidentsState =
   /** Waiting for the first answer, or there is no Home yet. */
   | { kind: "loading" }
   | { kind: "ready"; residents: Resident[] }

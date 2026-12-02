@@ -24,6 +24,7 @@ export type ConfirmResult = { kind: "ok"; photoUrl: string } | Failure;
 export type RemoveResult = { kind: "ok" } | Failure;
 
 /** An Upload from the API's answer, or null when it is not one. */
+/** @internal used only by tests or e2e/ */
 export function parseUpload(raw: unknown): Upload | null {
   const body = typeof raw === "object" ? (raw as Record<string, unknown> | null) : null;
   const { key, url, method, headers } = body ?? {};

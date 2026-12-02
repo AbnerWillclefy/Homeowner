@@ -4,6 +4,7 @@ import type { CheckInState, SaveFailure } from "./state";
 type LoadReason = Extract<CheckInState, { kind: "failed" }>["reason"];
 
 /** Shown when loading the Check-in fails. A new failure kind fails the typecheck here until it has a message. */
+/** @internal used only by tests or e2e/ */
 export const LOAD_FAILURE_KEY: Record<LoadReason, MessageKey> = {
   offline: "checkin.load.offline",
   error: "checkin.load.error",

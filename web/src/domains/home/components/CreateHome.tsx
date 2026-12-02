@@ -56,7 +56,7 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
   }, [step]);
 
   const stepLine = (
-    <p ref={stepRef} tabIndex={-1} className="text-text-muted">
+    <p ref={stepRef} tabIndex={-1} className="my-2 text-text-muted">
       {t("home.create.step", {
         step: STEPS.indexOf(step) + 1,
         total: STEPS.length,
@@ -70,7 +70,7 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
       flow.setStep("questions");
     };
     return (
-      <section aria-labelledby="create-home-heading">
+      <section aria-labelledby="create-home-heading" className="mt-8">
         {stepLine}
         <Heading id="create-home-heading">
           {t("home.create.heading")}
@@ -84,7 +84,7 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
             onChange={flow.changeSettings}
           />
           {Object.keys(flow.settingsErrors).length > 0 && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t("home.invalid.summary")}
             </p>
           )}
@@ -104,7 +104,7 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
       flow.continueFromQuestions();
     };
     return (
-      <section aria-labelledby="create-questions-heading">
+      <section aria-labelledby="create-questions-heading" className="mt-8">
         {stepLine}
         <Heading id="create-questions-heading">{t("catalog.questions.heading")}</Heading>
         <form onSubmit={onSubmit} noValidate>
@@ -117,19 +117,19 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
           />
 
           {flow.suggest.kind === "invalid" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t("catalog.questions.invalid")}
             </p>
           )}
           {flow.suggest.kind === "failed" && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="my-2 text-danger">
               {t(SUGGEST_FAILURE_KEY[flow.suggest.reason])}
             </p>
           )}
 
           {flow.suggest.kind === "confirming" ? (
             <div role="group" aria-labelledby="create-regenerate-prompt">
-              <p id="create-regenerate-prompt">
+              <p id="create-regenerate-prompt" className="my-2">
                 {t("catalog.regenerate.prompt")}
               </p>
               <ButtonRow
@@ -186,12 +186,12 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
         headingLevel={Heading}
       />
       {flow.hasItemErrors && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="my-2 text-danger">
           {t("home.invalid.summary")}
         </p>
       )}
       {flow.create.kind === "failed" && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="my-2 text-danger">
           {t(SAVE_FAILURE_KEY[flow.create.reason])}
         </p>
       )}

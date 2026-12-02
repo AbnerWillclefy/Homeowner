@@ -1,12 +1,6 @@
-import type { Chore, ChoreInput, Failure } from "../../chores/api/api";
+import type { ChoreInput, Failure } from "../../chores/api/api";
 import type { FieldCodes } from "../../home/api/api";
 import { authedRequest } from "../../auth/api/client";
-
-/** One Catalog Chore. `id` is the Catalog id (for example `clean_bathroom`), not a stored Chore's id. */
-export interface CatalogEntry extends Omit<Chore, "responsibleResidentId"> {
-  /** Whether the entry repeats once per room. */
-  perRoom: boolean;
-}
 
 /** A Chore the questionnaire calls for. `instance` is 1-based when the answers produce several, else null. */
 export interface Proposal extends ChoreInput {
@@ -22,8 +16,6 @@ export interface AnswersBody {
   collection?: { trash: number[]; recycling: number[] };
   habits?: { cooking: string; dishwasher: boolean; washingMachine: boolean };
 }
-
-export type GetCatalogResult = { kind: "ok"; entries: CatalogEntry[] } | Failure;
 
 export type ProposeResult = { kind: "ok"; proposals: Proposal[] } | { kind: "invalid"; fields: FieldCodes } | Failure;
 
@@ -58,12 +50,6 @@ function parseFields(body: Record<string, unknown>): ChoreInput | null {
   return { name, category, demands, baseEffort, importance, people, intervalDays, allowedWeekdays, buildsUp };
 }
 
-function parseEntry(body: unknown): CatalogEntry | null {
-  if (!isRecord(body) || typeof body.id !== "string" || typeof body.perRoom !== "boolean") return null;
-  const fields = parseFields(body);
-  return fields ? { id: body.id, perRoom: body.perRoom, ...fields } : null;
-}
-
 function parseProposal(body: unknown): Proposal | null {
   if (!isRecord(body) || typeof body.catalogId !== "string") return null;
   const { instance } = body;
@@ -83,18 +69,6 @@ function parseList<T>(body: unknown, key: string, parse: (item: unknown) => T | 
     items.push(item);
   }
   return items;
-}
-
-export async function getCatalog(): Promise<GetCatalogResult> {
-  try {
-    const result = await authedRequest({ url: "/catalog" });
-    if (result.kind === "not-signed-in") return result;
-    if (result.response.status !== 200) return { kind: "error" };
-    const entries = parseList(result.response.data, "entries", parseEntry);
-    return entries ? { kind: "ok", entries } : { kind: "error" };
-  } catch {
-    return { kind: "offline" };
-  }
 }
 
 /** Turns the answers into proposed Chores. Writes nothing, so it can be called as often as needed. */

@@ -49,9 +49,9 @@ export function HomeGate({
     case "failed":
       if (state.kind !== "failed") return null;
       return (
-        <section aria-labelledby="home-load-heading">
+        <section aria-labelledby="home-load-heading" className="mt-8">
           <h1 id="home-load-heading">{t("home.settings.heading")}</h1>
-          <p role="alert" className="text-danger">
+          <p role="alert" className="my-2 text-danger">
             {t(LOAD_FAILURE_KEY[state.reason])}
           </p>
           {state.reason !== "not-signed-in" && (
