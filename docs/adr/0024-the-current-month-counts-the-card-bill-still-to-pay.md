@@ -24,3 +24,5 @@ A bill is paid when a debit off the cards of exactly its total posts between its
 ## Amendment
 
 "Every other month keeps ADR 0021" holds only for months before the current one and horizons without it. Each month after the current one counts the next bill after the one the current month counts (the bill due in the month plus the months from the current month to that bill's due month, 0 when it is due in the current month), so a bill is never counted in two months and no month is left without one (#755).
+
+The Month-end balance counts a card bill in the month it is due ([ADR 0032](0032-the-projection-follows-the-bank-balance.md)); the Leftover keeps this ADR.

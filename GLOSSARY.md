@@ -154,12 +154,12 @@ A purchase paid in several equal parts over several months. Each part is a Trans
 _Avoid_: Financing, Loan, Subscription
 
 **Monthly income**:
-The money a User expects to receive each month, which Finances compares with what is spent.
+The money a User expects to receive each month, which Finances compares with what is spent. It is also the fallback income of the Month-end balance: in the current month until the real income arrives, and in every later month.
 _Avoid_: Salary, Revenue, Earnings
 
 **Leftover**:
 What remains of the Monthly income after everything a month takes: Monthly income − (the card bill each month counts: in the current month the bill still to pay, in later months the next bill after it + other Bills to pay + installments off the card + Planned spending + money already spent off the card this month + the larger of the month's Saving and the Monthly contribution). It can be negative, and is absent when no Monthly income is set.
-_Avoid_: Balance, Surplus, Savings
+_Avoid_: Balance (that is the Month-end balance), Surplus, Savings
 
 **Daily allowance**:
 The Leftover with the Planned spending added back, divided by the days left in the month, today included (São Paulo calendar): the Planned spending is what those days are for, so it is not taken out twice. It is negative when that sum is, and absent when no Monthly income is set or the month is not the current one.
@@ -180,6 +180,10 @@ _Avoid_: Average spending, Pace (the month's cumulative chart)
 **Leftover at current pace**:
 The same sum as the Leftover, with every Spending Category planning its Usual spending instead of its Spending limit. Compared with the Leftover it shows what the month would leave if the Resident spent as usual. Absent when no Monthly income is set. In pt-BR, "Sobra no ritmo atual".
 _Avoid_: Pace (the month's cumulative chart), Projected leftover
+
+**Month-end balance**:
+The money a User's checking Sources will hold when a month ends. The current month starts from today's latest balance of each checking Source (savings Sources left out), each later month from the previous month's Month-end balance. It ends at that start + the month's income still to come − what the month still pays, where a card bill counts in the month it is due, never earlier. The month's income is the Monthly income until one income Transaction of at least half of it arrives on a checking Source. From then on the current month adds no income, since it is already inside today's balance; each later month adds the Monthly income. Two of them: by plan and at current pace (planned spending from the Usual spending). Absent without a Monthly income and for months before the current one. In pt-BR, "Saldo no fim do mês".
+_Avoid_: Leftover, Balance (alone), Projected balance
 
 **Saving**:
 Money a User puts aside, such as money moved into an investment, net of what they take back. It is neither spending nor a Transfer: it is left out of spending totals and lowers the Leftover. The Transaction type is `saving`.
