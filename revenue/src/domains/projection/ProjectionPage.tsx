@@ -2,17 +2,17 @@ import { Button, EmptyState, Skeleton } from "@homeowner/bedrock";
 import { LineChart } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { useHideValues } from "../../shared/HideValues";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { PageHeader } from "../../shared/PageHeader";
 import { useMediaQuery } from "../../shared/useMediaQuery";
 import { MonthDetail } from "./components/MonthDetail";
 import { MonthsList } from "./components/MonthsList";
 import { MonthsTable } from "./components/MonthsTable";
+import { FarLimits } from "./components/FarLimits";
 import { PlansInProgress } from "./components/PlansInProgress";
 import { ProjectionChart } from "./components/ProjectionChart";
-import { useMoney } from "./hooks/useMoney";
 import { useProjection } from "./hooks/useProjection";
+import { farLimits } from "./logic/farLimits";
 import { plansInProgress } from "./logic/plansInProgress";
 import { projectionRow, type Series, seriesCents } from "./logic/projectionRow";
 
@@ -20,29 +20,27 @@ import { projectionRow, type Series, seriesCents } from "./logic/projectionRow";
 const DESKTOP = "(min-width: 1024px)";
 
 /**
- * "Projeção" at `/projection`: what each of the next twelve months already has to pay and what is left of the Monthly
- * income, then the Installment plans in progress. A chart of the Leftovers (by the plan or at the current pace, one at a
- * time) and the chosen month's sum, then all twelve months: a table on a desktop, a list on a phone. It states a
- * forecast and never commands: a month over the income is a minus sign and "Falta". The chosen month and the series
- * are local state (this month and by plan at first), not `useMonthParam`, which refuses a future month. Monthly income
- * is edited in Settings.
+ * "Projeção" at `/projection`: the Month-end balance of each of the next twelve months, by the plan or at the current
+ * pace (one at a time), the chosen month's chain, all twelve months (a table on a desktop, a list on a phone), the
+ * Spending limits far from the Usual spending, then the Installment plans in progress. It states a forecast and never
+ * commands: a month under zero is a minus sign and "Falta". The chosen month and the series are local state (this month
+ * and by plan at first), not `useMonthParam`, which refuses a future month. Monthly income is edited in Settings.
  */
 export function ProjectionPage() {
   const { t } = useI18n();
   const desktop = useMediaQuery(DESKTOP);
   const { from, data, loading, failed, reload } = useProjection();
-  const { hidden } = useHideValues();
-  const money = useMoney();
   const [chosen, setChosen] = useState<string | null>(null);
   const [series, setSeries] = useState<Series>("plan");
   const plans = data ? plansInProgress(data.months) : [];
   const rows = data ? data.months.map(projectionRow) : [];
+  const limits = data ? farLimits(data.limits) : [];
   const income = data?.monthlyIncomeCents ?? null;
   const selected = rows.find((r) => r.month === (chosen ?? from)) ?? rows[0];
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title={t("nav.projection")} subtitle={income !== null && !hidden ? t("projection.introIncome", { amount: money(income) }) : t("projection.intro")} hideValues />
+      <PageHeader title={t("nav.projection")} subtitle={t("projection.intro")} hideValues />
 
       {loading ? (
         <div role="status" className="flex flex-col gap-4">
@@ -63,7 +61,7 @@ export function ProjectionPage() {
           ) : (
             <>
               <ProjectionChart months={rows.map((r) => r.month)} values={rows.map((r) => seriesCents(r, series) ?? 0)} series={series} onSeries={setSeries} selected={selected.month} onSelect={setChosen} desktop={desktop} />
-              <MonthDetail row={selected} income={income} series={series} />
+              <MonthDetail row={selected} from={from} series={series} />
             </>
           )}
           {desktop ? (
@@ -71,6 +69,7 @@ export function ProjectionPage() {
           ) : (
             <MonthsList rows={rows} from={from} series={series} selected={selected.month} onSelect={setChosen} />
           )}
+          {limits.length > 0 && <FarLimits limits={limits} />}
           {plans.length > 0 && <PlansInProgress plans={plans} />}
         </div>
       )}

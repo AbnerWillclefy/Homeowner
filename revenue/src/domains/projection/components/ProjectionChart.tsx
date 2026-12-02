@@ -6,7 +6,7 @@ import { chartLayout, shortMonth } from "../logic/chart";
 import type { Series } from "../logic/projectionRow";
 
 /**
- * The shown Leftover of each month as bars, one series at a time: brand when positive, danger when negative, the
+ * The shown Month-end balance of each month as bars, one series at a time: brand when positive, danger when negative, the
  * chosen month in the text colour. Each bar is a button named with its month and amount (hidden while the toggle is
  * on), so the keyboard and screen readers choose a month here as well as in the list or table.
  */
@@ -24,6 +24,7 @@ export function ProjectionChart({ months, values, series, onSeries, selected, on
           <SegmentedControl block label={t("projection.mode")} value={series} onValueChange={(s) => onSeries(s as Series)} options={[{ value: "plan", label: t("projection.mode.plan") }, { value: "pace", label: t("projection.mode.pace") }]} />
         </div>
       </div>
+      <span className="caption text-text-muted">{t(series === "pace" ? "projection.source.pace" : "projection.source.plan")}</span>
       <div className={`${grid} h-40 desktop:h-60`}>
         {bars.map((b, i) => {
           const chosen = months[i] === selected;
