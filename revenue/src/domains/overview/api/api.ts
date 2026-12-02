@@ -30,11 +30,22 @@ export interface CommitmentMonth {
   dailyAllowanceCents?: number;
   /** Absent with no Monthly income. */
   pace?: Pace;
+  /** The Month-end balance chain: all absent without a Monthly income and on months before the current one. The month's start, the income it brings, how it ends by plan and at current pace. */
+  startBalanceCents?: number;
+  incomeCents?: number;
+  /** True when the month's income is already in the balance, so it is not added again. */
+  incomeReceived?: boolean;
+  endBalanceCents?: number;
+  paceEndBalanceCents?: number;
+  /** Current month only: the card bills it counts that fall due after it. */
+  cardBillsDueLaterCents?: number;
 }
 
 export interface Commitments {
   monthlyIncomeCents: number | null;
   months: CommitmentMonth[];
+  /** Each Spending limit with the category's Usual spending, in category order. */
+  limits: { category: string; limitCents: number; usualCents: number }[];
 }
 
 /** One month of `GET /me/finance/history`: the month's result is `incomeCents - spentCents - savedCents`. */
@@ -63,6 +74,7 @@ async function read<T>(url: string, params: Record<string, string>, parse: (body
 function parseCommitments(body: unknown): Commitments | null {
   if (!isObject(body) || !Array.isArray(body.months)) return null;
   if (body.monthlyIncomeCents !== null && !isNum(body.monthlyIncomeCents)) return null;
+  if (!list(body.limits, (l) => typeof l.category === "string" && isNum(l.limitCents) && isNum(l.usualCents))) return null;
   const valid = body.months.every(
     (m) =>
       isObject(m) &&
@@ -80,6 +92,12 @@ function parseCommitments(body: unknown): Commitments | null {
       optNum(m.savingCents) &&
       optNum(m.leftoverCents) &&
       optNum(m.dailyAllowanceCents) &&
+      optNum(m.startBalanceCents) &&
+      optNum(m.incomeCents) &&
+      (m.incomeReceived === undefined || typeof m.incomeReceived === "boolean") &&
+      optNum(m.endBalanceCents) &&
+      optNum(m.paceEndBalanceCents) &&
+      optNum(m.cardBillsDueLaterCents) &&
       (m.pace === undefined || (isObject(m.pace) && isNum(m.pace.lineEndCents) && Array.isArray(m.pace.spentCents) && m.pace.spentCents.every(isNum))),
   );
   return valid ? (body as unknown as Commitments) : null;
