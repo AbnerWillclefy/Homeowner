@@ -1,33 +1,45 @@
 import type { CommitmentMonth } from "../../overview/api/api";
-import { monthRows } from "../../overview/logic/monthRows";
 
-/** A month as the table's columns. Off-card installments sit in `bills`. */
+/** A month's Month-end balance chain. Every figure is null when the API leaves it out (no Monthly income, or a month before the current one). */
 export interface ProjectionRow {
   month: string;
-  cardsCents: number;
-  billsCents: number;
-  plannedCents: number;
-  /** Spent off the card: the API sends it for the current month only. */
-  spentCents: number | undefined;
-  savingCents: number | undefined;
-  /** Null when no Monthly income is set. */
+  startCents: number | null;
+  incomeCents: number | null;
+  /** The income is already in the start balance, so it is not added again. */
+  incomeReceived: boolean;
+  /** The Month-end balance by plan, and at the current pace. */
+  endCents: number | null;
+  paceEndCents: number | null;
+  /** What the month still pays, by plan and at the current pace: start + income not yet received - end. */
+  toPayCents: number | null;
+  paceToPayCents: number | null;
+  /** The Leftover by plan and at the current pace. */
   leftoverCents: number | null;
-  /** The Leftover if spending goes on at the current pace; null when no Monthly income is set. */
   paceLeftoverCents: number | null;
+  /** The current month's bridge only: card bills due after it, and the rest, which the API does not send (end - Leftover - due later). */
+  dueLaterCents: number | null;
+  carriedInCents: number | null;
 }
 
 export function projectionRow(m: CommitmentMonth): ProjectionRow {
-  const { groups, leftoverCents } = monthRows(m);
-  const cents = (id: string) => groups.find((g) => g.id === id)?.cents;
+  const startCents = m.startBalanceCents ?? null;
+  const incomeCents = m.incomeCents ?? null;
+  const incomeReceived = m.incomeReceived === true;
+  const endCents = m.endBalanceCents ?? null;
+  const paceEndCents = m.paceEndBalanceCents ?? null;
+  const leftoverCents = m.leftoverCents ?? null;
+  const dueLaterCents = m.cardBillsDueLaterCents ?? null;
+  const toPay = (end: number | null) => (startCents === null || incomeCents === null || end === null ? null : startCents + (incomeReceived ? 0 : incomeCents) - end);
   return {
-    month: m.month, cardsCents: cents("cards") ?? 0, billsCents: cents("bills") ?? 0, plannedCents: cents("planned") ?? 0,
-    spentCents: cents("spent"), savingCents: cents("saving"), leftoverCents,
-    paceLeftoverCents: m.paceLeftoverCents ?? null,
+    month: m.month, startCents, incomeCents, incomeReceived, endCents, paceEndCents,
+    toPayCents: toPay(endCents), paceToPayCents: toPay(paceEndCents),
+    leftoverCents, paceLeftoverCents: m.paceLeftoverCents ?? null,
+    dueLaterCents, carriedInCents: endCents === null || leftoverCents === null || dueLaterCents === null ? null : endCents - leftoverCents - dueLaterCents,
   };
 }
 
-/** Which Leftover the chart, the list and the detail show: by the plan's limits or at the current pace. */
+/** Which Month-end balance the chart, the list and the detail show: by the plan's limits or at the current pace. */
 export type Series = "plan" | "pace";
 
-/** The shown series' Leftover; null when no Monthly income is set. */
-export const seriesCents = (row: ProjectionRow, series: Series) => (series === "pace" ? row.paceLeftoverCents : row.leftoverCents);
+/** The shown series' Month-end balance; null when the month has none. */
+export const seriesCents = (row: ProjectionRow, series: Series) => (series === "pace" ? row.paceEndCents : row.endCents);
