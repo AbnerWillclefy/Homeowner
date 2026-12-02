@@ -163,6 +163,13 @@ type (
 		LeftoverCents       *int64            `json:"leftoverCents,omitempty"`
 		PaceLeftoverCents   *int64            `json:"paceLeftoverCents,omitempty"`
 		DailyAllowanceCents *int64            `json:"dailyAllowanceCents,omitempty"`
+		// The Month-end balance chain, with an income only; CardBillsDueLaterCents on the current month.
+		StartBalanceCents      *int64 `json:"startBalanceCents,omitempty"`
+		IncomeCents            *int64 `json:"incomeCents,omitempty"`
+		IncomeReceived         *bool  `json:"incomeReceived,omitempty"`
+		EndBalanceCents        *int64 `json:"endBalanceCents,omitempty"`
+		PaceEndBalanceCents    *int64 `json:"paceEndBalanceCents,omitempty"`
+		CardBillsDueLaterCents *int64 `json:"cardBillsDueLaterCents,omitempty"`
 	}
 	cardLineView struct {
 		Name        string  `json:"name"`
@@ -294,7 +301,9 @@ func redactCommitments(c finance.CommitmentsResponse, months int, cards []financ
 	for _, m := range c.Months[:min(months, len(c.Months))] {
 		v := commitmentMonthView{Month: m.Month, Cards: []cardLineView{}, OtherBills: []otherBillView{}, Installments: []installmentView{},
 			Planned: []plannedView{}, PlannedCents: m.PlannedCents, SavingCents: m.SavingCents, TotalCents: m.TotalCents,
-			LeftoverCents: m.LeftoverCents, PaceLeftoverCents: m.PaceLeftoverCents, DailyAllowanceCents: m.DailyAllowanceCents}
+			LeftoverCents: m.LeftoverCents, PaceLeftoverCents: m.PaceLeftoverCents, DailyAllowanceCents: m.DailyAllowanceCents,
+			StartBalanceCents: m.StartBalanceCents, IncomeCents: m.IncomeCents, IncomeReceived: m.IncomeReceived, EndBalanceCents: m.EndBalanceCents,
+			PaceEndBalanceCents: m.PaceEndBalanceCents, CardBillsDueLaterCents: m.CardBillsDueLaterCents}
 		for _, l := range m.Cards {
 			name := l.Name
 			if l.Manual {
