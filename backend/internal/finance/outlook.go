@@ -751,6 +751,7 @@ type MonthEnd struct {
 // The planned spending of the current month is taken out of it though a card may bill it next
 // month; later card bills hold only charges already posted, so nothing counts it twice.
 //
+// shortcut: a closed bill from typed days (no bank bill) stays still to pay until its due day though paid early, so the chain is low by it meanwhile; upgrade when the bank's bills are read for every card or a User reports it.
 // shortcut: an income on a savings Source counts as received though it is not in start, upgrade when a User reports it.
 func monthEnds(outlook []MonthOutlook, rows []Txn, cards []Card, start int64, income *int64, today, from time.Time) []*MonthEnd {
 	out := make([]*MonthEnd, len(outlook))
