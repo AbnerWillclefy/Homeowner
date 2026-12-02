@@ -10,8 +10,8 @@ describe("chartLayout", () => {
   });
 
   it("gives the whole plot to the part above when no month is negative, at most 1fr", () => {
-    // Chromium sizes the 0fr track's 1px border as 1px per fr, so 368831fr grew the plot to 368831px.
-    expect(chartLayout([368831, 104424]).rows).toBe("1fr 0fr");
+    // Chromium sizes the 0fr track's 1px border as 1px per fr, so 300000fr grew the plot to 300000px.
+    expect(chartLayout([300000, 100000]).rows).toBe("1fr 0fr");
     expect(chartLayout([10, 0]).bars[1]).toEqual({ up: 0, down: null });
   });
 
