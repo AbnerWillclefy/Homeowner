@@ -17,7 +17,7 @@ export function ProjectionChart({ months, values, series, onSeries, selected, on
   const grid = "grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-1";
 
   return (
-    <Card variant={desktop ? "default" : "compact"} role="region" aria-labelledby="projection-chart" className="min-w-0 desktop:col-span-8">
+    <Card variant={desktop ? "default" : "compact"} role="region" aria-labelledby="projection-chart" className="min-w-0 self-start desktop:col-span-8">
       <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-between">
         <CardLabel id="projection-chart">{t("projection.chart")}</CardLabel>
         <div className="desktop:w-70">

@@ -13,7 +13,7 @@ export function FarLimits({ limits }: { limits: Commitments["limits"] }) {
   const { t } = useI18n();
   const money = useMoney();
   return (
-    <Card variant="compact" role="region" aria-labelledby="projection-limits" className="min-w-0 self-start desktop:col-span-6">
+    <Card variant="compact" role="region" aria-labelledby="projection-limits" className="min-w-0 self-start desktop:col-span-6 desktop:p-6">
       <CardLabel id="projection-limits">{t("projection.limits")}</CardLabel>
       <ul className="divide-y divide-border">
         {limits.map((l) => (
