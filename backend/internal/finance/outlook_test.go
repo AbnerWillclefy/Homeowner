@@ -685,3 +685,194 @@ func TestOutlookLaterMonthsFollowTheBillTheCurrentMonthCounts(t *testing.T) {
 		}
 	}
 }
+
+func TestMonthEnds(t *testing.T) {
+	t.Parallel()
+	d := func(s string) time.Time { v, _ := time.Parse(time.DateOnly, s); return v }
+	i64 := func(v int64) *int64 { return &v }
+	const salary, start = 1_000_000, 500_000
+	row := func(src, typ, day string, cents int64) Txn {
+		return Txn{SourceID: src, Type: typ, PostedOn: d(day), Posted: d(day), AmountCents: cents}
+	}
+	buy := func(card string, closeDay, dueDay int, posted string, cents int64) Txn {
+		p := d(posted)
+		return Txn{SourceID: card, PostedOn: CountsOn(p, "credit_card", closeDay, dueDay), Posted: p, AmountCents: -cents, Type: "expense"}
+	}
+	typed := func(id string, closeDay, dueDay int, bills ...StoredBill) []Card {
+		return []Card{{ID: id, Name: id, CloseDay: closeDay, DueDay: dueDay, BillDaysKnown: closeDay > 0, Bills: bills}}
+	}
+	octBill := StoredBill{ClosesOn: d("2026-10-20"), DueOn: d("2026-10-27"), TotalCents: 475871, Paid: true}
+	novBill := StoredBill{ClosesOn: d("2026-11-20"), DueOn: d("2026-11-28"), TotalCents: 273363}
+	nubank := func(posted string, cents int64) Txn { return buy("a", 28, 5, posted, cents) }
+	// me is the expected figures of one month; due is the card bills due later (month 0 only).
+	type me struct {
+		start, income int64
+		received      bool
+		end, paceEnd  int64
+		due           int64
+	}
+	type tc struct {
+		today, from  string // today "" is unknown
+		rows         []Txn
+		cards        []Card
+		manual       []ManualCard
+		bills        []MonthBill // month 0
+		income       *int64
+		contribution int64
+		limits, base map[string]int64
+		want         []*me // one per month asked; nil is no entry
+		// carried is what the current month's Leftover took out of the money before the month's
+		// start: spent off the cards, paid Bills, Manual cards due before today, saving made.
+		carried int64
+	}
+	absent := []*me{nil, nil, nil}
+	for name, c := range map[string]tc{
+		"no income row: the Monthly income is added on top of the balance, a closed bank bill due this month is still to pay": {
+			today: "2026-11-23", from: "2026-11-01", cards: typed("a", 20, 28, octBill, novBill), income: i64(salary),
+			want: []*me{{start, salary, false, start + salary - 273363, start + salary - 273363, 0}, {start + salary - 273363, salary, false, start + 2*salary - 273363, start + 2*salary - 273363, 0}, {start + 2*salary - 273363, salary, false, start + 3*salary - 273363, start + 3*salary - 273363, 0}},
+		},
+		"one income of exactly half the Monthly income: received, the small Pix is summed, the income is not added again": {
+			today: "2026-11-23", from: "2026-11-01", cards: typed("a", 20, 28, octBill, novBill), income: i64(salary),
+			rows: []Txn{row("chk", "income", "2026-11-05", 500_000), row("chk", "income", "2026-11-06", 1_000)},
+			want: []*me{{start, 501_000, true, start - 273363, start - 273363, 0}},
+		},
+		"an income a centavo under half with a cashback is not the salary": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			rows: []Txn{row("chk", "income", "2026-11-05", 499_999), row("chk", "income", "2026-11-06", 5_000)},
+			want: []*me{{start, salary, false, start + salary, start + salary, 0}},
+		},
+		"an income on a card Source is ignored": {
+			today: "2026-11-23", from: "2026-11-01", cards: typed("a", 20, 28, octBill, novBill), income: i64(salary),
+			rows: []Txn{row("a", "income", "2026-11-05", 600_000)},
+			want: []*me{{start, salary, false, start + salary - 273363, start + salary - 273363, 0}},
+		},
+		"a transfer is never income": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			rows: []Txn{row("chk", "transfer", "2026-11-05", 600_000)},
+			want: []*me{{start, salary, false, start + salary, start + salary, 0}},
+		},
+		"a Manual card due yesterday is already out of the balance": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			manual: []ManualCard{{ID: "m", Name: "m", DueDay: 22, Bills: []ManualBill{{d("2026-11-01"), 20_000}}}},
+			want:   []*me{{start, salary, false, start + salary, start + salary, 0}}, carried: 20_000,
+		},
+		"a Manual card due tomorrow is still to pay": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			manual: []ManualCard{{ID: "m", Name: "m", DueDay: 24, Bills: []ManualBill{{d("2026-11-01"), 20_000}}}},
+			want:   []*me{{start, salary, false, start + salary - 20_000, start + salary - 20_000, 0}},
+		},
+		"a paid Bill is out of the balance, an unpaid one is still to pay": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			bills: []MonthBill{{BillResponse: BillResponse{ID: "p", Name: "p", ExpectedCents: 30_000}, Paid: true}, {BillResponse: BillResponse{ID: "u", Name: "u", ExpectedCents: 20_000}}},
+			want:  []*me{{start, salary, false, start + salary - 20_000, start + salary - 20_000, 0}}, carried: 30_000,
+		},
+		"a saving above the contribution leaves nothing still to put aside": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary), contribution: 20_000,
+			rows:    []Txn{row("chk", "saving", "2026-11-05", -30_000)},
+			want:    []*me{{start, salary, false, start + salary, start + salary, 0}},
+			carried: 30_000,
+		},
+		"a saving under the contribution leaves the rest still to put aside": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary), contribution: 20_000,
+			rows:    []Txn{row("chk", "saving", "2026-11-05", -5_000)},
+			want:    []*me{{start, salary, false, start + salary - 15_000, start + salary - 15_000, 0}},
+			carried: 5_000,
+		},
+		"spending off the cards is already out of the balance": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			rows:    []Txn{row("chk", "expense", "2026-11-05", -40_000)},
+			want:    []*me{{start, salary, false, start + salary, start + salary, 0}},
+			carried: 40_000,
+		},
+		"the pace chain carries its own start and later months start at the previous end": {
+			today: "2026-11-23", from: "2026-11-01", income: i64(salary),
+			limits: map[string]int64{"groceries": 60_000}, base: map[string]int64{"groceries": 100_000},
+			want: []*me{{start, salary, false, start + salary - 60_000, start + salary - 100_000, 0}, {start + salary - 60_000, salary, false, start + 2*salary - 120_000, start + 2*salary - 200_000, 0}, {start + 2*salary - 120_000, salary, false, start + 3*salary - 180_000, start + 3*salary - 300_000, 0}},
+		},
+		"a bill due early next month leaves this month and counts once in next month's": {
+			today: "2026-11-30", from: "2026-11-01", cards: typed("a", 28, 5, StoredBill{ClosesOn: d("2026-11-28"), DueOn: d("2026-12-05"), TotalCents: 1000}), income: i64(salary),
+			rows: []Txn{nubank("2026-11-10", 1000), nubank("2026-11-29", 40)},
+			want: []*me{{start, salary, false, start + salary, start + salary, 1000}, {start + salary, salary, false, start + 2*salary - 1000, start + 2*salary - 1000, 0}, {start + 2*salary - 1000, salary, false, start + 3*salary - 1040, start + 3*salary - 1040, 0}},
+		},
+		"a charge on the closing day is in the next bill, counted once": {
+			today: "2026-11-30", from: "2026-11-01", cards: typed("a", 28, 5), income: i64(salary),
+			rows: []Txn{nubank("2026-11-20", 100), nubank("2026-11-28", 70)},
+			want: []*me{{start, salary, false, start + salary, start + salary, 100}, {start + salary, salary, false, start + 2*salary - 100, start + 2*salary - 100, 0}, {start + 2*salary - 100, salary, false, start + 3*salary - 170, start + 3*salary - 170, 0}},
+		},
+		"a card whose due day is before its closing day: the closed bill is due next month": {
+			today: "2026-11-23", from: "2026-11-01", cards: typed("a", 20, 10), income: i64(salary),
+			rows: []Txn{buy("a", 20, 10, "2026-11-05", 100), buy("a", 20, 10, "2026-11-21", 50)},
+			want: []*me{{start, salary, false, start + salary, start + salary, 100}, {start + salary, salary, false, start + 2*salary - 100, start + 2*salary - 100, 0}, {start + 2*salary - 100, salary, false, start + 3*salary - 150, start + 3*salary - 150, 0}},
+		},
+		"a card with no typed days counts by month and is due in it": {
+			today: "2026-11-23", from: "2026-11-01", cards: []Card{{ID: "a", Name: "a"}}, income: i64(salary),
+			rows: []Txn{{SourceID: "a", Type: "expense", PostedOn: d("2026-11-10"), Posted: d("2026-11-10"), AmountCents: -100}, {SourceID: "a", Type: "expense", PostedOn: d("2026-12-10"), Posted: d("2026-12-10"), AmountCents: -30}},
+			want: []*me{{start, salary, false, start + salary - 100, start + salary - 100, 0}, {start + salary - 100, salary, false, start + 2*salary - 130, start + 2*salary - 130, 0}, {start + 2*salary - 130, salary, false, start + 3*salary - 130, start + 3*salary - 130, 0}},
+		},
+		"asked from last month, last month has no entry and this month chains": {
+			today: "2026-11-23", from: "2026-10-01", cards: typed("a", 20, 28, octBill, novBill), income: i64(salary),
+			want: []*me{nil, {start, salary, false, start + salary - 273363, start + salary - 273363, 0}, {start + salary - 273363, salary, false, start + 2*salary - 273363, start + 2*salary - 273363, 0}},
+		},
+		"asked from next month, nothing is current": {today: "2026-11-23", from: "2026-12-01", income: i64(salary), want: absent},
+		"today unknown":     {from: "2026-11-01", income: i64(salary), want: absent},
+		"no Monthly income": {today: "2026-11-23", from: "2026-11-01", want: absent},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var today time.Time
+			if c.today != "" {
+				today = d(c.today)
+			}
+			from := d(c.from)
+			bills := [][]MonthBill{c.bills, nil, nil}
+			out := Outlook(c.rows, c.cards, c.manual, nil, bills, c.income, c.limits, c.base, c.contribution, today, from, 3)
+			got := monthEnds(out, c.rows, c.cards, start, c.income, today, from)
+			want := c.want
+			if len(got) != 3 {
+				t.Fatalf("entries = %d, want 3", len(got))
+			}
+			for i := range min(len(got), len(want)) {
+				w := want[i]
+				if w == nil {
+					if got[i] != nil {
+						t.Errorf("month %d = %+v, want none", i, *got[i])
+					}
+					continue
+				}
+				if got[i] == nil {
+					t.Fatalf("month %d has no entry", i)
+				}
+				g := got[i]
+				var due int64
+				if g.DueLaterCents != nil {
+					due = *g.DueLaterCents
+				}
+				if g.StartCents != w.start || g.IncomeCents != w.income || g.Received != w.received || g.EndCents != w.end || g.PaceEndCents != w.paceEnd || due != w.due {
+					t.Errorf("month %d = {start %d income %d received %v end %d pace %d due %d}, want %+v", i, g.StartCents, g.IncomeCents, g.Received, g.EndCents, g.PaceEndCents, due, *w)
+				}
+				if (i == 0) != (g.DueLaterCents != nil) && c.from == "2026-11-01" {
+					t.Errorf("month %d card bills due later = %v", i, g.DueLaterCents)
+				}
+			}
+			if c.today == "" || c.from != "2026-11-01" && c.from != "2026-10-01" || c.income == nil {
+				return
+			}
+			// Month-end balance = Leftover + card bills due later + carried in, with carried in worked out from the fixture.
+			cur := 0
+			if c.from == "2026-10-01" {
+				cur = 1
+			}
+			g, o := got[cur], out[cur]
+			in := start + c.carried
+			if g.Received { // the Leftover counts the Monthly income, which the balance already holds
+				in -= salary
+			}
+			if g.EndCents-*o.LeftoverCents-*g.DueLaterCents != in {
+				t.Errorf("end %d - leftover %d - due later %d != carried-in %d", g.EndCents, *o.LeftoverCents, *g.DueLaterCents, in)
+			}
+			if g.PaceEndCents-*o.PaceLeftoverCents-*g.DueLaterCents != in {
+				t.Errorf("pace end %d - pace leftover %d - due later %d != carried-in %d", g.PaceEndCents, *o.PaceLeftoverCents, *g.DueLaterCents, in)
+			}
+		})
+	}
+}
