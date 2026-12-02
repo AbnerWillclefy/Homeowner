@@ -21,7 +21,7 @@ export function MonthDetail({ row, from, series }: { row: ProjectionRow; from: s
   const income = (
     <>
       {amount(row.incomeCents)}
-      <span className="caption font-semibold">{t(row.incomeReceived ? "projection.received" : "projection.expected")}</span>
+      <span className="caption ms-2 font-semibold">{t(row.incomeReceived ? "projection.received" : "projection.expected")}</span>
     </>
   );
   const items: DescriptionListItem[] = [

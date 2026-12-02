@@ -40,7 +40,7 @@ export function MonthsTable({ rows, from, selected, onSelect }: { rows: Projecti
           {rows.map((r) => (
             <TableRow key={r.month} className={r.month === selected ? "bg-surface-hover" : undefined}>
               <TableHead scope="row" className="py-0 text-text">
-                <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className="min-h-11 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
+                <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className="body-strong min-h-11 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
                   {monthLabel(r.month, locale)}
                   {r.month === from && <span className="sr-only"> ({t("projection.thisMonth")})</span>}
                 </button>
