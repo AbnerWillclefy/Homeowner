@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `DescriptionList` labels wrap (`min-w-0 break-words`) instead of truncating, so a long pt-BR label such as "Saldo no fim do mês" keeps its words; the values stay on one line.
+
 - Tests: `tokens.test.ts` also checks `border-strong` (3:1) and `danger` (4.5:1) on `surface-raised`, the pairs `web/`'s own contrast test held before `web/` dropped its tokens for Bedrock's (#897). Bedrock's tokens are now the only ones the PWA loads.
 
 - Core: `Input` takes `icon` (a decorative icon at the start of the field, which indents its text).

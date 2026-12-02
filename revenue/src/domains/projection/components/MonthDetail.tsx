@@ -6,42 +6,55 @@ import { monthLabel } from "../../../shared/month/month";
 import { type ProjectionRow, type Series, seriesCents } from "../logic/projectionRow";
 
 /**
- * The chosen month's sum, line by line: the Monthly income less each group is its Leftover by the plan, and that less
- * the pace gap is the Leftover at the current pace. The shown series is the big figure; a short month says "Falta" in
- * words. "Gasto fora do cartão" is a line only when the month has it (the current one). The pace gap is one signed
- * line, the difference of the two Leftovers, because the API sums every planned line's gap, over or under, so the
- * lines always add up.
+ * The chosen month's Month-end balance chain, line by line: the balance it starts with, plus the income still to come
+ * (a received income is already inside the start, so it is a line without a sign), less what the month still pays, is
+ * the shown series' balance, the big figure; a negative one says "Falta" in words. In the current month a second list
+ * bridges the shown Leftover to that balance: the Leftover, plus the card bills due later, plus what the bank already
+ * held before the month (carried in, signed when negative). A month without a balance shows dashes.
  */
-export function MonthDetail({ row, income, series }: { row: ProjectionRow; income: number; series: Series }) {
+export function MonthDetail({ row, from, series }: { row: ProjectionRow; from: string; series: Series }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
-  const shown = seriesCents(row, series) ?? 0;
-  const amount = (cents: number) => <Amount cents={cents} size="sm" locale={locale} {...hidden} />;
-  const minus = (key: Parameters<typeof t>[0], cents: number | undefined): DescriptionListItem[] => (cents === undefined ? [] : [{ label: `− ${t(key)}`, value: amount(cents) }]);
-  const paceGap = (gap: number): DescriptionListItem => ({ label: `${gap < 0 ? "+" : "−"} ${t("projection.paceGap")}`, value: amount(Math.abs(gap)) });
+  const shown = seriesCents(row, series);
+  const amount = (cents: number | null) => (cents === null ? <><span aria-hidden>—</span><span className="sr-only">{t("projection.none")}</span></> : <Amount cents={cents} size="sm" locale={locale} {...hidden} />);
+  const signed = (label: string, cents: number | null): DescriptionListItem => ({ label: `${cents !== null && cents < 0 ? "−" : "+"} ${label}`, value: amount(cents === null ? null : Math.abs(cents)) });
+  const income = (
+    <>
+      {amount(row.incomeCents)}
+      <span className="caption ms-2 font-semibold">{t(row.incomeReceived ? "projection.received" : "projection.expected")}</span>
+    </>
+  );
   const items: DescriptionListItem[] = [
-    { label: t("overview.leftover.income"), value: amount(income) },
-    ...minus("overview.group.cards", row.cardsCents),
-    ...minus("overview.group.bills", row.billsCents),
-    ...minus("overview.group.planned", row.plannedCents),
-    ...minus("overview.group.spent", row.spentCents),
-    ...minus("overview.group.saving", row.savingCents),
-    { label: t("projection.leftoverPlan"), value: amount(row.leftoverCents ?? 0), total: true },
-    ...(row.paceLeftoverCents === null || row.leftoverCents === null ? [] : [paceGap(row.leftoverCents - row.paceLeftoverCents)]),
-    ...(row.paceLeftoverCents === null ? [] : [{ label: t("projection.paceLeftover"), value: amount(row.paceLeftoverCents), total: true }]),
+    { label: t("projection.start"), value: amount(series === "pace" ? row.paceStartCents : row.startCents) },
+    row.incomeReceived ? { label: t("projection.incomeReceived"), value: income } : { label: `+ ${t("projection.income")}`, value: income },
+    { label: `− ${t("projection.toPay")}`, value: amount(series === "pace" ? row.paceToPayCents : row.toPayCents) },
+    { label: t("projection.end"), value: amount(shown), total: true },
+  ];
+  const leftover = series === "pace" ? row.paceLeftoverCents : row.leftoverCents;
+  const bridge: DescriptionListItem[] = [
+    { label: t(series === "pace" ? "projection.paceLeftover" : "projection.leftoverPlan"), value: amount(leftover) },
+    { label: `+ ${t("projection.dueLater")}`, value: amount(row.dueLaterCents) },
+    signed(t("projection.carriedIn"), row.carriedInCents),
+    { label: t("projection.end"), value: amount(shown), total: true },
   ];
 
   return (
     <Card variant="compact" role="region" aria-labelledby="projection-month" className="min-w-0 desktop:col-span-4 desktop:p-6">
       <CardHeader className="flex-row items-center justify-between gap-2">
         <CardLabel id="projection-month">{monthLabel(row.month, locale)}</CardLabel>
-        {shown < 0 && <Badge tone="danger">{t("plan.projection.badge")}</Badge>}
+        {shown !== null && shown < 0 && <Badge tone="danger">{t("plan.projection.badge")}</Badge>}
       </CardHeader>
       <div className="flex flex-col gap-1">
-        <Amount cents={shown} size="lg" locale={locale} {...hidden} />
-        <span className="body text-text-muted">{series === "pace" ? t("projection.paceLeftover") : t("projection.leftoverPlan")}</span>
+        {shown === null ? <span className="body-strong">{amount(null)}</span> : <Amount cents={shown} size="lg" locale={locale} {...hidden} />}
+        <span className="body text-text-muted">{t(series === "pace" ? "projection.end.pace" : "projection.end.plan")}</span>
       </div>
       <DescriptionList items={items} />
+      {row.month === from && row.carriedInCents !== null && row.dueLaterCents !== null && (
+        <>
+          <CardLabel>{t("projection.bridge")}</CardLabel>
+          <DescriptionList items={bridge} />
+        </>
+      )}
     </Card>
   );
 }
