@@ -33,7 +33,7 @@ export function ProjectionPage() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [series, setSeries] = useState<Series>("plan");
   const plans = data ? plansInProgress(data.months) : [];
-  const rows = data ? data.months.map(projectionRow) : [];
+  const rows = data ? data.months.map((m, i) => projectionRow(m, data.months[i - 1])) : [];
   const limits = data ? farLimits(data.limits) : [];
   const income = data?.monthlyIncomeCents ?? null;
   const selected = rows.find((r) => r.month === (chosen ?? from)) ?? rows[0];

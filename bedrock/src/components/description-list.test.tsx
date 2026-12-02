@@ -30,6 +30,13 @@ it("styles only the total line, which stays a dt and dd pair", () => {
   expect(lines[2].querySelectorAll(":scope > dt, :scope > dd")).toHaveLength(2);
 });
 
+it("lets a long label wrap instead of truncating it", () => {
+  const { container } = render(<DescriptionList items={items} />);
+  const dt = container.querySelector("dt")!;
+  expect(dt.className).toContain("break-words");
+  expect(dt.className).not.toContain("truncate");
+});
+
 it("renders nothing for no items", () => {
   const { container } = render(<DescriptionList items={[]} />);
   expect(container.querySelector("dl")).toBeNull();

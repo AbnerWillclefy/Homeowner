@@ -21,11 +21,11 @@ export function MonthDetail({ row, from, series }: { row: ProjectionRow; from: s
   const income = (
     <>
       {amount(row.incomeCents)}
-      <Badge>{t(row.incomeReceived ? "projection.received" : "projection.expected")}</Badge>
+      <span className="caption font-semibold">{t(row.incomeReceived ? "projection.received" : "projection.expected")}</span>
     </>
   );
   const items: DescriptionListItem[] = [
-    { label: t("projection.start"), value: amount(row.startCents) },
+    { label: t("projection.start"), value: amount(series === "pace" ? row.paceStartCents : row.startCents) },
     row.incomeReceived ? { label: t("projection.incomeReceived"), value: income } : { label: `+ ${t("projection.income")}`, value: income },
     { label: `− ${t("projection.toPay")}`, value: amount(series === "pace" ? row.paceToPayCents : row.toPayCents) },
     { label: t("projection.end"), value: amount(shown), total: true },

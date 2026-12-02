@@ -12,15 +12,15 @@ vi.mock("../overview/api/api", async (original) => ({ ...(await original<typeof 
 
 const usd = (cents: number) => `${cents < 0 ? "-" : ""}R$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
-// Month n starts at 6,000 with 5,000 of income expected; the plan ends at 10,000 + n * 10 and the pace at 1,000 + n.
-// Only January, the current month, has the bridge: Leftover 1,201 + due later 1,400 + carried in 7,399 = 10,010.
+// Month n starts at 6,000 with 5,000 of income expected; the plan ends at 10,000 + n * 10 and the pace at 8,800 + n * 19 (pace end - pace Leftover = end - Leftover, as the API keeps it).
+// Only January, the current month, has the bridge: Leftover 1,201 + due later 1,400 + carried in 7,409 = 10,010; at pace 10 + 1,400 + 7,409 = 8,819.
 const month = (n: number, change: Partial<CommitmentMonth> = {}): CommitmentMonth => ({
   month: `2030-${String(n).padStart(2, "0")}`,
   installments: [], cards: [{ sourceId: "s1", name: "Nubank", amountCents: 100000, billDaysKnown: true }],
   otherBills: [{ id: "b1", name: "Aluguel", cents: 200000, paid: false }], otherInstallmentsCents: 0,
   planned: [], plannedCents: 30000, pacePlannedCents: 150000, savingCents: 50000,
   totalCents: 380000, leftoverCents: 120000 + n * 100, paceLeftoverCents: n * 1000,
-  startBalanceCents: 600000, incomeCents: 500000, incomeReceived: false, endBalanceCents: 1000000 + n * 1000, paceEndBalanceCents: 100000 + n * 100,
+  startBalanceCents: 600000, incomeCents: 500000, incomeReceived: false, endBalanceCents: 1000000 + n * 1000, paceEndBalanceCents: 880000 + n * 1900,
   ...(n === 1 ? { cardBillsDueLaterCents: 140000 } : {}), ...change,
 });
 const MONTHS = Array.from({ length: 12 }, (_, i) => month(i + 1));
@@ -93,9 +93,9 @@ describe("the months", () => {
     expect(table.className).not.toContain("min-w-");
     const [jan, feb] = within(table).getAllByRole("row").slice(1);
     // January's income is received, so it is not added: 16,000 - 10,010 = 5,990 to pay.
-    expect(within(jan!).getAllByRole("cell").map(flat)).toEqual(["R$16,000.00", "R$5,000.00received", "R$5,990.00", "R$10,010.00", "R$1,001.00"]);
+    expect(within(jan!).getAllByRole("cell").map(flat)).toEqual(["R$16,000.00", "R$5,000.00received", "R$5,990.00", "R$10,010.00", "R$8,819.00"]);
     // 6,000 + 5,000 - 10,020 = 980.
-    expect(within(feb!).getAllByRole("cell").map(flat)).toEqual(["R$6,000.00", "R$5,000.00expected", "R$980.00", "R$10,020.00", "R$1,002.00"]);
+    expect(within(feb!).getAllByRole("cell").map(flat)).toEqual(["R$6,000.00", "R$5,000.00expected", "R$980.00", "R$10,020.00", "R$8,838.00"]);
     expect(table.parentElement!.parentElement!.textContent).toContain("Each card bill counts in the month it is due.");
   });
 
@@ -119,7 +119,7 @@ describe("the series switch", () => {
     expect(screen.queryByText(SOURCE_PACE)).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));
     expect(barNames().map((n) => n!.split("balance ")[1])).toEqual(MONTHS.map((m) => usd(m.paceEndBalanceCents!)));
-    expect(barNames()[0]).toBe("January 2030: balance R$1,001.00");
+    expect(barNames()[0]).toBe("January 2030: balance R$8,819.00");
     expect(screen.getByText(SOURCE_PACE)).toBeTruthy();
     expect(screen.queryByText(SOURCE_PLAN)).toBeNull();
   });
@@ -129,9 +129,9 @@ describe("the series switch", () => {
     const card = await detail("January 2030");
     expect(card.textContent).toContain("R$10,010.00Month-end balance by plan");
     await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));
-    expect(card.textContent).toContain("R$1,001.00Month-end balance at current pace");
+    expect(card.textContent).toContain("R$8,819.00Month-end balance at current pace");
     const first = within(screen.getByRole("region", { name: "Coming months" })).getAllByRole("button")[0]!;
-    expect(first.textContent).toContain("R$1,001.00");
+    expect(first.textContent).toContain("R$8,819.00");
     expect(first.textContent).not.toContain("R$10,010.00");
   });
 
@@ -170,13 +170,13 @@ describe("the chosen month", () => {
   });
 
   it("chains the pace's own figures when the pace is chosen", async () => {
-    // Pace end 1,001: 6,000 + 5,000 - 9,999 to pay; Leftover at pace 10 + 1,400 due later + 8,591 carried in.
+    // Pace end 8,819: 6,000 + 5,000 - 2,181 to pay; Leftover at pace 10 + 1,400 due later + 7,409 carried in.
     open();
     const card = await detail("January 2030");
     await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));
     const [chain, bridge] = card.querySelectorAll("dl");
-    expect([...chain!.children].map(line)).toContain("− Still to pay this month R$9,999.00");
-    expect([...bridge!.children].map(line)).toEqual(["Leftover at current pace R$10.00", "+ Card bills due later R$1,400.00", "+ Carried in from earlier months R$7,409.00", "Month-end balance R$1,001.00"]);
+    expect([...chain!.children].map(line)).toContain("− Still to pay this month R$2,181.00");
+    expect([...bridge!.children].map(line)).toEqual(["Leftover at current pace R$10.00", "+ Card bills due later R$1,400.00", "+ Carried in from earlier months R$7,409.00", "Month-end balance R$8,819.00"]);
   });
 
   it("has the bridge only in the current month", async () => {

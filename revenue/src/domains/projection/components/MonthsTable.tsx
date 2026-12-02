@@ -1,4 +1,4 @@
-import { Badge, Card, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@homeowner/bedrock";
+import { Card, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -15,10 +15,10 @@ import type { ProjectionRow } from "../logic/projectionRow";
 export function MonthsTable({ rows, from, selected, onSelect }: { rows: ProjectionRow[]; from: string; selected: string; onSelect: (month: string) => void }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
-  const cell = (cents: number | null, badge?: string) => (
+  const cell = (cents: number | null, mark?: string, negative?: boolean) => (
     <TableCell align="end">
-      {cents === null ? <><span aria-hidden>—</span><span className="sr-only">{t("projection.none")}</span></> : <Amount cents={cents} size="sm" locale={locale} {...hidden} />}
-      {cents !== null && badge && <Badge className="ms-2">{badge}</Badge>}
+      {cents === null ? <><span aria-hidden>—</span><span className="sr-only">{t("projection.none")}</span></> : <Amount cents={cents} size="sm" locale={locale} className={negative && cents < 0 ? "text-danger" : undefined} {...hidden} />}
+      {cents !== null && mark && <span className="caption ms-2 font-semibold">{mark}</span>}
     </TableCell>
   );
 
@@ -42,14 +42,14 @@ export function MonthsTable({ rows, from, selected, onSelect }: { rows: Projecti
               <TableHead scope="row" className="text-text">
                 <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className="min-h-11 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
                   {monthLabel(r.month, locale)}
-                  {r.month === from && <span className="caption block normal-case text-text-muted">{t("projection.thisMonth")}</span>}
+                  {r.month === from && <span className="sr-only"> ({t("projection.thisMonth")})</span>}
                 </button>
               </TableHead>
               {cell(r.startCents)}
               {cell(r.incomeCents, t(r.incomeReceived ? "projection.received" : "projection.expected"))}
               {cell(r.toPayCents)}
-              {cell(r.endCents)}
-              {cell(r.paceEndCents)}
+              {cell(r.endCents, undefined, true)}
+              {cell(r.paceEndCents, undefined, true)}
             </TableRow>
           ))}
         </TableBody>

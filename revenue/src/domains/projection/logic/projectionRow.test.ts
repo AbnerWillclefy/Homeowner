@@ -40,6 +40,15 @@ describe("projectionRow", () => {
     expect(projectionRow(month(CHAIN)).paceToPayCents).toBe(680000 + 1250000 - 200000);
   });
 
+  it("starts a later month's pace chain at the previous month's pace end", () => {
+    const prev = month({ ...CHAIN, paceEndBalanceCents: 150000 });
+    const row = projectionRow(month({ ...CHAIN, startBalanceCents: 900000, paceEndBalanceCents: 100000 }), prev);
+    expect(row.paceStartCents).toBe(150000);
+    expect(row.paceToPayCents).toBe(150000 + 1250000 - 100000);
+    expect(row.toPayCents).toBe(900000 + 1250000 - 324000);
+    expect(projectionRow(month(CHAIN)).paceStartCents).toBe(680000);
+  });
+
   it("picks the end of the shown series, null without income", () => {
     const row = projectionRow(month(CHAIN));
     expect([seriesCents(row, "plan"), seriesCents(row, "pace")]).toEqual([324000, 200000]);

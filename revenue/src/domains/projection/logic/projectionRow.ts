@@ -10,7 +10,9 @@ export interface ProjectionRow {
   /** The Month-end balance by plan, and at the current pace. */
   endCents: number | null;
   paceEndCents: number | null;
-  /** What the month still pays, by plan and at the current pace: start + income not yet received - end. */
+  /** The balance the pace chain starts the month with: the previous month's pace end (the start itself in the first month, where both chains share it). */
+  paceStartCents: number | null;
+  /** What the month still pays, by plan and at the current pace: start + income not yet received - end, each from its own chain's start. */
   toPayCents: number | null;
   paceToPayCents: number | null;
   /** The Leftover by plan and at the current pace. */
@@ -21,7 +23,7 @@ export interface ProjectionRow {
   carriedInCents: number | null;
 }
 
-export function projectionRow(m: CommitmentMonth): ProjectionRow {
+export function projectionRow(m: CommitmentMonth, prev?: CommitmentMonth): ProjectionRow {
   const startCents = m.startBalanceCents ?? null;
   const incomeCents = m.incomeCents ?? null;
   const incomeReceived = m.incomeReceived === true;
@@ -29,10 +31,11 @@ export function projectionRow(m: CommitmentMonth): ProjectionRow {
   const paceEndCents = m.paceEndBalanceCents ?? null;
   const leftoverCents = m.leftoverCents ?? null;
   const dueLaterCents = m.cardBillsDueLaterCents ?? null;
-  const toPay = (end: number | null) => (startCents === null || incomeCents === null || end === null ? null : startCents + (incomeReceived ? 0 : incomeCents) - end);
+  const paceStartCents = prev ? prev.paceEndBalanceCents ?? null : startCents;
+  const toPay = (start: number | null, end: number | null) => (start === null || incomeCents === null || end === null ? null : start + (incomeReceived ? 0 : incomeCents) - end);
   return {
     month: m.month, startCents, incomeCents, incomeReceived, endCents, paceEndCents,
-    toPayCents: toPay(endCents), paceToPayCents: toPay(paceEndCents),
+    paceStartCents, toPayCents: toPay(startCents, endCents), paceToPayCents: toPay(paceStartCents, paceEndCents),
     leftoverCents, paceLeftoverCents: m.paceLeftoverCents ?? null,
     dueLaterCents, carriedInCents: endCents === null || leftoverCents === null || dueLaterCents === null ? null : endCents - leftoverCents - dueLaterCents,
   };
