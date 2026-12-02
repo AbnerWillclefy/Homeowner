@@ -156,7 +156,7 @@ describe("Overview", () => {
     expect(screen.getByRole("link", { name: /Month-end balance/ }).textContent).not.toMatch(/R\$\s?\d/);
   });
 
-  it("has no month-end row without an endBalanceCents, without income or on a past month", async () => {
+  it("has no month-end row without an endBalanceCents or without income", async () => {
     api();
     const { unmount } = page();
     await heading("Você ainda pode gastar");
