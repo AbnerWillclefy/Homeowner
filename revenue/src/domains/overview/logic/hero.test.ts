@@ -14,7 +14,7 @@ describe("heroView", () => {
   });
 
   it("shows what is left today: the Leftover plus the planned spending, on pace under the line", () => {
-    expect(heroView(base, 400000, 30)).toEqual({ kind: "left", cents: 270000, perDayCents: 15000, spentCents: 6000, lineEndCents: 160000, onPace: true });
+    expect(heroView(base, 400000, 30)).toEqual({ kind: "left", cents: 270000, perDayCents: 15000, spentCents: 6000, lineEndCents: 160000, onPace: true, endCents: undefined });
   });
 
   it("is off pace strictly above the straight line", () => {
@@ -33,5 +33,14 @@ describe("heroView", () => {
 
   it("has nothing to show for a past month without pace", () => {
     expect(heroView({ ...base, dailyAllowanceCents: undefined, pace: undefined }, 400000, 30)).toEqual({ kind: "none" });
+  });
+
+  it.each([[324000], [-50000]])("carries the Month-end balance %i on the current month", (endBalanceCents) => {
+    expect(heroView({ ...base, endBalanceCents }, 400000, 30)).toMatchObject({ kind: "left", endCents: endBalanceCents });
+  });
+
+  it("never carries a Month-end balance on a past month", () => {
+    const past = { ...base, endBalanceCents: 324000, dailyAllowanceCents: undefined };
+    expect(heroView(past, 400000, 30)).not.toHaveProperty("endCents");
   });
 });

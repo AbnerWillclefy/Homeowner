@@ -63,7 +63,7 @@ var tools = []tool{{
 }, {
 	name: "commitments",
 	description: "What the User already owes, month by month from the month from, for months months: card bills, other Bills with whether each is paid, " +
-		"the parts of Installment plans still to come, what is planned, the Leftover and the Daily allowance. Manual cards are named Manual card 1, 2... " +
+		"the parts of Installment plans still to come, what is planned, the Leftover, the Daily allowance and, with a Monthly income, the Month-end balance in the checking accounts (by plan and at current pace, with whether the month's income already arrived). Manual cards are named Manual card 1, 2... " +
 		"Amounts are in cents. A year of it is very large: ask for 6 months or fewer unless the question needs more.",
 	schema: objectSchema(map[string]any{"from": monthProp("The first month, YYYY-MM"), "months": monthsProp("How many months, 1 to 12")}),
 	run: runWith(`{"from":"YYYY-MM","months":1-12}`, func(ctx context.Context, h *Handler, uid string, in struct {

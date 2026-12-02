@@ -6,17 +6,19 @@ import { monthLabel } from "../../../shared/month/month";
 import type { ProjectionRow } from "../logic/projectionRow";
 
 /**
- * One row per month, six columns, for a desktop width: the month, the bills and card bills together, Planned spending,
- * Put aside and the two Leftovers (a dash without a Monthly income). Six columns fit from 1024px; the box still
- * scrolls sideways at the largest text size (Bedrock's `Table` wraps it in `overflow-x-auto`). The month cell holds a
- * button stretched over the row: it is how the keyboard and screen readers choose the month shown in the detail card.
+ * One row per month, six columns, for a desktop width: the month, the balance it starts with, its income (marked
+ * expected or received), what it pays by plan and the Month-end balance by plan and at the current pace (a dash
+ * without one). Six columns fit from 1024px; the box still scrolls sideways at the largest text size (Bedrock's
+ * `Table` wraps it in `overflow-x-auto`). The month cell holds a button stretched over the row: it is how the keyboard
+ * and screen readers choose the month shown in the detail card.
  */
 export function MonthsTable({ rows, from, selected, onSelect }: { rows: ProjectionRow[]; from: string; selected: string; onSelect: (month: string) => void }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
-  const cell = (cents: number | null | undefined) => (
+  const cell = (cents: number | null, mark?: string, negative?: boolean) => (
     <TableCell align="end">
-      {cents == null ? <><span aria-hidden>—</span><span className="sr-only">{t("projection.none")}</span></> : <Amount cents={cents} size="sm" locale={locale} {...hidden} />}
+      {cents === null ? <><span aria-hidden>—</span><span className="sr-only">{t("projection.none")}</span></> : <Amount cents={cents} size="sm" locale={locale} className={negative && cents < 0 ? "text-danger" : undefined} {...hidden} />}
+      {cents !== null && mark && <span className="caption ms-2 font-semibold">{mark}</span>}
     </TableCell>
   );
 
@@ -27,27 +29,27 @@ export function MonthsTable({ rows, from, selected, onSelect }: { rows: Projecti
         <TableHeader>
           <TableRow>
             <TableHead>{t("month.select")}</TableHead>
-            <TableHead align="end">{t("projection.colBills")}</TableHead>
-            <TableHead align="end">{t("overview.group.planned")}</TableHead>
-            <TableHead align="end">{t("overview.group.saving")}</TableHead>
-            <TableHead align="end">{t("projection.leftoverPlan")}</TableHead>
-            <TableHead align="end">{t("projection.colPace")}</TableHead>
+            <TableHead align="end">{t("projection.colStart")}</TableHead>
+            <TableHead align="end">{t("projection.colIncome")}</TableHead>
+            <TableHead align="end">{t("projection.colPay")}</TableHead>
+            <TableHead align="end">{t("projection.colEndPlan")}</TableHead>
+            <TableHead align="end">{t("projection.colEndPace")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((r) => (
             <TableRow key={r.month} className={r.month === selected ? "bg-surface-hover" : undefined}>
-              <TableHead scope="row" className="text-text">
-                <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className="min-h-11 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
+              <TableHead scope="row" className="py-0 text-text">
+                <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className="body-strong min-h-11 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
                   {monthLabel(r.month, locale)}
-                  {r.month === from && <span className="caption block normal-case text-text-muted">{t("projection.thisMonth")}</span>}
+                  {r.month === from && <span className="sr-only"> ({t("projection.thisMonth")})</span>}
                 </button>
               </TableHead>
-              {cell(r.cardsCents + r.billsCents)}
-              {cell(r.plannedCents)}
-              {cell(r.savingCents)}
-              {cell(r.leftoverCents)}
-              {cell(r.paceLeftoverCents)}
+              {cell(r.startCents)}
+              {cell(r.incomeCents, t(r.incomeReceived ? "projection.received" : "projection.expected"))}
+              {cell(r.toPayCents)}
+              {cell(r.endCents, undefined, true)}
+              {cell(r.paceEndCents, undefined, true)}
             </TableRow>
           ))}
         </TableBody>
