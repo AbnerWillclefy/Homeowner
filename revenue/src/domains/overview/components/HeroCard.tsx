@@ -1,6 +1,6 @@
 import { Badge, Button, Card } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
-import { Check, TriangleAlert } from "lucide-react";
+import { Check, ChevronRight, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -53,6 +53,15 @@ export function HeroCard({ data, income, month }: { data: CommitmentMonth; incom
           <span className="body text-text-muted">{t("overview.hero.spent")}</span>
           <Amount cents={view.spentCents} reference={view.lineEndCents} size="sm" locale={locale} {...hidden} />
         </div>
+      )}
+      {left && view.endCents !== undefined && (
+        <Link to="/projection" className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-3 tabular-nums">
+          <span className="body text-text-muted">{t("overview.hero.monthEnd")}</span>
+          <span className="inline-flex items-baseline gap-1">
+            <Amount cents={view.endCents} size="sm" locale={locale} className={view.endCents < 0 ? "text-danger" : undefined} {...hidden} />
+            <ChevronRight aria-hidden size={16} className="self-center" />
+          </span>
+        </Link>
       )}
     </Card>
   );

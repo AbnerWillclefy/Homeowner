@@ -5,7 +5,7 @@ export type Hero =
   | { kind: "invite" }
   | { kind: "none" }
   /** The current month: `cents` is the Leftover plus the planned spending, which the API's Daily allowance splits over the days left. */
-  | { kind: "left"; cents: number; perDayCents: number; spentCents: number; lineEndCents: number; onPace: boolean | null }
+  | { kind: "left"; cents: number; perDayCents: number; spentCents: number; lineEndCents: number; onPace: boolean | null; endCents: number | undefined }
   | { kind: "past"; spentCents: number; lineEndCents: number };
 
 /** What the hero card shows. No Monthly income is an invitation; a past month has no Daily allowance, so it shows what was spent. */
@@ -23,6 +23,7 @@ export function heroView(m: CommitmentMonth, income: number | null, days: number
       spentCents,
       lineEndCents: pace.lineEndCents,
       onPace: view.points.length === 0 ? null : !view.over,
+      endCents: m.endBalanceCents,
     };
   }
   return { kind: "past", spentCents, lineEndCents: pace.lineEndCents };
