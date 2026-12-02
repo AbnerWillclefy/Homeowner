@@ -55,7 +55,7 @@ export function HeroCard({ data, income, month }: { data: CommitmentMonth; incom
         </div>
       )}
       {left && view.endCents !== undefined && (
-        <Link to="/projection" className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-3 tabular-nums">
+        <Link to="/projection" className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-2 tabular-nums">
           <span className="body text-text-muted">{t("overview.hero.monthEnd")}</span>
           <span className="inline-flex items-baseline gap-1">
             <Amount cents={view.endCents} size="sm" locale={locale} className={view.endCents < 0 ? "text-danger" : undefined} {...hidden} />
