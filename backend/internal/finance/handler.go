@@ -332,7 +332,10 @@ func (h *Handler) Commitments(w http.ResponseWriter, r *http.Request) {
 // spending, in the current month (São Paulo) what was spent off the card, a total
 // and the leftover of the income. With a Monthly income, the current month (São
 // Paulo) also carries the Daily allowance and every month up to it the Pace; both
-// are absent without income (see DailyAllowance and Pace).
+// are absent without income (see DailyAllowance and Pace). With a Monthly income and the current month
+// in the horizon, the current month and every one after it also carry the Month-end balance chain
+// (see monthEnds and MonthCommitment): it starts at the latest balances of the checking Sources, so
+// it is as old as the last sync. Limits lists each Spending limit with the Usual spending.
 func (h *Handler) CommitmentsView(ctx context.Context, userID, fromMonth string) (CommitmentsResponse, error) {
 	from, _, ok := parseMonth(fromMonth)
 	if !ok {
@@ -348,6 +351,14 @@ func (h *Handler) CommitmentsView(ctx context.Context, userID, fromMonth string)
 	for _, t := range in.rows {
 		m := time.Date(t.PostedOn.Year(), t.PostedOn.Month(), 1, 0, 0, 0, 0, time.UTC)
 		byMonth[m] = append(byMonth[m], t)
+	}
+	var ends []*MonthEnd
+	if income != nil && !today.Before(from) && today.Before(from.AddDate(0, commitmentMonths, 0)) {
+		start, err := h.store.CheckingBalanceCents(ctx, userID)
+		if err != nil {
+			return CommitmentsResponse{}, fmt.Errorf("read commitments: %w", err)
+		}
+		ends = monthEnds(outlook, in.rows, in.cards, start, income, today, from)
 	}
 	months := make([]MonthCommitment, commitmentMonths)
 	for i, lines := range ProjectInstallments(plans, from, commitmentMonths) {
@@ -383,20 +394,33 @@ func (h *Handler) CommitmentsView(ctx context.Context, userID, fromMonth string)
 		if p := Pace(byMonth[month], income, o.LeftoverCents, today, month); p != nil {
 			m.Pace = &PaceDTO{SpentCents: p.SpentCents, LineEndCents: p.LineEndCents}
 		}
+		if ends != nil && ends[i] != nil {
+			e := ends[i]
+			m.StartBalanceCents, m.IncomeCents, m.IncomeReceived = &e.StartCents, &e.IncomeCents, &e.Received
+			m.EndBalanceCents, m.PaceEndBalanceCents, m.CardBillsDueLaterCents = &e.EndCents, &e.PaceEndCents, e.DueLaterCents
+		}
 		months[i] = m
 	}
-	return CommitmentsResponse{From: from.Format("2006-01"), MonthlyIncomeCents: income, Months: months}, nil
+	limits := []LimitLine{}
+	for _, c := range SpendingCategories {
+		if limit, ok := in.limits[c]; ok {
+			limits = append(limits, LimitLine{Category: c, LimitCents: limit, UsualCents: max(0, in.baseline[c])})
+		}
+	}
+	return CommitmentsResponse{From: from.Format("2006-01"), MonthlyIncomeCents: income, Months: months, Limits: limits}, nil
 }
 
 // outlookInputs is what loadOutlook read, with the Outlook it worked out.
 type outlookInputs struct {
-	plans   []Plan
-	rows    []Txn
-	income  *int64
-	limits  map[string]int64
-	cards   []Card
-	manual  []ManualCard
-	outlook []MonthOutlook
+	plans  []Plan
+	rows   []Txn
+	income *int64
+	limits map[string]int64
+	// baseline is each category's Usual spending, the same for every month.
+	baseline map[string]int64
+	cards    []Card
+	manual   []ManualCard
+	outlook  []MonthOutlook
 }
 
 // offCardRows are the counted rows of Sources that are not credit cards, Bill
@@ -485,7 +509,8 @@ func (h *Handler) loadOutlook(ctx context.Context, uid string, from time.Time, m
 	for i, b := range registered {
 		known[i] = Bill{ID: b.ID, Name: b.Name, ExpectedCents: b.ExpectedCents}
 	}
-	in.outlook = outlookOf(wide, cards, in.manual, in.plans, bills, in.income, in.limits, plannedBaseline(prev, cards, known, current), contribution, now, from, months)
+	in.baseline = plannedBaseline(prev, cards, known, current)
+	in.outlook = outlookOf(wide, cards, in.manual, in.plans, bills, in.income, in.limits, in.baseline, contribution, now, from, months)
 	return in, nil
 }
 

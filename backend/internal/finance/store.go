@@ -202,6 +202,19 @@ func (s *Store) Overview(ctx context.Context, userID string) (StatusResponse, er
 	return out, err
 }
 
+// CheckingBalanceCents is the sum of the latest balance of each checking Source of the User, 0 with none.
+// Balances are stored only for BRL Sources that are not cards (UpsertBalances), so savings are left out by kind alone.
+//
+// shortcut: the latest balance may predate today's rows; compare the balance day with the rows when it misleads.
+func (s *Store) CheckingBalanceCents(ctx context.Context, userID string) (int64, error) {
+	var sum int64
+	err := s.db.QueryRow(ctx, `SELECT COALESCE(sum(b.balance_cents), 0)::bigint
+		FROM finance_sources s
+		JOIN LATERAL (SELECT balance_cents FROM finance_source_balances WHERE source_id = s.id ORDER BY day DESC LIMIT 1) b ON true
+		WHERE s.user_id = $1 AND s.kind = 'checking'`, userID).Scan(&sum)
+	return sum, err
+}
+
 // DueItem is an Item to sync, with its User's sealed credentials.
 type DueItem struct {
 	ID, UserID, Email, PluggyItemID string

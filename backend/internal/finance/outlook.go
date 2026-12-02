@@ -712,3 +712,139 @@ func dueCardBill(c Card, rows []Txn, taken billSpan, m time.Time) CardBill {
 	out.AmountCents = MonthTotals(inMonth).Spend
 	return out
 }
+
+// incomeArrivedPercent is the share of the Monthly income one income Transaction must reach to count as
+// the salary having arrived.
+// shortcut: one income of at least half the Monthly income counts as the salary, so a one-off large credit does too; upgrade to a payer seen each month if a false trigger is reported.
+const incomeArrivedPercent = 50
+
+// MonthEnd is how one month ends in the money of the checking Sources, from monthEnds.
+// StartCents is the balance the month starts with and IncomeCents the income it brings;
+// Received is true when that income is the sum of the month's income Transactions, already in the
+// balance, false when it is the Monthly income still to arrive. EndCents is the Month-end balance
+// by plan and PaceEndCents at current pace (its own chain, from its own starts).
+// DueLaterCents is set only on the current month: the card bills due after it, which its Leftover
+// counts but its balance does not pay.
+type MonthEnd struct {
+	StartCents, IncomeCents int64
+	Received                bool
+	EndCents, PaceEndCents  int64
+	DueLaterCents           *int64
+}
+
+// monthEnds works out the Month-end balance of each month of outlook (the result of Outlook
+// for the same rows, cards, income, today and from), one entry per month and nil for a month with
+// none: those before the current one, and all of them when today is zero, the current month is
+// outside the horizon or there is no Monthly income. start is the sum of the latest balance of the
+// checking Sources.
+//
+// The current month ends at start, plus the Monthly income unless the salary arrived
+// (an income Transaction of incomeArrivedPercent of it on a Source that is not a card), minus
+// what is still to pay: the card bills due in the month, Manual cards due today or later,
+// unpaid Bills, installments off the card, planned spending and the rest of the saving. What the
+// Leftover also takes but is already out of the balance (spent off the cards, paid Bills, Manual
+// cards past due, saving made) and the card bills due later are not subtracted, so
+// end = Leftover + card bills due later + what the month's start already holds. A card bill counts
+// in the month it falls due, not in the month Outlook counts it: due later is
+// left out of the current month and counted once in the month it falls due, one past the
+// horizon dropped. Each later month starts at the previous end and brings the Monthly income.
+// The planned spending of the current month is taken out of it though a card may bill it next
+// month; later card bills hold only charges already posted, so nothing counts it twice.
+//
+// shortcut: a closed bill from typed days (no bank bill) stays still to pay until its due day though paid early, so the chain is low by it meanwhile; upgrade when the bank's bills are read for every card or a User reports it.
+// shortcut: an income on a savings Source counts as received though it is not in start, upgrade when a User reports it.
+func monthEnds(outlook []MonthOutlook, rows []Txn, cards []Card, start int64, income *int64, today, from time.Time) []*MonthEnd {
+	out := make([]*MonthEnd, len(outlook))
+	cur := monthIndex(today) - monthIndex(from)
+	if today.IsZero() || income == nil || cur < 0 || cur >= len(outlook) {
+		return out
+	}
+	isCard := map[string]bool{}
+	for _, c := range cards {
+		isCard[c.ID] = true
+	}
+	var curRows []Txn
+	var arrived, received int64
+	for _, t := range rows {
+		if monthIndex(t.PostedOn) != monthIndex(today) {
+			continue
+		}
+		curRows = append(curRows, t)
+		if t.Type == "income" && !isCard[t.SourceID] {
+			received += t.AmountCents
+			arrived = max(arrived, t.AmountCents)
+		}
+	}
+	salaryIn := arrived*100 >= *income*incomeArrivedPercent
+	// dueCards[k] is the connected cards' bills falling due in the month k of the horizon.
+	dueCards := make([]int64, len(outlook))
+	var dueLater, dueNow int64
+	shift := map[string]int{}
+	for _, c := range outlook[cur].Cards {
+		if c.Manual {
+			continue
+		}
+		due := cur
+		if on := outlook[cur].Cycles[c.SourceID].DueOn; on != nil {
+			due = monthIndex(*on) - monthIndex(from)
+			shift[c.SourceID] = min(billLead, max(0, due-cur))
+		}
+		if due <= cur {
+			dueNow += c.AmountCents
+			continue
+		}
+		dueLater += c.AmountCents
+		if due < len(outlook) {
+			dueCards[due] += c.AmountCents
+		}
+	}
+	for i := cur + 1; i < len(outlook); i++ {
+		for _, c := range outlook[i].Cards {
+			if c.Manual {
+				continue
+			}
+			due := i + shift[c.SourceID]
+			if c.DueOn != nil {
+				due = monthIndex(*c.DueOn) - monthIndex(from)
+			}
+			if due < len(outlook) {
+				dueCards[due] += c.AmountCents
+			}
+		}
+	}
+	o := outlook[cur]
+	stillToPay := dueNow + o.OtherInstallmentsCents + o.PlannedCents + o.SavingCents - max(0, MonthTotals(curRows).Saving)
+	for _, c := range o.Cards {
+		if c.Manual && c.DueOn != nil && !c.DueOn.Before(today) {
+			stillToPay += c.AmountCents
+		}
+	}
+	for _, b := range o.OtherBills {
+		if !b.Paid {
+			stillToPay += b.Cents
+		}
+	}
+	first := MonthEnd{StartCents: start, IncomeCents: *income, DueLaterCents: &dueLater}
+	toArrive := *income
+	if salaryIn {
+		first.IncomeCents, first.Received, toArrive = received, true, 0
+	}
+	first.EndCents = start + toArrive - stillToPay
+	first.PaceEndCents = start + toArrive - (stillToPay - o.PlannedCents + o.PacePlannedCents)
+	out[cur] = &first
+	for i := cur + 1; i < len(outlook); i++ {
+		prev, o := out[i-1], outlook[i]
+		var cardLines int64
+		for _, c := range o.Cards {
+			if !c.Manual {
+				cardLines += c.AmountCents
+			}
+		}
+		total := o.TotalCents - cardLines + dueCards[i]
+		out[i] = &MonthEnd{
+			StartCents: prev.EndCents, IncomeCents: *income,
+			EndCents: prev.EndCents + *income - total, PaceEndCents: prev.PaceEndCents + *income - (total - o.PlannedCents + o.PacePlannedCents),
+		}
+	}
+	return out
+}

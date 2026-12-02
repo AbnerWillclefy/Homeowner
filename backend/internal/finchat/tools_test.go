@@ -321,8 +321,34 @@ func TestACardBillsQuestionWithNoCardsOrDataIsEmptyNotAnError(t *testing.T) {
 	if results[0].IsError || results[0].Content != `{"cards":[]}` {
 		t.Errorf("card_bills = %+v, want an empty list", results[0])
 	}
-	if results[1].IsError || strings.Contains(results[1].Content, "leftoverCents") || strings.Contains(results[1].Content, "monthlyIncomeCents") {
-		t.Errorf("commitments = %s, want no income and no leftover, not zero", results[1].Content)
+	if results[1].IsError || strings.Contains(results[1].Content, "leftoverCents") || strings.Contains(results[1].Content, "monthlyIncomeCents") || strings.Contains(results[1].Content, "endBalanceCents") {
+		t.Errorf("commitments = %s, want no income, no leftover and no Month-end balance, not zero", results[1].Content)
+	}
+}
+
+func TestTheCommitmentsToolReturnsTheMonthEndBalanceWithAnIncome(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := start(t)
+	apitest.ExpectStatus(t, ana.Put("/me/finance/income", map[string]any{"monthlyIncomeCents": 1000000}), http.StatusNoContent)
+
+	results := callTools(t, app, ana, use("commitments", `{"from":"2026-11","months":2}`))
+
+	var got struct {
+		Months []map[string]any
+	}
+	if err := json.Unmarshal([]byte(results[0].Content), &got); err != nil || results[0].IsError || len(got.Months) != 2 {
+		t.Fatalf("commitments = %+v (%v), want 2 months", results[0], err)
+	}
+	for _, key := range []string{"startBalanceCents", "incomeCents", "incomeReceived", "endBalanceCents", "paceEndBalanceCents", "cardBillsDueLaterCents"} {
+		if _, has := got.Months[0][key]; !has {
+			t.Errorf("this month lacks %s: %v", key, got.Months[0])
+		}
+	}
+	if _, has := got.Months[1]["cardBillsDueLaterCents"]; has {
+		t.Errorf("next month has cardBillsDueLaterCents: %v", got.Months[1])
+	}
+	if _, has := got.Months[1]["endBalanceCents"]; !has || strings.Contains(results[0].Content, `"limits"`) {
+		t.Errorf("commitments = %.400s, want the next month's balance and no limits", results[0].Content)
 	}
 }
 

@@ -78,6 +78,18 @@ function commitments(from, today) {
   const current = from === today.slice(0, 7);
   const day = current ? Number(today.slice(8)) : 30;
   const income = 1_250_000;
+  // The Month-end balance chain of the #998 artboards (MobileProjection): the start is today's checking balance, the income has not arrived, and each later month starts where the one before ended.
+  const toPay = (i) => (i === 0 ? 1_606_000 : i === 2 ? 1_786_300 : 1_088_780 + 4_000 * i);
+  const chain = (extra) => {
+    let start = 680_000;
+    return Array.from({ length: 12 }, (_, i) => {
+      const row = { start, end: start + income - toPay(i) - extra(i) };
+      start = row.end;
+      return row;
+    });
+  };
+  const plan = chain(() => 0);
+  const pace = chain((i) => (i === 0 ? 120_000 : 20_000));
   const months = Array.from({ length: 12 }, (_, i) => {
     const month = addMonths(from, i);
     const next = addMonths(month, 1);
@@ -114,12 +126,16 @@ function commitments(from, today) {
       leftoverCents,
       // The Leftover plus the plan, less the pace plan, as the API computes it.
       paceLeftoverCents: leftoverCents + planned - pacePlanned,
+      ...(current && { startBalanceCents: plan[i].start, incomeCents: income, endBalanceCents: plan[i].end, paceEndBalanceCents: pace[i].end }),
+      ...(i === 0 && current && { incomeReceived: false, cardBillsDueLaterCents: 140_000 }),
       ...(i === 0 && current && { spentOffCardCents: 41_200, dailyAllowanceCents: 7_500 }),
       // The line ends on the sum of the Spending limits (R$ 4.983), which puts day 11 R$ 200 above the spend, as the artboard says.
       ...(i === 0 && { pace: { spentCents: Array.from({ length: day }, (_, d) => PACE_DAYS.slice(0, d + 1).reduce((a, b) => a + b, 0)), lineEndCents: 498_300 } }),
     };
   });
-  return { monthlyIncomeCents: income, months };
+  // The limits far from the Usual spending, as the artboard lists them.
+  const limits = [{ category: "groceries", limitCents: 150_000, usualCents: 110_000 }, { category: "eating_out", limitCents: 80_000, usualCents: 200_000 }];
+  return { monthlyIncomeCents: income, months, limits };
 }
 
 function bills(month, today) {

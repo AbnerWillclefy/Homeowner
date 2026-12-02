@@ -23,9 +23,9 @@ const month = (n: number, change: Partial<CommitmentMonth> = {}): CommitmentMont
 });
 // The plan and the pace differ every month, so a chart that keeps plotting the plan fails the series tests.
 const MONTHS = Array.from({ length: 12 }, (_, i) => month(i + 1, { leftoverCents: 120000 + (i + 1) * 100, paceLeftoverCents: (i + 1) * 1000 }));
-const DATA: Commitments = { monthlyIncomeCents: 500000, months: MONTHS };
+const DATA: Commitments = { monthlyIncomeCents: 500000, limits: [], months: MONTHS };
 const OVER: Commitments = { ...DATA, months: MONTHS.map((m, i) => (i === 2 ? { ...m, totalCents: 550000, leftoverCents: -50000, paceLeftoverCents: -90000 } : m)) };
-const NO_INCOME: Commitments = { monthlyIncomeCents: null, months: MONTHS.map(({ leftoverCents, paceLeftoverCents, pacePlannedCents, ...m }) => m) };
+const NO_INCOME: Commitments = { monthlyIncomeCents: null, limits: [], months: MONTHS.map(({ leftoverCents, paceLeftoverCents, pacePlannedCents, ...m }) => m) };
 const PLANS: Commitments = { ...DATA, months: [month(1, { installments: [{ name: "Geladeira", number: 2, total: 4, amountCents: 30000 }] }), ...MONTHS.slice(1)] };
 // jsdom has no layout, so it cannot check contrast (Bedrock's tokens.test.ts does); the page is not a whole document, so no landmarks.
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };

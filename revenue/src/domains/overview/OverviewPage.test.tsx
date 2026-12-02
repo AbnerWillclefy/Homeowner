@@ -58,7 +58,7 @@ let bills: ReturnType<typeof bill>[] & { paid?: boolean }[];
 function api(o: Overrides = {}) {
   bills = [luz, internet].map((b) => ({ ...b }));
   get.mockImplementation(async (url, config) => {
-    if (url === "/me/finance/commitments") return o.commitments ?? { status: 200, data: { monthlyIncomeCents: 400000, months: [{ ...withIncome, month: config?.params?.from }] } };
+    if (url === "/me/finance/commitments") return o.commitments ?? { status: 200, data: { monthlyIncomeCents: 400000, limits: [], months: [{ ...withIncome, month: config?.params?.from }] } };
     if (url === "/me/finance/bills") return o.bills ?? { status: 200, data: bills };
     if (url === "/me/finance/transactions") return o.transactions ?? { status: 200, data: spending };
     if (url === "/me/finance/history") return o.history ?? { status: 200, data: history };
@@ -133,7 +133,7 @@ describe("Overview", () => {
   });
 
   it("says over pace when the spending is above the line", async () => {
-    api({ commitments: { status: 200, data: { monthlyIncomeCents: 400000, months: [{ ...withIncome, pace: { spentCents: [100000, 150000, 160000], lineEndCents: 160000 } }] } } });
+    api({ commitments: { status: 200, data: { monthlyIncomeCents: 400000, limits: [], months: [{ ...withIncome, pace: { spentCents: [100000, 150000, 160000], lineEndCents: 160000 } }] } } });
     page();
     expect(await screen.findByText("Acima do ritmo")).toBeTruthy();
   });
@@ -227,7 +227,7 @@ describe("Overview", () => {
   });
 
   it("shows no allowance without income, and invites setting one at /settings", async () => {
-    api({ commitments: { status: 200, data: { monthlyIncomeCents: null, months: [baseMonth] } } });
+    api({ commitments: { status: 200, data: { monthlyIncomeCents: null, limits: [], months: [baseMonth] } } });
     page();
     const invite = await screen.findByRole("link", { name: "Informar renda" });
     expect(invite.getAttribute("href")).toBe("/settings");
@@ -237,7 +237,7 @@ describe("Overview", () => {
 
   it("reads a past month whole: no today, no allowance, no pace verdict", async () => {
     const pace = { spentCents: Array.from({ length: 31 }, (_, i) => (i + 1) * 100), lineEndCents: 4000 };
-    api({ commitments: { status: 200, data: { monthlyIncomeCents: 400000, months: [{ ...withIncome, month: "2026-10", dailyAllowanceCents: undefined, pace }] } } });
+    api({ commitments: { status: 200, data: { monthlyIncomeCents: 400000, limits: [], months: [{ ...withIncome, month: "2026-10", dailyAllowanceCents: undefined, pace }] } } });
     page("/?month=2026-10");
     expect(await heading("Gasto no mês")).toBeTruthy();
     expect(screen.getByText("Outubro de 2026", { selector: "p" })).toBeTruthy();

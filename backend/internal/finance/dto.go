@@ -221,6 +221,24 @@ type MonthCommitment struct {
 	// Pace is the spending so far against the straight line to the month's end;
 	// absent with no Monthly income and on future months, whole on past ones.
 	Pace *PaceDTO `json:"pace,omitempty"`
+
+	// The Month-end balance chain, all absent, not null, without a Monthly income and on months
+	// before the current one (see monthEnds). StartBalanceCents is the money of the checking
+	// Sources the month starts with (the current month's, the sum of their latest balances;
+	// later, the previous month's end). IncomeCents is the income the month brings:
+	// the income Transactions received this month when IncomeReceived (one reached half the Monthly
+	// income, so it is not added again), else the Monthly income still to arrive.
+	// EndBalanceCents is how the month ends by plan, PaceEndBalanceCents at current pace
+	// (its own chain). In the current month EndBalanceCents is the Leftover plus
+	// CardBillsDueLaterCents plus what the Leftover counts but the balance already lost.
+	StartBalanceCents   *int64 `json:"startBalanceCents,omitempty"`
+	IncomeCents         *int64 `json:"incomeCents,omitempty"`
+	IncomeReceived      *bool  `json:"incomeReceived,omitempty"`
+	EndBalanceCents     *int64 `json:"endBalanceCents,omitempty"`
+	PaceEndBalanceCents *int64 `json:"paceEndBalanceCents,omitempty"`
+	// CardBillsDueLaterCents is on the current month only: the card bills it counts that fall due
+	// after it, so they leave the Month-end balance in the month they fall due.
+	CardBillsDueLaterCents *int64 `json:"cardBillsDueLaterCents,omitempty"`
 }
 
 // PaceDTO is the Pace of a month. SpentCents is the cumulative spend at the end
@@ -286,6 +304,17 @@ type CommitmentsResponse struct {
 	From               string            `json:"from"`
 	MonthlyIncomeCents *int64            `json:"monthlyIncomeCents"`
 	Months             []MonthCommitment `json:"months"`
+	// Limits is each Spending Category with a Spending limit, in SpendingCategories order, never null.
+	// Both figures hold in every month: a limit holds every month and the Usual spending is the same
+	// over the horizon.
+	Limits []LimitLine `json:"limits"`
+}
+
+// LimitLine is a Spending limit with the category's Usual spending (0 when it is negative).
+type LimitLine struct {
+	Category   string `json:"category"`
+	LimitCents int64  `json:"limitCents"`
+	UsualCents int64  `json:"usualCents"`
 }
 
 // PatchTransactionRequest is the body of PATCH /me/finance/transactions/{id}:
