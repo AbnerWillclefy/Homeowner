@@ -31,3 +31,6 @@ export { Menu, menuContentClass, menuItemClass, type MenuItem, type MenuProps } 
 export { Sidebar, SidebarBrand } from "./components/sidebar";
 export { BottomBar } from "./components/bottom-bar";
 export type { NavItem } from "./components/nav-link";
+export { EnvironmentBadge } from "./components/environment-badge";
+export { base64UrlToBytes, bytesEqual } from "./lib/vapid-key";
+export { readPlatformEnv, isIOS, reminderAvailability, type ReminderAvailability } from "./lib/platform";

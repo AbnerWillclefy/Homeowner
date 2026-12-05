@@ -8,7 +8,7 @@ import * as goals from "../goals/api";
 import type { Savings } from "../goals/api";
 import * as api from "./api";
 import { browserRemindersDeps } from "./logic/browserDeps";
-import type { ReminderAvailability } from "./logic/platform";
+import type { ReminderAvailability } from "@homeowner/bedrock";
 import type { RemindersDeps } from "./logic/reminders";
 import { SettingsPage } from "./SettingsPage";
 
@@ -19,7 +19,7 @@ vi.mock("./api", async (original) => ({
 vi.mock("../goals/api", async (original) => ({ ...(await original<typeof import("../goals/api")>()), getSavings: vi.fn(), putContribution: vi.fn(), putReserve: vi.fn() }));
 vi.mock("./logic/browserDeps", () => ({ browserRemindersDeps: vi.fn() }));
 let availability: ReminderAvailability = { kind: "available" };
-vi.mock("./logic/platform", async (original) => ({ ...(await original<typeof import("./logic/platform")>()), reminderAvailability: () => availability }));
+vi.mock("@homeowner/bedrock", async (original) => ({ ...(await original<typeof import("@homeowner/bedrock")>()), reminderAvailability: () => availability }));
 
 // jsdom has no layout, so it cannot check contrast (Bedrock's tokens.test.ts does); the page is not a whole document, so no landmarks.
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
