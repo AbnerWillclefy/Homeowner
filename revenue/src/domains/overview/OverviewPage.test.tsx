@@ -53,12 +53,13 @@ const savings = {
   goals: [{ id: "g1", name: "Viagem para o Chile", targetCents: 600000, targetMonth: "2027-06", savedCents: 300000, monthCents: 90000, expectedMonth: "2027-06", late: false }],
 };
 
-type Overrides = Partial<Record<"commitments" | "bills" | "transactions" | "history" | "netWorth" | "savings", Reply>>;
+type Overrides = Partial<Record<"commitments" | "sources" | "bills" | "transactions" | "history" | "netWorth" | "savings", Reply>>;
 let bills: ReturnType<typeof bill>[] & { paid?: boolean }[];
 function api(o: Overrides = {}) {
   bills = [luz, internet].map((b) => ({ ...b }));
   get.mockImplementation(async (url, config) => {
     if (url === "/me/finance/commitments") return o.commitments ?? { status: 200, data: { monthlyIncomeCents: 400000, limits: [], months: [{ ...withIncome, month: config?.params?.from }] } };
+    if (url === "/me/finance") return o.sources ?? { status: 200, data: { sources: [{ id: "c", itemId: "i1", name: "Meu cartão", bankName: "Nubank", kind: "credit", currency: "BRL" }] } };
     if (url === "/me/finance/bills") return o.bills ?? { status: 200, data: bills };
     if (url === "/me/finance/transactions") return o.transactions ?? { status: 200, data: spending };
     if (url === "/me/finance/history") return o.history ?? { status: 200, data: history };
@@ -181,9 +182,43 @@ describe("Overview", () => {
     expect(screen.getByText(/R\$\s3\.472,59/)).toBeTruthy(); // 9.800,00 - 5.127,41 - 1.200,00
     expect(screen.getByText("até hoje")).toBeTruthy();
     expect(screen.getByText("+16% vs out")).toBeTruthy(); // against 3.000,00
-    const parts = screen.getByText("Entradas").closest("dl")!;
+    const parts = screen.getByText("Entradas").closest("ul")!;
     expect(parts.textContent).toMatch(/Entradas.*R\$\s9\.800,00.*Saídas.*R\$\s5\.127,41.*Guardado.*R\$\s1\.200,00/);
     expect(get).toHaveBeenCalledWith("/me/finance/history", { params: { to: "2026-11", months: "2" } });
+  });
+
+  it("draws the result's parts as a swatch each, in 3 columns on desktop", async () => {
+    matchMedia(true);
+    api();
+    page();
+    await heading("Resultado do mês");
+    const grid = screen.getByText("Entradas").closest("ul")!;
+    expect(grid.className).toContain("grid-cols-3");
+    expect(grid.getAttribute("data-slot")).toBeNull(); // the card bills are the desktop's list
+    const swatches = ["Entradas", "Saídas", "Guardado"].map((l) => screen.getByText(l).querySelector("[aria-hidden=true]")!.className);
+    expect(swatches.map((c) => /bg-(positive|danger|brand)\b/.exec(c)?.[0])).toEqual(["bg-positive", "bg-danger", "bg-brand"]);
+  });
+
+  it("shows each card bill's bank logo, and the fallback for a card with no Source", async () => {
+    matchMedia(true);
+    api({ commitments: { status: 200, data: { monthlyIncomeCents: 400000, limits: [], months: [{ ...withIncome, month: "2026-11", cards: [
+      { ...baseMonth.cards[0], sourceId: "c", name: "Meu cartão" },
+      { ...baseMonth.cards[0], sourceId: "manual", name: "Zeta" },
+    ] }] } } });
+    page();
+    await heading("Faturas abertas");
+    const rows = screen.getByRole("heading", { level: 2, name: "Faturas abertas" }).closest("section, div, article")!.parentElement!;
+    await waitFor(() => expect(within(rows).getByText("Nu")).toBeTruthy());
+    expect(within(rows).getByText("Z")).toBeTruthy();
+  });
+
+  it("gives the reserve a shield and a goal none", async () => {
+    matchMedia(true);
+    api();
+    page();
+    await heading(/^Objetivos/);
+    expect(screen.getAllByTestId("reserve-shield")).toHaveLength(1);
+    expect(screen.getByText("Viagem para o Chile").querySelector("svg")).toBeNull();
   });
 
   it("hides the change badge when the previous month has no data", async () => {
@@ -393,8 +428,9 @@ describe("Overview", () => {
     api();
     page();
     await heading("Resultado do mês");
-    const parts = screen.getByText("Entradas").closest("dl")!;
+    const parts = screen.getByText("Entradas").closest("ul")!;
     expect(parts.textContent).not.toMatch(/R\$\s?\d/);
+    expect(parts.querySelectorAll("li .rounded-full")).toHaveLength(3); // a swatch per row
   });
 
   it("has no axe violations on a phone", async () => {
