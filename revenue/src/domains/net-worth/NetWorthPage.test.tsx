@@ -27,7 +27,7 @@ const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: 
 const full = (n: number) => Array.from({ length: n }, (_, i) => ({ day: `2030-01-${String(i + 1).padStart(2, "0")}`, cents: 1000 + i }));
 
 const SAVINGS = { investments: [{ name: "Tesouro Selic" }, { name: "CDB Azul" }] } as unknown as goalsApi.Savings;
-const src = (name: string, kind: string) => ({ id: name, name, bankName: name, kind, currency: "BRL", closeDay: null, dueDay: null });
+const src = (name: string, kind: string) => ({ id: name, itemId: "i1", name, bankName: name, kind, currency: "BRL", closeDay: null, dueDay: null });
 const SOURCES: sourcesApi.SourcesStatus = { sources: [src("Itaú", "checking"), src("Nubank", "checking"), src("Nubank Card", "credit_card")], items: [], importing: false, lastSyncedAt: null };
 
 const open = (options: Parameters<typeof renderApp>[1] = {}) =>

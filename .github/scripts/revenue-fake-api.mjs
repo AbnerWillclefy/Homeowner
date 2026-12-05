@@ -25,10 +25,10 @@ const ROWS = [
 ];
 
 const SOURCES = [
-  { id: "s1", name: "Nubank Ultravioleta", bankName: "Nubank", kind: "credit_card", currency: "BRL", closeDay: 3, dueDay: 10, creditLimitCents: 1_200_000 },
-  { id: "s3", name: "Itaú Click", bankName: "Itaú", kind: "credit_card", currency: "BRL", closeDay: 28, dueDay: 6, creditLimitCents: 600_000 },
-  { id: "s2", name: "Nubank", bankName: "Nubank", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
-  { id: "s4", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
+  { itemId: "i1", id: "s1", name: "Nubank Ultravioleta", bankName: "Nubank", kind: "credit_card", currency: "BRL", closeDay: 3, dueDay: 10, creditLimitCents: 1_200_000 },
+  { itemId: "i2", id: "s3", name: "Itaú Click", bankName: "Itaú", kind: "credit_card", currency: "BRL", closeDay: 28, dueDay: 6, creditLimitCents: 600_000 },
+  { itemId: "i1", id: "s2", name: "Nubank", bankName: "Nubank", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
+  { itemId: "i2", id: "s4", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
 ];
 const BALANCES = { s2: 624_018, s4: 193_240 };
 const ITEMS = [

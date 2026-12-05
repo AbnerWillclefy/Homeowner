@@ -151,10 +151,28 @@ func (s *Store) SetItemStatus(ctx context.Context, itemID string, item pluggy.It
 	return err
 }
 
+// DeleteItem deletes one of the User's Items; the foreign keys remove its
+// Sources, Transactions, card bills, balances and Pluggy Investments. found is
+// false for another User's Item and an unknown one. The Item at Pluggy is untouched.
+func (s *Store) DeleteItem(ctx context.Context, userID, itemID string) (found bool, err error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM finance_items WHERE id = $1 AND user_id = $2`, itemID, userID)
+	return tag.RowsAffected() == 1, err
+}
+
+// ItemPluggyID is the Pluggy item id of one of the User's Items; found is
+// false for another User's Item and an unknown one.
+func (s *Store) ItemPluggyID(ctx context.Context, userID, itemID string) (pluggyID string, found bool, err error) {
+	err = s.db.QueryRow(ctx, `SELECT pluggy_item_id FROM finance_items WHERE id = $1 AND user_id = $2`, itemID, userID).Scan(&pluggyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return pluggyID, err == nil, err
+}
+
 // Overview reads the whole status body: Sources, import state and credentials flag.
 func (s *Store) Overview(ctx context.Context, userID string) (StatusResponse, error) {
 	out := StatusResponse{Sources: []SourceResponse{}, Items: []ItemResponse{}}
-	rows, err := s.db.Query(ctx, `SELECT s.id, COALESCE(s.display_name, s.name) AS shown, s.name, s.kind, s.currency, s.bill_close_day, s.bill_due_day,
+	rows, err := s.db.Query(ctx, `SELECT s.id, s.item_id, COALESCE(s.display_name, s.name) AS shown, s.name, s.kind, s.currency, s.bill_close_day, s.bill_due_day,
 			b.balance_cents, to_char(b.day, 'YYYY-MM-DD'), s.credit_limit_cents
 		FROM finance_sources s
 		LEFT JOIN LATERAL (SELECT day, balance_cents FROM finance_source_balances WHERE source_id = s.id ORDER BY day DESC LIMIT 1) b ON true
@@ -165,7 +183,7 @@ func (s *Store) Overview(ctx context.Context, userID string) (StatusResponse, er
 	defer rows.Close()
 	for rows.Next() {
 		var src SourceResponse
-		if err := rows.Scan(&src.ID, &src.Name, &src.BankName, &src.Kind, &src.Currency, &src.CloseDay, &src.DueDay, &src.BalanceCents, &src.BalanceOn, &src.CreditLimitCents); err != nil {
+		if err := rows.Scan(&src.ID, &src.ItemID, &src.Name, &src.BankName, &src.Kind, &src.Currency, &src.CloseDay, &src.DueDay, &src.BalanceCents, &src.BalanceOn, &src.CreditLimitCents); err != nil {
 			return out, err
 		}
 		out.Sources = append(out.Sources, src)

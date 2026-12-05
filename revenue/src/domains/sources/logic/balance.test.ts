@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Source } from "../api";
 import { balanceLine, formatBalanceDay } from "./balance";
 
-const source = (over: Partial<Source>): Source => ({ id: "s", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null, ...over });
+const source = (over: Partial<Source>): Source => ({ id: "s", itemId: "i", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null, ...over });
 
 describe("balanceLine", () => {
   it("shows the amount and the day it was read", () => {

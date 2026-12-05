@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient, NotSignedIn } from "../../api/client";
-import { createConnectToken, deleteManualCard, getManualCards, getSources, parseStatus, putSourceName, registerItem, saveManualCard } from "./api";
+import { createConnectToken, createReconnectToken, deleteManualCard, getManualCards, getSources, parseStatus, putSourceName, registerItem, removeItem, saveManualCard } from "./api";
 
-const bank = { id: "s1", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null };
+const bank = { id: "s1", itemId: "i1", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null };
 const status = (sources: unknown[] = [bank]) => ({ configured: true, importing: false, lastSyncedAt: "2026-11-08T13:05:00Z", sources });
 
 describe("parseStatus", () => {
@@ -18,8 +18,8 @@ describe("parseStatus", () => {
   });
 
   it("stands in for a missing bank name and idle sync keys", () => {
-    expect(parseStatus({ sources: [{ id: "s1", name: "Nu", kind: "credit_card", currency: "BRL" }] })).toEqual({
-      sources: [{ id: "s1", name: "Nu", bankName: "Nu", kind: "credit_card", currency: "BRL", closeDay: null, dueDay: null }],
+    expect(parseStatus({ sources: [{ id: "s1", itemId: "i1", name: "Nu", kind: "credit_card", currency: "BRL" }] })).toEqual({
+      sources: [{ id: "s1", itemId: "i1", name: "Nu", bankName: "Nu", kind: "credit_card", currency: "BRL", closeDay: null, dueDay: null }],
       items: [],
       importing: false,
       lastSyncedAt: null,
@@ -60,6 +60,8 @@ describe("parseStatus", () => {
     ["a close day that is text", status([{ ...bank, closeDay: "8" }])],
     ["a Source without a currency", status([{ ...bank, currency: undefined }])],
     ["a credit limit that is text", status([{ ...bank, creditLimitCents: "12" }])],
+    ["a Source without an item id", status([{ ...bank, itemId: undefined }])],
+    ["a Source with a numeric item id", status([{ ...bank, itemId: 7 }])],
     ["items not a list", { ...status(), items: {} }],
     ["an item with an unknown status", { ...status(), items: [{ id: "i1", bankName: "X", status: "lost", products: 1 }] }],
     ["an item without a product count", { ...status(), items: [{ id: "i1", bankName: "X", status: "ok" }] }],
@@ -113,6 +115,49 @@ describe("createConnectToken", () => {
     expect(await createConnectToken()).toEqual({ kind: "not-signed-in" });
     refuse(new Error("network"));
     expect(await createConnectToken()).toEqual({ kind: "offline" });
+  });
+});
+
+describe("createReconnectToken", () => {
+  it("asks for the Item's token and returns the Pluggy item to update", async () => {
+    answer(reply(200, { connectToken: "t", includeSandbox: false, updateItem: "pl-1" }));
+    expect(await createReconnectToken("i 1")).toEqual({ kind: "ok", connectToken: "t", includeSandbox: false, updateItem: "pl-1" });
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: "POST", url: "/me/finance/items/i%201/connect-token" }));
+  });
+  it.each([[{ connectToken: "t", includeSandbox: false }], [{ connectToken: "t", includeSandbox: false, updateItem: "" }], [{ connectToken: "t", includeSandbox: false, updateItem: 3 }], [{ includeSandbox: false, updateItem: "p" }], ["x"]])("treats the body %j as an error", async (body) => {
+    answer(reply(200, body));
+    expect(await createReconnectToken("i1")).toEqual({ kind: "error" });
+  });
+  it.each([
+    [reply(404, { error: "not found" }), "error"],
+    [reply(409), "no-credentials"],
+    [reply(422, { error: "pluggy_credentials_rejected" }), "rejected"],
+    [reply(502), "unavailable"],
+  ])("maps %j to %s", async (response, kind) => {
+    answer(response);
+    expect(await createReconnectToken("i1")).toEqual({ kind });
+  });
+  it("tells a lost session from a lost connection", async () => {
+    refuse(new NotSignedIn());
+    expect(await createReconnectToken("i1")).toEqual({ kind: "not-signed-in" });
+    refuse(new Error("network"));
+    expect(await createReconnectToken("i1")).toEqual({ kind: "offline" });
+  });
+});
+
+describe("removeItem", () => {
+  it("sends DELETE for the Item", async () => {
+    answer(reply(204));
+    expect(await removeItem("i 1")).toEqual({ kind: "ok" });
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: "DELETE", url: "/me/finance/items/i%201" }));
+  });
+  it("reads 404 as not found, and anything else as an error", async () => {
+    answer(reply(404, { error: "not found" }));
+    expect(await removeItem("i1")).toEqual({ kind: "not-found" });
+    answer(reply(500));
+    expect(await removeItem("i1")).toEqual({ kind: "error" });
+    refuse(new Error("network"));
+    expect(await removeItem("i1")).toEqual({ kind: "error" });
   });
 });
 
