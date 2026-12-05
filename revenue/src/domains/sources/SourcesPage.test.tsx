@@ -16,16 +16,16 @@ import { SourcesPage } from "./SourcesPage";
 
 vi.mock("../goals/api", async (original) => ({ ...(await original<typeof import("../goals/api")>()), getSavings: vi.fn(), saveInvestment: vi.fn(), deleteInvestment: vi.fn(), putInvestmentServes: vi.fn(), restoreBankValue: vi.fn() }));
 vi.mock("../overview/api/api", async (original) => ({ ...(await original<typeof import("../overview/api/api")>()), getCommitments: vi.fn() }));
-vi.mock("./api", async (original) => ({ ...(await original<typeof import("./api")>()), getSources: vi.fn(), getManualCards: vi.fn(), saveManualCard: vi.fn(), deleteManualCard: vi.fn(), createConnectToken: vi.fn(), registerItem: vi.fn(), putSourceName: vi.fn() }));
+vi.mock("./api", async (original) => ({ ...(await original<typeof import("./api")>()), getSources: vi.fn(), getManualCards: vi.fn(), saveManualCard: vi.fn(), deleteManualCard: vi.fn(), createConnectToken: vi.fn(), createReconnectToken: vi.fn(), removeItem: vi.fn(), registerItem: vi.fn(), putSourceName: vi.fn() }));
 let widget: PluggyOptions;
 vi.mock("./logic/pluggyConnect", () => ({ openPluggyConnect: vi.fn(async (o: PluggyOptions) => void (widget = o)) }));
 
 afterEach(() => vi.unstubAllGlobals());
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
-const base = { bankName: "Itaú", currency: "BRL", closeDay: null, dueDay: null };
+const base = { itemId: "i2", bankName: "Itaú", currency: "BRL", closeDay: null, dueDay: null };
 const CHECKING: Source = { ...base, id: "s1", name: "Itaú", kind: "checking", balanceCents: 123_456, balanceOn: "2026-11-08" };
 const NEVER: Source = { ...base, id: "s2", name: "Poupança Itaú", kind: "savings" };
-const CARD: Source = { ...base, id: "s3", name: "Nubank", bankName: "Nubank", kind: "credit_card", closeDay: 8, dueDay: 15, creditLimitCents: 1_200_000 };
+const CARD: Source = { ...base, id: "s3", name: "Nubank", itemId: "i1", bankName: "Nubank", kind: "credit_card", closeDay: 8, dueDay: 15, creditLimitCents: 1_200_000 };
 const NO_LIMIT: Source = { ...base, id: "s4", name: "Itaú Visa", kind: "credit_card" };
 const ITEMS: BankItem[] = [{ id: "i1", bankName: "Nubank", status: "ok", products: 1 }, { id: "i2", bankName: "Itaú", status: "reconnect", products: 2 }];
 const status = (sources: Source[], over: Partial<SourcesStatus> = {}): SourcesStatus => ({ sources, items: [], importing: false, lastSyncedAt: "2026-11-08T13:05:00Z", ...over });
@@ -46,7 +46,7 @@ beforeEach(() => {
   // A wide screen, where Menu is a dropdown and not a Sheet.
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   localStorage.clear();
-  for (const fn of [goalsApi.saveInvestment, goalsApi.deleteInvestment, goalsApi.putInvestmentServes, goalsApi.restoreBankValue, api.registerItem, api.putSourceName, api.getManualCards, api.saveManualCard, api.deleteManualCard]) vi.mocked(fn).mockReset();
+  for (const fn of [goalsApi.saveInvestment, goalsApi.deleteInvestment, goalsApi.putInvestmentServes, goalsApi.restoreBankValue, api.registerItem, api.createReconnectToken, api.removeItem, api.putSourceName, api.getManualCards, api.saveManualCard, api.deleteManualCard]) vi.mocked(fn).mockReset();
   vi.mocked(api.getManualCards).mockResolvedValue([]);
   vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([HAND, BANK_NEW, BANK_EDITED]));
   vi.mocked(overviewApi.getCommitments).mockImplementation(async (from) => ({
@@ -324,10 +324,107 @@ describe("connected banks", () => {
     const itau = within(banks.getByText("Itaú").closest("li")!);
     expect(itau.getByText("Reconnect")).toBeTruthy();
     expect(itau.getByText("2 products")).toBeTruthy();
-    expect(banks.getByText(/asked for a new authorization/)).toBeTruthy();
-    expect(banks.queryByRole("button")).toBeNull();
+    expect(screen.getByText(/asked for a new authorization/)).toBeTruthy();
   });
 
+  it("offers Reconnect only for a bank that needs it", async () => {
+    open();
+    expect(await screen.findAllByRole("button", { name: /^Reconnect / })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Reconnect Itaú" })).toBeTruthy();
+  });
+
+  it("offers none when every bank is fine", async () => {
+    vi.mocked(api.getSources).mockResolvedValue(status([CHECKING], { items: [ITEMS[0]!] }));
+    open();
+    await screen.findByText("Checking accounts");
+    expect(screen.queryByRole("button", { name: /^Reconnect / })).toBeNull();
+    expect(screen.queryByText(/asked for a new authorization/)).toBeNull();
+  });
+
+  it("reopens Pluggy Connect on that Item and registers what it returns", async () => {
+    vi.mocked(api.createReconnectToken).mockResolvedValue({ kind: "ok", connectToken: "rtok", includeSandbox: false, updateItem: "pl-2" });
+    const fixed = status([CHECKING], { items: [{ ...ITEMS[1]!, status: "ok" }] });
+    vi.mocked(api.registerItem).mockResolvedValue({ kind: "ok", status: fixed });
+    open();
+    const button = await screen.findByRole("button", { name: "Reconnect Itaú" });
+    vi.mocked(api.getSources).mockResolvedValue(fixed);
+    await userEvent.click(button);
+    await waitFor(() => expect(widget?.updateItem).toBe("pl-2"));
+    expect(api.createReconnectToken).toHaveBeenCalledWith("i2");
+    expect(api.createConnectToken).not.toHaveBeenCalled();
+    expect(widget.connectToken).toBe("rtok");
+    await widget.onSuccess({ item: { id: "pl-2" } });
+    expect(api.registerItem).toHaveBeenCalledWith("pl-2");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Reconnect Itaú" })).toBeNull());
+  });
+
+  it("words a failed reconnect token", async () => {
+    vi.mocked(api.createReconnectToken).mockResolvedValue({ kind: "unavailable" });
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Reconnect Itaú" }));
+    expect(await screen.findByText(/Pluggy did not answer just now/)).toBeTruthy();
+  });
+});
+
+describe("removing a bank", () => {
+  const remove = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
+
+  it("asks first, names every Source of the Item and sends nothing on Cancel", async () => {
+    open();
+    await remove("Remove Itaú");
+    const dialog = within(await screen.findByRole("alertdialog"));
+    expect(dialog.getByText("Remove this bank?")).toBeTruthy();
+    expect(dialog.getByText(/Deletes Itaú, Poupança Itaú, and Itaú Visa and this bank's transactions/)).toBeTruthy();
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(api.removeItem).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("names the Sources in the active language", async () => {
+    open({ locale: "pt-BR" });
+    await remove("Remover Itaú");
+    expect(await screen.findByText(/Apaga Itaú, Poupança Itaú e Itaú Visa e as transações/)).toBeTruthy();
+  });
+
+  it("deletes the Item on confirm, reads the list again and closes", async () => {
+    vi.mocked(api.removeItem).mockResolvedValue({ kind: "ok" });
+    open();
+    await remove("Remove Itaú");
+    vi.mocked(api.getSources).mockResolvedValue(status([CARD], { items: [ITEMS[0]!] }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
+    expect(api.removeItem).toHaveBeenCalledWith("i2");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove Itaú" })).toBeNull());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("treats a bank already gone as removed", async () => {
+    vi.mocked(api.removeItem).mockResolvedValue({ kind: "not-found" });
+    open();
+    await remove("Remove Itaú");
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("keeps the dialog open with the failure inside it", async () => {
+    vi.mocked(api.removeItem).mockResolvedValue({ kind: "error" });
+    open();
+    await remove("Remove Itaú");
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Remove" }));
+    expect(await dialog.findByText("Couldn't remove. Try again.")).toBeTruthy();
+    expect(api.removeItem).toHaveBeenCalledWith("i2");
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+  });
+
+  it.each(["en", "pt-BR"] as const)("has no violations with the dialog open in %s", async (locale) => {
+    open({ locale });
+    await remove(locale === "en" ? "Remove Itaú" : "Remover Itaú");
+    const dialog = await screen.findByRole("alertdialog");
+    expect((await axe.run(dialog, AXE)).violations).toEqual([]);
+  });
+});
+
+describe("the bank list", () => {
   it("hides the card when the API sends no items", async () => {
     vi.mocked(api.getSources).mockResolvedValue(status([CHECKING]));
     open();

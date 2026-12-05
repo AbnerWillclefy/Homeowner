@@ -1,5 +1,5 @@
-import { Banner, Card, Dialog, EmptyState, Skeleton } from "@homeowner/bedrock";
-import { Landmark, Lock, Plus } from "lucide-react";
+import { Banner, Button, Card, Dialog, EmptyState, Skeleton } from "@homeowner/bedrock";
+import { Landmark, Lock, Plus, RefreshCw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useI18n } from "../../shared/i18n/I18nProvider";
@@ -76,6 +76,17 @@ export function SourcesPage() {
           )}
         </Banner>
       )}
+      {(data?.items ?? []).filter((i) => i.status === "reconnect").map((item) => {
+        const bank = item.bankName ?? t("sources.banks.unnamed");
+        return (
+          <div key={item.id} className="flex flex-col gap-3">
+            <Banner tone="warning">{t("sources.banks.reconnectNote", { bank })}</Banner>
+            <Button variant="secondary" size="lg" icon={RefreshCw} loading={connecting} className="w-full desktop:w-auto desktop:self-start" onClick={() => void connect(item.id)}>
+              {t("sources.reconnect", { bank })}
+            </Button>
+          </div>
+        );
+      })}
       {deleteFailed && <Banner tone="danger">{t("investments.failed")}</Banner>}
 
       {loading ? (
@@ -112,7 +123,7 @@ export function SourcesPage() {
             />
           </div>
           <div className="flex flex-col gap-6 desktop:col-span-4">
-            {data.items.length > 0 && <BanksCard items={data.items} />}
+            {data.items.length > 0 && <BanksCard items={data.items} sources={data.sources} />}
             <Card>
               <div className="flex items-start gap-2">
                 <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-text-muted" />
