@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Finance: new `Swatch` (an 8px colour dot, by tone or Spending Category) and `ShareBar` (a 12px bar of category shares with a required `label`), drawn from the Revenue artboards (#862).
+
 - Core: exports `EnvironmentBadge`, `base64UrlToBytes`, `bytesEqual`, `readPlatformEnv`, `isIOS`, `reminderAvailability` and the type `ReminderAvailability`; `web/` and `revenue/` dropped their identical copies (#1016).
 
 - Core: `DescriptionList` labels wrap (`min-w-0 break-words`) instead of truncating, so a long pt-BR label such as "Saldo no fim do mês" keeps its words; the values stay on one line.
