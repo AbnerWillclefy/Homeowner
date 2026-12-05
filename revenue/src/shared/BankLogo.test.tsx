@@ -15,6 +15,9 @@ describe("BankLogo", () => {
     ["Tesouro Direto", "TD", "rgb(28, 63, 148)", "rgb(255, 255, 255)"],
     ["Itaú Unibanco", "Itaú", "rgb(236, 112, 0)", "rgb(255, 255, 255)"],
     ["Nubank Ultravioleta", "Nu", "rgb(130, 10, 209)", "rgb(255, 255, 255)"],
+    ["CDB Nubank Reserva", "Nu", "rgb(130, 10, 209)", "rgb(255, 255, 255)"],
+    ["Fundo XP Trend", "XP", "rgb(244, 246, 245)", "rgb(18, 23, 21)"],
+    ["Banco Inter", "In", "rgb(236, 112, 0)", "rgb(255, 255, 255)"],
     ["itau", "Itaú", "rgb(236, 112, 0)", "rgb(255, 255, 255)"],
     ["  XP Investimentos ", "XP", "rgb(244, 246, 245)", "rgb(18, 23, 21)"],
   ])("draws %s as %s on its brand colour", (name, mark, bg, fg) => {
@@ -24,7 +27,7 @@ describe("BankLogo", () => {
   });
 
   it("draws an unknown bank as its initial on the neutral tile", () => {
-    const el = logo("Banco Inter");
+    const el = logo("Banco Azul");
     expect(el.textContent).toBe("B");
     expect(el.className).toContain("bg-surface-sunken");
     expect(el.className).toContain("text-text-muted");

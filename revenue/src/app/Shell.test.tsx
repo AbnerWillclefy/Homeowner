@@ -132,6 +132,7 @@ describe("navigation icons", () => {
     shell({ locale: "en" });
     expect(iconOf("Transactions")).toContain("lucide-arrow-left-right");
     expect(iconOf("Bills to pay")).toContain("lucide-calendar");
+    expect(iconOf("Settings")).toContain("lucide-settings-2");
   });
 
   it("keeps the receipt on the phone's Transactions tab", () => {

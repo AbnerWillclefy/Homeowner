@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, Calendar, ChartPie, CreditCard, Ellipsis, Landmark, LayoutDashboard, LineChart, MessageCircle, Package, Receipt, Settings, Target, TrendingUp,
+  ArrowLeftRight, Calendar, ChartPie, CreditCard, Ellipsis, Landmark, LayoutDashboard, LineChart, MessageCircle, Package, Receipt, Settings2, Target, TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactElement } from "react";
@@ -49,7 +49,7 @@ export const GOALS = screen("/goals", "nav.goals", Target, <GoalsPage />);
 export const NET_WORTH = screen("/net-worth", "nav.netWorth", TrendingUp, <NetWorthPage />);
 export const PROJECTION = screen("/projection", "nav.projection", LineChart, <ProjectionPage />);
 export const SOURCES = screen("/sources", "nav.sources", Landmark, <SourcesPage />);
-export const SETTINGS = screen("/settings", "nav.settings", Settings, <SettingsPage />);
+export const SETTINGS = screen("/settings", "nav.settings", Settings2, <SettingsPage />);
 
 /** The rows of the phone's Planejar screen, in order. */
 export const PLAN_ROWS: Screen[] = [GOALS, NET_WORTH, PROJECTION, SOURCES];

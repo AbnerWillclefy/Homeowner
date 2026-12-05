@@ -27,7 +27,7 @@ export function PageHeader({ month, hideValues, back, ...props }: Omit<PageHeade
           <Link
             to={back.to}
             aria-label={back.label}
-            className="flex size-control-lg shrink-0 items-center justify-center rounded-md text-text outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="flex size-control-lg shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <ChevronLeft aria-hidden className="size-5" />
           </Link>

@@ -9,12 +9,13 @@ const BANKS: Record<string, { mark: string; bg: string; fg: string }> = {
   tesouro: { mark: "TD", bg: "#1c3f94", fg: WHITE },
 };
 
-// Lower-case, accents stripped, first word: "Itaú Unibanco" and "Nubank Ultravioleta" match.
-const keyOf = (name: string) => name.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/)[0] ?? "";
+// The first word of the name that is a known bank, accents and case ignored: "CDB Nubank Reserva" is Nubank.
+const bankOf = (name: string) =>
+  name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/).map((w) => BANKS[w]).find(Boolean);
 
 /** A bank's monogram on its brand colour, or its initial on a neutral tile when the bank is not one the artboards draw. Decorative: the row's title names the bank. */
 export function BankLogo({ name }: { name: string }) {
-  const bank = BANKS[keyOf(name)];
+  const bank = bankOf(name);
   return (
     <span
       aria-hidden
