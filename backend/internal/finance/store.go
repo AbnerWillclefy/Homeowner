@@ -111,6 +111,8 @@ type NewSource struct {
 // Calling it again changes no row count: the Item keeps its row (its status and name are refreshed) and each
 // Source is refreshed in place, except a card's bill days, which Pluggy fills
 // only while the card has none, and a card's credit limit, kept when Pluggy sends none.
+// A repeat also restarts that Item's import, so the next syncs re-read 12
+// months; the User's other Items keep their state.
 func (s *Store) ConnectItem(ctx context.Context, userID, pluggyItemID string, now time.Time, item pluggy.Item, sources []NewSource) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -121,9 +123,15 @@ func (s *Store) ConnectItem(ctx context.Context, userID, pluggyItemID string, no
 	// DO UPDATE with the same value, so RETURNING gives the id on a repeat too.
 	err = tx.QueryRow(ctx, `
 		INSERT INTO finance_items (user_id, pluggy_item_id, connected_at, status, execution_status, connector_name) VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (user_id, pluggy_item_id) DO UPDATE SET status = EXCLUDED.status, execution_status = EXCLUDED.execution_status, connector_name = EXCLUDED.connector_name
+		ON CONFLICT (user_id, pluggy_item_id) DO UPDATE SET status = EXCLUDED.status, execution_status = EXCLUDED.execution_status, connector_name = EXCLUDED.connector_name,
+			import_complete = false
 		RETURNING id`, userID, pluggyItemID, now, item.Status, item.ExecutionStatus, item.ConnectorName).Scan(&itemID)
 	if err != nil {
+		return err
+	}
+	// By item_id, not the accounts sent: a Source the bank no longer lists still restarts.
+	// shortcut: a sync finishing over a reconnect undoes the restart; re-check it like recipientsChanged if a User reports missing rows after reconnecting.
+	if _, err = tx.Exec(ctx, `UPDATE finance_sources SET import_cursor = NULL WHERE item_id = $1`, itemID); err != nil {
 		return err
 	}
 	for _, src := range sources {
