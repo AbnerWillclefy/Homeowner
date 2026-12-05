@@ -1,14 +1,14 @@
 import { Badge } from "@homeowner/bedrock";
-import { CalendarClock, Check, Clock, Landmark } from "lucide-react";
+import { Check, CircleAlert, Clock, Landmark } from "lucide-react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { BillState } from "../logic/billState";
 
-// Each state has its own word and icon shape. No state uses an alarm tone: overdue is said calmly, in words.
+// Each state has its own word and icon shape; only overdue is danger, as the artboards draw it.
 const STATUS = {
   "paid-hand": { icon: Check, tone: "positive", key: "bills.state.paid" },
   "paid-bank": { icon: Landmark, tone: "positive", key: "bills.state.paid" },
   due: { icon: Clock, tone: "neutral", key: "bills.state.due" },
-  overdue: { icon: CalendarClock, tone: "neutral", key: "bills.state.overdue" },
+  overdue: { icon: CircleAlert, tone: "danger", key: "bills.state.overdue" },
 } as const;
 
 /** "Paga", "Pendente" or "Atrasada", with an icon, so colour is never the only signal. */
