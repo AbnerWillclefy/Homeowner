@@ -1,4 +1,4 @@
-import { Card } from "@homeowner/bedrock";
+import { Card, List } from "@homeowner/bedrock";
 import { Amount, ListRow } from "@homeowner/bedrock/finance";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { BankLogo } from "../../../shared/BankLogo";
@@ -28,7 +28,7 @@ export function CardBillsCard({ data }: { data: CommitmentMonth }) {
       ) : (
         <>
           <Amount cents={data.cards.reduce((n, c) => n + c.amountCents, 0)} size="md" locale={locale} {...hidden} />
-          <ul className="divide-y divide-border">
+          <List className="rounded-none border-0 bg-transparent">
             {data.cards.map((c) => (
               <li key={c.sourceId}>
                 <ListRow
@@ -41,7 +41,7 @@ export function CardBillsCard({ data }: { data: CommitmentMonth }) {
                 />
               </li>
             ))}
-          </ul>
+          </List>
         </>
       )}
     </Card>

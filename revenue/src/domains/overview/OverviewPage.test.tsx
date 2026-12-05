@@ -193,7 +193,8 @@ describe("Overview", () => {
     page();
     await heading("Resultado do mês");
     const grid = screen.getByText("Entradas").closest("ul")!;
-    expect(grid.className).toContain("desktop:grid-cols-3");
+    expect(grid.className).toContain("grid-cols-3");
+    expect(grid.getAttribute("data-slot")).toBeNull(); // the card bills are the desktop's list
     const swatches = ["Entradas", "Saídas", "Guardado"].map((l) => screen.getByText(l).querySelector("[aria-hidden=true]")!.className);
     expect(swatches.map((c) => /bg-(positive|danger|brand)\b/.exec(c)?.[0])).toEqual(["bg-positive", "bg-danger", "bg-brand"]);
   });
