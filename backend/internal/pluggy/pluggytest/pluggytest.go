@@ -9,6 +9,7 @@ package pluggytest
 import (
 	"embed"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -53,6 +54,22 @@ type Server struct {
 	nullLimits bool
 	// onTransactions runs once, on the first transactions request.
 	onTransactions func()
+	calls          []string
+	tokenBodies    []string
+}
+
+// Calls lists every request the fake received, as "METHOD /path", oldest first.
+func (s *Server) Calls() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.calls...)
+}
+
+// ConnectTokenBodies lists the bodies POSTed to /connect_token, oldest first.
+func (s *Server) ConnectTokenBodies() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.tokenBodies...)
 }
 
 // OnFirstTransactions runs f on the first transactions request, to change the
@@ -108,6 +125,7 @@ func (s *Server) AddUSDInvestment() {
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
+	s.calls = append(s.calls, r.Method+" "+r.URL.Path)
 	status, failed := s.fails[r.URL.Path]
 	usd, item := s.usd, s.item
 	s.mu.Unlock()
@@ -127,6 +145,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		serveFixture(w, 200, "auth.json")
 	case "POST /connect_token":
 		if authorized(w, r) {
+			body, _ := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<10))
+			s.mu.Lock()
+			s.tokenBodies = append(s.tokenBodies, string(body))
+			s.mu.Unlock()
 			serveFixture(w, 200, "connect_token.json")
 		}
 	case "GET /items/" + EmptyItemID, "GET /items/" + ItemID:

@@ -20,7 +20,9 @@ var ErrNotFound = errors.New("pluggy: not found")
 type Client interface {
 	// Auth trades a Client ID and Secret for an API key.
 	Auth(ctx context.Context, clientID, clientSecret string) (apiKey string, err error)
-	CreateConnectToken(ctx context.Context, apiKey string) (string, error)
+	// CreateConnectToken makes a Pluggy Connect token; a non-empty itemID makes
+	// it an update-mode token for reconnecting that Item.
+	CreateConnectToken(ctx context.Context, apiKey, itemID string) (string, error)
 	GetItem(ctx context.Context, apiKey, itemID string) (Item, error)
 	ListAccounts(ctx context.Context, apiKey, itemID string) ([]Account, error)
 	// ListTransactions reads one page of an account's transactions. Pass an

@@ -27,10 +27,17 @@ func TestAuthAndConnectToken(t *testing.T) {
 	if _, err := c.Auth(ctx, pluggytest.ClientID, "wrong"); !errors.Is(err, pluggy.ErrUnauthorized) {
 		t.Errorf("wrong secret: err = %v, want ErrUnauthorized", err)
 	}
-	if tok, err := c.CreateConnectToken(ctx, key); err != nil || tok != pluggytest.ConnectToken {
+	if tok, err := c.CreateConnectToken(ctx, key, ""); err != nil || tok != pluggytest.ConnectToken {
 		t.Errorf("CreateConnectToken = %q, %v", tok, err)
 	}
-	if _, err := c.CreateConnectToken(ctx, "stale"); !errors.Is(err, pluggy.ErrUnauthorized) {
+	fake := pluggytest.NewServer(t)
+	if _, err := pluggy.NewHTTP(fake.URL).CreateConnectToken(ctx, key, pluggytest.ItemID); err != nil {
+		t.Fatal(err)
+	}
+	if got := fake.ConnectTokenBodies(); len(got) != 1 || got[0] != `{"itemId":"`+pluggytest.ItemID+`"}` {
+		t.Errorf("update-mode token body = %q", got)
+	}
+	if _, err := c.CreateConnectToken(ctx, "stale", ""); !errors.Is(err, pluggy.ErrUnauthorized) {
 		t.Errorf("stale key: err = %v, want ErrUnauthorized", err)
 	}
 }
