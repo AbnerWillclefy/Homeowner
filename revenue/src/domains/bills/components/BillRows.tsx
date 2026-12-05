@@ -18,6 +18,8 @@ interface RowsProps {
   onPaid(bill: Bill, paid: boolean): void;
   onEdit(bill: Bill): void;
   onDelete(bill: Bill): void;
+  /** From 1024px a row has the menu with Edit and Delete; below it the row opens the edit Sheet, which holds Delete. */
+  desktop: boolean;
 }
 
 /** Both amounts when what was paid differs from what was expected, said plainly (left out while values are hidden: it is a string). */
@@ -51,8 +53,8 @@ function useAction(busy: ReadonlySet<string>, onPaid: RowsProps["onPaid"]) {
   };
 }
 
-/** One row per Bill, by due date. The row opens the edit Sheet; the action and the menu with Edit and Delete sit beside it. A past month has neither. */
-export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete }: RowsProps) {
+/** One row per Bill, by due date. The row opens the edit Sheet; the action sits beside it, and on desktop the menu with Edit and Delete. A past month has neither. */
+export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete, desktop }: RowsProps) {
   const { locale, t } = useI18n();
   const hidden = useHiddenProps();
   const note = useNote();
@@ -79,7 +81,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete 
         );
         return (
           <li key={bill.id}>
-            {today === null ? row : (
+            {today === null || !desktop ? row : (
               <div className="flex items-center gap-1">
                 <div className="min-w-0 flex-1">{row}</div>
                 <Menu
