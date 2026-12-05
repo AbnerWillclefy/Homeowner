@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { base64UrlToBytes, bytesEqual } from "./vapidKey";
+import { base64UrlToBytes, bytesEqual } from "./vapid-key";
 
 describe("base64UrlToBytes", () => {
   it("decodes unpadded base64url with - and _ characters", () => {

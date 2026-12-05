@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserRemindersDeps } from "../logic/browserDeps";
-import { readPlatformEnv, reminderAvailability, type ReminderAvailability } from "../logic/platform";
+import { readPlatformEnv, reminderAvailability, type ReminderAvailability } from "@homeowner/bedrock";
 import type { RemindersProblem } from "../logic/problemText";
 import { currentEndpoint, disableReminders, enableReminders, syncOnLaunch } from "../logic/reminders";
 

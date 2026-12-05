@@ -4,7 +4,7 @@ import { BrowserRouter } from "react-router";
 import App from "./App";
 import { chunkRecovery } from "./app/lazyWithReload";
 import { HealthProvider } from "./app/components/HealthProvider";
-import { EnvironmentBadge } from "./app/components/EnvironmentBadge";
+import { EnvironmentBadge } from "@homeowner/bedrock";
 import { ToastProvider } from "./shared/ui/ToastProvider";
 import { I18nProvider } from "./shared/i18n";
 import { PendingInviteProvider } from "./domains/invite/components/PendingInviteProvider";
