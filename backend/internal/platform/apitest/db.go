@@ -26,6 +26,9 @@ const (
 	advisoryKey = 7_262_001
 )
 
+// Tests compare RFC 3339 strings; Lambda runs in UTC.
+func init() { time.Local = time.UTC }
+
 func adminURL() string {
 	if v := os.Getenv("TEST_DATABASE_URL"); v != "" {
 		return v
@@ -146,6 +149,10 @@ func createDatabase(t testing.TB, template string) string {
 	}
 	if _, err := admin.Exec(ctx, stmt); err != nil {
 		t.Fatalf("apitest: create database: %v", err)
+	}
+	// Per database: CREATE DATABASE ... TEMPLATE does not copy settings. Tests compare timestamptz::text.
+	if _, err := admin.Exec(ctx, fmt.Sprintf(`ALTER DATABASE %s SET timezone TO 'UTC'`, name)); err != nil {
+		t.Fatalf("apitest: set time zone: %v", err)
 	}
 
 	t.Cleanup(func() {

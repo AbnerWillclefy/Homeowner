@@ -30,7 +30,14 @@ go test -race ./...
 Tests use `TEST_DATABASE_URL` (default
 `postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable`). They
 fail loudly if Postgres is unreachable. Each API test gets its own database
-cloned from a migrated template.
+cloned from a migrated template. The harness pins the test databases and the
+test process to UTC, so the host time zone does not matter.
+
+A native Postgres on port 5432 (for example Homebrew's) takes `127.0.0.1:5432`
+before Docker's published port, so `localhost` reaches it instead of Compose's
+`db`. Either stop it (`brew services stop postgresql@16`), or publish Compose's
+`db` on another port (`DB_PORT=5433 docker compose up -d db`) and set
+`TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/postgres?sslmode=disable`.
 
 ### Migrations
 
