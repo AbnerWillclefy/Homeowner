@@ -98,6 +98,7 @@ func financeMux(h *finance.Handler, p *pantry.Handler, c *finchat.Handler) http.
 	mux.HandleFunc("DELETE /me/finance/pantry/items/{id}", p.Delete)
 	mux.HandleFunc("POST /me/finance/pantry/items/{id}/run-outs", p.RunOut)
 	mux.HandleFunc("DELETE /me/finance/pantry/items/{id}/run-outs/latest", p.UndoRunOut)
+	mux.HandleFunc("PATCH /me/finance/pantry/items/{id}/run-outs/latest", p.ChangeRunOut)
 	mux.HandleFunc("POST /me/finance/pantry/receipts", p.AddReceipt)
 	mux.HandleFunc("POST /me/finance/pantry/receipts/photo", p.ReadPhoto)
 	mux.HandleFunc("PUT /me/finance/pantry/receipts/{id}/lines/{n}", p.MatchLine)
