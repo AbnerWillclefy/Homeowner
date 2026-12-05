@@ -196,3 +196,50 @@ func TestReconnectKeepsTheCardBillDaysAlreadyStored(t *testing.T) {
 		})
 	}
 }
+
+func TestReconnectRestartsOnlyThatItemsImport(t *testing.T) {
+	t.Parallel()
+	app, users := startSync(t, []string{ana, bob})
+	app.RunFinanceSync(t)
+	if n := importComplete(t, app); n != 2 {
+		t.Fatalf("%d Items finished their import, want 2", n)
+	}
+	if n := scalar(t, app, `SELECT count(*) FROM finance_sources WHERE import_cursor IS NULL`); n != 0 {
+		t.Fatalf("%d Sources have no cursor after the sync, want 0", n)
+	}
+	// Seeded after the sync because the fake Pluggy does not know 'second'.
+	if _, err := app.DB.Exec(context.Background(), `
+		WITH i AS (INSERT INTO finance_items (user_id, pluggy_item_id, connected_at, connector_name, status, import_complete)
+			SELECT id, 'second', now(), 'Other Bank', 'UPDATED', true FROM users WHERE email = $1 RETURNING id, user_id)
+		INSERT INTO finance_sources (user_id, item_id, pluggy_account_id, kind, name, currency, import_cursor)
+			SELECT user_id, id, 'acc', 'checking', 'Conta', 'BRL', '2026-05-01' FROM i`, ana); err != nil {
+		t.Fatal(err)
+	}
+	if res := users[ana].Post("/me/finance/items", map[string]any{"itemId": pluggytest.ItemID}); res.Status != http.StatusOK {
+		t.Fatalf("reconnect = %d %s", res.Status, res.Raw)
+	}
+	const own = ` FROM finance_items i JOIN users u ON u.id = i.user_id WHERE u.email = $1 AND i.pluggy_item_id = $2`
+	const sources = ` FROM finance_sources s JOIN finance_items i ON i.id = s.item_id JOIN users u ON u.id = i.user_id WHERE u.email = $1 AND i.pluggy_item_id = $2`
+	for _, tc := range []struct {
+		name, email, item     string
+		complete, wantSources int64
+		wantCursors           int64 // Sources that keep a cursor
+	}{
+		{"the reconnected Item restarts", ana, pluggytest.ItemID, 0, 2, 0},
+		{"Ana's other Item keeps its state", ana, "second", 1, 1, 1},
+		{"Bob's Item keeps its state", bob, pluggytest.ItemID, 1, 2, 2},
+	} {
+		if n := scalar(t, app, `SELECT count(*)`+own+` AND i.import_complete = ($3 = 1)`, tc.email, tc.item, tc.complete); n != 1 {
+			t.Errorf("%s: import_complete is not %d", tc.name, tc.complete)
+		}
+		if n := scalar(t, app, `SELECT count(*)`+sources, tc.email, tc.item); n != tc.wantSources {
+			t.Fatalf("%s: %d Sources, want %d", tc.name, n, tc.wantSources)
+		}
+		if n := scalar(t, app, `SELECT count(*)`+sources+` AND s.import_cursor IS NOT NULL`, tc.email, tc.item); n != tc.wantCursors {
+			t.Errorf("%s: %d Sources keep a cursor, want %d", tc.name, n, tc.wantCursors)
+		}
+	}
+	if st := users[ana].Get("/me/finance"); st.Body["importing"] != true {
+		t.Errorf("status = %s, want importing", st.Raw)
+	}
+}

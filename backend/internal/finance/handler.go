@@ -746,7 +746,8 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 }
 
 // ConnectItem answers POST /me/finance/items: it registers an Item the User
-// authorised and stores one Source per account. Repeating it adds nothing.
+// authorised and stores one Source per account. Repeating it adds no rows but
+// restarts the Item's import.
 func (h *Handler) ConnectItem(w http.ResponseWriter, r *http.Request) {
 	var req ConnectItemRequest
 	if !httpx.DecodeBody(w, r, &req, maxBodyBytes, true) {
