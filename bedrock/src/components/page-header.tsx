@@ -13,6 +13,8 @@ type PageHeaderProps = {
   id?: string;
   /** Ref of the `<h1>`, for moving focus to it on navigation (it gets `tabIndex={-1}`). */
   headingRef?: Ref<HTMLHeadingElement>;
+  /** A control before the title in the same row, for a phone's back link (it should not shrink: `shrink-0`). */
+  back?: ReactNode;
   /** The period control (a month). Shown first on desktop; on a phone it is a full-width row under the title. */
   period?: ReactNode | false;
   /** Secondary actions, after the period and before the primary action. */
@@ -28,15 +30,18 @@ type PageHeaderProps = {
  * them, at the `desktop` breakpoint (1024px): one row on desktop, and below it the title with the icon buttons at
  * its end, then the period at full width.
  */
-export function PageHeader({ title, subtitle, wrapSubtitle, id, headingRef, period, tools, action, trailing }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, wrapSubtitle, id, headingRef, back, period, tools, action, trailing }: PageHeaderProps) {
   const icons = tools || action || trailing;
   return (
     <header data-slot="page-header" className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-4 desktop:flex desktop:flex-wrap desktop:items-center desktop:justify-between desktop:gap-x-4">
-      <div className="min-w-0 desktop:grow desktop:basis-48">
-        <h1 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="page-title my-0">
-          {title}
-        </h1>
-        {subtitle && <p className={cn("body my-0 text-text-muted", !wrapSubtitle && "truncate desktop:overflow-visible desktop:whitespace-normal")}>{subtitle}</p>}
+      <div className={cn("min-w-0 desktop:grow desktop:basis-48", back && "flex items-center gap-2")}>
+        {back}
+        <div className="min-w-0 flex-1">
+          <h1 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="page-title my-0">
+            {title}
+          </h1>
+          {subtitle && <p className={cn("body my-0 text-text-muted", !wrapSubtitle && "truncate desktop:overflow-visible desktop:whitespace-normal")}>{subtitle}</p>}
+        </div>
       </div>
       {/* After the title in the DOM, so a keyboard meets the period first on desktop, where it sits first. */}
       {period && <div className="order-last col-span-2 desktop:order-none desktop:col-span-1 desktop:min-w-44">{period}</div>}

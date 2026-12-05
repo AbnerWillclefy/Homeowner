@@ -69,7 +69,7 @@ const open = (options: Parameters<typeof renderApp>[1] = {}) =>
     { path: "/sources", locale: "en", ...options },
   );
 const card = async (name: string) => within(await screen.findByRole("group", { name }));
-const row = async (group: string, name: string) => (await card(group)).getByText(name).closest("li")!;
+const row = async (group: string, name: string) => (await card(group)).getByText(name, { selector: ".body-strong" }).closest("li")!;
 
 describe("the three cards", () => {
   it("lists the accounts with their balance, its day and the total", async () => {
@@ -321,7 +321,7 @@ describe("connected banks", () => {
     const nu = within(banks.getByText("Nubank").closest("li")!);
     expect(nu.getByText("Ok")).toBeTruthy();
     expect(nu.getByText("1 product")).toBeTruthy();
-    const itau = within(banks.getByText("Itaú").closest("li")!);
+    const itau = within(banks.getByText("Itaú", { selector: ".body-strong" }).closest("li")!);
     expect(itau.getByText("Reconnect")).toBeTruthy();
     expect(itau.getByText("2 products")).toBeTruthy();
     expect(screen.getByText(/asked for a new authorization/)).toBeTruthy();
@@ -621,7 +621,7 @@ describe("connecting", () => {
     expect(widget).toMatchObject({ connectToken: "tok", includeSandbox: false });
     await widget.onSuccess({ item: { id: "item-1" } });
     expect(api.registerItem).toHaveBeenCalledWith("item-1");
-    expect(await screen.findByText("Itaú")).toBeTruthy();
+    expect(await screen.findByText("Itaú", { selector: ".body-strong" })).toBeTruthy();
   });
 
   it("says nothing was connected when the widget is closed", async () => {

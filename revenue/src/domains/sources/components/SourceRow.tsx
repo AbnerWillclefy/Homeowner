@@ -4,7 +4,7 @@ import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 
 type Props = Omit<ComponentProps<"div">, "title" | "children" | "hidden"> & {
-  /** A BankMark or another phrasing-content icon. */
+  /** A BankLogo or another phrasing-content icon. */
   leading?: ReactNode;
   title: string;
   subtitle?: string;

@@ -87,7 +87,22 @@ describe("sidebar", () => {
   it("says how long ago the banks were read", async () => {
     vi.mocked(sourcesApi.getSources).mockResolvedValue(status("2030-01-10T13:00:00Z"));
     open();
-    expect(await screen.findByText("Atualizado há 2 h")).toBeTruthy();
+    const note = await screen.findByText("Atualizado há 2 h");
+    expect(note.querySelector("svg.lucide-refresh-cw")).toBeTruthy();
+  });
+
+  it("keeps the refresh icon while importing", async () => {
+    vi.mocked(sourcesApi.getSources).mockResolvedValue({ ...status("2030-01-10T13:00:00Z"), importing: true });
+    open();
+    expect((await screen.findByText("Importando seus lançamentos…")).querySelector("svg.lucide-refresh-cw")).toBeTruthy();
+  });
+
+  it("shows no icon and no note before the first sync", async () => {
+    open();
+    await waitFor(() => expect(sourcesApi.getSources).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r));
+    expect(screen.queryByText(/Atualizado/)).toBeNull();
+    expect(document.querySelector("svg.lucide-refresh-cw")).toBeNull();
   });
 
   it("says the banks are being read while importing", async () => {

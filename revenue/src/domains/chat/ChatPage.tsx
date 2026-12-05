@@ -1,8 +1,8 @@
 import { Banner, Button, Card, EmptyState, Input, Skeleton } from "@homeowner/bedrock";
-import { ArrowUp, ChevronLeft, Clock, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowUp, Clock, MessageCircle, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import type { Savings } from "../goals/api";
 import { savingsKey } from "../goals/hooks/useSavings";
 import { useI18n } from "../../shared/i18n/I18nProvider";
@@ -90,20 +90,7 @@ function Conversation({ from }: { from: ScreenKey }) {
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        {!desktop && (
-          <Link
-            to={pathOfScreenKey(from)}
-            aria-label={t("chat.back")}
-            className="flex size-control-lg shrink-0 items-center justify-center rounded-md text-text outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            <ChevronLeft aria-hidden className="size-5" />
-          </Link>
-        )}
-        <div className="min-w-0 flex-1">
-          <PageHeader title={t("chat.title")} subtitle={desktop ? t("chat.subtitle") : undefined} />
-        </div>
-      </div>
+      <PageHeader title={t("chat.title")} subtitle={desktop ? t("chat.subtitle") : undefined} back={{ to: pathOfScreenKey(from), label: t("nav.back") }} />
       <div className="mx-auto flex w-full max-w-[45rem] flex-1 flex-col gap-4">
         <div role="group" aria-label={t("chat.log")} aria-live="polite" className="flex flex-1 flex-col gap-4">
           {turns.length === 0 && status !== "limit" && <EmptyState icon={MessageCircle} title={t("chat.empty.title")} message={t("chat.empty.text")} />}

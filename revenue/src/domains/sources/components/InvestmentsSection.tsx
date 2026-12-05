@@ -8,7 +8,7 @@ import type { Investment, Serves } from "../../goals/api";
 import { useMoney } from "../../goals/hooks/useMoney";
 import type { SaveOutcome } from "../../goals/hooks/useSavings";
 import { groupInvestments } from "../../goals/logic/investments";
-import { BankMark } from "./BankMark";
+import { BankLogo } from "../../../shared/BankLogo";
 import { SourceRow } from "./SourceRow";
 
 interface Props {
@@ -51,7 +51,7 @@ export function InvestmentsSection({ investments, pick, takeBankValue, onAdd, on
             : inv.edited && inv.bankValueCents !== null ? t("investments.bankValue", { amount: hidden.hidden ? hidden.hiddenLabel : money(inv.bankValueCents) }) : undefined;
           return (
             <li key={inv.id} className="flex flex-col">
-              <SourceRow leading={<BankMark name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end}>
+              <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end}>
                 {editable ? <button type="button" aria-label={t("sources.investment.edit", { name: inv.name })} onClick={() => onEdit(inv)} /> : undefined}
               </SourceRow>
               {bank && (

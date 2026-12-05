@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { ManualCard, Source } from "../api";
-import { BankMark } from "./BankMark";
+import { BankLogo } from "../../../shared/BankLogo";
 import { RenameSource } from "./RenameSource";
 import { SourceRow } from "./SourceRow";
 
@@ -40,7 +40,7 @@ export function CardsCard({ sources, manualCards, manualFailed, openBills, onAdd
           return (
             <li key={source.id} className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
-                <SourceRow leading={<BankMark name={source.bankName} />} title={source.name} subtitle={meta || undefined} cents={bill} end={bill === undefined ? undefined : t("sources.card.openBill")}>
+                <SourceRow leading={<BankLogo name={source.bankName} />} title={source.name} subtitle={meta || undefined} cents={bill} end={bill === undefined ? undefined : t("sources.card.openBill")}>
                   <Link to="/card-bills" />
                 </SourceRow>
               </div>
