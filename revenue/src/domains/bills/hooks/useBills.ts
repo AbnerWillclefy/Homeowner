@@ -26,8 +26,11 @@ export function useBillSuggestions() {
       const before = client.getQueryData<BillSuggestion[]>(suggestionsKey);
       client.setQueryData<BillSuggestion[]>(suggestionsKey, (old) => old?.filter((x) => x.merchantKey !== s.merchantKey));
       const result = await dismissBillSuggestion(s.merchantKey);
-      // Dismissals can run together: put back only this one, in its place, and leave the others as they now are.
-      if (result.kind !== "ok") client.setQueryData<BillSuggestion[]>(suggestionsKey, (now) => before?.filter((x) => x.merchantKey === s.merchantKey || now?.some((n) => n.merchantKey === x.merchantKey)));
+      // Dismissals can run together: add back only this one, from the cache as it is now, ordered as it was before.
+      if (result.kind !== "ok") {
+        const pos = (k: string) => before?.findIndex((x) => x.merchantKey === k) ?? -1;
+        client.setQueryData<BillSuggestion[]>(suggestionsKey, (now = []) => [...now.filter((x) => x.merchantKey !== s.merchantKey), s].sort((x, y) => pos(x.merchantKey) - pos(y.merchantKey)));
+      }
       return result.kind === "ok";
     },
     [client],

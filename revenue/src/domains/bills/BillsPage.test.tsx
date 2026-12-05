@@ -317,6 +317,22 @@ describe("the phone layout", () => {
     expect(within(list2).getByText("Feb 3")).toBeTruthy();
   });
 
+  it("keeps the edit sheet's Save and Delete disabled while the bill's write is pending", async () => {
+    width(false);
+    serve([PENDING]);
+    let answer: (r: WriteResult) => void = () => {};
+    paid.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Mark paid: Internet" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Internet/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+    expect(within(dialog).getByRole("button", { name: "Delete bill" }).hasAttribute("disabled")).toBe(true);
+    answer({ kind: "ok" });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(false));
+    expect(within(dialog).getByRole("button", { name: "Delete bill" }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("says a tap edits, on a phone only", async () => {
     width(false);
     serve([PENDING]);
@@ -653,6 +669,17 @@ describe("suggestions", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Could not dismiss");
     expect(screen.getByText("Enel")).toBeTruthy();
     expect(screen.queryByText("Spotify")).toBeNull();
+  });
+
+  it("on a phone keeps every suggestion when all the dismissals fail", async () => {
+    width(false);
+    serve([PENDING], { suggestions: MORE });
+    vi.mocked(api.dismissBillSuggestion).mockResolvedValue({ kind: "error" });
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss suggestions" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not dismiss");
+    expect(screen.getByText("Enel")).toBeTruthy();
+    expect(screen.getByText("Spotify")).toBeTruthy();
   });
 
   it("on desktop has the per-row dismiss and no Dismiss suggestions", async () => {
