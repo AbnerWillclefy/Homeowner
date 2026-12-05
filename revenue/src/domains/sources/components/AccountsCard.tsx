@@ -4,7 +4,7 @@ import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { Source } from "../api";
 import { balanceLine } from "../logic/balance";
-import { BankMark } from "./BankMark";
+import { BankLogo } from "../../../shared/BankLogo";
 import { RenameSource } from "./RenameSource";
 import { SourceRow } from "./SourceRow";
 
@@ -27,7 +27,7 @@ export function AccountsCard({ sources }: { sources: Source[] }) {
               source={source}
               trigger={
                 <SourceRow
-                  leading={<BankMark name={source.bankName} />}
+                  leading={<BankLogo name={source.bankName} />}
                   title={source.name}
                   subtitle={[
                     t(source.kind === "savings" ? "sources.kind.savings" : "sources.kind.checking"),

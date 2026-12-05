@@ -30,3 +30,11 @@ it("cuts the subtitle at one line on a phone, unless wrapSubtitle", () => {
   rerender(<PageHeader title="T" subtitle="Long sentence" wrapSubtitle />);
   expect(screen.getByText("Long sentence").className).not.toContain("truncate");
 });
+
+it("puts `back` before the title, and adds nothing without it", () => {
+  const { rerender } = render(<PageHeader title="Tela" back={<a href="/x">Voltar</a>} />);
+  const back = screen.getByRole("link", { name: "Voltar" });
+  expect(back.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  rerender(<PageHeader title="Tela" />);
+  expect(screen.queryByRole("link")).toBeNull();
+});

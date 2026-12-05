@@ -124,6 +124,23 @@ describe("shell navigation", () => {
   });
 });
 
+describe("navigation icons", () => {
+  const iconOf = (name: string) => within(screen.getByRole("navigation")).getByRole("link", { name }).querySelector("svg")!.getAttribute("class");
+
+  it("draws arrows for Transactions in the Sidebar and Bills as a calendar", () => {
+    width(true);
+    shell({ locale: "en" });
+    expect(iconOf("Transactions")).toContain("lucide-arrow-left-right");
+    expect(iconOf("Bills to pay")).toContain("lucide-calendar");
+  });
+
+  it("keeps the receipt on the phone's Transactions tab", () => {
+    width(false);
+    shell({ locale: "en" });
+    expect(iconOf("Transactions")).toContain("lucide-receipt");
+  });
+});
+
 describe("accessibility", () => {
   const COMBOS = [
     ["dark", "pt-BR"],

@@ -1,5 +1,5 @@
 import {
-  Banknote, CreditCard, Ellipsis, Landmark, LayoutDashboard, LineChart, MessageCircle, PiggyBank, Receipt, Settings, ShoppingBasket, Tags, Target,
+  ArrowLeftRight, Calendar, ChartPie, CreditCard, Ellipsis, Landmark, LayoutDashboard, LineChart, MessageCircle, Package, Receipt, Settings, Target, TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactElement } from "react";
@@ -26,25 +26,27 @@ export interface Screen {
   path: string;
   label: MessageKey;
   icon: LucideIcon;
+  /** The BottomBar's icon when the phone's tab draws another one than the Sidebar (Lançamentos: a receipt, not arrows). */
+  tabIcon?: LucideIcon;
   element: ReactElement;
 }
 
-const screen = (path: string, label: MessageKey, icon: LucideIcon, element: ReactElement): Screen => ({ path, label, icon, element });
+const screen = (path: string, label: MessageKey, icon: LucideIcon, element: ReactElement, tabIcon?: LucideIcon): Screen => ({ path, label, icon, element, ...(tabIcon && { tabIcon }) });
 
 export const OVERVIEW = screen("/", "nav.overview", LayoutDashboard, <OverviewPage />);
-export const TRANSACTIONS = screen("/transactions", "nav.transactions", Receipt, <TransactionsPage />);
-export const BILLS = screen("/bills", "nav.bills", Banknote, <BillsPage />);
+export const TRANSACTIONS = screen("/transactions", "nav.transactions", ArrowLeftRight, <TransactionsPage />, Receipt);
+export const BILLS = screen("/bills", "nav.bills", Calendar, <BillsPage />);
 export const CARD_BILLS = screen("/card-bills", "nav.cardBills", CreditCard, <CardBillsPage />);
-export const CATEGORIES = screen("/categories", "nav.categories", Tags, <CategoriesPage />);
+export const CATEGORIES = screen("/categories", "nav.categories", ChartPie, <CategoriesPage />);
 /** The drill-down into one Spending Category: a route, not a navigation item. */
-export const CATEGORY = screen("/categories/:category", "nav.categories", Tags, <CategoryPage />);
-export const PANTRY = screen("/pantry", "nav.pantry", ShoppingBasket, <PantryPage />);
+export const CATEGORY = screen("/categories/:category", "nav.categories", ChartPie, <CategoryPage />);
+export const PANTRY = screen("/pantry", "nav.pantry", Package, <PantryPage />);
 /** The next shopping list, reached from the Pantry: a route, not a navigation item. */
-export const PANTRY_LIST = screen("/pantry/list", "pantry.list", ShoppingBasket, <ShoppingListPage />);
+export const PANTRY_LIST = screen("/pantry/list", "pantry.list", Package, <ShoppingListPage />);
 /** Last of "Principal", and in no Mais row: on a phone the floating button is the way in (docs/design/revenue/README.md). */
 export const CHAT = screen("/chat", "nav.ask", MessageCircle, <ChatPage />);
 export const GOALS = screen("/goals", "nav.goals", Target, <GoalsPage />);
-export const NET_WORTH = screen("/net-worth", "nav.netWorth", PiggyBank, <NetWorthPage />);
+export const NET_WORTH = screen("/net-worth", "nav.netWorth", TrendingUp, <NetWorthPage />);
 export const PROJECTION = screen("/projection", "nav.projection", LineChart, <ProjectionPage />);
 export const SOURCES = screen("/sources", "nav.sources", Landmark, <SourcesPage />);
 export const SETTINGS = screen("/settings", "nav.settings", Settings, <SettingsPage />);

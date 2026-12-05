@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `PageHeader` takes `back` (a control before the title in the same row; `shrink-0` is the caller's), for a phone's back link (#862).
+
 - Finance: new `Swatch` (an 8px colour dot, by tone or Spending Category) and `ShareBar` (a 12px bar of category shares with a required `label`), drawn from the Revenue artboards (#862).
 
 - Core: exports `EnvironmentBadge`, `base64UrlToBytes`, `bytesEqual`, `readPlatformEnv`, `isIOS`, `reminderAvailability` and the type `ReminderAvailability`; `web/` and `revenue/` dropped their identical copies (#1016).

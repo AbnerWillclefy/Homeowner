@@ -3,7 +3,7 @@ import { Check, TriangleAlert } from "lucide-react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { BankItem, Source } from "../api";
 import { RemoveBank } from "./RemoveBank";
-import { BankMark } from "./BankMark";
+import { BankLogo } from "../../../shared/BankLogo";
 import { SourceRow } from "./SourceRow";
 
 /** The connected banks, each with Ok or Reconectar, its product count and Remover (the whole connection and its Sources). Reconnecting is the page's banner. */
@@ -18,7 +18,7 @@ export function BanksCard({ items, sources }: { items: BankItem[]; sources: Sour
           return (
             <li key={item.id}>
               <SourceRow
-                leading={<BankMark name={name} />}
+                leading={<BankLogo name={name} />}
                 title={name}
                 subtitle={t(item.products === 1 ? "sources.banks.products.one" : "sources.banks.products.other", { n: item.products })}
                 end={
