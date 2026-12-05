@@ -30,8 +30,8 @@ flowchart LR
 
 - **A workspace member.** The root `package.json` is an npm workspace of `bedrock`, `revenue` (`@homeowner/revenue`) and `web`, so `npm ci` at the root links `@homeowner/bedrock` into Revenue from source and one `package-lock.json` covers them. Commands run from the root with `-w @homeowner/revenue` (`docs/development.md`). Revenue uses Bedrock's components and tokens ([ADR 0022](../adr/0022-a-shared-bedrock-design-system-amends-0007-and-0009-for-adopting-apps.md)), as the PWA does.
 - **Build-time settings** (`src/config.ts`, checked at start and in the build): `VITE_API_URL`, `VITE_COGNITO_REGION`, `VITE_COGNITO_CLIENT_ID` and `VITE_PASSWORD_POLICY`, plus the optional `VITE_ENVIRONMENT` (`staging` or `local` shows a badge naming it; see [CI/CD](infrastructure.md#cicd)). A missing or malformed one fails with its name. Locally they come from `revenue/.env.local`; in AWS from the `outputs` job's Terraform outputs. `npm run dev` serves on port 5175 (`strictPort`, because Compose's `CORS_ALLOWED_ORIGINS` allows only that port).
-- **Deploy.** `deploy-revenue.yml`, a reusable workflow that `deploy-staging.yml` and `deploy-production.yml` call after their `outputs` job (only when `revenue/`, `bedrock/`, the root package files or `infra/` changed, or on a manual run), builds Revenue and publishes it to `module "revenue_web"`'s bucket, invalidates the distribution and smoke tests it ([infrastructure](infrastructure.md)).
-- **Checks.** `revenue-check`, which runs its job on pull requests changing `revenue/`, `bedrock/` or the root package files and is skipped otherwise (see Tests and checks below).
+- **Deploy.** `deploy-revenue.yml`, a reusable workflow that `deploy-staging.yml` and `deploy-production.yml` call after their `outputs` job (only when `revenue/`, `shared/`, `bedrock/`, the root package files or `infra/` changed, or on a manual run), builds Revenue and publishes it to `module "revenue_web"`'s bucket, invalidates the distribution and smoke tests it ([infrastructure](infrastructure.md)).
+- **Checks.** `revenue-check`, which runs its job on pull requests changing `revenue/`, `shared/`, `bedrock/` or the root package files and is skipped otherwise (see Tests and checks below).
 
 ## Sign-in and the gate
 
@@ -61,8 +61,8 @@ sequenceDiagram
 ```
 
 - **Cognito** (`src/auth/cognito.ts`) is called with `fetch` and the public `X-Amz-Target` API, no SDK, as the PWA does: `InitiateAuth` for sign-in (`USER_PASSWORD_AUTH`) and refresh (`REFRESH_TOKEN_AUTH`), and `ForgotPassword` then `ConfirmForgotPassword` for the "forgot password" screen (`src/auth/ForgotPassword.tsx`: email, then the emailed code and a new password checked against `VITE_PASSWORD_POLICY`, then done). Cognito's own messages are never shown; each failure maps to a kind the screen words.
-- **The session** (`src/auth/session.ts`) is the ID token, the refresh token and the expiry in this origin's `localStorage` under `revenue.session`, so Revenue and the PWA never share a session even for the same User. `AuthProvider` clears the query cache when the session ends.
-- **The API client** (`src/api/client.ts`, one Axios instance, [ADR 0013](../adr/0013-own-server-state-with-tanstack-query-over-one-axios-client.md)) adds the bearer token, refreshes it a minute before expiry, and on a `401` refreshes and retries once; a refused refresh clears the session, which shows sign-in.
+- **The session** (`shared/auth/session.ts`, shared with admin, keyed by `src/api/client.ts`) is the ID token, the refresh token and the expiry in this origin's `localStorage` under `revenue.session`, so Revenue and the PWA never share a session even for the same User. `AuthProvider` clears the query cache when the session ends.
+- **The API client** (`shared/auth/client.ts`, wired in `src/api/client.ts`, one Axios instance, [ADR 0013](../adr/0013-own-server-state-with-tanstack-query-over-one-axios-client.md)) adds the bearer token, refreshes it a minute before expiry, and on a `401` refreshes and retries once; a refused refresh clears the session, which shows sign-in.
 - **The gate** is described above. On `200` it also sends a first-time User to Onboarding (below).
 
 ## Onboarding

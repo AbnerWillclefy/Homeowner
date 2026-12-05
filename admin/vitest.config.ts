@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // shared/auth/ imports axios; resolve it from admin's own install.
+  resolve: { dedupe: ["axios"] },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

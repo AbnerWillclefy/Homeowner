@@ -21,6 +21,7 @@ map_path() {
     infra/*) mark infra ;;
     bedrock/* | package.json | package-lock.json) mark bedrock revenue web ;;
     revenue/*) mark revenue ;;
+    shared/*) mark admin revenue ;;
   esac
 }
 

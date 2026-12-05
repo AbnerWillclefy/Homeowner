@@ -1,13 +1,13 @@
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../api/client";
-import { createSessionStore } from "../../auth/session";
+import { createSessionStore } from "../../api/client";
 import { addItem, addReceipt, deleteItem, editListItem, getItem, getList, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
 
 const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null };
 
 function setup(status: number, data: unknown, fail = false) {
-  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
   store.save({ idToken: "id", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
   const sent: InternalAxiosRequestConfig[] = [];
   const adapter: AxiosAdapter = async (config) => {
