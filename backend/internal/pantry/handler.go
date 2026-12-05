@@ -237,7 +237,12 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) runOutDay(w http.ResponseWriter, r *http.Request, required bool) (day time.Time, ok bool) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid body")
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			httpx.WriteError(w, http.StatusRequestEntityTooLarge, "request body too large")
+		} else {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid JSON body")
+		}
 		return day, false
 	}
 	var req runOutRequest

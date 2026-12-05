@@ -304,6 +304,7 @@ func TestRunOutOnADate(t *testing.T) {
 		wantDay   string // accepted: the stored day
 		wantField string // refused with 400: the code
 		wantBad   bool   // refused with a plain 400
+		wantCode  int    // refused with this other status
 	}{
 		{name: "no body is today", body: nil, wantDay: "2026-11-19"},
 		{name: "empty object is today", body: map[string]any{}, wantDay: "2026-11-19"},
@@ -317,6 +318,8 @@ func TestRunOutOnADate(t *testing.T) {
 		{name: "not a date", body: map[string]any{"on": "2026-13-01"}, wantField: "invalid"},
 		{name: "a number", body: map[string]any{"on": 5}, wantBad: true},
 		{name: "extra key", body: map[string]any{"on": "2026-11-19", "x": 1}, wantBad: true},
+		{name: "no body on the purchase day", purchase: "2026-11-19", body: nil, wantField: "before_purchase"},
+		{name: "oversized body", raw: `{"on":"` + strings.Repeat("x", 1<<20) + `"}`, wantCode: http.StatusRequestEntityTooLarge},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -343,6 +346,10 @@ func TestRunOutOnADate(t *testing.T) {
 			case c.wantField != "":
 				if r.Status != http.StatusBadRequest || r.Body["error"] != "invalid_date" || runOutBody(r) != c.wantField {
 					t.Errorf("got %d %s, want 400 field %s", r.Status, r.Raw, c.wantField)
+				}
+			case c.wantCode != 0:
+				if r.Status != c.wantCode {
+					t.Errorf("got %d %s, want %d", r.Status, r.Raw, c.wantCode)
 				}
 			default:
 				if !c.wantBad || r.Status != http.StatusBadRequest {
@@ -460,22 +467,25 @@ func TestChangeRunOutAfterUndoIsAConflict(t *testing.T) {
 	}
 }
 
-func TestSimultaneousRunOutChangesLeaveOneRunOut(t *testing.T) {
+func TestSimultaneousRunOutsLeaveOneRunOut(t *testing.T) {
 	t.Parallel()
 	app, ana, _ := start(t)
 	id := add(t, ana, map[string]any{"name": "Café"})
 	base := "/me/finance/pantry/items/" + id + "/run-outs"
-	apitest.ExpectStatus(t, ana.Post(base, map[string]any{"on": "2026-01-01"}), http.StatusNoContent)
 	var wg sync.WaitGroup
-	for _, d := range []string{"2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05"} {
+	start := make(chan struct{})
+	for i := 1; i <= 28; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if r := ana.Do(http.MethodPatch, base+"/latest", map[string]any{"on": d}, nil); r.Status != http.StatusNoContent {
+			<-start
+			d := fmt.Sprintf("2026-01-%02d", i)
+			if r := ana.Post(base, map[string]any{"on": d}); r.Status != http.StatusNoContent {
 				t.Errorf("status %d", r.Status)
 			}
 		}()
 	}
+	close(start)
 	wg.Wait()
 	if got := runOutDates(t, app, id); len(got) != 1 {
 		t.Errorf("run-outs = %v, want one", got)
