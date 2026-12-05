@@ -267,7 +267,10 @@ func TestPriceHistoryAndAverageDuration(t *testing.T) {
 	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipts SET issued_on = '2026-11-28', store_name = 'ASSAI' WHERE id = $1`, second); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET unit_price_cents = 777 WHERE receipt_id = $1 AND line_no = 1`, second); err != nil {
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET unit_price_cents = 777, quantity_milli = 2000 WHERE receipt_id = $1 AND line_no = 1`, second); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET quantity_milli = 1000 WHERE receipt_id = $1 AND line_no = 1`, first); err != nil {
 		t.Fatal(err)
 	}
 
@@ -281,13 +284,17 @@ func TestPriceHistoryAndAverageDuration(t *testing.T) {
 	if newest["issuedOn"] != "2026-11-28" || newest["unitPriceCents"] != float64(777) || newest["storeName"] != "ASSAI" || oldest["issuedOn"] != "2026-11-18" || oldest["storeName"] != "ATACADAO S.A." {
 		t.Errorf("prices = %v", prices)
 	}
-	if r.Body["avgDurationDays"] != float64(10) || r.Body["item"].(map[string]any)["id"] != cafe {
+	// The first cycle is 1 UN over 10 days; the latest purchase is 2 UN, so 2 UN last 20 days.
+	if r.Body["avgDurationDays"] != float64(20) || r.Body["item"].(map[string]any)["id"] != cafe {
 		t.Errorf("detail = %s", r.Raw)
+	}
+	if newest["amountMilli"] != float64(2000) || oldest["amountMilli"] != float64(1000) || newest["unit"] != "PTE8" || newest["receiptId"] != second || newest["n"] != float64(1) || newest["totalCents"] == nil {
+		t.Errorf("purchase fields = %v", prices)
 	}
 
 	// GET pantry carries the latest price and the average too.
 	got := items(t, ana)[0]
-	if got["lastPriceCents"] != float64(777) || got["avgDurationDays"] != float64(10) {
+	if got["lastPriceCents"] != float64(777) || got["avgDurationDays"] != float64(20) || got["durationAmountMilli"] != float64(2000) || got["unitKind"] != "count" {
 		t.Errorf("pantry item = %v", got)
 	}
 
@@ -310,5 +317,46 @@ func TestPantryReadAndListUseAFixedNumberOfQueries(t *testing.T) {
 	}
 	if many := app.QueriesFor(func() { shoppingList(t, ana); items(t, ana) }); many != few {
 		t.Errorf("queries = %d with six items, %d with one", many, few)
+	}
+}
+
+func TestChangingTheKindClearsTheListEditsQuantityButNotItsRemoval(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC))
+	a := add(t, ana, map[string]any{"name": "Açúcar"})
+	b := add(t, ana, map[string]any{"name": "Biscoito"})
+	for _, id := range []string{a, b} {
+		runOut(t, ana, id)
+		apitest.ExpectStatus(t, ana.Put(listPath+"/"+id, map[string]any{"quantityMilli": 3000}), http.StatusNoContent)
+	}
+	apitest.ExpectStatus(t, ana.Put(listPath+"/"+b, map[string]any{"removed": true}), http.StatusNoContent)
+
+	// The same kind changes nothing; null and anything else is refused.
+	if r := patch(ana, a, map[string]any{"unitKind": "count"}); r.Status != http.StatusOK || r.Body["unitKind"] != "count" {
+		t.Fatalf("first set = %s", r.Raw)
+	}
+	apitest.ExpectStatus(t, ana.Put(listPath+"/"+a, map[string]any{"quantityMilli": 3000}), http.StatusNoContent)
+	apitest.ExpectStatus(t, patch(ana, a, map[string]any{"unitKind": "count"}), http.StatusOK)
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_list_edits WHERE item_id = $1 AND quantity_milli = 3000`, a); n != 1 {
+		t.Errorf("a repeated kind cleared the quantity")
+	}
+	for name, body := range map[string]any{"null": map[string]any{"unitKind": nil}, "unknown": map[string]any{"unitKind": "volume"}, "number": map[string]any{"unitKind": 1}, "empty": map[string]any{"unitKind": ""}} {
+		if r := patch(ana, a, body); r.Status != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400", name, r.Status)
+		}
+	}
+
+	// A change clears the quantity, in the same call, and keeps removed.
+	apitest.ExpectStatus(t, patch(ana, a, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	apitest.ExpectStatus(t, patch(ana, b, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_list_edits WHERE quantity_milli IS NULL AND item_id IN ($1, $2)`, a, b); n != 2 {
+		t.Errorf("cleared edits = %d, want 2", n)
+	}
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_list_edits WHERE removed AND item_id = $1`, b); n != 1 {
+		t.Error("the change brought back a removed item")
+	}
+	if got := rowsOf(shoppingList(t, ana)); len(got) != 1 || got[0]["itemId"] != a || got[0]["quantityMilli"] == float64(3000) {
+		t.Errorf("list = %v", got)
 	}
 }

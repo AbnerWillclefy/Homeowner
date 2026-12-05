@@ -205,32 +205,88 @@ func TestValidateDraftCleansWhatItKeeps(t *testing.T) {
 	}
 }
 
-func TestAvgDuration(t *testing.T) {
+func TestKindOf(t *testing.T) {
+	for unit, want := range map[string]string{"KG": Weight, " kg ": Weight, "Kg": Weight, "UN": Count, "PCT": Count, "L": Count, "G": Count, "": Count} {
+		if got := KindOf(unit); got != want {
+			t.Errorf("KindOf(%q) = %q, want %q", unit, got, want)
+		}
+	}
+}
+
+func TestAmountOf(t *testing.T) {
 	cases := []struct {
-		name               string
-		purchases, runOuts []*time.Time
-		want               *int
+		name         string
+		kind         string
+		qty          int64
+		unit         string
+		corr         *int64
+		corrKind     *string
+		gramsPerUnit *int64
+		want         *int64
 	}{
-		{"one cycle", []*time.Time{day(1)}, []*time.Time{day(11)}, ptr(10)},
-		{"two cycles averaged", []*time.Time{day(1), day(12)}, []*time.Time{day(11), day(24)}, ptr(11)}, // 10 and 12...
-		{"mean rounds half up", []*time.Time{day(1), day(12)}, []*time.Time{day(4), day(16)}, ptr(4)},   // 3 and 4 -> 3.5
-		{"run-out with no earlier purchase ignored", []*time.Time{day(10)}, []*time.Time{day(5), day(15)}, ptr(5)},
-		{"same-day run-out ignored", []*time.Time{day(5)}, []*time.Time{day(5)}, nil},
-		{"two purchases then one run-out pairs the later", []*time.Time{day(1), day(10)}, []*time.Time{day(14)}, ptr(4)},
-		{"no run-out is absent", []*time.Time{day(1)}, nil, nil},
-		{"no purchase is absent", nil, []*time.Time{day(5)}, nil},
+		{"correction in the item's kind wins", Weight, 2000, "KG", ptr(int64(750)), ptr(Weight), nil, ptr(int64(750))},
+		{"correction beats a conversion", Count, 3000, "UN", ptr(int64(2000)), ptr(Count), ptr(int64(500)), ptr(int64(2000))},
+		{"correction in the other kind falls through", Weight, 2000, "KG", ptr(int64(5000)), ptr(Count), nil, ptr(int64(2000))},
+		{"weight line on a weight item", Weight, 1500, "kg", nil, nil, nil, ptr(int64(1500))},
+		{"count line on a count item", Count, 3000, "UN", nil, nil, nil, ptr(int64(3000))},
+		{"count line on a weight item converts", Weight, 2000, "UN", nil, nil, ptr(int64(500)), ptr(int64(1000))}, // 2 x 500 g
+		{"KG line on a count item converts", Count, 2000, "KG", nil, nil, ptr(int64(500)), ptr(int64(4000))},      // 2 kg of 500 g units
+		{"KG to count rounds half up", Count, 1000, "KG", nil, nil, ptr(int64(3000)), ptr(int64(333))},            // 333.33
+		{"KG to count half goes up", Count, 1001, "KG", nil, nil, ptr(int64(2000)), ptr(int64(501))},              // 500.5
+		{"count to weight rounds half up", Weight, 1001, "UN", nil, nil, ptr(int64(500)), ptr(int64(501))},        // 500.5
+		{"mismatch with no conversion is missing", Weight, 2000, "UN", nil, nil, nil, nil},
+		{"mismatch with a correction in the other kind is missing", Weight, 2000, "UN", ptr(int64(900)), ptr(Count), nil, nil},
+		{"unset kind has no amount", "", 2000, "KG", ptr(int64(900)), ptr(Weight), ptr(int64(500)), nil},
+		{"a conversion that rounds to nothing is missing", Count, 1, "KG", nil, nil, ptr(int64(100000)), nil},
 	}
 	for _, c := range cases {
-		var p, r []time.Time
-		for _, d := range c.purchases {
-			p = append(p, *d)
-		}
-		for _, d := range c.runOuts {
-			r = append(r, *d)
-		}
-		got := AvgDuration(p, r)
+		got := AmountOf(c.kind, c.qty, c.unit, c.corr, c.corrKind, c.gramsPerUnit)
 		if (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
-			t.Errorf("%s: got %v, want %v", c.name, deref(got), deref(c.want))
+			t.Errorf("%s: got %v, want %v", c.name, derefI64(got), derefI64(c.want))
+		}
+	}
+}
+
+func derefI64(p *int64) any {
+	if p == nil {
+		return "missing"
+	}
+	return *p
+}
+
+func TestDuration(t *testing.T) {
+	buy := func(d int, amount int64) Bought { return Bought{On: *day(d), AmountMilli: ptr(amount)} }
+	missing := func(d int) Bought { return Bought{On: *day(d)} }
+	days := func(ds ...int) []time.Time {
+		var out []time.Time
+		for _, d := range ds {
+			out = append(out, *day(d))
+		}
+		return out
+	}
+	cases := []struct {
+		name       string
+		purchases  []Bought // newest first, as loadFacts holds them
+		runOuts    []time.Time
+		wantDays   *int
+		wantAmount *int64
+	}{
+		{"500 g twice, ran out on day 20, is 1 kg in 19 days", []Bought{buy(5, 500), buy(1, 500)}, days(20), ptr(10), ptr(int64(500))},          // 19 d x 500 / 1000 = 9.5
+		{"the latest amount scales the days", []Bought{buy(5, 1000), buy(1, 500)}, days(20), ptr(13), ptr(int64(1000))},                         // 19 d x 1000 / 1500 = 12.67
+		{"a purchase on the run-out day starts the next cycle", []Bought{buy(10, 1000), buy(1, 1000)}, days(10, 20), ptr(10), ptr(int64(1000))}, // (9 + 10) d x 1000 / 2000 = 9.5
+		{"a cycle left out for one missing amount while another counts", []Bought{buy(12, 1000), missing(8), buy(1, 1000)}, days(10, 20), ptr(8), ptr(int64(1000))},
+		{"a cycle with no purchase is dropped", []Bought{buy(12, 1000), buy(1, 1000)}, days(5, 10, 20), ptr(6), ptr(int64(1000))},
+		{"no counted cycle", []Bought{missing(1)}, days(10), nil, nil},
+		{"no run-out", []Bought{buy(1, 1000)}, nil, nil, nil},
+		{"no purchase", nil, days(10), nil, nil},
+		{"purchases after the last run-out never count", []Bought{buy(15, 1000), buy(1, 1000)}, days(10), ptr(9), ptr(int64(1000))},
+		{"the latest purchase missing falls back to the next with an amount", []Bought{missing(15), buy(12, 2000), buy(1, 1000)}, days(10), ptr(18), ptr(int64(2000))},
+		{"a small cycle does not swing the result", []Bought{buy(21, 1000), buy(11, 100), buy(1, 10000)}, days(10, 20, 30), ptr(2), ptr(int64(1000))},
+	}
+	for _, c := range cases {
+		d, a := Duration(c.purchases, c.runOuts)
+		if (d == nil) != (c.wantDays == nil) || (d != nil && *d != *c.wantDays) || (a == nil) != (c.wantAmount == nil) || (a != nil && *a != *c.wantAmount) {
+			t.Errorf("%s: got %v %v, want %v %v", c.name, deref(d), derefI64(a), deref(c.wantDays), derefI64(c.wantAmount))
 		}
 	}
 }

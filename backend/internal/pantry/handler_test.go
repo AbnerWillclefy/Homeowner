@@ -167,6 +167,8 @@ func TestRenameBrandAndFixed(t *testing.T) {
 		"brand type":         map[string]any{"preferredBrand": 5},
 		"control char":       map[string]any{"name": "a\x00b"},
 		"brand control char": map[string]any{"preferredBrand": "a\tb"},
+		"kind null":          map[string]any{"unitKind": nil},
+		"kind unknown":       map[string]any{"unitKind": "volume"},
 	} {
 		if r := patch(ana, id, body); r.Status != http.StatusBadRequest {
 			t.Errorf("%s: status %d, want 400", name, r.Status)
@@ -199,6 +201,7 @@ func TestOneUserNeverSeesOrChangesAnothers(t *testing.T) {
 	base := "/me/finance/pantry/items/" + id
 	for name, r := range map[string]apitest.Response{
 		"patch":   patch(bia, id, map[string]any{"name": "Roubado"}),
+		"kind":    patch(bia, id, map[string]any{"unitKind": "weight"}),
 		"delete":  bia.Delete(base),
 		"run-out": bia.Post(base+"/run-outs", nil),
 		"undo":    bia.Delete(base + "/run-outs/latest"),
