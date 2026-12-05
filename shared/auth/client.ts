@@ -1,7 +1,5 @@
 import axios, { type AxiosAdapter, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
-import { refreshSession, type AuthResult } from "../auth/cognito";
-import { browserSession, type Session, type SessionStore } from "../auth/session";
-import { config } from "../config";
+import type { Session, SessionStore } from "./session";
 
 /** Refresh a token that has less than this left, so a request does not race the expiry. */
 export const REFRESH_MARGIN_MS = 60_000;
@@ -22,10 +20,15 @@ export class RefreshUnavailable extends Error {
   }
 }
 
+/** What the client reads of an app's Cognito refresh. Each app's `AuthResult` fits it; a new failure kind there fails `tsc` in the app's wiring until it is added here. */
+export type RefreshResult =
+  | { kind: "ok"; tokens: { idToken: string; refreshToken?: string; expiresInSeconds: number } }
+  | { kind: "not-confirmed" | "not-authorized" | "rate-limited" | "code-mismatch" | "code-expired" | "invalid-password" | "network" | "error" };
+
 export interface ApiClientDeps {
   baseUrl: string;
   session: SessionStore;
-  refresh(refreshToken: string): Promise<AuthResult>;
+  refresh(refreshToken: string): Promise<RefreshResult>;
   now(): number;
   adapter?: AxiosAdapter | "fetch";
 }
@@ -109,10 +112,3 @@ export function createApiClient(deps: ApiClientDeps): AxiosInstance {
   });
   return client;
 }
-
-export const apiClient = createApiClient({
-  baseUrl: config.apiUrl,
-  session: browserSession,
-  refresh: refreshSession,
-  now: Date.now,
-});

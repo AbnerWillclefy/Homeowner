@@ -12,9 +12,6 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-/** Revenue's own key, so local dev on `localhost` never shares a session with Homeowner. */
-export const SESSION_KEY = "revenue.session";
-
 export interface SessionStore {
   load(): Session | null;
   save(session: Session): void;
@@ -30,14 +27,15 @@ function isSession(value: unknown): value is Session {
   return typeof v.idToken === "string" && typeof v.refreshToken === "string" && typeof v.expiresAt === "number";
 }
 
-export function createSessionStore(storage: StorageLike): SessionStore {
+/** `key` is the app's own, so apps on one origin never share a session. */
+export function createSessionStore(storage: StorageLike, key: string): SessionStore {
   const listeners = new Set<() => void>();
   // The same object until something changes, which useSyncExternalStore needs.
   let cached: Session | null | undefined;
 
   function read(): Session | null {
     try {
-      const raw = storage.getItem(SESSION_KEY);
+      const raw = storage.getItem(key);
       if (raw === null) return null;
       const parsed: unknown = JSON.parse(raw);
       return isSession(parsed) ? parsed : null;
@@ -58,7 +56,7 @@ export function createSessionStore(storage: StorageLike): SessionStore {
     },
     save(session) {
       try {
-        storage.setItem(SESSION_KEY, JSON.stringify(session));
+        storage.setItem(key, JSON.stringify(session));
       } catch {
         // Storage blocked: the session lasts until reload.
       }
@@ -66,7 +64,7 @@ export function createSessionStore(storage: StorageLike): SessionStore {
     },
     clear() {
       try {
-        storage.removeItem(SESSION_KEY);
+        storage.removeItem(key);
       } catch {
         // Nothing stored that we could remove.
       }
@@ -79,9 +77,9 @@ export function createSessionStore(storage: StorageLike): SessionStore {
   };
 }
 
-/** The one session of this browser. localStorage is looked up on use, so importing this never touches storage. */
-export const browserSession = createSessionStore({
+/** localStorage is looked up on use, so importing this never touches storage. */
+export const browserStorage: StorageLike = {
   getItem: (key) => globalThis.localStorage.getItem(key),
   setItem: (key, value) => globalThis.localStorage.setItem(key, value),
   removeItem: (key) => globalThis.localStorage.removeItem(key),
-});
+};

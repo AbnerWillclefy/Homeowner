@@ -1,13 +1,13 @@
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../api/client";
-import { createSessionStore } from "../../auth/session";
+import { createSessionStore } from "../../api/client";
 import { getHistory, getSpending, putBudget } from "./api";
 
 const TX = { id: "t1", postedOn: "2030-01-05", description: "Mercado", amountCents: -1500, type: "expense", spendingCategory: "groceries", categorySetBy: "auto" };
 
 function setup(status: number, data: unknown) {
-  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
   store.save({ idToken: "id", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
   const sent: InternalAxiosRequestConfig[] = [];
   const adapter: AxiosAdapter = async (config) => {
