@@ -1,4 +1,4 @@
-import { Badge, Card } from "@homeowner/bedrock";
+import { Badge, Card, List } from "@homeowner/bedrock";
 import { Amount, Swatch } from "@homeowner/bedrock/finance";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useHiddenProps } from "../../../shared/HideValues";
@@ -35,14 +35,14 @@ export function ResultCard({ history, month, current }: { history: HistoryMonth[
           </Badge>
         )}
       </div>
-      <ul className="grid divide-y divide-border desktop:grid-cols-3 desktop:gap-4 desktop:divide-y-0">
+      <List className="grid divide-y divide-border rounded-none border-0 bg-transparent desktop:grid-cols-3 desktop:gap-4 desktop:divide-y-0 desktop:overflow-visible">
         {parts.map((p) => (
-          <li key={p.key} className="flex items-center justify-between gap-2 py-2 desktop:flex-col desktop:items-start desktop:py-0">
-            <span className="body inline-flex items-center gap-2 text-text-muted"><Swatch color={p.color} />{t(p.key)}</span>
+          <li key={p.key} className="flex items-center justify-between gap-2 py-2 desktop:flex-col desktop:items-start desktop:gap-1 desktop:py-0">
+            <span className="caption inline-flex items-center gap-2 text-text-muted"><Swatch color={p.color} />{t(p.key)}</span>
             <Amount cents={p.cents} size="sm" locale={locale} {...hidden} />
           </li>
         ))}
-      </ul>
+      </List>
     </Card>
   );
 }
