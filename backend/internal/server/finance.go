@@ -53,6 +53,8 @@ func financeMux(h *finance.Handler, p *pantry.Handler, c *finchat.Handler) http.
 	mux.HandleFunc("GET /me/finance/daily", h.Daily)
 	mux.HandleFunc("GET /me/finance/commitments", h.Commitments)
 	mux.HandleFunc("PUT /me/finance/income", h.PutIncome)
+	mux.HandleFunc("DELETE /me/finance/items/{id}", h.DeleteItem)
+	mux.HandleFunc("POST /me/finance/items/{id}/connect-token", h.ItemConnectToken)
 	mux.HandleFunc("PUT /me/finance/sources/{id}/bill-days", h.PutBillDays)
 	mux.HandleFunc("PUT /me/finance/sources/{id}/name", h.PutSourceName)
 	mux.HandleFunc("PUT /me/finance/reserve", h.PutReserve)

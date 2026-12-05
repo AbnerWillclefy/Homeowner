@@ -60,6 +60,8 @@ type ItemResponse struct {
 // SourceResponse is one bank account or card the User connected.
 type SourceResponse struct {
 	ID string `json:"id"`
+	// ItemID is the Item (bank connection) the Source belongs to: its id in ItemResponse, and the {id} of DELETE /me/finance/items/{id}.
+	ItemID string `json:"itemId"`
 	// Name is what to show: the User's display name when set, else BankName.
 	Name     string `json:"name"`
 	BankName string `json:"bankName"`
@@ -363,6 +365,8 @@ type ConnectTokenResponse struct {
 	ConnectToken string `json:"connectToken"`
 	// IncludeSandbox tells the PWA to offer Pluggy's sandbox connectors.
 	IncludeSandbox bool `json:"includeSandbox"`
+	// UpdateItem is the Pluggy item id the widget opens in update mode; only POST /me/finance/items/{id}/connect-token sets it.
+	UpdateItem string `json:"updateItem,omitempty"`
 }
 
 // NetWorthResponse is the answer of GET /me/finance/net-worth. HasData is false
