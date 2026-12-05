@@ -26,7 +26,8 @@ export function useBillSuggestions() {
       const before = client.getQueryData<BillSuggestion[]>(suggestionsKey);
       client.setQueryData<BillSuggestion[]>(suggestionsKey, (old) => old?.filter((x) => x.merchantKey !== s.merchantKey));
       const result = await dismissBillSuggestion(s.merchantKey);
-      if (result.kind !== "ok") client.setQueryData(suggestionsKey, before);
+      // Dismissals can run together: put back only this one, in its place, and leave the others as they now are.
+      if (result.kind !== "ok") client.setQueryData<BillSuggestion[]>(suggestionsKey, (now) => before?.filter((x) => x.merchantKey === s.merchantKey || now?.some((n) => n.merchantKey === x.merchantKey)));
       return result.kind === "ok";
     },
     [client],
