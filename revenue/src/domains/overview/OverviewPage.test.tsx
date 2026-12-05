@@ -429,7 +429,7 @@ describe("Overview", () => {
     await heading("Resultado do mês");
     const parts = screen.getByText("Entradas").closest("ul")!;
     expect(parts.textContent).not.toMatch(/R\$\s?\d/);
-    expect(parts.querySelectorAll("li [aria-hidden=true]")).toHaveLength(3); // a swatch per row
+    expect(parts.querySelectorAll("li .rounded-full")).toHaveLength(3); // a swatch per row
   });
 
   it("has no axe violations on a phone", async () => {
