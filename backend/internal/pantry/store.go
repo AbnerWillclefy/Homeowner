@@ -20,6 +20,14 @@ var (
 	errNotRanOut = errors.New("pantry: item not ran out")
 )
 
+// outOfRange is a run-out date the item's latest purchase refuses; its text is
+// the field code the API answers.
+type outOfRange string
+
+func (e outOfRange) Error() string { return "pantry: run-out date out of range: " + string(e) }
+
+const errBeforePurchase = outOfRange("before_purchase")
+
 // Store keeps the Pantry: items, run-outs, receipts with their lines, and saved
 // line matches. Every query is scoped to the User, by user_id or by an id
 // already read under it.
@@ -318,10 +326,27 @@ func (s *Store) inLockedItem(ctx context.Context, userID, id string, fn func(pgx
 const itemPurchase = `(SELECT max(rc.issued_on) FROM finance_pantry_receipt_lines l
 	JOIN finance_pantry_receipts rc ON rc.id = l.receipt_id WHERE l.item_id = $2)`
 
+// checkDay refuses a run-out day on or before the item's latest purchase, which
+// would put the item back in stock. The item has no lower bound when never bought.
+func checkDay(ctx context.Context, tx pgx.Tx, id string, day time.Time) error {
+	var before bool
+	if err := tx.QueryRow(ctx, `SELECT $1::date <= coalesce(`+itemPurchase+`, '-infinity') `, day, id).Scan(&before); err != nil {
+		return err
+	}
+	if before {
+		return errBeforePurchase
+	}
+	return nil
+}
+
 // RunOut records the day unless the item already ran out: a run-out after its
-// latest purchase, or any run-out when it has none.
+// latest purchase, or any run-out when it has none. A day on or before the
+// latest purchase is refused with errBeforePurchase.
 func (s *Store) RunOut(ctx context.Context, userID, id string, day, now time.Time) error {
 	return s.inLockedItem(ctx, userID, id, func(tx pgx.Tx) error {
+		if err := checkDay(ctx, tx, id, day); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `
 			INSERT INTO finance_pantry_run_outs (id, user_id, item_id, ran_out_on, created_at)
 			SELECT gen_random_uuid(), $1, $2, $3, $4
@@ -331,16 +356,37 @@ func (s *Store) RunOut(ctx context.Context, userID, id string, day, now time.Tim
 	})
 }
 
+// latestRunOut picks the run-out UndoRunOut deletes and ChangeRunOut moves:
+// the newest one after the item's latest purchase.
+const latestRunOut = `SELECT id FROM finance_pantry_run_outs WHERE item_id = $2
+	AND ran_out_on > coalesce(` + itemPurchase + `, '-infinity')
+	ORDER BY ran_out_on DESC, created_at DESC LIMIT 1`
+
 // UndoRunOut removes the latest run-out, only while the item is ran out (the
 // run-out is after its latest purchase), so an undo never deletes a run-out
 // that ended a past cycle.
 func (s *Store) UndoRunOut(ctx context.Context, userID, id string) error {
 	return s.inLockedItem(ctx, userID, id, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `
-			DELETE FROM finance_pantry_run_outs WHERE user_id = $1 AND id = (
-				SELECT id FROM finance_pantry_run_outs WHERE item_id = $2
-				AND ran_out_on > coalesce(`+itemPurchase+`, '-infinity')
-				ORDER BY ran_out_on DESC, created_at DESC LIMIT 1)`, userID, id)
+		tag, err := tx.Exec(ctx, `DELETE FROM finance_pantry_run_outs WHERE user_id = $1 AND id = (`+latestRunOut+`)`, userID, id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errNotRanOut
+		}
+		return nil
+	})
+}
+
+// ChangeRunOut moves the latest run-out to day, only while the item is ran out
+// (errNotRanOut otherwise). A day on or before the latest purchase is refused
+// with errBeforePurchase, so the item never flips back to in stock.
+func (s *Store) ChangeRunOut(ctx context.Context, userID, id string, day time.Time) error {
+	return s.inLockedItem(ctx, userID, id, func(tx pgx.Tx) error {
+		if err := checkDay(ctx, tx, id, day); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE finance_pantry_run_outs SET ran_out_on = $3 WHERE user_id = $1 AND id = (`+latestRunOut+`)`, userID, id, day)
 		if err != nil {
 			return err
 		}

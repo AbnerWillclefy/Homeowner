@@ -131,3 +131,9 @@ type listEditRequest struct {
 	QuantityMilli *int64 `json:"quantityMilli"`
 	Removed       *bool  `json:"removed"`
 }
+
+// runOutRequest is the body of a run-out and of a change of its day. On is a
+// YYYY-MM-DD day; null or absent means none.
+type runOutRequest struct {
+	On *string `json:"on"`
+}

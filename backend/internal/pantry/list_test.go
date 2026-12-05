@@ -259,16 +259,17 @@ func TestPriceHistoryAndAverageDuration(t *testing.T) {
 	}
 	first := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
 	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": cafe}), http.StatusOK)
-	// The second trip is dated later, at another store and price.
+	// The second trip is dated later, at another store and price; a run-out
+	// on its day is refused, so the run-out comes first.
 	second := post(t, ana, nfcetest.OtherKey, http.StatusCreated).Body["id"].(string)
+	app.Clock.Set(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)) // a run-out 10 days after the first purchase
+	runOut(t, ana, cafe)
 	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipts SET issued_on = '2026-11-28', store_name = 'ASSAI' WHERE id = $1`, second); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET unit_price_cents = 777 WHERE receipt_id = $1 AND line_no = 1`, second); err != nil {
 		t.Fatal(err)
 	}
-	app.Clock.Set(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)) // a run-out 10 days after the first purchase
-	runOut(t, ana, cafe)
 
 	r := ana.Get("/me/finance/pantry/items/" + cafe)
 	apitest.ExpectStatus(t, r, http.StatusOK)
