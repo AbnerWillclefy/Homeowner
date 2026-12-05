@@ -294,6 +294,29 @@ describe("the phone layout", () => {
     expect((await screen.findByRole("radiogroup", { name: "Status" })).className).not.toContain("w-full");
   });
 
+  it("leaves out the tap hint when the filter shows no bill", async () => {
+    width(false);
+    serve([PENDING]);
+    open();
+    await screen.findByText(/^Tap a bill/);
+    await userEvent.click(screen.getByRole("radio", { name: "Paid" }));
+    expect(screen.queryByText(/^Tap a bill/)).toBeNull();
+  });
+
+  it("writes next month's due date under the name on a phone and as a badge on desktop", async () => {
+    width(false);
+    serve([PENDING]);
+    const phone = open();
+    const list = await screen.findByRole("list", { name: "Bills to pay of February 2030" });
+    expect(within(list).getByText("Due Feb 3")).toBeTruthy();
+    phone.unmount();
+    width(true);
+    open();
+    const list2 = await screen.findByRole("list", { name: "Bills to pay of February 2030" });
+    expect(within(list2).queryByText("Due Feb 3")).toBeNull();
+    expect(within(list2).getByText("Feb 3")).toBeTruthy();
+  });
+
   it("says a tap edits, on a phone only", async () => {
     width(false);
     serve([PENDING]);

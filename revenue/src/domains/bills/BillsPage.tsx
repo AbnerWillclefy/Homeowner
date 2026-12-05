@@ -58,7 +58,7 @@ export function BillsPage() {
       .finally(() => setDismissing(false));
   };
   const nextMonth = nextRows.length > 0 && (
-    <NextMonthRows rows={[...nextRows].sort((a, b) => a.dueDate.localeCompare(b.dueDate))} caption={t("bills.caption", { month: monthLabel(next, locale) })} />
+    <NextMonthRows rows={[...nextRows].sort((a, b) => a.dueDate.localeCompare(b.dueDate))} caption={t("bills.caption", { month: monthLabel(next, locale) })} desktop={desktop} />
   );
   const onPaid = (b: Bill, paid: boolean) => {
     addBusy(b.id);
@@ -89,9 +89,9 @@ export function BillsPage() {
         <EmptyState icon={CalendarCheck} kind="no-results" title={t("bills.error.title")} message={t("bills.error.message")} action={{ label: t("bills.error.retry"), onClick: reload }} />
       ) : (
         <div className="grid gap-6 desktop:grid-cols-12">
-          <Card className="desktop:col-span-8">
+          <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="section-title">{current ? t("bills.thisMonth") : label}</h2>
+              <h2 className={desktop ? "section-title" : "sr-only"}>{current ? t("bills.thisMonth") : label}</h2>
               {rows.length > 0 && (
                 <SegmentedControl block={!desktop} label={t("bills.filter.label")} options={FILTERS.map((f) => ({ value: f, label: t(`bills.filter.${f}`) }))} value={filter} onValueChange={(v) => setFilter(v as StatusFilter)} />
               )}
@@ -103,7 +103,7 @@ export function BillsPage() {
             ) : (
               <BillRows rows={shown} caption={t("bills.caption", { month: label })} today={today} busy={busy} onPaid={onPaid} onEdit={(bill) => setForm({ bill })} onDelete={setDeleting} desktop={desktop} />
             )}
-            {!desktop && today !== null && rows.length > 0 && <p className="caption text-text-muted">{t("bills.tapHint")}</p>}
+            {!desktop && today !== null && shown.length > 0 && <p className="caption text-text-muted">{t("bills.tapHint")}</p>}
             {desktop && nextRows.length > 0 && (
               <>
                 <hr className="border-border" />
@@ -114,7 +114,7 @@ export function BillsPage() {
           </Card>
           {/* Below 1024px next month is a card of its own, after the list. */}
           {!desktop && nextRows.length > 0 && (
-            <Card>
+            <Card variant="compact">
               <CardLabel>{monthLabel(next, locale)}</CardLabel>
               {nextMonth}
             </Card>

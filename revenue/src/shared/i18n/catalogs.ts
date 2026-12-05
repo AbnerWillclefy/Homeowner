@@ -290,7 +290,7 @@ export const ptBR = {
   "bills.state.paid": "Paga",
   "bills.state.due": "Pendente",
   "bills.state.overdue": "Atrasada",
-  "bills.dueOn": "Vencimento {date}",
+  "bills.dueOn": "Vence {date}",
   "bills.overdueOn": "Venceu em {date}",
   "bills.paidByBank": "paga pelo banco",
   "bills.expectedPaid": "previsto {expected}, pago {paid}",

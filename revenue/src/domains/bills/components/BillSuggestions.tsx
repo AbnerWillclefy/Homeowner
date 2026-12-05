@@ -25,7 +25,7 @@ export function BillSuggestions({ suggestions, desktop, dismissing, onAdd, onDis
   if (suggestions.length === 0) return null;
   const shown = suggestions.slice(0, MAX);
   return (
-    <Card>
+    <Card variant={desktop ? "default" : "compact"}>
       <div className="flex flex-col gap-1">
         <CardLabel>{t("bills.suggestions.heading")}</CardLabel>
         <p className="caption text-text-muted">{t("bills.suggestions.question")}</p>

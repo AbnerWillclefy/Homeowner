@@ -60,7 +60,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
   const note = useNote();
   const action = useAction(busy, onPaid);
   return (
-    <ul aria-label={caption} className="divide-y divide-border">
+    <ul aria-label={caption} className="divide-y divide-border max-desktop:-mx-2">
       {rows.map((bill) => {
         const state = billState(bill, today);
         const subtitle = [t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }), note(bill, state)].filter(Boolean).join(" · ");
@@ -73,6 +73,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
             cents={bill.expectedCents}
             end={<BillStatus state={state} />}
             locale={locale}
+            className="max-desktop:py-2.5"
             action={today === null ? undefined : action(bill, state)}
             {...hidden}
           >
@@ -102,14 +103,15 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
 }
 
 /** Next month's Bills, read-only: name, due date and amount. */
-export function NextMonthRows({ rows, caption }: { rows: Bill[]; caption: string }) {
-  const { locale } = useI18n();
+/** On a phone the due date is the caption under the name; from 1024px it is a badge. */
+export function NextMonthRows({ rows, caption, desktop }: { rows: Bill[]; caption: string; desktop: boolean }) {
+  const { locale, t } = useI18n();
   const hidden = useHiddenProps();
   return (
     <ul aria-label={caption} className="divide-y divide-border">
       {rows.map((bill) => (
         <li key={bill.id}>
-          <ListRow leading={<CategoryIcon category="other" />} title={bill.name} cents={bill.expectedCents} end={<Badge>{formatDay(bill.dueDate, locale)}</Badge>} locale={locale} {...hidden} />
+          <ListRow leading={<CategoryIcon category="other" />} title={bill.name} cents={bill.expectedCents} {...(desktop ? { end: <Badge>{formatDay(bill.dueDate, locale)}</Badge> } : { subtitle: t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }) })} locale={locale} {...hidden} />
         </li>
       ))}
     </ul>
