@@ -1,5 +1,5 @@
-import { Badge, Card, DescriptionList } from "@homeowner/bedrock";
-import { Amount } from "@homeowner/bedrock/finance";
+import { Badge, Card } from "@homeowner/bedrock";
+import { Amount, Swatch } from "@homeowner/bedrock/finance";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -19,9 +19,9 @@ export function ResultCard({ history, month, current }: { history: HistoryMonth[
   const now = history.find((m) => m.month === month) ?? { month, ...EMPTY };
   const change = resultChange(now, history.find((m) => m.month === previousMonth));
   const parts = [
-    { key: "overview.result.income", cents: now.incomeCents },
-    { key: "overview.result.spent", cents: now.spentCents },
-    { key: "overview.result.saved", cents: now.savedCents },
+    { key: "overview.result.income", cents: now.incomeCents, color: "positive" },
+    { key: "overview.result.spent", cents: now.spentCents, color: "danger" },
+    { key: "overview.result.saved", cents: now.savedCents, color: "brand" },
   ] as const;
   return (
     <Card>
@@ -35,12 +35,14 @@ export function ResultCard({ history, month, current }: { history: HistoryMonth[
           </Badge>
         )}
       </div>
-      <DescriptionList
-        items={parts.map((p) => ({
-          label: t(p.key),
-          value: <Amount cents={p.cents} size="sm" locale={locale} {...hidden} />,
-        }))}
-      />
+      <ul className="grid divide-y divide-border desktop:grid-cols-3 desktop:gap-4 desktop:divide-y-0">
+        {parts.map((p) => (
+          <li key={p.key} className="flex items-center justify-between gap-2 py-2 desktop:flex-col desktop:items-start desktop:py-0">
+            <span className="body inline-flex items-center gap-2 text-text-muted"><Swatch color={p.color} />{t(p.key)}</span>
+            <Amount cents={p.cents} size="sm" locale={locale} {...hidden} />
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
