@@ -913,7 +913,7 @@ export const ptBR = {
   "sources.banks.products.other": "{n} produtos",
   "sources.banks.ok": "Ok",
   "sources.banks.reconnect": "Reconectar",
-  "sources.banks.reconnectNote": "O {bank} pediu nova autorização. Até lá, os valores são os últimos que chegaram.",
+  "sources.banks.reconnectNote": "{bank} pediu nova autorização. Até lá, os valores são os últimos que chegaram.",
   "sources.reconnect": "Reconectar {bank}",
   "sources.remove": "Remover",
   "sources.removeFor": "Remover {name}",
