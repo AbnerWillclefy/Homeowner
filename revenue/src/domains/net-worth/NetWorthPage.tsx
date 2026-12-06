@@ -32,7 +32,7 @@ export function NetWorthPage() {
   const money = (cents: number, income = false) => (hidden ? t("hide.label") : formatAmount(cents, { locale, income }));
   const change = data ? seriesChange(data.series) : null;
   const up = (change?.cents ?? 0) >= 0;
-  const changeText = change && [...(hidden ? [] : [money(change.cents, true)]), ...(change.percent === null ? [] : [percentText(change.percent, locale)])].join(" · ");
+  const changeText = change && [[...(hidden ? [] : [money(change.cents, true)]), ...(change.percent === null ? [] : [percentText(change.percent, locale)])].join(" · "), desktop ? "" : t(`netWorth.changeIn.${range}`)].filter(Boolean).join(" ");
   const withNames = (count: string | null | undefined, list: string[] | undefined) => [count, list?.join(", ")].filter(Boolean).join(" · ") || undefined;
   const monthBadge = (cents: number | undefined) =>
     cents === undefined ? undefined : <Badge tone={cents >= 0 ? "positive" : "neutral"}>{t("netWorth.monthDelta", { amount: money(cents, true) })}</Badge>;
@@ -62,8 +62,8 @@ export function NetWorthPage() {
       ) : !today || data.series.length === 0 ? (
         <EmptyState icon={Landmark} title={t("netWorth.empty.title")} message={t("netWorth.empty.message")} />
       ) : (
-        <div className="grid gap-6 desktop:grid-cols-12">
-          <Card className="desktop:col-span-12">
+        <div className="grid gap-4 desktop:gap-6 desktop:grid-cols-12">
+          <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-12">
             <CardContent className="gap-4">
               <div className="flex flex-wrap items-start justify-between gap-4 max-desktop:flex-col max-desktop:items-stretch">
                 <div className="flex flex-col gap-1">
@@ -86,7 +86,7 @@ export function NetWorthPage() {
             </CardContent>
           </Card>
 
-          <Card className="desktop:col-span-8" role="region" aria-labelledby="net-worth-from">
+          <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-8" role="region" aria-labelledby="net-worth-from">
             <CardContent className="gap-4">
               <CardLabel id="net-worth-from">{t("netWorth.from")}</CardLabel>
               <div
@@ -106,7 +106,7 @@ export function NetWorthPage() {
             </CardContent>
           </Card>
 
-          <Card className="desktop:col-span-4 desktop:self-start" role="region" aria-labelledby="net-worth-how">
+          <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-4 desktop:self-start" role="region" aria-labelledby="net-worth-how">
             <CardContent className="gap-3">
               <CardLabel id="net-worth-how">{t("netWorth.how")}</CardLabel>
               <DescriptionList

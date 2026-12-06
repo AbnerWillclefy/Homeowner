@@ -122,12 +122,12 @@ describe("the screen", () => {
   it("reads the series change next to the chart with its basis, not as the change of the total", async () => {
     vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: full(30).map((p, i) => ({ ...p, cents: i === 0 ? 1_050_000 : i === 29 ? 1_100_000 : p.cents })) });
     open();
-    await screen.findByText("+R$500.00 · +4.8%");
+    await screen.findByText(/^\+R\$500\.00 · \+4\.8%/);
     expect(screen.queryByText("Last 30 days")).toBeNull();
     cleanup();
     await onDesktop(async () => {
       open();
-      await screen.findByText("+R$500.00 · +4.8%");
+      await screen.findByText(/^\+R\$500\.00 · \+4\.8%/);
       expect(screen.getByText("Last 30 days")).toBeTruthy();
     });
   });
@@ -135,7 +135,7 @@ describe("the screen", () => {
   it("shows no percent when the first point is zero", async () => {
     vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: [{ day: "2030-01-09", cents: 0 }, { day: "2030-01-10", cents: 50_000 }] });
     open();
-    expect(await screen.findByText("+R$500.00")).toBeTruthy();
+    expect(await screen.findByText("+R$500.00 in 30 days")).toBeTruthy();
   });
 
   it("hides every amount, the chart's too, while values are hidden", async () => {
@@ -194,6 +194,17 @@ describe("the screen", () => {
     } finally {
       window.matchMedia = mm;
     }
+  });
+
+  it("puts the period in the change badge on the phone only", async () => {
+    const { unmount } = open();
+    expect(await screen.findByText(/ in 30 days$/)).toBeTruthy();
+    unmount();
+    await onDesktop(async () => {
+      open();
+      await screen.findByRole("img", { name: /Balances/ });
+      expect(screen.queryByText(/ in 30 days$/)).toBeNull();
+    });
   });
 
   it("holds the series in a table", async () => {
