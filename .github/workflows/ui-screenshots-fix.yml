@@ -1,0 +1,117 @@
+name: UI screenshots fix
+
+# A failing ui-screenshots check on an agent pull request: take review-addressed off and have the engineer fix it
+# (two rounds, then needs-human). The decisions live in .github/scripts/ui-screenshots-fix.sh. Not agent-*.yml, which is human-only.
+on:
+  # Whichever finishes first, review-addressed never sits on a failed head. Safe: this job never checks out the PR's code
+  pull_request_target:
+    types: [labeled]
+  workflow_run:
+    workflows: ["ui-screenshots"]
+    types: [completed]
+
+jobs:
+  guard:
+    if: github.event_name == 'pull_request_target' && github.event.label.name == 'review-addressed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ secrets.AGENTS_GH_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4 # main's copy of the script, not the PR's
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - run: .github/scripts/ui-screenshots-fix.sh guard ${{ github.event.pull_request.number }}
+
+  fix:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.pull_requests[0]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: agent-pr-${{ github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: false
+    timeout-minutes: 45
+    # The Go tests need Postgres, as in backend-test.yml
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+      GH_TOKEN: ${{ secrets.AGENTS_GH_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+    steps:
+      # Main's copy of the gate script, not the PR's
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Decide whether the engineer fixes it
+        id: gate
+        run: |
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          .github/scripts/ui-screenshots-fix.sh fix "$PR" "${{ github.event.workflow_run.id }}" "${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+          token: ${{ secrets.AGENTS_GH_TOKEN }}
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Identify the agents' git author
+        run: |
+          git config user.name "Homeowner Agents"
+          git config user.email "${{ vars.AGENTS_GIT_EMAIL }}"
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Save the tail of the failed log
+        id: before
+        run: |
+          gh run view "${{ github.event.workflow_run.id }}" -R "$GITHUB_REPOSITORY" --log-failed | tail -n 400 > "$RUNNER_TEMP/ui-screenshots.log" || true
+          echo "sha=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.AGENTS_GH_TOKEN }}
+          show_full_output: true
+          plugin_marketplaces: "https://github.com/anthropics/claude-plugins-official.git"
+          plugins: "mattpocock-skills@claude-plugins-official"
+          prompt: |
+            This is an unattended run that ends when you stop: run every subagent in the foreground and wait for its result, never in the background.
+
+            The ui-screenshots check failed on pull request #${{ env.PR }} in ${{ github.repository }}. The tail of its failed log is in ${{ runner.temp }}/ui-screenshots.log.
+
+            Acting as frontend-engineer, read the log, fix the cause (spacing off the 8px grid, overflow at 375px, an axe violation), commit and push to the pull request's branch. Check the fix with the command that failed: `gh api --paginate --slurp repos/${{ github.repository }}/pulls/${{ env.PR }}/files | node .github/scripts/spacing-grid.mjs` (it reads the diff from the API, so run it after the push), or `npm run build:e2e -w web` then `npx -w web playwright test -c playwright.pairs.config.ts` for the screenshots.
+
+            If the log shows a runner or network failure that no code change can fix, push nothing and comment why on the pull request. Do not add or remove labels: the workflow does.
+          claude_args: |
+            --max-turns 60
+            --model sonnet
+            --allowedTools "Skill,Edit,Write,Bash(git *),Bash(go *),Bash(gofmt *),Bash(docker *),Bash(npm *),Bash(npx *),Bash(node *),Bash(make *),Bash(gh pr *),Bash(gh api *)"
+            --disallowedTools "Bash(git push --force *),Bash(git push -f *),Bash(gh pr merge *)"
+
+      - if: always() && steps.gate.outputs.run == 'true'
+        name: Hand over to a human if nothing was pushed
+        run: |
+          now=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
+          if [ "$now" = "${{ steps.before.outputs.sha }}" ]; then
+            gh pr edit "$PR" -R "$GITHUB_REPOSITORY" --add-label needs-human
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "**Frontend Engineer:** the engineer pushed no fix for ui-screenshots. See https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ github.run_id }}"
+          fi
