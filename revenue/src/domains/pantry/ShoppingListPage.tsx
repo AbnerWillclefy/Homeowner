@@ -18,7 +18,7 @@ const DESKTOP = "(min-width: 1024px)";
 
 /**
  * "Lista de compras" at `/pantry/list`: what to buy next, with its expected total beside what is left of the groceries
- * limit: a card beside the items from 1024px, a dock above the BottomBar below it, where a button on each row opens the quantity Sheet.
+ * limit: a card beside the items from 1024px, a dock above the BottomBar below it, where each row's name opens the quantity Sheet.
  * Quantities and removals are saved to the API; ticks stay on this device (`logic/checked.ts`) and never change the Pantry.
  */
 export function ShoppingListPage() {
@@ -64,12 +64,15 @@ export function ShoppingListPage() {
       <PageHeader
         title={t("pantry.list")}
         subtitle={subtitle}
+        back={{ to: "/pantry", label: t("nav.back") }}
         tools={
-          <Button asChild variant="secondary" className="max-desktop:size-control-lg max-desktop:rounded-full max-desktop:px-0">
-            <Link to="/pantry">
-              <Package className="size-4" aria-hidden /><span className="max-desktop:sr-only">{t("nav.pantry")}</span>
-            </Link>
-          </Button>
+          desktop && (
+            <Button asChild variant="secondary">
+              <Link to="/pantry">
+                <Package className="size-4" aria-hidden />{t("nav.pantry")}
+              </Link>
+            </Button>
+          )
         }
       />
 
