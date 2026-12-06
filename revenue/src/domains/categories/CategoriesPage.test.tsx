@@ -84,6 +84,24 @@ describe("the bar against the limit", () => {
     expect(within((await screen.findByRole("link", { name: "Groceries" })).closest("li")!).getByText("-40% vs previous month").className).toContain("bg-positive-soft");
   });
 
+  it("keeps a 0% change neutral", async () => {
+    vi.mocked(api.getHistory).mockResolvedValue({ months: [{ ...HISTORY.months[0]!, categories: [{ category: "groceries", spentCents: HISTORY.months[1]!.categories.find((c) => c.category === "groceries")!.spentCents }] }, HISTORY.months[1]!] });
+    list();
+    const row = (await screen.findByRole("link", { name: "Groceries" })).closest("li")!;
+    const badge = within(row).getByText("0% vs previous month");
+    expect(badge.className).not.toContain("bg-positive-soft");
+    expect(badge.className).not.toContain("bg-warning-soft");
+  });
+
+  it("draws a decrease neutral in the rows at desktop width", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    vi.mocked(api.getHistory).mockResolvedValue({ months: [{ ...HISTORY.months[0]!, spentCents: 300000, categories: [{ category: "groceries", spentCents: 300000 }] }, HISTORY.months[1]!] });
+    list();
+    const row = (await screen.findByRole("link", { name: "Groceries" })).closest("li")!;
+    expect(within(row).getByText("-40% vs previous month").className).not.toContain("bg-positive-soft");
+    vi.unstubAllGlobals();
+  });
+
   it("says a category without a limit has none", async () => {
     vi.mocked(api.getSpending).mockResolvedValue({ ...SPENDING, limits: {} });
     list();
@@ -261,6 +279,15 @@ describe("the fixed bills card", () => {
     const link = within(card).getByRole("link", { name: "See bills to pay" });
     expect(link.getAttribute("href")).toBe("/bills");
     expect(link.className).toContain("w-full");
+  });
+
+  it("is a plain link at desktop width", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    list();
+    const link = await screen.findByRole("link", { name: "See bills to pay" });
+    expect(link.className).not.toContain("w-full");
+    expect(link.className).toContain("br-link");
+    vi.unstubAllGlobals();
   });
 
   it("is left out when there are no Bills", async () => {

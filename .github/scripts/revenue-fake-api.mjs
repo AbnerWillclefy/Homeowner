@@ -22,6 +22,8 @@ const ROWS = [
   ["Notebook Dell", -45_000, "expense", "shopping", "Nubank Ultravioleta", 4, { number: 3, total: 10 }],
   ["Passagem LATAM", -50_000, "expense", "leisure", "Nubank Ultravioleta", 4, { number: 2, total: 6 }],
   ["Amazon", -28_990, "expense", "shopping", "Itaú Click", 3],
+  // The one expense no rule could categorise: the Categories artboards' "Sem categoria" card.
+  ["PIX Pagamento 8841", -4_500, "expense", null, "Itaú", 19],
 ];
 
 const SOURCES = [
