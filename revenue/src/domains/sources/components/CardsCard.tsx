@@ -6,7 +6,6 @@ import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { ManualCard, Source } from "../api";
 import { BankLogo } from "../../../shared/BankLogo";
-import { RenameSource } from "./RenameSource";
 import { SourceRow } from "./SourceRow";
 
 interface Props {
@@ -38,13 +37,10 @@ export function CardsCard({ sources, manualCards, manualFailed, openBills, onAdd
           const limit = source.creditLimitCents === undefined ? null : hidden.hidden ? t("sources.card.limit", { amount: hidden.hiddenLabel }) : t("sources.card.limit", { amount: formatAmount(source.creditLimitCents, { locale, precision: "whole" }) });
           const meta = [limit, source.closeDay !== null && t("sources.card.closes", { day: source.closeDay })].filter(Boolean).join(" · ");
           return (
-            <li key={source.id} className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <SourceRow leading={<BankLogo name={source.bankName} />} title={source.name} subtitle={meta || undefined} cents={bill} end={bill === undefined ? undefined : t("sources.card.openBill")}>
-                  <Link to="/card-bills" />
-                </SourceRow>
-              </div>
-              <RenameSource source={source} />
+            <li key={source.id}>
+              <SourceRow leading={<BankLogo name={source.bankName} />} title={source.name} subtitle={meta || undefined} cents={bill} end={bill === undefined ? undefined : t("sources.card.openBill")}>
+                <Link to="/card-bills" />
+              </SourceRow>
             </li>
           );
         })}

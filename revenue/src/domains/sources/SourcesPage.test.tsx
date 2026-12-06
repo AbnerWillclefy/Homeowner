@@ -33,6 +33,7 @@ const investment = (over: Partial<Investment>): Investment => ({ id: "i1", name:
 const HAND = investment({});
 const BANK_NEW = investment({ id: "i2", name: "CDB Banco", valueCents: 80_000, serves: null, source: "pluggy", bankValueCents: 80_000 });
 const BANK_EDITED = investment({ id: "i3", name: "Fundo", valueCents: 120_000, serves: "goals", source: "pluggy", edited: true, bankValueCents: 100_000 });
+const PICKED = { ...BANK_EDITED, edited: false };
 const savings = (investments: Investment[] = []): Savings => ({
   reserveTargetCents: null, contributionBaseCents: null, reserveSharePercent: null,
   reserve: { targetCents: null, savedCents: 0, monthCents: null, expectedMonth: null }, goals: [], investments, unassignedCents: 0,
@@ -87,6 +88,14 @@ describe("the three cards", () => {
     const r = within(await row("Checking accounts", "Poupança Itaú"));
     expect(r.getByText("no balance yet")).toBeTruthy();
     expect(r.queryByText(/0,00|0\.00/)).toBeNull();
+  });
+
+  it("has no rename button beside a connected card", async () => {
+    open();
+    const r = within(await row("Credit cards", "Nubank"));
+    expect(r.queryByRole("button")).toBeNull();
+    expect(r.getByRole("link")).toBeTruthy();
+    expect((await card("Credit cards")).queryByRole("button", { name: /^Rename/ })).toBeNull();
   });
 
   it("shows a card's limit, closing day and open bill, linking to Faturas", async () => {
@@ -327,6 +336,43 @@ describe("connected banks", () => {
     expect(screen.getByText(/asked for a new authorization/)).toBeTruthy();
   });
 
+  it("keeps the reconnect note and button in the banks card on the desktop, with no banner above the cards", async () => {
+    open();
+    const banks = await card("Connected banks");
+    expect(banks.getByText(/asked for a new authorization/)).toBeTruthy();
+    expect(banks.getByRole("button", { name: "Reconnect Itaú" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Checking accounts" })!.compareDocumentPosition(banks.getByText(/asked for a new/)) & Node.DOCUMENT_POSITION_PRECEDING).toBe(0);
+    expect(screen.getAllByText(/asked for a new authorization/)).toHaveLength(1);
+  });
+
+  describe("on the phone", () => {
+    beforeEach(() => void vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} })));
+
+    it("puts a Banner naming the bank first, before the cards, and the note leaves the banks card", async () => {
+      open();
+      const accounts = await screen.findByRole("group", { name: "Checking accounts" });
+      const note = screen.getByText(/Itaú asked for a new authorization/);
+      expect(screen.getAllByText(/asked for a new authorization/)).toHaveLength(1);
+      expect(note.compareDocumentPosition(accounts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(screen.getByRole("group", { name: "Connected banks" })).queryByText(/asked for a new/)).toBeNull();
+      expect(screen.getAllByRole("button", { name: /^Reconnect / })).toHaveLength(1);
+    });
+
+    it("has one Banner per bank that needs it, and a nameless one says 'A bank'", async () => {
+      vi.mocked(api.getSources).mockResolvedValue(status([CHECKING], { items: [{ id: "i1", bankName: "Nubank", status: "reconnect", products: 1 }, { id: "i9", bankName: null, status: "reconnect", products: 1 }] }));
+      open();
+      expect(await screen.findByText(/Nubank asked for a new authorization/)).toBeTruthy();
+      expect(screen.getByText(/A bank asked for a new authorization/)).toBeTruthy();
+    });
+
+    it("shows no Banner when every bank is fine", async () => {
+      vi.mocked(api.getSources).mockResolvedValue(status([CHECKING], { items: [ITEMS[0]!] }));
+      open();
+      await screen.findByText("Checking accounts");
+      expect(screen.queryByText(/asked for a new authorization/)).toBeNull();
+    });
+  });
+
   it("offers Reconnect only for a bank that needs it", async () => {
     open();
     expect(await screen.findAllByRole("button", { name: /^Reconnect / })).toHaveLength(1);
@@ -450,23 +496,65 @@ describe("Investments", () => {
     expect(inv.getByText("R$4,500.00")).toBeTruthy();
     expect(inv.getByText("Tesouro Selic")).toBeTruthy();
     expect(within(await row("Investments", "Tesouro Selic")).getByText("Emergency reserve")).toBeTruthy();
-    expect(within(await row("Investments", "Fundo")).getByText("Goals · edited")).toBeTruthy();
+    expect(within(await row("Investments", "Fundo")).getByText("Goals")).toBeTruthy();
   });
 
-  it("takes the bank's value back for an edited one", async () => {
+  it("shows an edited bank Investment with the pencil badge and takes the bank's value back inline, with no pencil", async () => {
     vi.mocked(goalsApi.restoreBankValue).mockResolvedValue(ok);
     open();
     const r = within(await row("Investments", "Fundo"));
-    expect(r.getByText("bank: R$1,000.00")).toBeTruthy();
+    expect(r.getByText("Edited · bank says R$1,000.00")).toBeTruthy();
+    expect(r.queryByRole("button", { name: "Edit Fundo" })).toBeNull();
     await userEvent.click(r.getByRole("button", { name: "Use the bank's value for Fundo" }));
     expect(goalsApi.restoreBankValue).toHaveBeenCalledWith("i3");
   });
 
-  it("sends the pick of a bank Investment", async () => {
+  it("has a pencil and no badge on a row that was not edited", async () => {
+    open();
+    const r = within(await row("Investments", "Tesouro Selic"));
+    expect(r.queryByText(/bank says/)).toBeNull();
+    expect(r.queryByRole("button", { name: /Use the bank's value/ })).toBeNull();
+    await userEvent.click(r.getByRole("button", { name: "Edit Tesouro Selic" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("offers neither the badge nor Use the bank's value when the bank reports no value for an edited row", async () => {
+    vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([{ ...BANK_EDITED, bankValueCents: null }]));
+    open();
+    const r = within(await row("Investments", "Fundo"));
+    expect(r.queryByText(/bank says/)).toBeNull();
+    expect(r.queryByRole("button", { name: /Use the bank's value/ })).toBeNull();
+    expect(r.getByRole("button", { name: "Edit Fundo" })).toBeTruthy();
+  });
+
+  it("draws no inline pick control on any row", async () => {
+    open();
+    await row("Investments", "CDB Banco");
+    const inv = await card("Investments");
+    expect(inv.queryByRole("radio")).toBeNull();
+    expect(inv.queryByRole("radiogroup")).toBeNull();
+    expect(inv.queryByText(/Until then/)).toBeNull();
+  });
+
+  it("picks a bank Investment from its form, sending only the pick", async () => {
     vi.mocked(goalsApi.putInvestmentServes).mockResolvedValue(ok);
     open();
-    await userEvent.click(within(await row("Investments", "CDB Banco")).getByRole("radio", { name: "Goals" }));
-    expect(goalsApi.putInvestmentServes).toHaveBeenCalledWith("i2", "goals");
+    await userEvent.click(within(await row("Investments", "CDB Banco")).getByRole("button", { name: "Edit CDB Banco" }));
+    const form = within(await screen.findByRole("dialog"));
+    expect(form.getAllByRole("radio").every((r) => r.getAttribute("aria-checked") !== "true" && !(r as HTMLInputElement).checked)).toBe(true);
+    await userEvent.click(form.getByRole("radio", { name: "Goals" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(goalsApi.putInvestmentServes).toHaveBeenCalledWith("i2", "goals"));
+    expect(goalsApi.saveInvestment).not.toHaveBeenCalled();
+  });
+
+  it("refuses to save an unpicked bank Investment without a choice", async () => {
+    open();
+    await userEvent.click(within(await row("Investments", "CDB Banco")).getByRole("button", { name: "Edit CDB Banco" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
+    expect(await within(screen.getByRole("dialog")).findByText("Choose reserve or goals.")).toBeTruthy();
+    expect(goalsApi.putInvestmentServes).not.toHaveBeenCalled();
+    expect(goalsApi.saveInvestment).not.toHaveBeenCalled();
   });
 
   it("adds one by hand", async () => {
@@ -491,13 +579,13 @@ describe("Investments", () => {
     expect(goalsApi.deleteInvestment).toHaveBeenCalledWith("i1");
   });
 
-  it("says a bank Investment with nothing picked is waiting, and that it counts toward neither", async () => {
+  it("says a bank Investment with nothing picked is waiting, and the row itself opens its form", async () => {
     open();
     const r = within(await row("Investments", "CDB Banco"));
     expect(r.getByText("Not counted yet")).toBeTruthy();
     expect(r.getByText("Choose")).toBeTruthy();
-    expect(r.getByText(/counts toward neither the reserve nor your goals/)).toBeTruthy();
-    expect(r.queryByRole("button", { name: /Edit CDB/ })).toBeNull();
+    await userEvent.click(r.getByRole("button", { name: "Edit CDB Banco" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
   it("says it in Portuguese with the approved wording", async () => {
@@ -509,25 +597,32 @@ describe("Investments", () => {
     vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([investment({ id: "i4", name: "LCI Antiga", valueCents: 5_000, source: "pluggy", reportedByBank: false, bankValueCents: 5_000 })]));
     open();
     const r = within(await row("Investments", "LCI Antiga"));
-    expect(r.getByText("The bank no longer reports this.")).toBeTruthy();
-    expect(r.queryByText("edited")).toBeNull();
+    expect(r.getByText(/The bank no longer reports this\./)).toBeTruthy();
+    expect(r.queryByText(/bank says/)).toBeNull();
     expect(r.queryByRole("button", { name: /Use the bank/ })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("says a failed pick and changes nothing", async () => {
+  it("says a failed pick inside the form and keeps it open", async () => {
     vi.mocked(goalsApi.putInvestmentServes).mockResolvedValue({ kind: "error" });
     open();
-    await userEvent.click(within(await row("Investments", "CDB Banco")).getByRole("radio", { name: "Goals" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("We could not save");
+    await userEvent.click(within(await row("Investments", "CDB Banco")).getByRole("button", { name: "Edit CDB Banco" }));
+    const form = within(await screen.findByRole("dialog"));
+    await userEvent.click(form.getByRole("radio", { name: "Goals" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    expect((await form.findByRole("alert")).textContent).toContain("We could not save");
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("opens a hand-typed row's form with Delete, and a bank row's without it", async () => {
-    open();
+    const { unmount } = open();
     await userEvent.click(within(await row("Investments", "Tesouro Selic")).getByRole("button", { name: "Edit Tesouro Selic" }));
     expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" })).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([PICKED]));
+    unmount();
+    open();
     await userEvent.click(within(await row("Investments", "Fundo")).getByRole("button", { name: "Edit Fundo" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Delete" })).toBeNull();
@@ -553,6 +648,7 @@ describe("Investments", () => {
 
   it("corrects only the value of a bank Investment, keeping its name and pick", async () => {
     vi.mocked(goalsApi.saveInvestment).mockResolvedValue(ok);
+    vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([PICKED]));
     open();
     await userEvent.click(within(await row("Investments", "Fundo")).getByRole("button", { name: "Edit Fundo" }));
     const form = within(await screen.findByRole("dialog"));
@@ -583,7 +679,7 @@ describe("hiding values", () => {
     await screen.findByRole("group", { name: "Credit cards" });
     await screen.findByText("Fundo");
     await waitFor(() => expect(screen.getByText(/Limit hidden value/)).toBeTruthy());
-    expect(container.textContent).toContain("bank: hidden value");
+    expect(container.textContent).toContain("bank says hidden value");
     expect(container.textContent).not.toMatch(/R\$\s?\d|\d,\d{2}/);
   });
 });
@@ -665,20 +761,20 @@ describe("naming", () => {
   it("renames a Source and shows the new name", async () => {
     vi.mocked(api.putSourceName).mockResolvedValue({ kind: "ok" });
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Rename Nubank" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rename Poupança Itaú" }));
     const field = screen.getByLabelText("Name");
     await userEvent.clear(field);
     await userEvent.type(field, "  Cartão roxo ");
-    vi.mocked(api.getSources).mockResolvedValue(status([CHECKING, NEVER, { ...CARD, name: "Cartão roxo" }]));
+    vi.mocked(api.getSources).mockResolvedValue(status([CHECKING, { ...NEVER, name: "Cartão roxo" }, CARD]));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(api.putSourceName).toHaveBeenCalledWith("s3", "Cartão roxo");
+    expect(api.putSourceName).toHaveBeenCalledWith("s2", "Cartão roxo");
     expect(await screen.findByText("Cartão roxo")).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("button", { name: "Rename Cartão roxo" })).toBe(document.activeElement));
   });
 
   it("refuses an empty name without calling the API", async () => {
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Rename Nubank" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rename Poupança Itaú" }));
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Enter a name.")).toBeTruthy();
@@ -688,7 +784,7 @@ describe("naming", () => {
   it("shows the API's word for a name that is too long", async () => {
     vi.mocked(api.putSourceName).mockResolvedValue({ kind: "fields", fields: { name: "too_long" } });
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Rename Nubank" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rename Poupança Itaú" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Use up to 60 characters.")).toBeTruthy();
   });
