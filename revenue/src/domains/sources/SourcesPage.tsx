@@ -104,7 +104,7 @@ export function SourcesPage() {
         <div className="grid gap-6 desktop:grid-cols-12">
           <div className="flex flex-col gap-6 desktop:col-span-8">
             {data.sources.length === 0 && <EmptyState icon={Landmark} title={t("nav.sources")} message={t("sources.none")} action={{ label: t("sources.connect"), onClick: () => void connect() }} />}
-            {accounts.length > 0 && <AccountsCard sources={accounts} />}
+            {accounts.length > 0 && <AccountsCard sources={accounts} desktop={desktop} />}
             <Block label={t("investments.title")} failed={t("sources.failed.investments")} state={savings}>
               {(s) => (
                 <InvestmentsSection desktop={desktop}
@@ -115,7 +115,7 @@ export function SourcesPage() {
                 />
               )}
             </Block>
-            <CardsCard
+            <CardsCard desktop={desktop}
               sources={cards}
               manualCards={manual.cards}
               manualFailed={manual.failed}
@@ -126,7 +126,7 @@ export function SourcesPage() {
             />
           </div>
           <div className="flex flex-col gap-6 desktop:col-span-4">
-            {data.items.length > 0 && <BanksCard items={data.items} sources={data.sources} reconnect={desktop ? { connecting, run: (id) => void connect(id) } : undefined} />}
+            {data.items.length > 0 && <BanksCard desktop={desktop} items={data.items} sources={data.sources} reconnect={desktop ? { connecting, run: (id) => void connect(id) } : undefined} />}
             <Card>
               <div className="flex items-start gap-2">
                 <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-text-muted" />

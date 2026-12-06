@@ -10,14 +10,15 @@ interface Props {
   items: BankItem[];
   sources: Source[];
   /** On the desktop, the note and the Reconnect button of each bank that needs it sit under the list; on the phone the page's top banner says it. */
+  desktop: boolean;
   reconnect?: { connecting: boolean; run(itemId: string): void };
 }
 
 /** The connected banks, each with Ok or Reconectar, its product count and Remover (the whole connection and its Sources). */
-export function BanksCard({ items, sources, reconnect }: Props) {
+export function BanksCard({ items, sources, reconnect, desktop }: Props) {
   const { t } = useI18n();
   return (
-    <Card role="group" aria-labelledby="sources-banks">
+    <Card variant={desktop ? "default" : "compact"} role="group" aria-labelledby="sources-banks">
       <h2 id="sources-banks" className="card-label text-text-muted">{t("sources.banks.title")}</h2>
       <ul className="divide-y divide-border">
         {items.map((item) => {
