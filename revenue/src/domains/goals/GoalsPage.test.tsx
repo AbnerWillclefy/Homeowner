@@ -480,11 +480,17 @@ describe("the Emergency reserve target", () => {
   });
 
   it("gives focus to \"Set a target\" once clearing removes the menu", async () => {
-    vi.mocked(api.getSavings).mockResolvedValueOnce(SAVINGS).mockResolvedValue({ ...SAVINGS, reserveTargetCents: null, reserve: { targetCents: null, savedCents: 0, monthCents: null, expectedMonth: null } });
+    // The refetch lands after the sheet has closed and its focus timer has run, as over a real network.
+    let land!: () => void;
+    const refetch = new Promise<void>((resolve) => (land = resolve)).then(() => ({ ...SAVINGS, reserveTargetCents: null, reserve: { targetCents: null, savedCents: 0, monthCents: null, expectedMonth: null } }));
+    vi.mocked(api.getSavings).mockResolvedValueOnce(SAVINGS).mockReturnValue(refetch);
     vi.mocked(api.putReserve).mockResolvedValue(ok);
     open();
     await changeViaMenu();
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve));
+    land();
     const set = await screen.findByRole("button", { name: "Set a target" });
     await waitFor(() => expect(document.activeElement).toBe(set));
   });

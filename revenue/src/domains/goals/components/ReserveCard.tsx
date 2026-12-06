@@ -21,13 +21,21 @@ export function ReserveCard({ savings, save, where, className }: { savings: Savi
   const menu = useRef<HTMLSpanElement>(null);
   const setButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const cleared = useRef(false);
   const target = savings.reserveTargetCents;
   const desktop = useMediaQuery("(min-width: 1024px)");
-  // The sheet opens from a menu item that is gone by the time it closes, so focus would fall to the page. Clearing the target swaps the menu for "Set a target", so this runs again then.
+  // The sheet opens from a menu item that is gone by the time it closes, so focus would fall to the page.
   useEffect(() => {
     if (wasOpen.current && !open) setTimeout(() => (menu.current?.querySelector("button") ?? setButton.current)?.focus());
     wasOpen.current = open;
-  }, [open, target === null]);
+  }, [open]);
+  // Clearing swaps the menu for "Set a target" once the refetch lands, which can be after the sheet has closed.
+  useEffect(() => {
+    if (target === null && cleared.current) {
+      cleared.current = false;
+      setButton.current?.focus();
+    }
+  }, [target === null]);
   const { savedCents: saved, monthCents } = savings.reserve;
   const money = useMoney();
   const when = whenOf({ ...savings.reserve, targetCents: target ?? 0 });
@@ -80,12 +88,12 @@ export function ReserveCard({ savings, save, where, className }: { savings: Savi
           </Button>
         </CardContent>
       )}
-      {open && <ReserveSheet target={target} save={save} onClose={() => setOpen(false)} />}
+      {open && <ReserveSheet target={target} save={save} onClear={() => (cleared.current = true)} onClose={() => setOpen(false)} />}
     </Card>
   );
 }
 
-function ReserveSheet({ target, save, onClose }: { target: number | null; save: Write; onClose(): void }) {
+function ReserveSheet({ target, save, onClear, onClose }: { target: number | null; save: Write; onClear(): void; onClose(): void }) {
   const { t, locale } = useI18n();
   const [cents, setCents] = useState<number | null>(target);
   return (
@@ -93,7 +101,7 @@ function ReserveSheet({ target, save, onClose }: { target: number | null; save: 
       title={t("goals.reserve.formTitle")}
       subtitle={t("goals.reserve.formIntro")}
       onClose={onClose}
-      clear={target === null ? undefined : () => save(null)}
+      clear={target === null ? undefined : () => (onClear(), save(null))}
       submit={async () => {
         const result = reserveTargetOf(cents);
         return result.ok ? save(result.cents) : { kind: "fields", fields: result.errors };
