@@ -12,6 +12,8 @@ export interface Transaction {
   postedOn: string;
   countsOn: string;
   description: string;
+  /** The Source the row came from, which a card bill links to. */
+  sourceId: string;
   sourceName: string;
   amountCents: number;
   type: TransactionType;
@@ -45,14 +47,14 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 /** The Transaction in `value`, or null when a field the screen reads is missing or of the wrong type. */
 function parseTransaction(value: unknown): Transaction | null {
   if (!isRecord(value)) return null;
-  const { id, postedOn, countsOn, description, sourceName, amountCents, type, spendingCategory, installment, note } = value;
-  if (![id, postedOn, countsOn, description, sourceName].every((s) => typeof s === "string")) return null;
+  const { id, postedOn, countsOn, description, sourceId, sourceName, amountCents, type, spendingCategory, installment, note } = value;
+  if (![id, postedOn, countsOn, description, sourceId, sourceName].every((s) => typeof s === "string")) return null;
   if (!Number.isInteger(amountCents) || !TYPES.includes(type as TransactionType)) return null;
   if (spendingCategory !== null && typeof spendingCategory !== "string") return null;
   if (note !== null && typeof note !== "string") return null;
   const parts = isRecord(installment) && Number.isInteger(installment.number) && Number.isInteger(installment.total);
   return {
-    id, postedOn, countsOn, description, sourceName, amountCents, type, spendingCategory,
+    id, postedOn, countsOn, description, sourceId, sourceName, amountCents, type, spendingCategory,
     installment: parts ? { number: installment.number, total: installment.total } : null,
     note,
   } as Transaction;

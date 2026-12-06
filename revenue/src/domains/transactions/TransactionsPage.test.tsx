@@ -11,7 +11,7 @@ import { TransactionsPage } from "./TransactionsPage";
 vi.mock("./api", async (original) => ({ ...(await original<typeof import("./api")>()), getMonth: vi.fn(), patchTransaction: vi.fn() }));
 
 const tx = (over: Partial<Transaction>): Transaction => ({
-  id: "t1", postedOn: "2026-01-05", countsOn: "2026-01-05", description: "Mercado Boa Compra", sourceName: "Nubank", amountCents: -15000,
+  id: "t1", postedOn: "2026-01-05", countsOn: "2026-01-05", description: "Mercado Boa Compra", sourceId: "s1", sourceName: "Nubank", amountCents: -15000,
   type: "expense", spendingCategory: "groceries", installment: null, note: null, ...over,
 });
 const MERCADO = tx({});
@@ -89,6 +89,46 @@ describe("layout", () => {
     month([MERCADO, SALARIO]);
     open();
     expect(await screen.findByText("January 2026 · 2 transactions from 1 source")).toBeTruthy();
+  });
+});
+
+describe("a Source and a posted-day range in the URL", () => {
+  const ITAU = tx({ id: "t4", description: "Padaria Itaú", sourceId: "s2", sourceName: "Itaú" });
+
+  it("lists only the Source's rows from ?source=, and Clear all brings the rest back", async () => {
+    width(true);
+    month([MERCADO, ITAU, SALARIO]);
+    open({ path: `${PATH}&source=s2` });
+    await screen.findByText("Padaria Itaú");
+    expect(screen.queryByText("Mercado Boa Compra")).toBeNull();
+    expect(screen.getByText("1 of 3 transactions")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(screen.getByText("Mercado Boa Compra")).toBeTruthy();
+    expect(screen.getByText("3 of 3 transactions")).toBeTruthy();
+  });
+
+  it("lists the rows posted in [from, to), also those counting in the next months, and Clear all drops the range and the next months", async () => {
+    width(true);
+    const early = tx({ id: "t5", description: "Antes", postedOn: "2025-12-31", countsOn: "2026-01-05" });
+    const later = tx({ id: "t6", description: "Fatura de fevereiro", postedOn: "2026-01-08", countsOn: "2026-02-05" });
+    const past = tx({ id: "t7", description: "Depois", postedOn: "2026-01-10", countsOn: "2026-02-05" });
+    vi.mocked(getMonth).mockImplementation(async (m) => ({ month: m, transactions: m === "2026-01" ? [MERCADO, early] : m === "2026-02" ? [later, past, ITAU] : [] }));
+    open({ path: `${PATH}&source=s1&from=2026-01-01&to=2026-01-10` });
+    await screen.findByText("Fatura de fevereiro");
+    expect(screen.getByText("Mercado Boa Compra")).toBeTruthy();
+    for (const hidden of ["Antes", "Depois", "Padaria Itaú"]) expect(screen.queryByText(hidden)).toBeNull();
+    expect(screen.getByText("2 of 5 transactions")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(screen.getByText("Antes")).toBeTruthy();
+    expect(screen.queryByText("Depois")).toBeNull();
+  });
+
+  it("reads only the month without a range", async () => {
+    width(true);
+    month([MERCADO]);
+    open({ path: `${PATH}&source=s1` });
+    await screen.findByText("Mercado Boa Compra");
+    expect(vi.mocked(getMonth).mock.calls.map(([m]) => m)).toEqual(["2026-01"]);
   });
 });
 

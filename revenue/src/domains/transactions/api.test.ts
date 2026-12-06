@@ -5,7 +5,7 @@ import { createSessionStore } from "../../api/client";
 import { getMonth, patchTransaction } from "./api";
 
 const TX = {
-  id: "t1", postedOn: "2030-01-05", countsOn: "2030-01-05", description: "Mercado", sourceName: "Nubank", amountCents: -1500,
+  id: "t1", postedOn: "2030-01-05", countsOn: "2030-01-05", description: "Mercado", sourceId: "s1", sourceName: "Nubank", amountCents: -1500,
   currency: "BRL", type: "expense", spendingCategory: "groceries", typeSetBy: "auto", categorySetBy: "auto", installment: null, note: null,
 };
 
@@ -28,6 +28,13 @@ describe("getMonth", () => {
     expect((await getMonth("2030-01", client)).transactions).toMatchObject([{ id: "t1", description: "Mercado", spendingCategory: "groceries", installment: null }]);
     expect(sent[0]!.url).toBe("/me/finance/transactions");
     expect(sent[0]!.params).toEqual({ month: "2030-01" });
+  });
+
+  it("keeps the Source id, and refuses a row without one", async () => {
+    const read = (sourceId: unknown) => getMonth("2030-01", setup(200, { transactions: [{ ...TX, sourceId }] }).client);
+    expect((await read("s9")).transactions[0]!.sourceId).toBe("s9");
+    await expect(read(5)).rejects.toThrow();
+    await expect(read(undefined)).rejects.toThrow();
   });
 
   it("reads a Note as a string or null, and refuses any other value", async () => {

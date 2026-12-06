@@ -32,10 +32,10 @@ const HISTORY: PastBills = {
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
 
 const width = (desktop: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
-const serve = (cards: CardBill[] = [CLOSED, OPEN]) => {
+const serve = (cards: CardBill[] = [CLOSED, OPEN], rows: CardTransaction[] = ROWS) => {
   vi.mocked(api.getCardBills).mockResolvedValue(cards);
   vi.mocked(api.getCardSources).mockResolvedValue(SOURCES);
-  vi.mocked(api.getMonthTransactions).mockImplementation(async (month: string) => ROWS.filter((r) => r.countsOn.startsWith(month)));
+  vi.mocked(api.getMonthTransactions).mockImplementation(async (month: string) => rows.filter((r) => r.countsOn.startsWith(month)));
   vi.mocked(api.getPastBills).mockResolvedValue(HISTORY);
 };
 const open = (options: Parameters<typeof renderApp>[1] = {}) => renderApp(<HideValuesProvider><CardBillsPage /></HideValuesProvider>, { path: "/card-bills", locale: "en", ...options });
@@ -279,12 +279,147 @@ describe("rows", () => {
   });
 });
 
+const seven = (n: number) => Array.from({ length: n }, (_, i) => tx({ id: `m${i}`, description: `Compra ${i}`, postedOn: `2029-12-${String(10 + i).padStart(2, "0")}` }));
+const items = (list: HTMLElement) => within(list).getAllByRole("listitem");
+
+describe("the phone's row limit", () => {
+  it("shows the first 5 rows and a link to the Transactions that make up all 7", async () => {
+    width(false);
+    serve([CLOSED], seven(7));
+    open();
+    const list = await screen.findByRole("list", { name: "Transactions of Nubank in January 2030" });
+    expect(items(list)).toHaveLength(5);
+    expect(items(list)[0]!.textContent).toContain("Compra 6");
+    const link = screen.getByRole("link", { name: "See all 7 in Transactions" });
+    expect(link.getAttribute("href")).toBe("/transactions?month=2030-01&source=s1");
+    expect(screen.getByText("7 Transactions")).toBeTruthy();
+  });
+
+  it("carries a cycle's posted-day range so Transactions lists the same rows", async () => {
+    width(false);
+    serve([{ ...CLOSED, fromBank: false, heldFrom: "2029-12-01", heldTo: "2029-12-31" }], seven(7));
+    open();
+    const link = await screen.findByRole("link", { name: "See all 7 in Transactions" });
+    expect(link.getAttribute("href")).toBe("/transactions?month=2030-01&source=s1&from=2029-12-01&to=2029-12-31");
+  });
+
+  it("has no link at 5 rows or fewer, and lists every row", async () => {
+    width(false);
+    serve([CLOSED], seven(5));
+    open();
+    const list = await screen.findByRole("list", { name: "Transactions of Nubank in January 2030" });
+    expect(items(list)).toHaveLength(5);
+    expect(screen.queryByRole("link", { name: /in Transactions$/ })).toBeNull();
+  });
+
+  it("has no link without rows", async () => {
+    width(false);
+    serve([CLOSED], []);
+    open();
+    await screen.findByText("No Transactions this month.");
+    expect(screen.queryByRole("link", { name: /in Transactions$/ })).toBeNull();
+  });
+
+  it("has no link when the rows could not be read", async () => {
+    width(false);
+    serve([CLOSED], seven(7));
+    vi.mocked(api.getMonthTransactions).mockRejectedValue(new Error("down"));
+    open();
+    await screen.findByText("Could not load the Transactions.");
+    expect(screen.queryByRole("link", { name: /in Transactions$/ })).toBeNull();
+  });
+
+  it("links from 6 rows, the first count over the limit", async () => {
+    width(false);
+    serve([CLOSED], seven(6));
+    open();
+    expect(await screen.findByRole("link", { name: "See all 6 in Transactions" })).toBeTruthy();
+  });
+
+  it("lists every row on desktop, with no link", async () => {
+    width(true);
+    serve([CLOSED], seven(7));
+    open();
+    const list = await screen.findByRole("list", { name: "Transactions of Nubank in January 2030" });
+    expect(items(list)).toHaveLength(7);
+    expect(screen.queryByRole("link", { name: /in Transactions$/ })).toBeNull();
+  });
+
+  it("says it in Portuguese", async () => {
+    width(false);
+    serve([CLOSED], seven(7));
+    open({ locale: "pt-BR" });
+    expect(await screen.findByRole("link", { name: "Ver os 7 em Lançamentos" })).toBeTruthy();
+  });
+});
+
+describe("the bill card by width", () => {
+  const card = async () => (await screen.findByText("Closed bill · Nubank")).closest("div[class*=border]") as HTMLElement;
+
+  it("draws the amount large on a phone and hero on desktop", async () => {
+    width(false);
+    serve();
+    const phone = open();
+    const c = await card();
+    expect(c.querySelector(".value-lg")).toBeTruthy();
+    expect(c.querySelector(".value-hero")).toBeNull();
+    phone.unmount();
+    width(true);
+    open();
+    const d = await card();
+    expect(d.querySelector(".value-hero")).toBeTruthy();
+    expect(d.querySelector(".value-lg")).toBeNull();
+  });
+
+  it("splits into three cells of one grid row on desktop, a description list on a phone", async () => {
+    width(true);
+    serve();
+    const desktop = open();
+    const grid = (await card()).querySelector(".grid-cols-3")!;
+    expect(grid.children).toHaveLength(3);
+    expect(grid.textContent).toContain("Purchases");
+    expect((await card()).querySelector("dl")).toBeNull();
+    desktop.unmount();
+    width(false);
+    open();
+    const c = await card();
+    expect(c.querySelector("dl")).toBeTruthy();
+    expect(c.querySelector(".grid-cols-3")).toBeNull();
+  });
+});
+
+const barFills = () => [...document.querySelectorAll(".recharts-bar-rectangle path")].map((p) => p.getAttribute("fill"));
+
 describe("recent bills", () => {
+  it("highlights only the last of the six bars, in brand on desktop and in text on a phone", async () => {
+    width(true);
+    serve();
+    const desktop = open();
+    await screen.findByRole("img", { name: /^Bills from/ });
+    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--brand)"]);
+    desktop.unmount();
+    width(false);
+    open();
+    await screen.findByRole("img", { name: /^Bills from/ });
+    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--text)"]);
+  });
+
+  it("adds the selected month's bill as the highlighted last bar when no closed bill is in it", async () => {
+    width(true);
+    serve();
+    vi.mocked(api.getPastBills).mockResolvedValue({ bills: HISTORY.bills.slice(0, 5), averageCents: 120000 });
+    open();
+    const chart = await screen.findByRole("img", { name: /^Bills from Aug to Jan, Jan highlighted, 5-month average/ });
+    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--brand)"]);
+    expect(within(within(chart.parentElement!).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true })).toHaveLength(6);
+    expect(screen.getByText("5-month average")).toBeTruthy();
+  });
+
   it("shows the six bars and their average", async () => {
     width(true);
     serve();
     open();
-    const chart = await screen.findByRole("img", { name: /^Bills from Aug to Jan, 6-month average/ });
+    const chart = await screen.findByRole("img", { name: /^Bills from Aug to Jan, Jan highlighted, 6-month average/ });
     expect(chart).toBeTruthy();
     const table = within(chart.parentElement!).getByRole("table", { hidden: true });
     expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(6);
@@ -323,8 +458,9 @@ describe("hide values", () => {
     await screen.findByText("Closed bill · Nubank");
     expect(screen.getByText("2 cards")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/R\$\s?[\d.,]+/);
+    expect(document.querySelector(".grid-cols-3")!.textContent).toBe("Purchaseshidden valueInstallmentshidden valueSubscriptionshidden value");
     expect(screen.getByRole("progressbar", { name: "Limit used" }).getAttribute("aria-valuetext")).toBe("hidden value");
-    expect(await screen.findByRole("img", { name: /^Bills from Aug to Jan$/ })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: /^Bills from Aug to Jan, Jan highlighted$/ })).toBeTruthy();
   });
 });
 
@@ -353,6 +489,17 @@ describe("bill days", () => {
     expect((screen.getByRole("textbox", { name: "Due day" }) as HTMLInputElement).value).toBe("15");
   });
 
+  it("puts a full-width secondary Save dates after the hint", async () => {
+    width(false);
+    serve([OPEN]);
+    open();
+    const save = await screen.findByRole("button", { name: "Save dates" });
+    expect(save.className).toContain("w-full");
+    expect(save.className).toContain("bg-surface-raised");
+    const hint = screen.getByText(/Closing and due days come from the bank/);
+    expect(hint.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("saves both days and reads the screen again", async () => {
     width(true);
     serve([OPEN]);
@@ -362,7 +509,7 @@ describe("bill days", () => {
     await userEvent.type(await screen.findByRole("textbox", { name: "Closing day" }), "5");
     await userEvent.type(screen.getByRole("textbox", { name: "Due day" }), "12");
     vi.mocked(api.getCardSources).mockResolvedValue([SOURCES[0], { ...SOURCES[1], closeDay: 5, dueDay: 12 }]);
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save dates" }));
     expect(api.putBillDays).toHaveBeenCalledWith("s2", 5, 12);
     expect(await screen.findByText("Dates saved.")).toBeTruthy();
     expect(invalidate.mock.calls.map((c) => c[0]?.queryKey)).toEqual([["finance", "status"], ["finance", "commitments"], ["finance", "transactions"]]);
@@ -374,7 +521,7 @@ describe("bill days", () => {
     serve();
     open();
     await userEvent.clear(await screen.findByRole("textbox", { name: "Due day" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save dates" }));
     expect(screen.getByText("Enter the due day.")).toBeTruthy();
     expect(api.putBillDays).not.toHaveBeenCalled();
   });
@@ -384,7 +531,7 @@ describe("bill days", () => {
     serve();
     vi.mocked(api.putBillDays).mockResolvedValue({ kind: "fields", fields: { closeDay: "invalid" } });
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save dates" }));
     expect(await screen.findByText("Enter a day from 1 to 31.")).toBeTruthy();
   });
 
@@ -393,7 +540,7 @@ describe("bill days", () => {
     serve();
     vi.mocked(api.putBillDays).mockResolvedValue({ kind: "error" });
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save dates" }));
     expect((await screen.findByRole("alert")).textContent).toContain("We could not save");
     expect((screen.getByRole("textbox", { name: "Closing day" }) as HTMLInputElement).value).toBe("8");
   });
@@ -416,7 +563,7 @@ describe("accessibility", () => {
       serve();
       open({ theme, locale });
       await userEvent.clear(await screen.findByRole("textbox", { name: locale === "en" ? "Due day" : "Dia do vencimento" }));
-      await userEvent.click(screen.getByRole("button", { name: locale === "en" ? "Save" : "Salvar" }));
+      await userEvent.click(screen.getByRole("button", { name: locale === "en" ? "Save dates" : "Salvar datas" }));
       expect(await violations()).toEqual([]);
     });
   });
