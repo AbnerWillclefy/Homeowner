@@ -79,7 +79,7 @@ export function TransactionsPage() {
         {desktop && data && all.length > 0 && (
           <TotalsRow totals={totals} reviewing={filter.uncategorised} onReview={() => setFilter({ ...filter, ...(filter.uncategorised ? { uncategorised: false } : { uncategorised: true, type: "all", category: "all" }) })} />
         )}
-        <Wrap className="desktop:col-span-12 flex flex-col gap-4">
+        <Wrap className="desktop:col-span-12 flex min-w-0 flex-col gap-4">
           {loading ? (
             <div role="status" className="flex flex-col gap-4">
               <span className="sr-only">{t("tx.loading")}</span>
