@@ -107,7 +107,7 @@ export function SourcesPage() {
             {accounts.length > 0 && <AccountsCard sources={accounts} />}
             <Block label={t("investments.title")} failed={t("sources.failed.investments")} state={savings}>
               {(s) => (
-                <InvestmentsSection
+                <InvestmentsSection desktop={desktop}
                   investments={s.investments}
                   takeBankValue={savings.takeBankValue}
                   onAdd={() => { remember(); setForm({ investment: null }); }}

@@ -658,6 +658,23 @@ describe("Investments", () => {
     await userEvent.type(value, "70");
     await userEvent.click(form.getByRole("button", { name: "Save" }));
     expect(goalsApi.saveInvestment).toHaveBeenCalledWith("i3", { name: "Fundo", valueCents: 7_000, serves: "goals" });
+    expect(goalsApi.putInvestmentServes).not.toHaveBeenCalled();
+  });
+
+  it("changes both the pick and the value of a picked bank Investment, in two writes", async () => {
+    vi.mocked(goalsApi.saveInvestment).mockResolvedValue(ok);
+    vi.mocked(goalsApi.putInvestmentServes).mockResolvedValue(ok);
+    vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([PICKED]));
+    open();
+    await userEvent.click(within(await row("Investments", "Fundo")).getByRole("button", { name: "Edit Fundo" }));
+    const form = within(await screen.findByRole("dialog"));
+    await userEvent.click(form.getByRole("radio", { name: "Reserve" }));
+    const value = form.getByRole("textbox", { name: "Value" });
+    await userEvent.clear(value);
+    await userEvent.type(value, "70");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(goalsApi.saveInvestment).toHaveBeenCalledWith("i3", { name: "Fundo", valueCents: 7_000, serves: "reserve" }));
+    expect(goalsApi.putInvestmentServes).toHaveBeenCalledWith("i3", "reserve");
   });
 
   it("invites the first one calmly, and fails on its own without taking the Sources down", async () => {

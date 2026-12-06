@@ -16,6 +16,8 @@ interface Props {
   takeBankValue(id: string): Promise<SaveOutcome>;
   onAdd(): void;
   onEdit(investment: Investment): void;
+  /** The edited badge sits in the row on the desktop and under it on the phone. */
+  desktop: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface Props {
  * bank's value in a badge; one with nothing picked has the "Escolher" badge, is itself the button to the form, and
  * counts toward neither meanwhile. A bank one cannot be deleted.
  */
-export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit }: Props) {
+export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, desktop }: Props) {
   const { t, locale } = useI18n();
   const money = useMoney();
   const hidden = useHiddenProps();
@@ -46,29 +48,35 @@ export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit }
             t(unpicked ? "sources.investment.none" : inv.serves === "reserve" ? "goals.reserve.title" : "goals.title"),
             inv.source === "pluggy" && !inv.reportedByBank && t("investments.gone"),
           ].filter(Boolean).join(" · ");
+          const edited = showEdited
+            ? <Badge tone="neutral" icon={Pencil}>{t("investments.edited", { amount: hidden.hidden ? hidden.hiddenLabel : money(inv.bankValueCents!) })}</Badge>
+            : undefined;
+          const edit = t("sources.investment.edit", { name: inv.name });
           const end = unpicked
             ? <Badge tone="warning">{t("sources.investment.choose")}</Badge>
-            : showEdited ? <Badge tone="neutral" icon={Pencil}>{t("investments.edited", { amount: hidden.hidden ? hidden.hiddenLabel : money(inv.bankValueCents!) })}</Badge> : undefined;
-          const edit = t("sources.investment.edit", { name: inv.name });
+            : (
+              <span className="flex items-center gap-2">
+                {desktop && edited}
+                {showEdited ? (
+                  <Button variant="secondary" size="sm" aria-label={t("investments.useBank.row", { name: inv.name })} onClick={() => void run(takeBankValue(inv.id))}>
+                    {t("investments.useBank")}
+                  </Button>
+                ) : (
+                  <Button variant="ghost" icon={Pencil} onClick={() => onEdit(inv)}><span className="sr-only">{edit}</span></Button>
+                )}
+              </span>
+            );
           return (
-            <li key={inv.id} className="flex flex-wrap items-center justify-end gap-x-2">
-              <div className="min-w-0 flex-1 basis-60">
-                <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end}>
-                  {unpicked ? <button type="button" aria-label={edit} onClick={() => onEdit(inv)} /> : undefined}
-                </SourceRow>
-              </div>
-              {showEdited ? (
-                <Button variant="secondary" size="sm" aria-label={t("investments.useBank.row", { name: inv.name })} onClick={() => void run(takeBankValue(inv.id))}>
-                  {t("investments.useBank")}
-                </Button>
-              ) : !unpicked && (
-                <Button variant="ghost" icon={Pencil} onClick={() => onEdit(inv)}><span className="sr-only">{edit}</span></Button>
-              )}
+            <li key={inv.id}>
+              <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end}>
+                {unpicked ? <button type="button" aria-label={edit} onClick={() => onEdit(inv)} /> : undefined}
+              </SourceRow>
+              {!desktop && edited && <div className="pb-2 pl-12">{edited}</div>}
             </li>
           );
         })}
       </ul>
-      <p className="caption text-text-muted">{t("investments.hint")}</p>
+      <p className="caption text-text-muted desktop:hidden">{t("investments.hint")}</p>
       <Button variant="ghost" icon={Plus} className="w-full desktop:w-auto desktop:self-start" onClick={onAdd}>
         {t("investments.add")}
       </Button>

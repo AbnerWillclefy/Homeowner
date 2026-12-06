@@ -41,7 +41,7 @@ export function BanksCard({ items, sources, reconnect }: Props) {
       </ul>
       {reconnect && items.filter((i) => i.status === "reconnect").map((item) => (
         <div key={item.id} className="flex flex-col gap-2">
-          <span className="text-text-muted">{t("sources.banks.reconnectNote", { bank: item.bankName ?? t("plan.sources.aBank") })}</span>
+          <span className="caption text-text-muted">{t("sources.banks.reconnectNote", { bank: item.bankName ?? t("plan.sources.aBank") })}</span>
           <Button variant="secondary" icon={RefreshCw} loading={reconnect.connecting} className="w-full" onClick={() => reconnect.run(item.id)}>
             {t("sources.reconnect", { bank: item.bankName ?? t("sources.banks.unnamed") })}
           </Button>
