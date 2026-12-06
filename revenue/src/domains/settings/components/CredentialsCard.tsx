@@ -41,7 +41,7 @@ function SavedRow({ desktop, onManage }: { desktop: boolean; onManage(): void })
       </div>
     );
   return (
-    <List>
+    <List className="-mx-4 rounded-none border-0 bg-transparent">
       <Row
         leading={
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
