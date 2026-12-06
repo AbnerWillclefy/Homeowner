@@ -21,7 +21,7 @@ const DESKTOP = "(min-width: 1024px)";
 /**
  * "Despensa" at `/pantry`: what is at home and what ran out. One tap on "Acabou" moves the item at once and offers "Desfazer".
  * "Adicionar nota", the header's primary action, opens the receipt Sheet; "Lista de compras" links to the shopping list.
- * The "Novo item" form sits in the "Na despensa" card from 1024px, in a card of its own after the lists below it, the last thing on the page.
+ * The "Novo item" form sits in the "Na despensa" card from 1024px; below it, it sits bare after the lists, the last thing on the page.
  */
 export function PantryPage() {
   const { t } = useI18n();
