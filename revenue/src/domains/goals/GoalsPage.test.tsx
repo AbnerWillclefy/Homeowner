@@ -75,7 +75,7 @@ describe("the screen", () => {
     expect(screen.getByText("Left this month").closest("div[class*=rounded-lg]")!.className).toContain("desktop:col-span-4");
     expect(spans("Reforma")).toBe("desktop:col-span-4");
     expect(spans("Carro")).toBe("desktop:col-span-4");
-    expect(screen.getByText("Emergency reserve", { selector: ".card-label" }).closest("div[class*=rounded-lg]")!.className).toContain("desktop:col-span-4");
+    expect(screen.getByRole("heading", { name: "Emergency reserve", level: 2 }).closest("div[class*=rounded-lg]")!.className).toContain("desktop:col-span-4");
   });
 
   it("shows each Goal card with saved of target, percent, this month, when it arrives and where it is kept", async () => {
@@ -117,15 +117,18 @@ describe("the screen", () => {
     expect(within(card("Reforma")).getByText("No investment")).toBeTruthy();
   });
 
-  it("says a Goal behind its date plainly: a calm badge, the expected month, no alarm", async () => {
+  it.each([
+    ["desktop", true, "text-danger"],
+    ["phone", false, "text-warning"],
+  ])("badges a Goal behind its date \"Overdue\" in the %s tone, with its expected month", async (_name, desktop, tone) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
     serve();
     open();
     await ready("Carro");
     const viagem = card("Viagem");
     expect(within(viagem).getByText("March 2029")).toBeTruthy();
-    expect(within(viagem).getByText("After its date")).toBeTruthy();
-    expect(viagem.querySelector("[class*=danger]")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(within(viagem).getByText("Overdue").className).toContain(tone);
+    expect(within(card("Reforma")).queryByText("Overdue")).toBeNull();
   });
 
   it("gives an on-time dated Goal a positive badge and an undated one none", async () => {
@@ -431,6 +434,30 @@ describe("Goals", () => {
 });
 
 describe("the Emergency reserve target", () => {
+  const changeViaMenu = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "More actions for Emergency reserve" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Change target" }));
+  };
+
+  it("draws the shield and keeps its action in a menu, not a button", async () => {
+    serve();
+    open();
+    await ready("Carro");
+    expect(screen.getByTestId("reserve-icon")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Change target" })).toBeNull();
+    await changeViaMenu();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("gives focus back to the menu button when the sheet closes", async () => {
+    serve();
+    open();
+    await changeViaMenu();
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "More actions for Emergency reserve" }));
+  });
+
   it("sets the target", async () => {
     serve({ ...SAVINGS, reserveTargetCents: null, reserve: { targetCents: null, savedCents: 0, monthCents: null, expectedMonth: null } });
     vi.mocked(api.putReserve).mockResolvedValue(ok);
@@ -447,7 +474,7 @@ describe("the Emergency reserve target", () => {
     serve();
     vi.mocked(api.putReserve).mockResolvedValue(ok);
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Change target" }));
+    await changeViaMenu();
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Clear" }));
     expect(api.putReserve).toHaveBeenCalledWith(null);
   });

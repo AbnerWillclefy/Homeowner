@@ -18,7 +18,7 @@ export interface SavingsGoal extends GoalInput {
   monthCents: number | null;
   /** `YYYY-MM`. */
   expectedMonth: string | null;
-  /** The server's word for a Goal behind its date; this screen says nothing different about it. */
+  /** The server's word for a Goal behind its date; the card badges it "Overdue". */
   late: boolean;
 }
 

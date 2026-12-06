@@ -1,13 +1,13 @@
-import { Button, Card, CardContent, CardHeader, CardLabel, ProgressBar } from "@homeowner/bedrock";
+import { Button, Card, CardContent, Menu, ProgressBar } from "@homeowner/bedrock";
 import { Amount, MoneyInput } from "@homeowner/bedrock/finance";
-import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { Pencil, Shield } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { Savings } from "../api";
 import { useMoney } from "../hooks/useMoney";
 import type { SaveOutcome } from "../hooks/useSavings";
-import { progressPercent, reserveTargetOf, whenOf } from "../logic/savings";
+import { progressPercent, RESERVE_TONE, reserveTargetOf, whenOf } from "../logic/savings";
 import { GoalFacts } from "./GoalFacts";
 import { SettingSheet } from "./SettingSheet";
 
@@ -17,15 +17,36 @@ type Write = (cents: number | null) => Promise<SaveOutcome>;
 export function ReserveCard({ savings, save, where, className }: { savings: Savings; save: Write; where: string[]; className?: string }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLSpanElement>(null);
+  const wasOpen = useRef(false);
+  // The sheet opens from a menu item that is gone by the time it closes, so focus would fall to the page.
+  useEffect(() => {
+    if (wasOpen.current && !open) setTimeout(() => menu.current?.querySelector("button")?.focus());
+    wasOpen.current = open;
+  }, [open]);
   const target = savings.reserveTargetCents;
   const { savedCents: saved, monthCents } = savings.reserve;
   const money = useMoney();
   const hide = useHiddenProps();
   return (
     <Card className={className}>
-      <CardHeader>
-        <CardLabel>{t("goals.reserve.title")}</CardLabel>
-      </CardHeader>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="body-strong flex min-w-0 items-center gap-2">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full" style={{ background: RESERVE_TONE.soft, color: RESERVE_TONE.color }}>
+            <Shield className="size-4" aria-hidden data-testid="reserve-icon" />
+          </span>
+          <span className="[overflow-wrap:anywhere]">{t("goals.reserve.title")}</span>
+        </h2>
+        {target !== null && (
+          <span ref={menu}>
+            <Menu
+              label={t("goals.reserve.menu")}
+              closeLabel={t("app.close")}
+              items={[{ label: t("goals.reserve.change"), icon: Pencil, onSelect: () => setOpen(true) }]}
+            />
+          </span>
+        )}
+      </div>
       {target !== null ? (
         <>
           <p className="flex flex-wrap items-baseline gap-x-2">
@@ -40,9 +61,6 @@ export function ReserveCard({ savings, save, where, className }: { savings: Savi
             start={<strong>{t("goals.percent", { percent: progressPercent(saved, target) })}</strong>}
           />
           <GoalFacts monthCents={monthCents} when={whenOf({ ...savings.reserve, targetCents: target })} where={where} />
-          <Button variant="secondary" icon={Pencil} className="self-start" onClick={() => setOpen(true)}>
-            {t("goals.reserve.change")}
-          </Button>
         </>
       ) : (
         <CardContent>
