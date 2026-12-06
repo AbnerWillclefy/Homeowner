@@ -17,6 +17,8 @@ import { billRows, pickCard } from "./logic/cardBill";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
+/** The phone lists this many of the bill's rows, then links to all of them in Transactions. */
+const PHONE_ROWS = 5;
 
 /** "Faturas" at `/card-bills`: one card's bill at a time (`?card=<sourceId>`, the first by default; `?month=YYYY-MM` picks the month). */
 export function CardBillsPage() {
@@ -30,6 +32,8 @@ export function CardBillsPage() {
   const bill = pickCard(bills ?? [], params.get("card"));
   const source = sources.find((s) => s.id === bill?.sourceId);
   const rows = bill && !rowsFailed ? billRows(transactions, bill, month) : null;
+  // A cycle's rows are chosen by posted day, so the link carries that range for Transactions to list the same rows.
+  const moreHref = bill && `/transactions?${new URLSearchParams({ month, source: bill.sourceId, ...(bill.heldFrom ? { from: bill.heldFrom } : {}), ...(bill.heldFrom && bill.heldTo ? { to: bill.heldTo } : {}) })}`;
   const history = usePastBills(bill?.sourceId);
 
   const open = (bills ?? []).filter((b) => !b.fromBank && !b.closed);
@@ -68,14 +72,20 @@ export function CardBillsPage() {
       ) : !bill ? (
         <EmptyState icon={CreditCard} title={t("cardBills.empty.title")} message={t("cardBills.empty.message")} />
       ) : (
-        <div className="grid gap-6 desktop:grid-cols-12">
-          <div className="flex flex-col gap-6 desktop:col-span-8">
-            <CardBillCard bill={bill} source={source} rows={rows} />
-            <CardRows rows={rows} caption={t("cardBills.rows.caption", { name: bill.name, month: monthLabel(month, locale) })} />
+        <div className="grid gap-4 desktop:gap-6 desktop:grid-cols-12">
+          <div className="flex flex-col gap-4 desktop:gap-6 desktop:col-span-8">
+            <CardBillCard bill={bill} source={source} rows={rows} desktop={desktop} />
+            <CardRows
+              rows={rows}
+              caption={t("cardBills.rows.caption", { name: bill.name, month: monthLabel(month, locale) })}
+              limit={desktop ? undefined : PHONE_ROWS}
+              moreHref={moreHref}
+              desktop={desktop}
+            />
           </div>
-          <div className="flex flex-col gap-6 desktop:col-span-4">
-            <BillHistory {...history} />
-            {source && <BillDaysCard key={source.id} card={source} save={(c, d) => saveDays(source.id, c, d)} />}
+          <div className="flex flex-col gap-4 desktop:gap-6 desktop:col-span-4">
+            <BillHistory {...history} month={month} currentCents={bill.amountCents} desktop={desktop} />
+            {source && <BillDaysCard key={source.id} card={source} save={(c, d) => saveDays(source.id, c, d)} desktop={desktop} />}
           </div>
         </div>
       )}

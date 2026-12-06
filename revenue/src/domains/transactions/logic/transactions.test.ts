@@ -6,7 +6,7 @@ import { filterRows, isFiltered, matchesQuery, NO_FILTER } from "./filter";
 import { groupByDay, sourceCount, totalsOf } from "./totals";
 
 const tx = (over: Partial<Transaction> = {}): Transaction => ({
-  id: "t", postedOn: "2030-01-05", countsOn: "2030-01-05", description: "x", sourceName: "Nu", amountCents: -100,
+  id: "t", postedOn: "2030-01-05", countsOn: "2030-01-05", description: "x", sourceId: "s1", sourceName: "Nu", amountCents: -100,
   type: "expense", spendingCategory: "groceries", installment: null, note: null, ...over,
 });
 
@@ -66,6 +66,15 @@ describe("filterRows", () => {
   const rows = [tx({ id: "a" }), tx({ id: "b", spendingCategory: "pets" }), tx({ id: "c", type: "income", spendingCategory: null }), tx({ id: "d", spendingCategory: null })];
   const ids = (r: Transaction[]) => r.map((t) => t.id);
   it("keeps everything with no filter", () => expect(ids(filterRows(rows, NO_FILTER))).toEqual(["a", "b", "c", "d"]));
+  it("filters by Source and by posted day in [from, to)", () => {
+    const dated = [tx({ id: "a", postedOn: "2030-01-01" }), tx({ id: "b", postedOn: "2030-01-09" }), tx({ id: "c", postedOn: "2030-01-10" }), tx({ id: "d", postedOn: "2030-01-05", sourceId: "s2" })];
+    expect(ids(filterRows(dated, { ...NO_FILTER, sourceId: "s1" }))).toEqual(["a", "b", "c"]);
+    expect(ids(filterRows(dated, { ...NO_FILTER, from: "2030-01-02", to: "2030-01-10" }))).toEqual(["b", "d"]);
+    expect(ids(filterRows(dated, { ...NO_FILTER, from: "2030-01-09" }))).toEqual(["b", "c"]);
+  });
+  it("counts a Source or a range as a filter", () => {
+    for (const f of [{ sourceId: "s1" }, { from: "2030-01-01" }, { to: "2030-01-01" }]) expect(isFiltered({ ...NO_FILTER, ...f })).toBe(true);
+  });
   it("filters by type", () => expect(ids(filterRows(rows, { ...NO_FILTER, type: "income" }))).toEqual(["c"]));
   it("filters by category, an uncategorised expense being Other", () => {
     expect(ids(filterRows(rows, { ...NO_FILTER, category: "pets" }))).toEqual(["b"]);
