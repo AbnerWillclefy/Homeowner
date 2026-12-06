@@ -306,6 +306,7 @@ export function answer(method, url, today = TODAY) {
   if (route === "GET /me/finance/pantry") return { status: 200, body: pantry(today) };
   if (route === "GET /me/finance/pantry/list") return { status: 200, body: shoppingList() };
   if (/^PUT \/me\/finance\/pantry\/list\/[^/]+$/.test(route)) return { status: 204, body: {} };
+  if (/^POST \/me\/finance\/pantry\/items\/[^/]+\/run-outs$/.test(route) || /^PATCH \/me\/finance\/pantry\/items\/[^/]+\/run-outs\/latest$/.test(route)) return { status: 204, body: {} };
   const itemRead = /^GET \/me\/finance\/pantry\/items\/([^/]+)$/.exec(route);
   if (itemRead) {
     const body = pantryItem(decodeURIComponent(itemRead[1]), today);

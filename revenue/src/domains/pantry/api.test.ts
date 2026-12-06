@@ -2,7 +2,7 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../api/client";
 import { createSessionStore } from "../../api/client";
-import { addItem, addReceipt, deleteItem, editListItem, getItem, getList, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
+import { addItem, addReceipt, deleteItem, editListItem, getItem, getList, changeRanOutDate, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
 
 const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null };
 
@@ -63,7 +63,7 @@ describe("writes", () => {
   });
 
   it("maps 404 and a failure on each write", async () => {
-    for (const write of [(c: Parameters<typeof deleteItem>[1]) => deleteItem("p1", c), (c: Parameters<typeof deleteItem>[1]) => markRanOut("p1", c), (c: Parameters<typeof deleteItem>[1]) => undoRanOut("p1", c)]) {
+    for (const write of [(c: Parameters<typeof deleteItem>[1]) => deleteItem("p1", c), (c: Parameters<typeof deleteItem>[1]) => markRanOut("p1", undefined, c), (c: Parameters<typeof deleteItem>[1]) => undoRanOut("p1", c)]) {
       expect(await write(setup(404, {}).client)).toEqual({ kind: "not-found" });
       expect(await write(setup(500, {}).client)).toEqual({ kind: "error" });
       expect(await write(setup(204, null, true).client)).toEqual({ kind: "error" });
@@ -73,13 +73,38 @@ describe("writes", () => {
   it("DELETEs the item, POSTs a run-out and DELETEs the latest one, each expecting 204", async () => {
     const { client, sent } = setup(204, null);
     expect(await deleteItem("p1", client)).toEqual({ kind: "ok" });
-    expect(await markRanOut("p1", client)).toEqual({ kind: "ok" });
+    expect(await markRanOut("p1", undefined, client)).toEqual({ kind: "ok" });
     expect(await undoRanOut("p1", client)).toEqual({ kind: "ok" });
     expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([
       "delete /me/finance/pantry/items/p1",
       "post /me/finance/pantry/items/p1/run-outs",
       "delete /me/finance/pantry/items/p1/run-outs/latest",
     ]);
+  });
+
+  it("sends no body for today and `{ on }` for a chosen day, and PATCHes the latest run-out", async () => {
+    const { client, sent } = setup(204, null);
+    await markRanOut("p1", undefined, client);
+    await markRanOut("p1", "2030-01-05", client);
+    expect(await changeRanOutDate("p1", "2030-01-06", client)).toEqual({ kind: "ok" });
+    expect(sent[0]!.data).toBeUndefined();
+    expect(JSON.parse(String(sent[1]!.data))).toEqual({ on: "2030-01-05" });
+    expect(`${sent[2]!.method} ${sent[2]!.url}`).toBe("patch /me/finance/pantry/items/p1/run-outs/latest");
+    expect(JSON.parse(String(sent[2]!.data))).toEqual({ on: "2030-01-06" });
+  });
+
+  it("returns a 400's day code, refuses a 400 without fields, and reads a 409 not_ran_out", async () => {
+    const writes = [(c: Parameters<typeof deleteItem>[1]) => markRanOut("p1", "2030-01-05", c), (c: Parameters<typeof deleteItem>[1]) => changeRanOutDate("p1", "2030-01-05", c)];
+    for (const write of writes) {
+      for (const code of ["invalid", "future", "before_purchase"]) {
+        expect(await write(setup(400, { fields: { on: code } }).client)).toEqual({ kind: "fields", fields: { on: code } });
+      }
+      expect(await write(setup(400, { error: "bad" }).client)).toEqual({ kind: "error" });
+      expect(await write(setup(409, { error: "not_ran_out" }).client)).toEqual({ kind: "not-ran-out" });
+      expect(await write(setup(409, { error: "other" }).client)).toEqual({ kind: "error" });
+      expect(await write(setup(404, {}).client)).toEqual({ kind: "not-found" });
+      expect(await write(setup(204, null, true).client)).toEqual({ kind: "error" });
+    }
   });
 
   it("counts a 409 not_ran_out on undo as done", async () => {

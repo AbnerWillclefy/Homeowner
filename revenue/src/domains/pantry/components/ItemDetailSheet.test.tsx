@@ -11,7 +11,7 @@ import { PantryPage } from "../PantryPage";
 Element.prototype.hasPointerCapture ??= () => false;
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
-vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), getPantry: vi.fn(), getItem: vi.fn(), markRanOut: vi.fn(), undoRanOut: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn() }));
+vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), getPantry: vi.fn(), getItem: vi.fn(), markRanOut: vi.fn(), changeRanOutDate: vi.fn(), undoRanOut: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn() }));
 vi.mock("../../bills/api", async (original) => ({ ...(await original<typeof import("../../bills/api")>()), getBills: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../sources/api", async (original) => ({ ...(await original<typeof import("../../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
@@ -36,6 +36,7 @@ beforeEach(() => {
   vi.mocked(api.getPantry).mockReset().mockResolvedValue([RICE, BEANS]);
   vi.mocked(api.getItem).mockReset();
   vi.mocked(api.markRanOut).mockReset().mockResolvedValue({ kind: "ok" });
+  vi.mocked(api.changeRanOutDate).mockReset().mockResolvedValue({ kind: "ok" });
   vi.mocked(api.undoRanOut).mockReset();
   vi.mocked(api.updateItem).mockReset();
   vi.mocked(api.deleteItem).mockReset().mockResolvedValue({ kind: "ok" });
@@ -94,6 +95,7 @@ describe("an item with purchases", () => {
     const { sheet } = await openRice();
     await userEvent.click(await within(sheet).findByRole("button", { name: "Ran out" }));
     await waitFor(() => expect(api.markRanOut).toHaveBeenCalledWith("p1"));
+    expect(vi.mocked(api.markRanOut).mock.calls[0]).toHaveLength(1);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
@@ -246,5 +248,99 @@ describe("closing", () => {
       expect(violations.map((v) => v.id)).toEqual([]);
       unmount();
     }
+  });
+});
+
+describe("the run-out day", () => {
+  // The shared PRICES are in 2030, ahead of the real clock, so these use purchases in 2020.
+  const PAST = [price("2020-01-02", 2790, "Bom Preço"), price("2019-12-01", 2400, "Atacadão")];
+  const dateField = (sheet: HTMLElement) => within(sheet).getByLabelText("Date it ran out") as HTMLInputElement;
+  const ranOut = { ...RICE, state: "ran_out" as const, ranOutOn: "2020-01-08" };
+
+  it("sends the chosen day from \"Another day\" and bounds the field after the last purchase", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    expect(dateField(sheet).min).toBe("2020-01-03");
+    fireEvent.change(dateField(sheet), { target: { value: "2020-01-05" } });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(api.markRanOut).toHaveBeenCalledWith("p1", "2020-01-05"));
+  });
+
+  it("shows the date of a run-out and \"Change\" sends changeRanOutDate", async () => {
+    vi.mocked(api.getPantry).mockResolvedValue([ranOut]);
+    serve(detail({ item: ranOut, prices: PAST }));
+    const { sheet } = await openRice();
+    expect(within(sheet).getByText("Ran out on Jan 8")).toBeTruthy();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Change the date it ran out" }));
+    expect(dateField(sheet).value).toBe("2020-01-08");
+    fireEvent.change(dateField(sheet), { target: { value: "2020-01-06" } });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(api.changeRanOutDate).toHaveBeenCalledWith("p1", "2020-01-06"));
+  });
+
+  it("shows neither the date nor Change for an item in stock", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await within(sheet).findByRole("button", { name: "Another day" });
+    expect(within(sheet).queryByText(/Ran out on/)).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Change the date it ran out" })).toBeNull();
+  });
+
+  it("offers no day picker until the detail is read", async () => {
+    vi.mocked(api.getItem).mockReturnValue(new Promise(() => {}));
+    const { sheet } = await openRice();
+    expect(within(sheet).getByRole("button", { name: "Ran out" })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Another day" })).toBeNull();
+  });
+
+  it("offers no other day for an item bought today", async () => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    serve(detail({ prices: [price(today, 100, "Bom Preço")] }));
+    const { sheet } = await openRice();
+    await within(sheet).findByText("Last price");
+    expect(within(sheet).getByRole("button", { name: "Ran out" })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Another day" })).toBeNull();
+  });
+
+  it("checks the day before the write", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    fireEvent.change(dateField(sheet), { target: { value: "2020-01-02" } });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    expect(await within(sheet).findByText("It must be after the last purchase.")).toBeTruthy();
+    expect(api.markRanOut).not.toHaveBeenCalled();
+  });
+
+  it("shows the API's field error, keeps the form open and the typed day", async () => {
+    vi.mocked(api.markRanOut).mockResolvedValue({ kind: "fields", fields: { on: "before_purchase" } });
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    fireEvent.change(dateField(sheet), { target: { value: "2020-01-05" } });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    expect(await within(sheet).findByText("It must be after the last purchase.")).toBeTruthy();
+    expect(dateField(sheet).value).toBe("2020-01-05");
+  });
+
+  it("closes the form on a 409 and reads the Pantry again", async () => {
+    vi.mocked(api.changeRanOutDate).mockResolvedValue({ kind: "not-ran-out" });
+    vi.mocked(api.getPantry).mockResolvedValue([ranOut]);
+    serve(detail({ item: ranOut, prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Change the date it ran out" }));
+    const reads = vi.mocked(api.getPantry).mock.calls.length;
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(within(sheet).queryByLabelText("Date it ran out")).toBeNull());
+    await waitFor(() => expect(vi.mocked(api.getPantry).mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it("says it in pt-BR", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice("pt-BR");
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Foi outro dia" }));
+    expect(within(sheet).getByLabelText("Data em que acabou")).toBeTruthy();
+    expect(within(sheet).getByText(/^Entre 3 de jan.* e hoje$/i)).toBeTruthy();
   });
 });

@@ -1,20 +1,24 @@
 import { Badge, Banner, Button, Card, CardContent, CardLabel, ChartContainer, ChartTooltipContent, EmptyState, Sheet, Skeleton } from "@homeowner/bedrock";
 import { formatAmount, StatCard } from "@homeowner/bedrock/finance";
 import { Clock, PackageX, Pencil, Receipt, RefreshCw, Repeat, Trash2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
-import { formatDay } from "../../../shared/month/month";
+import { formatDay, saoPauloDay } from "../../../shared/month/month";
 import type { PantryItem } from "../api";
 import { useItem } from "../hooks/useItem";
-import { daysCopy, detailView, type PricePoint } from "../logic/itemDetail";
+import type { RanOutOutcome } from "../hooks/usePantry";
+import { daysCopy, detailView, ranOutBounds, type PricePoint } from "../logic/itemDetail";
+import { RanOutDateForm } from "./RanOutDateForm";
 
 interface Props {
   item: PantryItem;
   /** The item's run-out or undo write is still pending. */
   busy: boolean;
   onRanOut(item: PantryItem): void;
+  /** "Foi outro dia" (in stock) or "Alterar" (ran out): the chosen day; resolves when the write answers. */
+  onRanOutOn(item: PantryItem, on: string): Promise<RanOutOutcome>;
   /** "Renomear": opens the edit Sheet (name, brand, "Sempre comprar"). */
   onEdit(item: PantryItem): void;
   /** "Excluir": asks before deleting. */
@@ -28,9 +32,9 @@ interface Props {
  * What an item costs and how fast it goes: average duration, last price with store and date, and the price history.
  * The head comes from the Pantry row, so it shows at once; the rest is read when the Sheet opens.
  * A forecast has no data behind it yet, so its place holds static copy. It also holds the item's actions: "Acabou"
- * (in stock only), then "Renomear" and "Excluir" under a rule; all wait while a write on the item is pending.
+ * (in stock only) with "Foi outro dia", or the run-out's day with "Alterar", then "Renomear" and "Excluir" under a rule; all wait while a write on the item is pending.
  */
-export function ItemDetailSheet({ item, busy, onRanOut, onEdit, onDelete, onClose, onGone }: Props) {
+export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onEdit, onDelete, onClose, onGone }: Props) {
   const { t, locale } = useI18n();
   const { hidden } = useHideValues();
   const hiddenProps = useHiddenProps();
@@ -40,6 +44,19 @@ export function ItemDetailSheet({ item, busy, onRanOut, onEdit, onDelete, onClos
   useEffect(() => {
     if (gone) onGone();
   }, [gone, onGone]);
+
+  const [dateOpen, setDateOpen] = useState(false);
+  // After the form closes focus goes back to its opener; a write that moves the item swaps the opener, so wait for that.
+  const refocus = useRef<string | null | false>(false);
+  useEffect(() => {
+    if (dateOpen || refocus.current === false) return;
+    document.querySelector<HTMLElement>("[data-date-opener]")?.focus();
+    if (refocus.current !== item.state) refocus.current = false;
+  }, [dateOpen, item.state]);
+  const closeDate = (changed: boolean) => { refocus.current = changed ? item.state : null; setDateOpen(false); };
+  // The detail's purchases set the first valid day, so nothing is offered until it is read; a purchase today leaves no valid day.
+  const bounds = read?.kind === "ok" ? ranOutBounds(read.detail.prices, saoPauloDay(new Date())) : null;
+  const canPickDay = bounds?.any === true;
 
   const money = (cents: number) => (hidden ? t("hide.label") : formatAmount(cents, { locale }));
   const view = read?.kind === "ok" ? detailView(read.detail) : null;
@@ -114,7 +131,19 @@ export function ItemDetailSheet({ item, busy, onRanOut, onEdit, onDelete, onClos
           <strong>{t("pantry.item.forecast")}</strong> · {t("pantry.item.soon")}
         </Banner>
         {item.state === "in_stock" && (
-          <Button variant="secondary" size="lg" icon={PackageX} loading={busy} onClick={() => onRanOut(item)} className="w-full">{t("pantry.ranOut")}</Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="lg" icon={PackageX} loading={busy} onClick={() => onRanOut(item)} className="flex-1">{t("pantry.ranOut")}</Button>
+            {canPickDay && <Button variant="ghost" size="lg" disabled={busy} aria-expanded={dateOpen} data-date-opener onClick={() => setDateOpen(true)}>{t("pantry.ranOut.otherDay")}</Button>}
+          </div>
+        )}
+        {item.state === "ran_out" && item.ranOutOn && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="body">{t("pantry.ranOut.on", { day: formatDay(item.ranOutOn, locale) })}</span>
+            {canPickDay && <Button variant="ghost" size="sm" disabled={busy} aria-expanded={dateOpen} aria-label={t("pantry.ranOut.changeNamed")} data-date-opener onClick={() => setDateOpen(true)}>{t("pantry.ranOut.change")}</Button>}
+          </div>
+        )}
+        {dateOpen && bounds && (
+          <RanOutDateForm initial={item.ranOutOn ?? bounds.max} bounds={bounds} submit={(on) => onRanOutOn(item, on)} onClose={closeDate} />
         )}
         <div className="flex flex-col gap-2 border-t border-border pt-4">
           <Button variant="ghost" size="lg" icon={Pencil} disabled={busy} onClick={() => onEdit(item)} className="w-full">{t("pantry.rename")}</Button>
