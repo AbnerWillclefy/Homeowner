@@ -17,6 +17,7 @@ const keys = (list) => list.map((e) => e.key);
 const cases = [
   { name: "a line moved down marks one element", after: page([["h1", 24], ["p", 20], ["button", 40], ["p:foot", 16], ["a", 16]]).map((e, i) => (i === 2 ? { ...e, gap: e.gap + 30, top: e.top + 30 } : i > 2 ? { ...e, top: e.top + 30 } : e)), changed: ["button"], added: [], removed: [] },
   { name: "a text change that wraps shifts the rest and marks one", after: page([["h1", 24], ["p", 40, "a longer text"], ["button", 40], ["p:foot", 16], ["a", 16]]), changed: ["p"], added: [], removed: [] },
+  { name: "a text change at the same size marks one", after: page([["h1", 24], ["p", 20, "other words"], ["button", 40], ["p:foot", 16], ["a", 16]]), changed: ["p"], added: [], removed: [] },
   { name: "an insertion marks only the inserted element", after: page([["h1", 24], ["p", 20], ["div", 50], ["button", 40], ["p:foot", 16], ["a", 16]]), changed: [], added: ["div"], removed: [] },
   { name: "a removal marks only the removed element", after: page([["h1", 24], ["p", 20], ["p:foot", 16], ["a", 16]]), changed: [], added: [], removed: ["button"] },
   { name: "identical pages with sub-pixel jitter mark nothing (fails without the 1px tolerance)", after: page(base, { jitter: 1 }), changed: [], added: [], removed: [] },
