@@ -32,7 +32,8 @@ export function NetWorthPage() {
   const money = (cents: number, income = false) => (hidden ? t("hide.label") : formatAmount(cents, { locale, income }));
   const change = data ? seriesChange(data.series) : null;
   const up = (change?.cents ?? 0) >= 0;
-  const changeText = change && [[...(hidden ? [] : [money(change.cents, true)]), ...(change.percent === null ? [] : [percentText(change.percent, locale)])].join(" · "), desktop ? "" : t(`netWorth.changeIn.${range}`)].filter(Boolean).join(" ");
+  const core = change && [...(hidden ? [] : [money(change.cents, true)]), ...(change.percent === null ? [] : [percentText(change.percent, locale)])].join(" · ");
+  const changeText = core && (desktop ? core : `${core} ${t(`netWorth.changeIn.${range}`)}`);
   const withNames = (count: string | null | undefined, list: string[] | undefined) => [count, list?.join(", ")].filter(Boolean).join(" · ") || undefined;
   const monthBadge = (cents: number | undefined) =>
     cents === undefined ? undefined : <Badge tone={cents >= 0 ? "positive" : "neutral"}>{t("netWorth.monthDelta", { amount: money(cents, true) })}</Badge>;
@@ -68,8 +69,8 @@ export function NetWorthPage() {
               <div className="flex flex-wrap items-start justify-between gap-4 max-desktop:flex-col max-desktop:items-stretch">
                 <div className="flex flex-col gap-1">
                   <CardLabel>{t("netWorth.today")}</CardLabel>
-                  <div className="flex flex-wrap items-center gap-4">
-                    <Amount cents={today.totalCents} size="hero" locale={locale} {...hiddenProps} />
+                  <div className="flex flex-wrap items-center gap-4 max-desktop:flex-col max-desktop:items-stretch">
+                    <Amount cents={today.totalCents} size={desktop ? "hero" : "lg"} locale={locale} {...hiddenProps} />
                     {changeText && <Badge tone={up ? "positive" : "neutral"} icon={up ? TrendingUp : TrendingDown}>{changeText}</Badge>}
                   </div>
                   {desktop && <span className="body text-text-muted">{!placeholder && startsLate(data.series, range) ? t("netWorth.startsAt") : t(`netWorth.note.${range}`)}</span>}
@@ -107,7 +108,7 @@ export function NetWorthPage() {
           </Card>
 
           <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-4 desktop:self-start" role="region" aria-labelledby="net-worth-how">
-            <CardContent className="gap-3">
+            <CardContent className="gap-4">
               <CardLabel id="net-worth-how">{t("netWorth.how")}</CardLabel>
               <DescriptionList
                 items={[

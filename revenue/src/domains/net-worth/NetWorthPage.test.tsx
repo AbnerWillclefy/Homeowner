@@ -138,6 +138,14 @@ describe("the screen", () => {
     expect(await screen.findByText("+R$500.00 in 30 days")).toBeTruthy();
   });
 
+  it("on the phone draws no change badge when values are hidden and the first point is zero", async () => {
+    localStorage.setItem(HIDE_VALUES_STORAGE_KEY, "1");
+    vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: [{ day: "2030-01-09", cents: 0 }, { day: "2030-01-10", cents: 50_000 }] });
+    open();
+    await screen.findByRole("region", { name: "Where it comes from" });
+    expect(screen.queryByText(/in 30 days$/)).toBeNull();
+  });
+
   it("hides every amount, the chart's too, while values are hidden", async () => {
     localStorage.setItem(HIDE_VALUES_STORAGE_KEY, "1");
     const { container } = open();
