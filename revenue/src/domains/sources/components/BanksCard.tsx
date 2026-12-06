@@ -9,8 +9,8 @@ import { SourceRow } from "./SourceRow";
 interface Props {
   items: BankItem[];
   sources: Source[];
-  /** On the desktop, the note and the Reconnect button of each bank that needs it sit under the list; on the phone the page's top banner says it. */
   desktop: boolean;
+  /** On the desktop, the note and the Reconnect button of each bank that needs it sit under the list; on the phone the page's top banner says it. */
   reconnect?: { connecting: boolean; run(itemId: string): void };
 }
 
