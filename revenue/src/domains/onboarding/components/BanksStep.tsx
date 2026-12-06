@@ -27,7 +27,7 @@ export function BanksStep({ onBack, onNext, onSkip, onCredentials }: { onBack():
               // `importing` is one flag for the whole connection set, so while any bank imports every healthy row says so.
               const importing = item.status === "ok" && data?.importing;
               return (
-                <li key={item.id} className="flex items-center gap-3">
+                <li key={item.id} className="flex items-center gap-2">
                   <BankLogo name={name} />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="body-strong">{name}</span>
