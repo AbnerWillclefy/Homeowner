@@ -42,7 +42,7 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
       {rows.map((item) => {
         const line = meta(item, today);
         return (
-          <li key={item.id} data-item={item.id} className="relative flex min-h-12 items-center gap-4 py-1">
+          <li key={item.id} data-item={item.id} className="relative flex min-h-12 items-center gap-4 py-2">
             <span className="flex min-w-0 flex-1 flex-col">
               {/* Its ::after covers the row, so the whole row opens the item while the button's name stays the item's name. */}
               <button

@@ -78,7 +78,7 @@ export function ShoppingListPage() {
 
       {notice && <Banner tone="danger">{t(notice === "gone" ? "list.gone" : "list.failed")}</Banner>}
 
-      <div className="grid gap-6 desktop:grid-cols-12">
+      <div className="grid gap-6 desktop:grid-cols-12 desktop:items-start">
         {loading ? (
           <Card aria-busy="true" aria-label={t("list.loading")} className="desktop:col-span-12">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}

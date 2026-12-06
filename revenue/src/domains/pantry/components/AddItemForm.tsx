@@ -7,7 +7,7 @@ import { pantryFieldErrorKey } from "../logic/fieldError";
 import { itemFormOf } from "../logic/pantry";
 
 /** The add-by-name field. It clears on success and keeps what was typed, with the reason, when the item is refused. */
-export function AddItemForm({ add }: { add(name: string): Promise<SaveOutcome> }) {
+export function AddItemForm({ add, size }: { add(name: string): Promise<SaveOutcome>; size?: "lg" }) {
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [code, setCode] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function AddItemForm({ add }: { add(name: string): Promise<SaveOutcome> }
           autoComplete="off"
         />
       </div>
-      <Button type="submit" variant="secondary" icon={Plus} loading={saving} className="mt-6">
+      <Button type="submit" variant="secondary" size={size} icon={Plus} loading={saving} className="mt-6">
         {t("pantry.add.submit")}
       </Button>
     </form>

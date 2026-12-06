@@ -436,6 +436,7 @@ describe("add, edit and delete", () => {
     expect(api.deleteItem).not.toHaveBeenCalled();
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
     expect(api.deleteItem).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(row("Feijão").querySelector("[data-open]")));
     await fromSheet("Feijão", "Delete");
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect(api.deleteItem).toHaveBeenCalledWith("p2");

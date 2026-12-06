@@ -96,7 +96,7 @@ export function PantryPage() {
 
         {notice && <Banner tone="danger">{t(notice === "gone" ? "pantry.gone" : "pantry.failed")}</Banner>}
 
-        <div className="grid gap-6 desktop:grid-cols-12">
+        <div className="grid gap-4 desktop:grid-cols-12 desktop:items-start desktop:gap-6">
           {loading ? (
             <>
               <Card aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-5">
@@ -123,20 +123,20 @@ export function PantryPage() {
             <>
               <Card variant={desktop ? "default" : "compact"} className="min-w-0 desktop:col-span-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="section-title">{t("pantry.outHead")}</h2>
+                  <h2 className={desktop ? "section-title" : "card-label text-text-muted"}>{t("pantry.outHead")}</h2>
                   <Badge tone="danger">{out.length}</Badge>
                 </div>
                 {out.length === 0 ? <p className="body text-text-muted">{t("pantry.out.none")}</p> : rows(out, t("pantry.outCaption"))}
               </Card>
               <Card variant={desktop ? "default" : "compact"} className="min-w-0 desktop:col-span-7">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="section-title">{t("pantry.inHead")}</h2>
+                  <h2 className={desktop ? "section-title" : "card-label text-text-muted"}>{t("pantry.inHead")}</h2>
                   <Badge>{stock.length}</Badge>
                 </div>
                 {desktop && <AddItemForm add={add} />}
                 {stock.length === 0 ? <p className="body text-text-muted">{t("pantry.stock.none")}</p> : rows(stock, t("pantry.inCaption"))}
               </Card>
-              {!desktop && <AddItemForm add={add} />}
+              {!desktop && <AddItemForm add={add} size="lg" />}
             </>
           )}
         </div>
