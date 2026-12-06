@@ -131,6 +131,15 @@ describe("the open bill", () => {
     expect(within(card).getByText(/^Due/)).toBeTruthy();
   });
 
+  it("joins the due date and the bank's total on one line on the phone", async () => {
+    width(false);
+    serve();
+    open();
+    const card = (await screen.findByText("Closed bill · Nubank")).closest("div[class*=border]") as HTMLElement;
+    expect(within(card).getByText(/^Due .* · total reported by the bank$/)).toBeTruthy();
+    expect(within(card).queryByText("Total reported by the bank")).toBeNull();
+  });
+
   it("calls an open bill the app's sum and says when days are missing, with no closing badge or due date", async () => {
     width(true);
     serve([OPEN]);
