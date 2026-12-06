@@ -11,11 +11,11 @@ interface Props {
   loading: boolean;
   failed: boolean;
   reload(): void;
-  /** `YYYY-MM`, the month on screen: its bar is the highlighted one. */
+  /** `YYYY-MM`, the month on screen: the bar of the bill due in it, as the backend counts a month's bill, is the highlighted one. */
   month: string;
   /** The selected month's bill, drawn as the last bar when no closed bill is in that month yet. */
   currentCents: number;
-  /** The highlight is the brand colour on desktop and the text colour on a phone. */
+  /** Phone: the compact card. */
   desktop: boolean;
 }
 
@@ -29,7 +29,7 @@ export function BillHistory({ history, loading, failed, reload, month, currentCe
   const hiddenProps = useHiddenProps();
   const { hidden } = useHideValues();
   const bills = history?.bills ?? [];
-  const data = bills.map((b) => ({ label: monthShort(b.closesOn.slice(0, 7), locale), cents: b.totalCents, current: b.closesOn.startsWith(month) }));
+  const data = bills.map((b) => ({ label: monthShort(b.closesOn.slice(0, 7), locale), cents: b.totalCents, current: b.dueOn.startsWith(month) }));
   // Only the selected month's bar is highlighted: when no closed bill is in it, its bill follows the closed ones.
   if (bills.length > 0 && !data.some((d) => d.current)) data.push({ label: monthShort(month, locale), cents: currentCents, current: true });
   const first = data[0]?.label;
@@ -38,7 +38,7 @@ export function BillHistory({ history, loading, failed, reload, month, currentCe
   const highlighted = data.find((d) => d.current)?.label ?? "";
   const label = first && last ? `${t("cardBills.history.label", { from: first, to: last })}, ${t("cardBills.history.highlight", { month: highlighted })}${hidden || average === null ? "" : `, ${t("cardBills.history.average", { count: bills.length })} ${formatAmount(average, { locale })}`}` : "";
   return (
-    <Card>
+    <Card variant={desktop ? "default" : "compact"}>
       <CardLabel>{t("cardBills.history.title")}</CardLabel>
       {loading ? (
         <div role="status"><span className="sr-only">{t("cardBills.history.loading")}</span><Skeleton className="h-40 w-full" /></div>
@@ -67,7 +67,7 @@ export function BillHistory({ history, loading, failed, reload, month, currentCe
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} />
               <Bar dataKey="cents" radius={[4, 4, 4, 4]} isAnimationActive={false}>
-                {data.map((d) => <Cell key={d.label} fill={d.current ? (desktop ? "var(--brand)" : "var(--text)") : "var(--chart-bar)"} />)}
+                {data.map((d) => <Cell key={d.label} fill={d.current ? "var(--text)" : "var(--chart-bar)"} />)}
               </Bar>
             </BarChart>
           </ChartContainer>

@@ -54,12 +54,14 @@ export function TransactionsPage() {
   const ranged = filter.from !== null || filter.to !== null;
   const spill = useQueries({ queries: [1, 2].map((n) => ({ queryKey: monthKey(addMonths(month, n)), queryFn: () => getMonth(addMonths(month, n)), enabled: ranged })) });
   const pool = ranged ? [...all, ...spill.flatMap((q) => q.data?.transactions ?? [])] : all;
+  const spillPending = ranged && spill.some((q) => q.isPending);
+  const spillFailed = ranged && spill.some((q) => q.isError);
   const rows = filterRows(pool, filter);
   const totals = totalsOf(all);
   const plural = (key: "tx.count" | "tx.sources", n: number) => t(n === 1 ? `${key}.one` : `${key}.other`, { n });
   const subtitle = data && all.length > 0 ? t("tx.subtitle", { month: label, count: plural("tx.count", all.length), sources: plural("tx.sources", sourceCount(all)) }) : label;
   // The panel shows the row as it is now, and closes when the row leaves the list.
-  const editing = all.find((r) => r.id === editingId) ?? null;
+  const editing = pool.find((r) => r.id === editingId) ?? null;
   const clear = () => setFilter(NO_FILTER);
   const List = desktop ? TransactionsTable : TransactionsList;
   const Wrap = desktop ? Card : "div";
@@ -76,7 +78,7 @@ export function TransactionsPage() {
   }
 
   async function undoLast(last: UndoChange) {
-    const row = all.find((r) => r.id === last.after.id);
+    const row = pool.find((r) => r.id === last.after.id);
     if (!row || busy.has(row.id)) return;
     // A refused Undo keeps the notice, so it can be tried again.
     if ((await change(row, undoFor(last.before, last.after), true)) === "failed") setToast(last);
@@ -95,13 +97,13 @@ export function TransactionsPage() {
           <TotalsRow totals={totals} reviewing={filter.uncategorised} onReview={() => setFilter({ ...filter, ...(filter.uncategorised ? { uncategorised: false } : { uncategorised: true, type: "all", category: "all" }) })} />
         )}
         <Wrap className="desktop:col-span-12 flex min-w-0 flex-col gap-4">
-          {loading ? (
+          {loading || spillPending ? (
             <div role="status" className="flex flex-col gap-4">
               <span className="sr-only">{t("tx.loading")}</span>
               {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
-          ) : failed || !data ? (
-            <EmptyState icon={Receipt} kind="no-results" title={t("tx.error.title")} message={t("tx.error.message")} action={{ label: t("tx.error.retry"), onClick: reload }} />
+          ) : failed || spillFailed || !data ? (
+            <EmptyState icon={Receipt} kind="no-results" title={t("tx.error.title")} message={t("tx.error.message")} action={{ label: t("tx.error.retry"), onClick: () => { reload(); spill.forEach((q) => void q.refetch()); } }} />
           ) : all.length === 0 ? (
             <EmptyState icon={Receipt} title={t("tx.empty.title")} message={t("tx.empty.message")} />
           ) : (

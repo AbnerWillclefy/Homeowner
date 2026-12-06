@@ -12,7 +12,7 @@ const problemKey = (field: (typeof FIELDS)[number], code: string): MessageKey =>
   code === "required" ? `cardBills.days.${field}.required` : `cardBills.days.${field}.invalid`;
 
 /** "Datas do cartão": a card's closing and due days together, saved or cleared as a pair, never one. Key it by card so it starts from that card's days. */
-export function BillDaysCard({ card, save }: { card: CardSource; save(closeDay: number | null, dueDay: number | null): Promise<BillDaysResult> }) {
+export function BillDaysCard({ card, save, desktop }: { desktop: boolean; card: CardSource; save(closeDay: number | null, dueDay: number | null): Promise<BillDaysResult> }) {
   const { t } = useI18n();
   const [close, setClose] = useState(card.closeDay === null ? "" : String(card.closeDay));
   const [due, setDue] = useState(card.dueDay === null ? "" : String(card.dueDay));
@@ -39,7 +39,7 @@ export function BillDaysCard({ card, save }: { card: CardSource; save(closeDay: 
 
   const values = { closeDay: [close, setClose], dueDay: [due, setDue] } as const;
   return (
-    <Card>
+    <Card variant={desktop ? "default" : "compact"}>
       <CardLabel>{t("cardBills.days.heading")}</CardLabel>
       <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">

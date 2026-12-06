@@ -72,19 +72,20 @@ export function CardBillsPage() {
       ) : !bill ? (
         <EmptyState icon={CreditCard} title={t("cardBills.empty.title")} message={t("cardBills.empty.message")} />
       ) : (
-        <div className="grid gap-6 desktop:grid-cols-12">
-          <div className="flex flex-col gap-6 desktop:col-span-8">
+        <div className="grid gap-4 desktop:gap-6 desktop:grid-cols-12">
+          <div className="flex flex-col gap-4 desktop:gap-6 desktop:col-span-8">
             <CardBillCard bill={bill} source={source} rows={rows} desktop={desktop} />
             <CardRows
               rows={rows}
               caption={t("cardBills.rows.caption", { name: bill.name, month: monthLabel(month, locale) })}
               limit={desktop ? undefined : PHONE_ROWS}
               moreHref={moreHref}
+              desktop={desktop}
             />
           </div>
-          <div className="flex flex-col gap-6 desktop:col-span-4">
+          <div className="flex flex-col gap-4 desktop:gap-6 desktop:col-span-4">
             <BillHistory {...history} month={month} currentCents={bill.amountCents} desktop={desktop} />
-            {source && <BillDaysCard key={source.id} card={source} save={(c, d) => saveDays(source.id, c, d)} />}
+            {source && <BillDaysCard key={source.id} card={source} save={(c, d) => saveDays(source.id, c, d)} desktop={desktop} />}
           </div>
         </div>
       )}

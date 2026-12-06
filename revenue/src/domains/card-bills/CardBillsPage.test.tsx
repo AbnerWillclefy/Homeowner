@@ -170,7 +170,7 @@ describe("the open bill", () => {
     expect(part("Purchases")).toContain("852.90");
     expect(part("Installments")).toContain("32.49");
     expect(part("Subscriptions")).toContain("44.90");
-    expect(within(card).getByText("Sum of this bill's rows.")).toBeTruthy();
+    expect(within(card).queryByText("Sum of this bill's rows.")).toBeNull();
   });
 
   it("shows Limit used as used of limit, and no bar without a limit", async () => {
@@ -391,12 +391,12 @@ describe("the bill card by width", () => {
 const barFills = () => [...document.querySelectorAll(".recharts-bar-rectangle path")].map((p) => p.getAttribute("fill"));
 
 describe("recent bills", () => {
-  it("highlights only the last of the six bars, in brand on desktop and in text on a phone", async () => {
+  it("highlights only the last of the six bars, in the text colour on both widths", async () => {
     width(true);
     serve();
     const desktop = open();
     await screen.findByRole("img", { name: /^Bills from/ });
-    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--brand)"]);
+    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--text)"]);
     desktop.unmount();
     width(false);
     open();
@@ -410,9 +410,21 @@ describe("recent bills", () => {
     vi.mocked(api.getPastBills).mockResolvedValue({ bills: HISTORY.bills.slice(0, 5), averageCents: 120000 });
     open();
     const chart = await screen.findByRole("img", { name: /^Bills from Aug to Jan, Jan highlighted, 5-month average/ });
-    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--brand)"]);
+    expect(barFills()).toEqual([...Array(5).fill("var(--chart-bar)"), "var(--text)"]);
     expect(within(within(chart.parentElement!).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true })).toHaveLength(6);
     expect(screen.getByText("5-month average")).toBeTruthy();
+  });
+
+  it("highlights the bill due in the selected month, not the one closing in it", async () => {
+    width(true);
+    serve();
+    // Closes on the 28th, due on the 6th: the bill that closed in Dec is due in Jan, the month on screen.
+    const bills = ["2029-08", "2029-09", "2029-10", "2029-11", "2029-12"].map((m, i) => ({ closesOn: `${m}-28`, dueOn: `${m === "2029-12" ? "2030-01" : `2029-${String(Number(m.slice(5)) + 1).padStart(2, "0")}`}-06`, totalCents: 100000 + i * 10000 }));
+    vi.mocked(api.getPastBills).mockResolvedValue({ bills, averageCents: 120000 });
+    open();
+    const chart = await screen.findByRole("img", { name: /^Bills from Aug to Dec, Dec highlighted/ });
+    expect(barFills()).toEqual([...Array(4).fill("var(--chart-bar)"), "var(--text)"]);
+    expect(within(within(chart.parentElement!).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true })).toHaveLength(5);
   });
 
   it("shows the six bars and their average", async () => {

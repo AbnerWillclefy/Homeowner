@@ -123,6 +123,26 @@ describe("a Source and a posted-day range in the URL", () => {
     expect(screen.queryByText("Depois")).toBeNull();
   });
 
+  it("opens the edit Sheet from a row that counts in a later month", async () => {
+    width(true);
+    const later = tx({ id: "t6", description: "Fatura de fevereiro", postedOn: "2026-01-08", countsOn: "2026-02-05" });
+    vi.mocked(getMonth).mockImplementation(async (m) => ({ month: m, transactions: m === "2026-01" ? [MERCADO] : m === "2026-02" ? [later] : [] }));
+    open({ path: `${PATH}&source=s1&from=2026-01-01&to=2026-01-10` });
+    const dialog = await editRow("Fatura de fevereiro");
+    expect(within(dialog).getByText(/Fatura de fevereiro/)).toBeTruthy();
+  });
+
+  it("shows the error, not a shorter list, when a later month cannot be read", async () => {
+    width(true);
+    vi.mocked(getMonth).mockImplementation(async (m) => {
+      if (m === "2026-02") throw new Error("down");
+      return { month: m, transactions: [MERCADO] };
+    });
+    open({ path: `${PATH}&source=s1&from=2026-01-01&to=2026-01-10` });
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByText("Mercado Boa Compra")).toBeNull();
+  });
+
   it("reads only the month without a range", async () => {
     width(true);
     month([MERCADO]);

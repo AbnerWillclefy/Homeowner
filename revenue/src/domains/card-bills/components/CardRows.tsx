@@ -10,13 +10,13 @@ import type { CardTransaction } from "../api";
 const categoryOf = (id: string | null): SpendingCategory | null => SPENDING_CATEGORIES.find((c) => c === id) ?? null;
 
 /** "Nesta fatura": the Transactions that make up the bill, one row each (the phone shows the first `limit` and a link to all); an installment carries its "3/10" tag. */
-export function CardRows({ rows, caption, limit, moreHref }: { rows: CardTransaction[] | null; caption: string; /** Rows shown before the link; all when absent. */ limit?: number; /** Where the link to every row goes. */ moreHref?: string }) {
+export function CardRows({ rows, caption, limit, moreHref, desktop }: { desktop: boolean; rows: CardTransaction[] | null; caption: string; /** Rows shown before the link; all when absent. */ limit?: number; /** Where the link to every row goes. */ moreHref?: string }) {
   const { t, locale } = useI18n();
   const hiddenProps = useHiddenProps();
   return (
-    <Card>
+    <Card variant={desktop ? "default" : "compact"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="card-label text-text-muted">{t("cardBills.rows.title")}</h2>
+        <h2 className={desktop ? "section-title" : "card-label text-text-muted"}>{t("cardBills.rows.title")}</h2>
         {rows && <span className="text-text-muted">{t(rows.length === 1 ? "cardBills.rows.count.one" : "cardBills.rows.count.many", { count: rows.length })}</span>}
       </div>
       {rows === null ? (
