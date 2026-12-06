@@ -55,11 +55,11 @@ func TestListHoldsRanOutAndFixedItemsOnly(t *testing.T) {
 		t.Fatalf("list = %s", r.Raw)
 	}
 	l1, l3 := lines(rec)[0], lines(rec)[2]
-	// Quantity and price default to the last bought; the 1,496 kg weighed line prices to the rounded cent.
-	if got[1]["quantityMilli"] != l1["quantityMilli"] || got[1]["unitPriceCents"] != l1["unitPriceCents"] || got[1]["unit"] != l1["unit"] {
+	// Quantity and price default to the last bought, in the item's unit (a "KG9" line reads as count); the line prices to the rounded cent.
+	if got[1]["quantityMilli"] != l1["quantityMilli"] || got[1]["unitPriceCents"] != l1["unitPriceCents"] || got[1]["unit"] != "UN" {
 		t.Errorf("margarina = %v, line = %v", got[1], l1)
 	}
-	if got[0]["quantityMilli"] != float64(1496) || got[0]["unitPriceCents"] != float64(5990) || got[0]["priceCents"] != float64(8961) || got[0]["unit"] != "KG9" {
+	if got[0]["quantityMilli"] != float64(1496) || got[0]["unitPriceCents"] != float64(5990) || got[0]["priceCents"] != float64(8961) || got[0]["unit"] != "UN" {
 		t.Errorf("cafe = %v, line = %v", got[0], l3)
 	}
 	// Added by hand: one unit, no price, UN.

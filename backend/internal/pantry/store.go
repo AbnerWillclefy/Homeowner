@@ -234,10 +234,15 @@ func (s *Store) ShoppingList(ctx context.Context, userID string) ([]ListRow, int
 	in := make([]ListInput, len(fs))
 	for i, f := range fs {
 		e := edits[f.ID]
-		in[i] = ListInput{ItemID: f.ID, Name: f.Name, PreferredBrand: f.PreferredBrand, Fixed: f.Fixed, State: f.State, EditQuantityMilli: e.qty, Removed: e.removed}
-		if len(f.purchases) > 0 {
-			p := f.purchases[0]
-			in[i].Unit, in[i].LastQuantityMilli, in[i].LastUnitPriceCents = p.unit, &p.quantityMilli, &p.unitPriceCents
+		in[i] = ListInput{ItemID: f.ID, Name: f.Name, PreferredBrand: f.PreferredBrand, Fixed: f.Fixed, State: f.State, EditQuantityMilli: e.qty, Removed: e.removed, Unit: "UN"}
+		if f.UnitKind != nil && *f.UnitKind == Weight {
+			in[i].Unit = "KG"
+		}
+		for _, p := range f.purchases { // newest first: the latest one with an amount
+			if p.amountMilli != nil {
+				in[i].LastAmountMilli, in[i].LastTotalCents = p.amountMilli, &p.totalCents
+				break
+			}
 		}
 	}
 	list, total := BuildList(in)
