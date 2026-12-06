@@ -16,7 +16,7 @@ export function UncategorisedCard({ rows, month }: { rows: Transaction[]; month:
   return (
     <Card>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="section-title">{t("categories.uncategorised.label")}</h2>
+        <h2 className="card-label text-text-muted">{t("categories.uncategorised.label")}</h2>
         <Badge tone="warning">
           <span aria-hidden>{rows.length}</span>
           <span className="sr-only">{t("categories.uncategorised.count", { count: rows.length })}</span>
