@@ -12,7 +12,7 @@ export function PlansInProgress({ plans }: { plans: Plan[] }) {
   return (
     <Card variant="compact" role="region" aria-labelledby="projection-plans" className="desktop:col-span-6 desktop:p-6">
       <h2 id="projection-plans" className="card-label text-text-muted">{t("projection.plans")}</h2>
-      <ul className="divide-y divide-border">
+      <ul className="-mx-2 divide-y divide-border">
         {plans.map((p) => (
           // A line has no plan id, so a plan is its name and total.
           <li key={`${p.name}/${p.total}`}>

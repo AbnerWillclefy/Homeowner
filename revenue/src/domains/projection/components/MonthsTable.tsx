@@ -24,9 +24,9 @@ export function MonthsTable({ rows, from, selected, onSelect }: { rows: Projecti
 
   return (
     <Card role="region" aria-labelledby="projection-months" className="min-w-0 gap-4 desktop:col-span-12">
-      <h2 id="projection-months" className="card-label text-text-muted">{t("projection.heading")}</h2>
+      <h2 id="projection-months" className="section-title">{t("projection.heading")}</h2>
       <Table>
-        <TableCaption>{t("projection.heading")}</TableCaption>
+        <TableCaption className="sr-only">{t("projection.heading")}</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>{t("month.select")}</TableHead>
