@@ -10,7 +10,7 @@ import { markOnboardingDone } from "./logic/onboardingDone";
 const STEPS = 4;
 
 /**
- * The first-run flow at `/onboarding`, outside the navigation: Pluggy credentials, banks, Monthly income, done. Each step says
+ * The first-run flow at `/onboarding`, outside the navigation: Pluggy credentials, banks, Monthly income and saving, done. Each step says
  * why it is asked and can be skipped; the same actions live on Sources and Settings. Finishing writes the flag and opens the Overview.
  */
 export function OnboardingPage() {

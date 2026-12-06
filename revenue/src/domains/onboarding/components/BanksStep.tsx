@@ -1,5 +1,6 @@
 import { Badge, Banner, Button, Card } from "@homeowner/bedrock";
-import { Check, ChevronLeft, Plus, TriangleAlert } from "lucide-react";
+import { Check, ChevronLeft, Plus, RefreshCw, TriangleAlert } from "lucide-react";
+import { BankLogo } from "../../../shared/BankLogo";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { useConnectBanks, useSources } from "../../sources/hooks/useSources";
 import { FAILURE_KEY } from "../../sources/logic/failureMessages";
@@ -21,19 +22,32 @@ export function BanksStep({ onBack, onNext, onSkip, onCredentials }: { onBack():
           <p className="body text-text-muted">{t("onboarding.banks.none")}</p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {items.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="body-strong">{item.bankName ?? t("onboarding.banks.unnamed")}</span>
-                {item.status === "ok" ? (
-                  <Badge tone="positive" icon={Check}>{t("onboarding.banks.ok")}</Badge>
-                ) : (
-                  <Badge tone="warning" icon={TriangleAlert}>{t("onboarding.banks.reconnect")}</Badge>
-                )}
-              </li>
-            ))}
+            {items.map((item) => {
+              const name = item.bankName ?? t("onboarding.banks.unnamed");
+              // `importing` is one flag for the whole connection set, so while any bank imports every healthy row says so.
+              const importing = item.status === "ok" && data?.importing;
+              return (
+                <li key={item.id} className="flex items-center gap-3">
+                  <BankLogo name={name} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="body-strong">{name}</span>
+                    <span className="caption text-text-muted">
+                      {importing ? t("onboarding.banks.importingMeta") : t(item.products === 1 ? "sources.banks.products.one" : "sources.banks.products.other", { n: item.products })}
+                    </span>
+                  </div>
+                  {importing ? (
+                    <Badge tone="neutral" icon={RefreshCw}>{t("onboarding.banks.importing")}</Badge>
+                  ) : item.status === "ok" ? (
+                    <Badge tone="positive" icon={Check}>{t("onboarding.banks.ok")}</Badge>
+                  ) : (
+                    <Badge tone="warning" icon={TriangleAlert}>{t("onboarding.banks.reconnect")}</Badge>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
-        <Button variant="secondary" icon={Plus} loading={connecting} onClick={() => void connect()}>
+        <Button variant="secondary" className="w-full" icon={Plus} loading={connecting} onClick={() => void connect()}>
           {t(items.length === 0 ? "onboarding.banks.connect" : "onboarding.banks.connectAnother")}
         </Button>
       </Card>

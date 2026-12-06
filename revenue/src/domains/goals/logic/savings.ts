@@ -35,6 +35,9 @@ export function reserveTargetOf(cents: number | null): FormResult<{ cents: numbe
   return positive(cents) ? { ok: true, cents } : { ok: false, errors: { targetCents: "invalid" } };
 }
 
+/** The reserve's share when the contribution is first set, before any share was chosen. */
+export const DEFAULT_SHARE = 50;
+
 export function contributionOf(f: { cents: number | null; share: string }): FormResult<{ baseCents: number; reserveSharePercent: number }> {
   const errors: Record<string, string> = {};
   if (!positive(f.cents)) errors.baseCents = "invalid";

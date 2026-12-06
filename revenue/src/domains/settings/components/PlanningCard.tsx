@@ -1,7 +1,7 @@
 import { Banner, Card, Input, SegmentedControl, Button } from "@homeowner/bedrock";
 import { useState } from "react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
-import { goalFieldErrorKey, contributionOf, reserveTargetOf } from "../../goals/logic/savings";
+import { DEFAULT_SHARE, goalFieldErrorKey, contributionOf, reserveTargetOf } from "../../goals/logic/savings";
 import { useSavings } from "../../goals/hooks/useSavings";
 import { useIncome } from "../hooks/useFinanceSettings";
 import { readIncome } from "../logic/income";
@@ -9,7 +9,6 @@ import { MoneyField } from "./MoneyField";
 
 const PRESETS = [30, 50, 70];
 const OTHER = "other";
-const DEFAULT_SHARE = 50; // used when the contribution is first set from here, before any share was chosen
 
 /**
  * Planejamento: income, the monthly contribution, the reserve target and the reserve's share of the contribution.

@@ -4,10 +4,13 @@ import axe from "axe-core";
 import { Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../../testing";
+import * as goals from "../goals/api";
+import * as overview from "../overview/api/api";
 import * as settings from "../settings/api";
 import * as sources from "../sources/api";
 import type { SourcesStatus } from "../sources/api";
 import type { PluggyOptions } from "../sources/logic/pluggyConnect";
+import { saoPauloDay } from "../../shared/month/month";
 import { ONBOARDING_DONE_KEY } from "./logic/onboardingDone";
 import { OnboardingPage } from "./OnboardingPage";
 
@@ -15,11 +18,20 @@ vi.mock("../settings/api", async (original) => ({
   ...(await original<typeof import("../settings/api")>()),
   getMonthlyIncome: vi.fn(), getCredentialsSaved: vi.fn(), putCredentials: vi.fn(), putIncome: vi.fn(),
 }));
+vi.mock("../goals/api", async (original) => ({ ...(await original<typeof import("../goals/api")>()), getSavings: vi.fn(), putContribution: vi.fn() }));
+vi.mock("../overview/api/api", async (original) => ({ ...(await original<typeof import("../overview/api/api")>()), getCommitments: vi.fn() }));
 vi.mock("../sources/api", async (original) => ({ ...(await original<typeof import("../sources/api")>()), getSources: vi.fn(), createConnectToken: vi.fn(), registerItem: vi.fn() }));
 let widget: PluggyOptions;
 vi.mock("../sources/logic/pluggyConnect", () => ({ openPluggyConnect: vi.fn(async (o: PluggyOptions) => void (widget = o)) }));
 
 const ok = { kind: "ok" } as const;
+const SAVINGS = { reserveTargetCents: null, contributionBaseCents: null, reserveSharePercent: null, reserve: { targetCents: null, savedCents: 0, monthCents: null, expectedMonth: null }, goals: [], investments: [], unassignedCents: 0 } as goals.Savings;
+const THIS_MONTH = saoPauloDay(new Date()).slice(0, 7);
+const commitments = (income: number | null, month: object = { leftoverCents: 100000, dailyAllowanceCents: 5000 }) =>
+  vi.mocked(overview.getCommitments).mockResolvedValue({
+    monthlyIncomeCents: income, limits: [],
+    months: [{ month: THIS_MONTH, installments: [], cards: [], otherBills: [], otherInstallmentsCents: 0, planned: [], plannedCents: 20000, totalCents: 0, pace: { spentCents: [1000], lineEndCents: 0 }, ...month }],
+  } as never);
 const NONE: SourcesStatus = { sources: [], items: [], importing: false, lastSyncedAt: null };
 const WITH_BANK: SourcesStatus = { ...NONE, items: [{ id: "i1", bankName: "Nubank", status: "ok", products: 1 }], importing: true };
 
@@ -31,6 +43,9 @@ beforeEach(() => {
   vi.mocked(settings.putCredentials).mockReset().mockResolvedValue(ok);
   vi.mocked(settings.putIncome).mockReset().mockResolvedValue(ok);
   vi.mocked(sources.getSources).mockResolvedValue(NONE);
+  vi.mocked(goals.getSavings).mockResolvedValue(SAVINGS);
+  vi.mocked(goals.putContribution).mockReset().mockResolvedValue(ok);
+  vi.mocked(overview.getCommitments).mockReset().mockRejectedValue(new Error("down"));
   vi.mocked(sources.createConnectToken).mockReset().mockResolvedValue({ kind: "ok", connectToken: "tok", includeSandbox: false });
   vi.mocked(sources.registerItem).mockReset().mockResolvedValue({ kind: "ok", status: WITH_BANK });
 });
@@ -90,7 +105,7 @@ describe("OnboardingPage", () => {
     await skip();
     await heading("Connect your banks");
     await skip();
-    await heading("How much comes in each month");
+    await heading("What comes in and what to save");
     await skip();
     expect(await heading("All set")).toBeTruthy();
     expect(screen.getByText("You skipped connecting banks. Connect one whenever you like in Sources.")).toBeTruthy();
@@ -136,8 +151,28 @@ describe("OnboardingPage", () => {
       await widget.onSuccess({ item: { id: "item-1" } } as never);
       expect(sources.registerItem).toHaveBeenCalledWith("item-1");
       expect(await screen.findByText("Nubank")).toBeTruthy();
-      expect(screen.getByText("Connected")).toBeTruthy();
+      expect(screen.getByText("Importing")).toBeTruthy(); // WITH_BANK is still importing
       expect(screen.getByRole("button", { name: "Connect another bank" })).toBeTruthy();
+    });
+
+    it("shows each bank's logo, its product count and Importando while importing, else Conectado or Reconectar", async () => {
+      const two = [{ id: "i1", bankName: "Nubank", status: "ok", products: 2 }, { id: "i2", bankName: null, status: "reconnect", products: 1 }] as SourcesStatus["items"];
+      vi.mocked(sources.getSources).mockResolvedValue({ ...NONE, items: two, importing: true });
+      await toBanks();
+      expect(await screen.findByText("Importing")).toBeTruthy();
+      expect(screen.getByText("Importing your transactions…", { selector: "span" })).toBeTruthy();
+      expect(screen.getByText("Needs reconnecting")).toBeTruthy();
+      expect(screen.getByText("Bank")).toBeTruthy();
+      expect(screen.getByText("B")).toBeTruthy(); // the fallback logo for the unnamed bank
+      expect(screen.getByText("Nu")).toBeTruthy();
+    });
+
+    it("shows Connected and the product count once the import is over", async () => {
+      vi.mocked(sources.getSources).mockResolvedValue({ ...NONE, items: [{ id: "i1", bankName: "Nubank", status: "ok", products: 2 }], importing: false });
+      await toBanks();
+      expect(await screen.findByText("Connected")).toBeTruthy();
+      expect(screen.getByText("2 products")).toBeTruthy();
+      expect(screen.queryByText("Importing")).toBeNull();
     });
 
     it("sends a 409 (no credentials) back to the credentials step", async () => {
@@ -171,7 +206,7 @@ describe("OnboardingPage", () => {
       await heading("Connect your Pluggy account");
       await skip();
       await skip();
-      await heading("How much comes in each month");
+      await heading("What comes in and what to save");
     };
 
     it("explains what the income turns on, saves it and moves on", async () => {
@@ -181,6 +216,50 @@ describe("OnboardingPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
       expect(await heading("All set")).toBeTruthy();
       expect(settings.putIncome).toHaveBeenCalledWith(500_000);
+    });
+
+    it("saves the saving too, with the default share when none was saved", async () => {
+      await toIncome();
+      await userEvent.type(screen.getByLabelText("How much comes in each month"), "5000");
+      await userEvent.type(screen.getByLabelText("How much to save each month"), "800");
+      await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+      expect(await heading("All set")).toBeTruthy();
+      expect(settings.putIncome).toHaveBeenCalledWith(500_000);
+      expect(goals.putContribution).toHaveBeenCalledWith({ baseCents: 80_000, reserveSharePercent: 50 });
+    });
+
+    it("keeps the saved share and shows the saved saving", async () => {
+      vi.mocked(goals.getSavings).mockResolvedValue({ ...SAVINGS, contributionBaseCents: 90_000, reserveSharePercent: 30 });
+      await toIncome();
+      await waitFor(() => expect((screen.getByLabelText("How much to save each month") as HTMLInputElement).value).toContain("900"));
+      await userEvent.type(screen.getByLabelText("How much comes in each month"), "5000");
+      await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+      await heading("All set");
+      expect(goals.putContribution).toHaveBeenCalledWith({ baseCents: 90_000, reserveSharePercent: 30 });
+    });
+
+    it("leaves the saving empty without committing money, and says what happens", async () => {
+      await toIncome();
+      expect(screen.getByText(/With no amount, nothing is set aside/)).toBeTruthy();
+      expect((screen.getByLabelText("How much to save each month") as HTMLInputElement).value).toBe("");
+      await userEvent.type(screen.getByLabelText("How much comes in each month"), "5000");
+      await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+      expect(await heading("All set")).toBeTruthy();
+      expect(goals.putContribution).not.toHaveBeenCalled();
+    });
+
+    it("stays on the step with both values when the contribution fails", async () => {
+      vi.mocked(goals.putContribution).mockResolvedValue({ kind: "error" });
+      await toIncome();
+      const income = screen.getByLabelText("How much comes in each month") as HTMLInputElement;
+      const saving = screen.getByLabelText("How much to save each month") as HTMLInputElement;
+      await userEvent.type(income, "5000");
+      await userEvent.type(saving, "800");
+      await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+      expect(await screen.findByText(/We could not|Could not|did not/i)).toBeTruthy();
+      expect(income.value).toContain("5");
+      expect(saving.value).toContain("8");
+      expect(screen.getByRole("heading", { level: 1, name: "What comes in and what to save" })).toBeTruthy();
     });
 
     it("refuses an empty income without writing", async () => {
@@ -198,7 +277,7 @@ describe("OnboardingPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
       expect(await screen.findByText(/We could not|Could not|did not/i)).toBeTruthy();
       expect(field.value).toContain("5");
-      expect(screen.getByRole("heading", { level: 1, name: "How much comes in each month" })).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: "What comes in and what to save" })).toBeTruthy();
     });
   });
 
@@ -224,6 +303,43 @@ describe("OnboardingPage", () => {
       await skip();
       expect(await screen.findByText("1 bank connected.")).toBeTruthy();
       expect(screen.queryByText(/runs every hour/)).toBeNull();
+    });
+
+    const toDone = async () => {
+      open();
+      await heading("Connect your Pluggy account");
+      await skip();
+      await skip();
+      await skip();
+      await heading("All set");
+    };
+
+    it("shows what can be spent this month: the Leftover plus the planned spending", async () => {
+      commitments(500_000);
+      await toDone();
+      expect(await screen.findByText(/You can spend in/)).toBeTruthy();
+      expect(screen.getByText(/1.200,00|1,200\.00/)).toBeTruthy();
+      expect(screen.queryByText(/Still importing/)).toBeNull();
+    });
+
+    it("says the amount will change while importing", async () => {
+      vi.mocked(sources.getSources).mockResolvedValue(WITH_BANK);
+      commitments(500_000);
+      await toDone();
+      expect(await screen.findByText("Still importing, so the amount will change.")).toBeTruthy();
+    });
+
+    it("shows no amount without a Monthly income, and points to Settings", async () => {
+      commitments(null, {});
+      await toDone();
+      expect(await screen.findByText(/Without a Monthly income/)).toBeTruthy();
+      expect(screen.queryByText(/You can spend in/)).toBeNull();
+    });
+
+    it("shows no R$ 0,00 when the commitments cannot be read", async () => {
+      await toDone();
+      expect(screen.queryByText(/You can spend in/)).toBeNull();
+      expect(screen.queryByText(/0[.,]00/)).toBeNull();
     });
 
     it("uses the plural for two banks", async () => {
@@ -258,7 +374,7 @@ describe("OnboardingPage", () => {
       await screen.findByText("Nubank");
       await check();
       await skipStep();
-      await screen.findByRole("textbox");
+      await screen.findByLabelText(locale === "en" ? "How much to save each month" : "Quanto guardar por mês");
       await check();
       await skipStep();
       await screen.findByText(locale === "en" ? "1 bank connected." : "1 banco conectado.");
