@@ -41,7 +41,7 @@ export function CardBillCard({ bill, source, rows, desktop }: Props) {
       </div>
       <div className="flex flex-wrap items-baseline gap-x-4">
         <Amount cents={bill.amountCents} size={desktop ? "hero" : "lg"} locale={locale} {...hiddenProps} />
-        {bill.dueOn && <span className="text-text-muted">{t("cardBills.dueOn", { date: formatDay(bill.dueOn, locale) })}{joined && ` · ${sourceText.toLowerCase()}`}</span>}
+        {bill.dueOn && <span className={desktop ? "text-text-muted" : "caption text-text-muted"}>{t("cardBills.dueOn", { date: formatDay(bill.dueOn, locale) })}{joined && ` · ${sourceText.toLowerCase()}`}</span>}
       </div>
       {!joined && <p className="caption text-text-muted">{sourceText}</p>}
       {!bill.billDaysKnown && <p className="caption text-text-muted">{t("cardBills.noDays")}</p>}

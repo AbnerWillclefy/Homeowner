@@ -427,6 +427,15 @@ describe("recent bills", () => {
     expect(within(within(chart.parentElement!).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true })).toHaveLength(5);
   });
 
+  it("adds no bar for a past month older than the history window", async () => {
+    width(true);
+    serve();
+    open({ path: "/card-bills?card=s1&month=2029-06" });
+    const chart = await screen.findByRole("img", { name: /^Bills from Aug to Jan/ });
+    expect(barFills()).toEqual(Array(6).fill("var(--chart-bar)"));
+    expect(within(within(chart.parentElement!).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true })).toHaveLength(6);
+  });
+
   it("shows the six bars and their average", async () => {
     width(true);
     serve();

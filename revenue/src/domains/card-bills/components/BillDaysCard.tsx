@@ -56,7 +56,7 @@ export function BillDaysCard({ card, save, desktop }: { desktop: boolean; card: 
             />
           ))}
         </div>
-        <p className="caption text-text-muted">{t("cardBills.days.bank")} {t("cardBills.days.clear")}</p>
+        <p className="caption text-text-muted">{t("cardBills.days.bank")}</p>
         {failed && <Banner tone="danger">{t("cardBills.days.failed")}</Banner>}
         {saved && <p role="status" className="caption text-text-muted">{t("cardBills.days.saved")}</p>}
         <Button type="submit" variant="secondary" size="lg" className="w-full" loading={saving}>{t("cardBills.days.save")}</Button>

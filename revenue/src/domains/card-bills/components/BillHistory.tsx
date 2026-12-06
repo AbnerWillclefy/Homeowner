@@ -31,7 +31,7 @@ export function BillHistory({ history, loading, failed, reload, month, currentCe
   const bills = history?.bills ?? [];
   const data = bills.map((b) => ({ label: monthShort(b.closesOn.slice(0, 7), locale), cents: b.totalCents, current: b.dueOn.startsWith(month) }));
   // Only the selected month's bar is highlighted: when no closed bill is in it, its bill follows the closed ones.
-  if (bills.length > 0 && !data.some((d) => d.current)) data.push({ label: monthShort(month, locale), cents: currentCents, current: true });
+  if (bills.length > 0 && month > bills.at(-1)!.dueOn.slice(0, 7) && !data.some((d) => d.current)) data.push({ label: monthShort(month, locale), cents: currentCents, current: true });
   const first = data[0]?.label;
   const last = data.at(-1)?.label;
   const average = history?.averageCents ?? null;

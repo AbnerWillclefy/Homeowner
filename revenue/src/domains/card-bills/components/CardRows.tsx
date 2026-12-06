@@ -17,7 +17,7 @@ export function CardRows({ rows, caption, limit, moreHref, desktop }: { desktop:
     <Card variant={desktop ? "default" : "compact"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={desktop ? "section-title" : "card-label text-text-muted"}>{t("cardBills.rows.title")}</h2>
-        {rows && <span className="text-text-muted">{t(rows.length === 1 ? "cardBills.rows.count.one" : "cardBills.rows.count.many", { count: rows.length })}</span>}
+        {rows && <span className="caption text-text-muted">{t(rows.length === 1 ? "cardBills.rows.count.one" : "cardBills.rows.count.many", { count: rows.length })}</span>}
       </div>
       {rows === null ? (
         <p className="caption text-text-muted">{t("cardBills.rows.failed")}</p>
