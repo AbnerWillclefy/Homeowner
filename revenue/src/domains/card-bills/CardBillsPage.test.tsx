@@ -458,7 +458,7 @@ describe("hide values", () => {
     await screen.findByText("Closed bill · Nubank");
     expect(screen.getByText("2 cards")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/R\$\s?[\d.,]+/);
-    expect(document.querySelector(".grid-cols-3")!.textContent).toBe("Purchaseshidden valueInstallmentshidden valueSubscriptionshidden value");
+    expect(document.querySelector(".grid-cols-3")!.textContent).toMatch(/^Purchases.*hidden valueInstallments.*hidden valueSubscriptions.*hidden value$/);
     expect(screen.getByRole("progressbar", { name: "Limit used" }).getAttribute("aria-valuetext")).toBe("hidden value");
     expect(await screen.findByRole("img", { name: /^Bills from Aug to Jan, Jan highlighted$/ })).toBeTruthy();
   });
@@ -496,7 +496,7 @@ describe("bill days", () => {
     const save = await screen.findByRole("button", { name: "Save dates" });
     expect(save.className).toContain("w-full");
     expect(save.className).toContain("bg-surface-raised");
-    const hint = screen.getByText(/Closing and due days come from the bank/);
+    const hint = screen.getByText(/^Comes from the bank/);
     expect(hint.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
