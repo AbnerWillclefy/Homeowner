@@ -182,13 +182,29 @@ describe("the row action", () => {
     }
   });
 
-  it("keeps the verb as its name on a phone and keeps Delete reachable", async () => {
+  it("keeps the verb as its name on a phone, with no menu: the row opens the edit, whose Delete asks first", async () => {
     width(false);
     serve([OVERDUE]);
+    vi.mocked(api.deleteBill).mockResolvedValue({ kind: "ok" });
     open();
     expect(await screen.findByRole("button", { name: "Mark paid: Aluguel" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Aluguel" }));
-    expect(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Delete" })).toBeTruthy(); // the phone's menu is a Sheet
+    expect(screen.queryByRole("button", { name: /^More actions/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /^Aluguel/ }));
+    const sheet = await screen.findByRole("dialog");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Delete bill" }));
+    const confirm = await screen.findByRole("alertdialog");
+    expect(api.deleteBill).not.toHaveBeenCalled();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+    expect(api.deleteBill).toHaveBeenCalledWith("b1");
+  });
+
+  it("keeps the menu with Edit and Delete on desktop", async () => {
+    width(true);
+    serve([OVERDUE]);
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "More actions for Aluguel" }));
+    expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeTruthy();
   });
 
   it("swaps to Undo once paid, naming the Bill", async () => {
@@ -249,6 +265,105 @@ describe("next month", () => {
   });
 });
 
+describe("the phone layout", () => {
+  const cardOf = (el: HTMLElement) => el.closest("[data-slot='card']")!;
+
+  it("puts next month in its own card on a phone and inside the list's card on desktop", async () => {
+    width(false);
+    serve([PENDING]);
+    const phone = open();
+    const list = await screen.findByRole("heading", { level: 2, name: "This month" });
+    const next = await screen.findByText("February 2030");
+    expect(cardOf(next)).not.toBe(cardOf(list));
+    phone.unmount();
+    width(true);
+    open();
+    const list2 = await screen.findByRole("heading", { level: 2, name: "This month" });
+    const next2 = await screen.findByText("February 2030");
+    expect(cardOf(next2)).toBe(cardOf(list2));
+  });
+
+  it("spans the full width with the status filter on a phone only", async () => {
+    width(false);
+    serve([PENDING]);
+    const phone = open();
+    expect((await screen.findByRole("radiogroup", { name: "Status" })).className).toContain("w-full");
+    phone.unmount();
+    width(true);
+    open();
+    expect((await screen.findByRole("radiogroup", { name: "Status" })).className).not.toContain("w-full");
+  });
+
+  it("leaves out the tap hint when the filter shows no bill", async () => {
+    width(false);
+    serve([PENDING]);
+    open();
+    await screen.findByText(/^Tap a bill/);
+    await userEvent.click(screen.getByRole("radio", { name: "Paid" }));
+    expect(screen.queryByText(/^Tap a bill/)).toBeNull();
+  });
+
+  it("writes next month's due date under the name on a phone and as a badge on desktop", async () => {
+    width(false);
+    serve([PENDING]);
+    const phone = open();
+    const list = await screen.findByRole("list", { name: "Bills to pay of February 2030" });
+    expect(within(list).getByText("Due Feb 3")).toBeTruthy();
+    phone.unmount();
+    width(true);
+    open();
+    const list2 = await screen.findByRole("list", { name: "Bills to pay of February 2030" });
+    expect(within(list2).queryByText("Due Feb 3")).toBeNull();
+    expect(within(list2).getByText("Feb 3")).toBeTruthy();
+  });
+
+  it("keeps the edit sheet's Save and Delete disabled while the bill's write is pending", async () => {
+    width(false);
+    serve([PENDING]);
+    let answer: (r: WriteResult) => void = () => {};
+    paid.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Mark paid: Internet" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Internet/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+    expect(within(dialog).getByRole("button", { name: "Delete bill" }).hasAttribute("disabled")).toBe(true);
+    answer({ kind: "ok" });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(false));
+    expect(within(dialog).getByRole("button", { name: "Delete bill" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("says a tap edits, on a phone only", async () => {
+    width(false);
+    serve([PENDING]);
+    const phone = open();
+    expect(await screen.findByText("Tap a bill to edit it, change its due day or delete it.")).toBeTruthy();
+    phone.unmount();
+    width(true);
+    open();
+    await screen.findByText("Internet");
+    expect(screen.queryByText(/^Tap a bill/)).toBeNull();
+  });
+
+  it("masks the row amounts", async () => {
+    width(false);
+    localStorage.setItem("revenue.hideValues", "1");
+    serve([OVERDUE, PENDING]);
+    const { container } = renderApp(<HideValuesProvider><BillsPage /></HideValuesProvider>, { path: "/bills", locale: "en" });
+    await screen.findByText("Internet");
+    expect(container.textContent).not.toMatch(/\d,\d\d/);
+    expect(screen.getAllByText("hidden value").length).toBeGreaterThan(1);
+  });
+
+  it("has no edit or delete in a past month", async () => {
+    width(false);
+    serve([OVERDUE]);
+    open({ path: "/bills?month=2029-12" });
+    await screen.findByText("Aluguel");
+    expect(screen.queryByRole("button", { name: /^Aluguel/ })).toBeNull();
+  });
+});
+
 describe("hide values", () => {
   it("masks the rows, the summary, the next month and the suggestions", async () => {
     width(true);
@@ -263,17 +378,21 @@ describe("hide values", () => {
 });
 
 describe("statuses", () => {
-  it.each([["pt-BR", ["Atrasada", "Pendente", "Paga"]], ["en", ["Overdue", "Pending", "Paid"]]] as const)("carry text in %s, calmly", async (locale, words) => {
+  it.each([["pt-BR", ["Atrasada", "Pendente", "Paga"]], ["en", ["Overdue", "Pending", "Paid"]]] as const)("carry text in %s, and only an overdue one is danger", async (locale, words) => {
     width(true);
+    // Rows by due date against the fixed today (2030-01-10): the 5th is past, the 25th is ahead, the 12th is paid.
     serve([OVERDUE, PENDING, PAID, BANK]);
     const { container } = open({ locale });
     const list = within(await screen.findByRole("list", { name: /Janu|Janei/ }));
     for (const word of words) expect(list.getAllByText(word).length).toBeGreaterThan(0);
     expect(list.getAllByText(words[2]!)).toHaveLength(2);
     expect(container.textContent).not.toContain("!");
-    expect(container.querySelector(".text-danger, .bg-danger, .bg-danger-soft")).toBeNull();
+    const badge = (word: string) => list.getAllByText(word)[0]!;
+    expect(badge(words[0]!).className).toContain("text-danger");
+    expect(badge(words[1]!).className).not.toContain("danger");
+    for (const el of list.getAllByText(words[2]!)) expect(el.className).not.toContain("danger");
     // Each badge has an icon as well as its word.
-    expect(list.getByText(words[0]!).querySelector("svg")).toBeTruthy();
+    expect(badge(words[0]!).querySelector("svg")).toBeTruthy();
   });
 
   it("names the day an overdue Bill was due", async () => {
@@ -523,6 +642,52 @@ describe("suggestions", () => {
     expect(api.dismissBillSuggestion).toHaveBeenCalledWith("enel");
     expect((await screen.findByRole("alert")).textContent).toContain("Could not dismiss");
     expect(screen.getByText("Enel")).toBeTruthy();
+  });
+
+  const MORE: BillSuggestion[] = [SUGGESTION, { merchantKey: "spotify", name: "Spotify", amountCents: 2190, dueDay: 3 }];
+
+  it("on a phone drops the per-row dismiss and offers Dismiss suggestions, which sends one dismissal each", async () => {
+    width(false);
+    serve([PENDING], { suggestions: MORE });
+    vi.mocked(api.dismissBillSuggestion).mockResolvedValue({ kind: "ok" });
+    open();
+    await screen.findByText("Enel");
+    expect(screen.queryByRole("button", { name: /^Dismiss: / })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss suggestions" }));
+    await waitFor(() => expect(api.dismissBillSuggestion).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.dismissBillSuggestion).mock.calls.map((c) => c[0]).sort()).toEqual(["enel", "spotify"]);
+    await waitFor(() => expect(screen.queryByText("Enel")).toBeNull());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("on a phone keeps the one that failed to dismiss, and says so", async () => {
+    width(false);
+    serve([PENDING], { suggestions: MORE });
+    vi.mocked(api.dismissBillSuggestion).mockImplementation(async (key) => ({ kind: key === "enel" ? "error" : "ok" }));
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss suggestions" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not dismiss");
+    expect(screen.getByText("Enel")).toBeTruthy();
+    expect(screen.queryByText("Spotify")).toBeNull();
+  });
+
+  it("on a phone keeps every suggestion when all the dismissals fail", async () => {
+    width(false);
+    serve([PENDING], { suggestions: MORE });
+    vi.mocked(api.dismissBillSuggestion).mockResolvedValue({ kind: "error" });
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss suggestions" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not dismiss");
+    expect(screen.getByText("Enel")).toBeTruthy();
+    expect(screen.getByText("Spotify")).toBeTruthy();
+  });
+
+  it("on desktop has the per-row dismiss and no Dismiss suggestions", async () => {
+    width(true);
+    serve([PENDING], { suggestions: MORE });
+    open();
+    expect(await screen.findByRole("button", { name: /^Dismiss: Enel/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Dismiss suggestions" })).toBeNull();
   });
 
   it("are not offered in a past month", async () => {
