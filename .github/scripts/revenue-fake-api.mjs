@@ -51,10 +51,12 @@ function addMonths(from, n) {
 /** The instant `hours` before midday São Paulo time on `today`. */
 const hoursBeforeMidday = (today, hours) => new Date(Date.parse(`${today}T12:00:00-03:00`) - hours * 3_600_000).toISOString();
 
-/** The artboard's November in any month, same days of the month (all on or before TODAY's). */
+/** The artboard's November in any month, same days of the month (all on or before TODAY's, but the uncategorised row, which the artboard dates the 19th). */
 function transactions(month) {
   const rows = ROWS.map(([description, amountCents, type, spendingCategory, sourceName, day, installment = null], i) => ({
-    id: `t${i + 1}`, sourceId: SOURCE_ID[sourceName], postedOn: `${month}-${pad(day)}`, countsOn: `${month}-${pad(day)}`, description, sourceName, amountCents, currency: "BRL", type, spendingCategory,
+    id: `t${i + 1}`, sourceId: SOURCE_ID[sourceName], postedOn: `${month}-${pad(day)}`, countsOn: `${month}-${pad(day)}`, description, sourceName, amountCents, currency: "BRL", type, spendingCategory: spendingCategory ?? (type === "expense" ? "other" : null),
+    // The API files an expense no rule could categorise under "other", marked "fallback"; the Categories screen's "Sem categoria" card reads the mark.
+    categorySetBy: type !== "expense" ? null : spendingCategory ? "auto" : "fallback",
     installment, note: null,
   }));
   return {
