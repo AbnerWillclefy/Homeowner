@@ -1,6 +1,6 @@
 import { Badge, Banner, Button, Card, CardContent, CardLabel, ChartContainer, ChartTooltipContent, EmptyState, Sheet, Skeleton } from "@homeowner/bedrock";
 import { formatAmount, StatCard } from "@homeowner/bedrock/finance";
-import { Clock, PackageX, Receipt, RefreshCw, Repeat } from "lucide-react";
+import { Clock, PackageX, Pencil, Receipt, RefreshCw, Repeat, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
@@ -15,6 +15,10 @@ interface Props {
   /** The item's run-out or undo write is still pending. */
   busy: boolean;
   onRanOut(item: PantryItem): void;
+  /** "Renomear": opens the edit Sheet (name, brand, "Sempre comprar"). */
+  onEdit(item: PantryItem): void;
+  /** "Excluir": asks before deleting. */
+  onDelete(item: PantryItem): void;
   onClose(): void;
   /** The item is gone (404): the Pantry reads again. */
   onGone(): void;
@@ -23,9 +27,10 @@ interface Props {
 /**
  * What an item costs and how fast it goes: average duration, last price with store and date, and the price history.
  * The head comes from the Pantry row, so it shows at once; the rest is read when the Sheet opens.
- * A forecast has no data behind it yet, so its place holds static copy.
+ * A forecast has no data behind it yet, so its place holds static copy. It also holds the item's actions: "Acabou"
+ * (in stock only), then "Renomear" and "Excluir" under a rule; all wait while a write on the item is pending.
  */
-export function ItemDetailSheet({ item, busy, onRanOut, onClose, onGone }: Props) {
+export function ItemDetailSheet({ item, busy, onRanOut, onEdit, onDelete, onClose, onGone }: Props) {
   const { t, locale } = useI18n();
   const { hidden } = useHideValues();
   const hiddenProps = useHiddenProps();
@@ -65,7 +70,6 @@ export function ItemDetailSheet({ item, busy, onRanOut, onClose, onGone }: Props
       title={item.name}
       subtitle={item.preferredBrand ?? undefined}
       closeLabel={t("app.close")}
-      footer={item.state === "in_stock" && view?.kind === "ready" ? <Button variant="secondary" size="lg" icon={PackageX} loading={busy} onClick={() => onRanOut(item)}>{t("pantry.ranOut")}</Button> : undefined}
     >
       <div className="flex flex-col gap-4">
         {item.fixed && <Badge tone="brand" icon={Repeat} className="self-start">{t("pantry.always")}</Badge>}
@@ -109,6 +113,13 @@ export function ItemDetailSheet({ item, busy, onRanOut, onClose, onGone }: Props
         <Banner icon={Clock}>
           <strong>{t("pantry.item.forecast")}</strong> · {t("pantry.item.soon")}
         </Banner>
+        {item.state === "in_stock" && (
+          <Button variant="secondary" size="lg" icon={PackageX} loading={busy} onClick={() => onRanOut(item)} className="w-full">{t("pantry.ranOut")}</Button>
+        )}
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <Button variant="ghost" size="lg" icon={Pencil} disabled={busy} onClick={() => onEdit(item)} className="w-full">{t("pantry.rename")}</Button>
+          <Button variant="ghost" size="lg" icon={Trash2} disabled={busy} onClick={() => onDelete(item)} className="w-full text-danger">{t("pantry.delete")}</Button>
+        </div>
       </div>
     </Sheet>
   );

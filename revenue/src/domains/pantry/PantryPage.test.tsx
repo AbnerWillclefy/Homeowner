@@ -17,12 +17,14 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 vi.mock("./api", async (original) => ({
   ...(await original<typeof import("./api")>()),
   getPantry: vi.fn(), addItem: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn(), markRanOut: vi.fn(), undoRanOut: vi.fn(),
+  // The item Sheet reads its detail; these tests are about the page, so it never answers.
+  getItem: vi.fn(() => new Promise(() => {})),
 }));
 vi.mock("../bills/api", async (original) => ({ ...(await original<typeof import("../bills/api")>()), getBills: vi.fn().mockResolvedValue([]) }));
 vi.mock("../sources/api", async (original) => ({ ...(await original<typeof import("../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
 const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, ...over });
-const RICE = item({ preferredBrand: "Tio João", fixed: true });
+const RICE = item({ preferredBrand: "Tio João", fixed: true, avgDurationDays: 22 });
 const BEANS = item({ id: "p2", name: "Feijão" });
 const MILK = item({ id: "p3", name: "Leite", state: "ran_out", ranOutOn: "2030-01-08" });
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
@@ -67,15 +69,16 @@ describe("layout and states", () => {
     expect((await screen.findByRole("link", { name: "Shopping list" })).getAttribute("href")).toBe("/pantry/list");
   });
 
-  it("says how long ago an item ran out, its brand, and the always-buy mark", async () => {
-    serve([RICE, MILK]);
+  it("says how long ago an item ran out and its brand, with the always-buy words in the meta line and no icon or end badge", async () => {
+    serve([RICE, BEANS, MILK]);
     open();
     await screen.findByText("Arroz");
+    expect(within(row("Feijão")).getByText("no average yet")).toBeTruthy();
     expect(within(row("Leite")).getByText("ran out 2 days ago")).toBeTruthy();
-    expect(within(row("Leite")).getByText("Ran out")).toBeTruthy();
-    expect(within(row("Arroz")).getByText("Tio João")).toBeTruthy();
-    expect(within(row("Arroz")).getByText("always buy")).toBeTruthy();
-    expect(within(row("Leite")).queryByText("always buy")).toBeNull();
+    expect(within(row("Leite")).queryByText("Ran out")).toBeNull();
+    expect(within(row("Arroz")).getByText("lasts ~22 days · Tio João · always buy")).toBeTruthy();
+    expect(within(row("Leite")).queryByText(/always buy/i)).toBeNull();
+    expect(row("Arroz").querySelector("svg:not(button svg)")).toBeNull();
   });
 
   it("says ran out today, and one day ago, in pt-BR", async () => {
@@ -223,6 +226,15 @@ describe("rows and the header", () => {
     expect(within(row("Leite")).queryByRole("button", { name: /^Mark as ran out/ })).toBeNull();
   });
 
+  it("has only the name button and Ran out in an in-stock row, only the name in a ran-out row, and no menu", async () => {
+    serve([RICE, MILK]);
+    open();
+    await screen.findByText("Arroz");
+    expect(within(row("Arroz")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Arroz", "Ran out"]);
+    expect(within(row("Leite")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Leite"]);
+    expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
+  });
+
   it("disables the action of a row whose undo is still pending", async () => {
     serve([BEANS]);
     ranOut.mockResolvedValue(ok);
@@ -248,16 +260,17 @@ describe("rows and the header", () => {
     await waitFor(() => expect(document.activeElement).toBe(action));
   });
 
-  it("puts the new-item form in a card of its own above the lists on a phone", async () => {
+  it("puts the new-item form in a card of its own after both lists on a phone, the last thing in the body", async () => {
     width(false);
     serve([RICE, MILK]);
     open();
     await screen.findByText("Arroz");
     const grid = document.querySelector(".desktop\\:grid-cols-12")!;
     const form = screen.getByRole("textbox", { name: "New item" });
-    expect(grid.children[0]!.contains(form)).toBe(false);
     expect([...grid.children].filter((c) => c.contains(form))).toHaveLength(1);
-    expect([...grid.children].find((c) => c.contains(form))!.className).toContain("order-first");
+    expect(grid.lastElementChild!.contains(form)).toBe(true);
+    for (const list of [screen.getByRole("list", { name: "Items that ran out" }), screen.getByRole("list", { name: "Items in the pantry" })]) expect(list.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(grid.querySelector(".order-first")).toBeNull();
   });
 });
 
@@ -293,14 +306,15 @@ describe("concurrent writes", () => {
     expect(within(screen.getByRole("list", { name: "Items that ran out" })).getByText("Arroz")).toBeTruthy();
   });
 
-  it("disables a row's menu entries while its run-out is pending", async () => {
+  it("disables Rename and Delete in the item's Sheet while its run-out is pending", async () => {
     serve([RICE]);
     ranOut.mockReturnValue(new Promise(() => {}));
     open();
     await userEvent.click(await screen.findByRole("button", { name: "Mark as ran out: Arroz" }));
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Arroz" }));
-    const del = await screen.findByRole("menuitem", { name: "Delete" });
-    expect(del.hasAttribute("data-disabled") || del.getAttribute("aria-disabled") === "true").toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Arroz" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(sheet.getByRole("button", { name: "Rename" }).hasAttribute("disabled")).toBe(true);
+    expect(sheet.getByRole("button", { name: "Delete" }).hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -343,10 +357,14 @@ describe("add, edit and delete", () => {
     expect((screen.getByRole("textbox", { name: "New item" }) as HTMLInputElement).value).toBe("Sal");
   });
 
+  // From the row, through its item Sheet: the row has no menu.
+  const fromSheet = async (name: string, action: string) => {
+    await userEvent.click(screen.getByRole("button", { name }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: action }));
+  };
   const edit = async (name: string) => {
-    await userEvent.click(screen.getByRole("button", { name: `More actions for ${name}` }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    return within(await screen.findByRole("dialog"));
+    await fromSheet(name, "Rename");
+    return within(await screen.findByRole("dialog", { name: "Edit item" }));
   };
 
   it("renames an item and sets its brand and always-buy mark, then returns focus to its row", async () => {
@@ -363,7 +381,7 @@ describe("add, edit and delete", () => {
     await userEvent.click(sheet.getByRole("button", { name: "Save" }));
     expect(api.updateItem).toHaveBeenCalledWith("p2", { name: "Feijão preto", preferredBrand: "Camil", fixed: true });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(row("Feijão").querySelector("[data-menu] button")));
+    await waitFor(() => expect(document.activeElement).toBe(row("Feijão").querySelector("[data-open]")));
   });
 
   it("clears the always-buy mark and the brand", async () => {
@@ -412,17 +430,17 @@ describe("add, edit and delete", () => {
     vi.mocked(api.deleteItem).mockResolvedValue(ok);
     open();
     await screen.findByText("Feijão");
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Feijão" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await fromSheet("Feijão", "Delete");
     const dialog = within(await screen.findByRole("alertdialog"));
     expect(dialog.getByText("Feijão leaves the pantry, with its history.")).toBeTruthy();
     expect(api.deleteItem).not.toHaveBeenCalled();
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
     expect(api.deleteItem).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Feijão" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await waitFor(() => expect(document.activeElement).toBe(row("Feijão").querySelector("[data-open]")));
+    await fromSheet("Feijão", "Delete");
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect(api.deleteItem).toHaveBeenCalledWith("p2");
+    expect(api.deleteItem).toHaveBeenCalledTimes(1);
   });
 
   it("says so when a delete fails", async () => {
@@ -430,8 +448,7 @@ describe("add, edit and delete", () => {
     vi.mocked(api.deleteItem).mockResolvedValue({ kind: "error" });
     open();
     await screen.findByText("Feijão");
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Feijão" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await fromSheet("Feijão", "Delete");
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toContain("We could not save");
   });

@@ -11,7 +11,7 @@ import { PantryPage } from "../PantryPage";
 Element.prototype.hasPointerCapture ??= () => false;
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
-vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), getPantry: vi.fn(), getItem: vi.fn(), markRanOut: vi.fn(), undoRanOut: vi.fn() }));
+vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), getPantry: vi.fn(), getItem: vi.fn(), markRanOut: vi.fn(), undoRanOut: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn() }));
 vi.mock("../../bills/api", async (original) => ({ ...(await original<typeof import("../../bills/api")>()), getBills: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../sources/api", async (original) => ({ ...(await original<typeof import("../../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
@@ -37,6 +37,8 @@ beforeEach(() => {
   vi.mocked(api.getItem).mockReset();
   vi.mocked(api.markRanOut).mockReset().mockResolvedValue({ kind: "ok" });
   vi.mocked(api.undoRanOut).mockReset();
+  vi.mocked(api.updateItem).mockReset();
+  vi.mocked(api.deleteItem).mockReset().mockResolvedValue({ kind: "ok" });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -96,7 +98,61 @@ describe("an item with purchases", () => {
   });
 });
 
+describe("the item's actions", () => {
+  it("opens the edit form from Rename, with all three fields, and closes the item's Sheet", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Rename" }));
+    const form = within(await screen.findByRole("dialog", { name: "Edit item" }));
+    expect(form.getByRole("textbox", { name: "Name" })).toHaveProperty("value", "Arroz");
+    expect(form.getByRole("textbox", { name: /Preferred brand/ })).toHaveProperty("value", "Tio João");
+    expect(form.getByRole("checkbox", { name: "Always buy" })).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("asks before Delete, then deletes", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Delete" }));
+    const ask = within(await screen.findByRole("alertdialog"));
+    expect(api.deleteItem).not.toHaveBeenCalled();
+    await userEvent.click(ask.getByRole("button", { name: "Delete" }));
+    expect(api.deleteItem).toHaveBeenCalledWith("p1");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("has no Ran out for an item that already ran out, and still has Rename and Delete", async () => {
+    vi.mocked(api.getPantry).mockResolvedValue([{ ...RICE, state: "ran_out", ranOutOn: "2030-01-08" }]);
+    serve(detail());
+    const { sheet } = await openRice();
+    expect(within(sheet).queryByRole("button", { name: "Ran out" })).toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Rename" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Delete" })).toBeTruthy();
+  });
+
+  it("says them in pt-BR", async () => {
+    serve(detail());
+    const { sheet } = await openRice("pt-BR");
+    for (const name of ["Acabou", "Renomear", "Excluir"]) expect(within(sheet).getByRole("button", { name })).toBeTruthy();
+  });
+});
+
 describe("a write still pending", () => {
+  it("disables Ran out, Rename and Delete while the item's write is pending", async () => {
+    serve(detail());
+    vi.mocked(api.undoRanOut).mockReturnValue(new Promise(() => {}));
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as ran out: Arroz" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Arroz" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    for (const name of ["Ran out", "Rename", "Delete"]) {
+      const b = sheet.getByRole("button", { name });
+      expect(b.hasAttribute("disabled") || b.getAttribute("aria-disabled") === "true").toBe(true);
+    }
+  });
+
   it("cannot be asked Ran out again while its undo is in flight", async () => {
     serve(detail());
     vi.mocked(api.undoRanOut).mockReturnValue(new Promise(() => {}));
@@ -165,7 +221,7 @@ describe("closing", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Arroz" })));
   });
 
-  it("still returns focus after an Edit sheet when the item's sheet vanished because the list changed", async () => {
+  it("still returns focus after a Rename sheet when the item's sheet vanished because the list changed", async () => {
     serve(detail());
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     vi.mocked(api.getPantry).mockResolvedValueOnce([RICE, BEANS]).mockResolvedValue([BEANS]);
@@ -173,11 +229,12 @@ describe("closing", () => {
     // Behind the open sheet: a refresh that no longer lists Arroz takes its sheet with it.
     fireEvent.click(within(screen.getByText("Feijão").closest("li")!).getByRole("button", { name: /Mark as ran out/, hidden: true }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await screen.findByRole("button", { name: "More actions for Feijão" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Feijão" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Rename" }));
+    await screen.findByRole("dialog", { name: "Edit item" });
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "More actions for Feijão" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Feijão" })));
   });
 
   it("has no axe violations in pt-BR and English", async () => {
