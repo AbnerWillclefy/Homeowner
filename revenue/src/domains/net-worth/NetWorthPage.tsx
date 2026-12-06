@@ -67,7 +67,7 @@ export function NetWorthPage() {
           <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-12">
             <CardContent className="gap-4">
               <div className="flex flex-wrap items-start justify-between gap-4 max-desktop:flex-col max-desktop:items-stretch">
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 max-desktop:gap-4">
                   <CardLabel>{t("netWorth.today")}</CardLabel>
                   <div className="flex flex-wrap items-center gap-4 max-desktop:flex-col max-desktop:items-stretch">
                     <Amount cents={today.totalCents} size={desktop ? "hero" : "lg"} locale={locale} {...hiddenProps} />
@@ -89,7 +89,7 @@ export function NetWorthPage() {
 
           <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-8" role="region" aria-labelledby="net-worth-from">
             <CardContent className="gap-4">
-              <CardLabel id="net-worth-from">{t("netWorth.from")}</CardLabel>
+              {desktop ? <h2 id="net-worth-from" className="section-title">{t("netWorth.from")}</h2> : <CardLabel id="net-worth-from">{t("netWorth.from")}</CardLabel>}
               <div
                 role="img"
                 className="flex h-4 gap-1"
