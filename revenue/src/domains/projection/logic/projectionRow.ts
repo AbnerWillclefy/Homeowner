@@ -21,6 +21,8 @@ export interface ProjectionRow {
   /** The current month's bridge only: card bills due after it, and the rest, which the API does not send (end - Leftover - due later). */
   dueLaterCents: number | null;
   carriedInCents: number | null;
+  /** The month's categories, each with what is left of its plan and of its usual spending. */
+  planned: CommitmentMonth["planned"];
 }
 
 export function projectionRow(m: CommitmentMonth, prev?: CommitmentMonth): ProjectionRow {
@@ -36,7 +38,7 @@ export function projectionRow(m: CommitmentMonth, prev?: CommitmentMonth): Proje
   return {
     month: m.month, startCents, incomeCents, incomeReceived, endCents, paceEndCents,
     paceStartCents, toPayCents: toPay(startCents, endCents), paceToPayCents: toPay(paceStartCents, paceEndCents),
-    leftoverCents, paceLeftoverCents: m.paceLeftoverCents ?? null,
+    planned: m.planned, leftoverCents, paceLeftoverCents: m.paceLeftoverCents ?? null,
     dueLaterCents, carriedInCents: endCents === null || leftoverCents === null || dueLaterCents === null ? null : endCents - leftoverCents - dueLaterCents,
   };
 }

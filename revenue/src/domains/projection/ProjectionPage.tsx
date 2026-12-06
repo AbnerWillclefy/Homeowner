@@ -14,6 +14,7 @@ import { ProjectionChart } from "./components/ProjectionChart";
 import { useProjection } from "./hooks/useProjection";
 import { farLimits } from "./logic/farLimits";
 import { plansInProgress } from "./logic/plansInProgress";
+import { shortfall } from "./logic/shortfall";
 import { projectionRow, type Series, seriesCents } from "./logic/projectionRow";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
@@ -22,8 +23,9 @@ const DESKTOP = "(min-width: 1024px)";
 /**
  * "Projeção" at `/projection`: the Month-end balance of each of the next twelve months, by the plan or at the current
  * pace (one at a time), the chosen month's chain, all twelve months (a table on a desktop, a list on a phone), the
- * Spending limits far from the Usual spending, then the Installment plans in progress. It states a forecast and never
- * commands: a month under zero is a minus sign and "Falta". The chosen month and the series are local state (this month
+ * Spending limits far from the Usual spending, then the Installment plans in progress. A month under zero is a minus sign
+ * and "Falta", and its detail card ends with a warning that says what is missing and, as the design draws it, what
+ * could cover it (the previous month's Leftover, a lower saving). The chosen month and the series are local state (this month
  * and by plan at first), not `useMonthParam`, which refuses a future month. Monthly income is edited in Settings.
  */
 export function ProjectionPage() {
@@ -61,7 +63,7 @@ export function ProjectionPage() {
           ) : (
             <>
               <ProjectionChart months={rows.map((r) => r.month)} values={rows.map((r) => seriesCents(r, series) ?? 0)} series={series} onSeries={setSeries} selected={selected.month} onSelect={setChosen} desktop={desktop} />
-              <MonthDetail row={selected} from={from} series={series} />
+              <MonthDetail row={selected} from={from} series={series} short={shortfall(data.months, selected.month, series)} />
             </>
           )}
           {desktop ? (
