@@ -1,5 +1,5 @@
 // Turns what the web app's design-pairs capture wrote (web/e2e/pairs/pairs.capture.ts) into the pull request description:
-// one Before / After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt.
+// one After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt.
 // Usage: BODY=<description> PAIRS_RESULTS=<dir of the capture's JSON files> node web-screenshots.mjs <image url prefix>
 // The PNGs are already in the screenshots worktree: the capture wrote them there (PAIRS_OUT).
 import { readdirSync, readFileSync } from "node:fs";
