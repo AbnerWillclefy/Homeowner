@@ -88,6 +88,8 @@ flowchart TD
     H2 -->|backend then frontend engineer| PR[Pull request opened]
     PR -->|Claude Code Review| RV[Review findings]
     RV -->|engineer applies valid findings| RD[Labelled review-addressed]
+    RD -.->|ui-screenshots fails on the head| UF[Label removed, engineer fixes:<br/>two rounds, then needs-human]
+    UF -.-> PR
     RD --> RT{Risk tier}
     RT -->|low| AM[Merged automatically]
     RT -->|medium| H3([Human approves])
@@ -100,7 +102,7 @@ flowchart TD
 1. **Plan** (`agent-plan-feature.yml`). An issue labelled `feature-request` gets a design overview from the architect, and the product manager breaks it into tickets with acceptance criteria. The request becomes an epic.
 2. **Refine** (`agent-refine.yml`). Labelling `needs-refinement` makes the senior engineer write each ticket's technical notes and label it `ready-for-agent`. A change small enough for one pull request skips planning and starts here.
 3. **Implement** (`agent-implement.yml`). A human labels a ticket `implement`. The engineers check every "Blocked by" issue is closed, build backend first so the frontend works against a real API, check each acceptance criterion against a test or line of code, and open a pull request.
-4. **Review and fix** (`claude-code-review.yml`, `agent-review-fix.yml`). Claude reviews every pull request; the engineer applies the valid findings and labels it `review-addressed`. After two rounds with findings still open, it asks for a human with `needs-human`.
+4. **Review and fix** (`claude-code-review.yml`, `agent-review-fix.yml`). Claude reviews every pull request; the engineer applies the valid findings and labels it `review-addressed`. After two rounds with findings still open, it asks for a human with `needs-human`. When `ui-screenshots` fails on the head of an agent pull request, `ui-screenshots-fix.yml` takes `review-addressed` off and the engineer fixes the cause from the failed log, for two rounds and then `needs-human`; a failure no code fixes (the description, the runner) goes to `needs-human` at once.
 5. **Merge and deploy** (`pr-risk.yml`, `merge-by-risk.yml`). Every pull request states a risk tier, and its changed paths set a floor it cannot go under. Low-risk pull requests merge themselves once checks and review are clean, medium ones once the maintainer approves, and the maintainer merges high ones ([ADR 0015](docs/adr/0015-merge-agent-pull-requests-by-risk-tier.md), [tiers](docs/agents/pr-risk.md)). Staging deploys on every merge.
 
 6. **Learn** (`review-lessons.yml`). Every Monday the senior engineer reads the last 30 days of review outcomes and opens a pull request that turns recurring findings into rules in each area's `CLAUDE.md`, and recurring rejected findings into suppressions in `REVIEW.md`, so each pull request draws fewer findings. Mistakes a linter or test can stop become `Enforce:` tickets instead.

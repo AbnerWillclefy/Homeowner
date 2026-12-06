@@ -5,6 +5,8 @@ name: ui-screenshots
 # e2e fakes), Revenue's under "### Mobile" and "### Desktop" (against .github/scripts/revenue-fake-api.mjs), and a
 # Bedrock-only change under "### pt-BR" and "### English" (from the showcase). The implement runner has no browser,
 # so agent pull requests arrived without them.
+# When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
+# names below by prefix: rename a step only together with .github/scripts/ui-screenshots-fix.sh.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]

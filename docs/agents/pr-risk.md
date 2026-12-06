@@ -43,6 +43,8 @@ The check then labels the pull request `risk:low`, `risk:medium` or `risk:high`.
 
 `merge-by-risk.yml` runs when CI, Claude's review, the review fix or the `pr-risk` check finishes (the last one also runs on the maintainer's reviews), and each run checks every open agent pull request. It runs from `main`, so a pull request cannot change the rules that merge it, and it reads the tier again from scratch. It merges with the agents' token, so the push to `main` starts **Deploy staging**, and with `--match-head-commit`, so a push after the checks stops the merge. If Slack is set up, it posts each merge.
 
+`review-addressed` is taken off while `ui-screenshots` fails on the head (`ui-screenshots-fix.yml`), so an agent pull request waits for the fix.
+
 To run it by hand: Actions, **Merge by risk**, Run workflow, optionally with a pull request number.
 
 A Claude thread blocks the merge while it is unresolved, and a `(design)` finding (a screen that differs from its artboard) also blocks once anyone but Claude replied to it with anything but "Fixed: …", resolved or not: a design finding is fixed, never rejected, so a reply hands the merge to the maintainer (`claude-open-threads.sh`).
