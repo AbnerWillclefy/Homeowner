@@ -310,7 +310,7 @@ func TestTheConsumerNeverReachesTheDatabaseOrAResponse(t *testing.T) {
 
 func TestAnotherUsersReceiptAndItemAre404(t *testing.T) {
 	t.Parallel()
-	_, ana, bia := startReceipts(t)
+	app, ana, bia := startReceipts(t)
 	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
 	biaItem := add(t, bia, map[string]any{"name": "Café"})
 	anaItem := add(t, ana, map[string]any{"name": "Café"})
@@ -325,6 +325,13 @@ func TestAnotherUsersReceiptAndItemAre404(t *testing.T) {
 		t.Error("Bia got Ana's receipt")
 	}
 	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": anaItem}), http.StatusOK)
+	// Bia cannot correct Ana's matched line, and nothing is written.
+	if r := putAmount(bia, id, 1, map[string]any{"amountMilli": 5}); r.Status != http.StatusNotFound {
+		t.Errorf("Bia correcting Ana's line = %d", r.Status)
+	}
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_receipt_lines WHERE amount_milli IS NOT NULL`); n != 0 {
+		t.Errorf("corrected lines = %d", n)
+	}
 }
 
 func TestReceiptRouteWithoutAClientIs503(t *testing.T) {
@@ -459,5 +466,172 @@ func TestGramsPerUnitValidation(t *testing.T) {
 		if r := putLine(ana, id, 1, c.body); r.Status != c.want {
 			t.Errorf("%s: status = %d, want %d (%s)", c.name, r.Status, c.want, r.Raw)
 		}
+	}
+}
+
+func putAmount(c *apitest.Client, receipt string, n int, body any) apitest.Response {
+	return c.Put(fmt.Sprintf("%s/%s/lines/%d/amount", receiptsPath, receipt, n), body)
+}
+
+func lineRow(t *testing.T, app *apitest.App, receipt string, n int) string {
+	t.Helper()
+	var row string
+	err := app.DB.QueryRow(t.Context(), `SELECT concat_ws('|', quantity_milli, unit, unit_price_cents, total_cents, item_id, ignored)
+		FROM finance_pantry_receipt_lines WHERE receipt_id = $1 AND line_no = $2`, receipt, n).Scan(&row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return row
+}
+
+func TestCorrectingAnAmountChangesThePurchaseAndTheDurationButNeverTheReceipt(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	cafe := add(t, ana, map[string]any{"name": "Café"})
+	first := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": cafe}), http.StatusOK)
+	second := post(t, ana, nfcetest.OtherKey, http.StatusCreated).Body["id"].(string)
+	app.Clock.Set(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC))
+	runOut(t, ana, cafe)
+	for _, q := range []string{
+		`UPDATE finance_pantry_receipts SET issued_on = '2026-11-28' WHERE id = $1`,
+		`UPDATE finance_pantry_receipt_lines SET quantity_milli = 2000 WHERE receipt_id = $1 AND line_no = 1`,
+	} {
+		if _, err := app.DB.Exec(t.Context(), q, second); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET quantity_milli = 1000 WHERE receipt_id = $1 AND line_no = 1`, first); err != nil {
+		t.Fatal(err)
+	}
+	detail := func() apitest.Response { return ana.Get("/me/finance/pantry/items/" + cafe) }
+	if r := detail(); r.Body["avgDurationDays"] != float64(20) {
+		t.Fatalf("before = %s", r.Raw)
+	}
+	before, other := lineRow(t, app, first, 1), lineRow(t, app, first, 2)
+
+	// 1 UN lasted 10 days; it was really 0.5 UN, so the latest 2 UN last 40.
+	apitest.ExpectStatus(t, putAmount(ana, first, 1, map[string]any{"amountMilli": 500}), http.StatusNoContent)
+	r := detail()
+	prices := r.Body["prices"].([]any)
+	if r.Body["avgDurationDays"] != float64(40) || prices[1].(map[string]any)["amountMilli"] != float64(500) || prices[0].(map[string]any)["amountMilli"] != float64(2000) {
+		t.Errorf("after = %s", r.Raw)
+	}
+	if got := items(t, ana)[0]; got["avgDurationDays"] != float64(40) || got["durationAmountMilli"] != float64(2000) {
+		t.Errorf("pantry item = %v", got)
+	}
+	if after := lineRow(t, app, first, 1); after != before || lineRow(t, app, first, 2) != other {
+		t.Errorf("the receipt changed: %s, was %s", after, before)
+	}
+
+	// Repeating it changes nothing; another amount replaces it whole.
+	apitest.ExpectStatus(t, putAmount(ana, first, 1, map[string]any{"amountMilli": 500}), http.StatusNoContent)
+	apitest.ExpectStatus(t, putAmount(ana, first, 1, map[string]any{"amountMilli": 2000}), http.StatusNoContent)
+	if r := detail(); r.Body["avgDurationDays"] != float64(10) {
+		t.Errorf("replaced = %s", r.Raw)
+	}
+}
+
+func TestAmountCorrectionValidation(t *testing.T) {
+	t.Parallel()
+	app, ana, bia := startReceipts(t)
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	item := add(t, ana, map[string]any{"name": "Café"})
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": item}), http.StatusOK)
+	apitest.ExpectStatus(t, putLine(ana, id, 2, map[string]any{"ignore": true}), http.StatusOK)
+	ok := map[string]any{"amountMilli": 500}
+
+	invalid := func(r apitest.Response, field string) bool {
+		f, _ := r.Body["fields"].(map[string]any)
+		return r.Status == http.StatusBadRequest && r.Body["error"] == "invalid_amount" && len(f) == 1 && f["amountMilli"] == field
+	}
+	cases := []struct {
+		name string
+		n    int
+		body any
+		code string
+	}{
+		{"unmatched line", 3, ok, "not_matched"},
+		{"ignored line", 2, ok, "not_matched"},
+		{"zero", 1, map[string]any{"amountMilli": 0}, "invalid"},
+		{"negative", 1, map[string]any{"amountMilli": -1}, "invalid"},
+		{"a string", 1, map[string]any{"amountMilli": "500"}, "invalid"},
+		{"a fraction", 1, map[string]any{"amountMilli": 0.5}, "invalid"},
+		{"null", 1, map[string]any{"amountMilli": nil}, "invalid"},
+		{"missing", 1, map[string]any{}, "invalid"},
+		{"over the cap", 1, map[string]any{"amountMilli": 1_000_000_001}, "invalid"},
+		{"an extra key", 1, map[string]any{"amountMilli": 500, "price": 1}, "invalid"},
+		{"not an object", 1, []int{500}, "invalid"},
+		{"an invalid amount on an unmatched line", 3, map[string]any{"amountMilli": 0}, "invalid"},
+	}
+	for _, c := range cases {
+		if r := putAmount(ana, id, c.n, c.body); !invalid(r, c.code) {
+			t.Errorf("%s: %d %s", c.name, r.Status, r.Raw)
+		}
+	}
+	for name, amount := range map[string]int{"1": 1, "the cap": 1_000_000_000} {
+		if r := putAmount(ana, id, 1, map[string]any{"amountMilli": amount}); r.Status != http.StatusNoContent {
+			t.Errorf("%s: %d %s", name, r.Status, r.Raw)
+		}
+	}
+	for name, r := range map[string]apitest.Response{
+		"another User's receipt": putAmount(bia, id, 1, ok),
+		"line 0":                 putAmount(ana, id, 0, ok),
+		"a line past the end":    putAmount(ana, id, 99, ok),
+		"a non-number line":      ana.Put(receiptsPath+"/"+id+"/lines/x/amount", ok),
+		"a non-uuid receipt":     ana.Put(receiptsPath+"/nope/lines/1/amount", ok),
+		"an unknown receipt":     putAmount(ana, "00000000-0000-0000-0000-000000000000", 1, ok),
+	} {
+		if r.Status != http.StatusNotFound {
+			t.Errorf("%s: status %d, want 404", name, r.Status)
+		}
+	}
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_receipt_lines WHERE amount_milli IS NOT NULL`); n != 1 {
+		t.Errorf("corrected lines = %d, want only line 1", n)
+	}
+}
+
+func TestAKindChangeMakesACorrectionStopApplying(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC))
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	item := add(t, ana, map[string]any{"name": "Café"})
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": item}), http.StatusOK)
+	amount := func() any { return pricesOf(t, ana, item)[0]["amountMilli"] }
+
+	apitest.ExpectStatus(t, putAmount(ana, id, 1, map[string]any{"amountMilli": 250}), http.StatusNoContent)
+	if amount() != float64(250) {
+		t.Fatalf("amount = %v, want 250", amount())
+	}
+	apitest.ExpectStatus(t, patch(ana, item, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	if amount() != nil { // a count line, so no weight without grams per unit
+		t.Errorf("after the kind change = %v, want null", amount())
+	}
+	if got := ana.Get("/me/finance/pantry/items/" + item); got.Body["avgDurationDays"] != nil {
+		t.Errorf("duration = %s", got.Raw)
+	}
+	// Corrected in the new kind, the amount is that one; the old one is not read in it.
+	apitest.ExpectStatus(t, putAmount(ana, id, 1, map[string]any{"amountMilli": 300}), http.StatusNoContent)
+	if amount() != float64(300) {
+		t.Errorf("weight correction = %v, want 300", amount())
+	}
+	apitest.ExpectStatus(t, patch(ana, item, map[string]any{"unitKind": "count"}), http.StatusOK)
+	if amount() != float64(1000) { // the line's own quantity again
+		t.Errorf("back in count = %v, want the line's 1000", amount())
+	}
+}
+
+func TestAnItemWithANullKindRefusesACorrection(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	item := add(t, ana, map[string]any{"name": "Café"})
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": item}), http.StatusOK)
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_items SET unit_kind = NULL WHERE id = $1`, item); err != nil {
+		t.Fatal(err)
+	}
+	if r := putAmount(ana, id, 1, map[string]any{"amountMilli": 5}); r.Status != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", r.Status)
 	}
 }

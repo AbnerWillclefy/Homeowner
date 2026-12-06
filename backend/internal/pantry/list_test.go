@@ -360,3 +360,74 @@ func TestChangingTheKindClearsTheListEditsQuantityButNotItsRemoval(t *testing.T)
 		t.Errorf("list = %v", got)
 	}
 }
+
+func TestTheListShowsAWeightItemInKgAndACorrectionMovesIt(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC))
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	queijo := add(t, ana, map[string]any{"name": "Queijo"})
+	apitest.ExpectStatus(t, patch(ana, queijo, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	// A count line of 1 UN with 500 g per unit.
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": queijo, "gramsPerUnit": 500}), http.StatusOK)
+	runOut(t, ana, queijo)
+	var qty, cents int64
+	if err := app.DB.QueryRow(t.Context(), `SELECT quantity_milli, total_cents FROM finance_pantry_receipt_lines WHERE receipt_id = $1 AND line_no = 1`, id).Scan(&qty, &cents); err != nil {
+		t.Fatal(err)
+	}
+	if qty != 1000 {
+		t.Fatalf("line quantity = %d", qty)
+	}
+
+	got := rowsOf(shoppingList(t, ana))
+	if len(got) != 1 || got[0]["unit"] != "KG" || got[0]["quantityMilli"] != float64(500) || got[0]["priceCents"] != float64(cents) || got[0]["unitPriceCents"] != float64((cents*1000+250)/500) {
+		t.Fatalf("list = %v, line total %d", got, cents)
+	}
+	// It was really 250 g: the list asks for 250 and prices that share of the line.
+	apitest.ExpectStatus(t, putAmount(ana, id, 1, map[string]any{"amountMilli": 250}), http.StatusNoContent)
+	got = rowsOf(shoppingList(t, ana))
+	if got[0]["quantityMilli"] != float64(250) || got[0]["unit"] != "KG" || got[0]["priceCents"] != float64(cents) || got[0]["unitPriceCents"] != float64((cents*1000+125)/250) {
+		t.Errorf("corrected = %v", got)
+	}
+	// The User's own quantity still wins, priced from the same line.
+	apitest.ExpectStatus(t, ana.Put(listPath+"/"+queijo, map[string]any{"quantityMilli": 500}), http.StatusNoContent)
+	got = rowsOf(shoppingList(t, ana))
+	if got[0]["quantityMilli"] != float64(500) || got[0]["priceCents"] != float64(cents*2) {
+		t.Errorf("edited = %v", got)
+	}
+}
+
+func TestTheListUsesTheLatestPurchaseThatHasAnAmount(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	first := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	second := post(t, ana, nfcetest.OtherKey, http.StatusCreated).Body["id"].(string)
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipts SET issued_on = '2026-11-25' WHERE id = $1`, second); err != nil {
+		t.Fatal(err)
+	}
+	queijo := add(t, ana, map[string]any{"name": "Queijo"})
+	apitest.ExpectStatus(t, patch(ana, queijo, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	// Both are count lines with no grams per unit: only the older one is corrected.
+	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": queijo}), http.StatusOK)
+	apitest.ExpectStatus(t, putAmount(ana, first, 1, map[string]any{"amountMilli": 700}), http.StatusNoContent)
+	apitest.ExpectStatus(t, putLine(ana, second, 1, map[string]any{"itemId": queijo}), http.StatusOK)
+	runOut(t, ana, queijo)
+
+	if p := pricesOf(t, ana, queijo); len(p) != 2 || p[0]["amountMilli"] != nil || p[1]["amountMilli"] != float64(700) {
+		t.Fatalf("prices = %v", p)
+	}
+	got := rowsOf(shoppingList(t, ana))
+	if len(got) != 1 || got[0]["quantityMilli"] != float64(700) || got[0]["unit"] != "KG" || got[0]["priceCents"] == nil {
+		t.Fatalf("list = %v", got)
+	}
+
+	// Every purchase missing its amount: one unit, no price.
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET amount_milli = NULL, amount_kind = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	got = rowsOf(shoppingList(t, ana))
+	if len(got) != 1 || got[0]["quantityMilli"] != float64(1000) || got[0]["unit"] != "KG" || got[0]["priceCents"] != nil || got[0]["unitPriceCents"] != nil {
+		t.Errorf("list = %v", got)
+	}
+}

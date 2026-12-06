@@ -18,6 +18,8 @@ var (
 	errNotFound  = errors.New("pantry: item not found")
 	errNameTaken = errors.New("pantry: name taken")
 	errNotRanOut = errors.New("pantry: item not ran out")
+	// errNotMatched is a correction of a line that has no item.
+	errNotMatched = errors.New("pantry: line not matched to an item")
 )
 
 // outOfRange is a run-out date the item's latest purchase refuses; its text is
@@ -687,4 +689,44 @@ func (s *Store) MatchLine(ctx context.Context, userID, receiptID string, n int, 
 		return Receipt{}, err
 	}
 	return r, tx.Commit(ctx)
+}
+
+// CorrectAmount records amountMilli as the real amount of line n of the receipt,
+// in the unit kind the line's item has now, replacing any earlier correction.
+// Only the two amount columns change, never a price or a receipt fact. A
+// receipt or line that is not the User's, or an item with no kind, is
+// errNotFound; a line with no item (ignored too) is errNotMatched. The item is
+// locked, so a kind change and a correction run one after the other.
+func (s *Store) CorrectAmount(ctx context.Context, userID, receiptID string, n int, amountMilli int64) error {
+	var item *string
+	err := s.db.QueryRow(ctx, `SELECT item_id FROM finance_pantry_receipt_lines WHERE user_id = $1 AND receipt_id = $2 AND line_no = $3`,
+		userID, receiptID, n).Scan(&item)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if item == nil {
+		return errNotMatched
+	}
+	return s.inLockedItem(ctx, userID, *item, func(tx pgx.Tx) error {
+		var kind *string
+		if err := tx.QueryRow(ctx, `SELECT unit_kind FROM finance_pantry_items WHERE id = $1`, *item).Scan(&kind); err != nil {
+			return err
+		}
+		if kind == nil {
+			return errNotFound
+		}
+		// item_id is re-checked: a rematch may have moved the line while the lock was awaited.
+		tag, err := tx.Exec(ctx, `UPDATE finance_pantry_receipt_lines SET amount_milli = $5, amount_kind = $6
+			WHERE user_id = $1 AND receipt_id = $2 AND line_no = $3 AND item_id = $4`, userID, receiptID, n, *item, amountMilli, *kind)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errNotFound
+		}
+		return nil
+	})
 }

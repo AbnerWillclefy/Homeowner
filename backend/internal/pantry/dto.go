@@ -93,6 +93,11 @@ type matchRequest struct {
 	GramsPerUnit *int64 `json:"gramsPerUnit"`
 }
 
+// amountRequest is the body of an amount correction.
+type amountRequest struct {
+	AmountMilli *int64 `json:"amountMilli"`
+}
+
 // Match is a decoded line choice: an existing item, a new one, or ignore.
 type Match struct {
 	ItemID       string

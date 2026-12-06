@@ -102,6 +102,7 @@ func financeMux(h *finance.Handler, p *pantry.Handler, c *finchat.Handler) http.
 	mux.HandleFunc("POST /me/finance/pantry/receipts", p.AddReceipt)
 	mux.HandleFunc("POST /me/finance/pantry/receipts/photo", p.ReadPhoto)
 	mux.HandleFunc("PUT /me/finance/pantry/receipts/{id}/lines/{n}", p.MatchLine)
+	mux.HandleFunc("PUT /me/finance/pantry/receipts/{id}/lines/{n}/amount", p.CorrectAmount)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not found")
 	})

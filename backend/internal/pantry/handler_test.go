@@ -244,6 +244,7 @@ func TestOffTheAllowlistIs403OnEveryRoute(t *testing.T) {
 		{"GET", "/me/finance/pantry"}, {"POST", "/me/finance/pantry/items"},
 		{"PATCH", base}, {"DELETE", base}, {"POST", base + "/run-outs"}, {"DELETE", base + "/run-outs/latest"},
 		{"PATCH", base + "/run-outs/latest"},
+		{"PUT", "/me/finance/pantry/receipts/" + id + "/lines/1/amount"},
 	}
 	ran := 0
 	for _, rt := range routes {
