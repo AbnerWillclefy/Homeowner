@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { TYPES, type Transaction, type TransactionEdit, type TransactionType } from "../api";
 import type { EditOutcome } from "../hooks/useTransactions";
 import { SPENDING_CATEGORIES, spendingKey, tagOf, type SpendingCategory } from "../logic/categories";
@@ -15,11 +16,16 @@ const NONE = "none";
 
 /**
  * The Transaction's detail, in the side panel: its amount, and its type, Spending Category and Note to change. There is no form
- * and no Save: each change is sent at once, and the page offers Undo. A refusal shows inside the panel, which stays open.
+ * and no Save: each change is sent at once, and the page offers Undo. A refusal, kept by the page, shows inside the panel, which stays open.
  */
-export function EditSheet({ tx, busy, toast, onChange, onClose }: { tx: Transaction; busy: boolean; toast: ReactNode; onChange(edit: TransactionEdit): Promise<EditOutcome>; onClose(): void }) {
+// Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
+const DESKTOP = "(min-width: 1024px)";
+
+export function EditSheet({ tx, busy, refused, toast, onChange, onClose }: { tx: Transaction; busy: boolean; refused: EditOutcome | null; toast: ReactNode; onChange(edit: TransactionEdit): Promise<EditOutcome>; onClose(): void }) {
   const { t, locale } = useI18n();
-  const [refused, setRefused] = useState<EditOutcome | null>(null);
+  const desktop = useMediaQuery(DESKTOP);
+  const pencil = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
   const [text, setText] = useState<string | null>(null);
   const cancelled = useRef(false);
   const date = formatDay(tx.postedOn, locale);
@@ -28,14 +34,13 @@ export function EditSheet({ tx, busy, toast, onChange, onClose }: { tx: Transact
 
   async function send(edit: TransactionEdit | null) {
     if (!edit) return;
-    setRefused(null);
-    const outcome = await onChange(edit);
-    if (outcome === "failed" || outcome === "note-too-long") setRefused(outcome);
+    await onChange(edit);
   }
 
   function saveNote() {
     if (cancelled.current || text === null || tooLong) return;
     const edit = noteEdit(tx, text);
+    refocus.current = true;
     setText(null);
     void send(edit);
   }
@@ -54,11 +59,19 @@ export function EditSheet({ tx, busy, toast, onChange, onClose }: { tx: Transact
       if (event.key !== "Escape") return;
       event.stopPropagation();
       cancelled.current = true;
+      refocus.current = true;
       setText(null);
     };
     window.addEventListener("keydown", cancel, true);
     return () => window.removeEventListener("keydown", cancel, true);
   }, [editing]);
+
+  // The field that had focus is gone: put it back on the pencil that opened it, once a write in flight lets it be focused.
+  useEffect(() => {
+    if (editing || busy || !refocus.current) return;
+    refocus.current = false;
+    pencil.current?.focus();
+  }, [editing, busy]);
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()} title={tx.description} subtitle={`${tx.sourceName} · ${date}`} closeLabel={t("app.close")}>
@@ -107,7 +120,7 @@ export function EditSheet({ tx, busy, toast, onChange, onClose }: { tx: Transact
                 label={t("tx.edit.noteLabel")}
                 autoFocus
                 value={text}
-                onChange={(e) => { setText(e.target.value); setRefused(null); }}
+                onChange={(e) => setText(e.target.value)}
                 onBlur={saveNote}
                 onKeyDown={keys}
                 hint={tx.installment ? t("tx.edit.noteAllParts") : undefined}
@@ -120,7 +133,7 @@ export function EditSheet({ tx, busy, toast, onChange, onClose }: { tx: Transact
               <dt className="text-text-muted">{t("tx.edit.noteLabel")}</dt>
               <dd className="flex min-w-0 items-center gap-2 text-right">
                 <span className="[overflow-wrap:anywhere]">{tx.note ?? "—"}</span>
-                <Button variant="ghost" size="sm" icon={Pencil} className="w-control-sm shrink-0 px-0" disabled={busy} onClick={() => { cancelled.current = false; setText(tx.note ?? ""); }}>
+                <Button ref={pencil} variant="ghost" size={desktop ? "sm" : "md"} icon={Pencil} className={`${desktop ? "w-control-sm" : "w-control-md"} shrink-0 px-0`} disabled={busy} onClick={() => { cancelled.current = false; setText(tx.note ?? ""); }}>
                   <span className="sr-only">{t("tx.edit.noteEdit")}</span>
                 </Button>
               </dd>

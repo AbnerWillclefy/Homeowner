@@ -362,6 +362,33 @@ describe("editing", () => {
     expect((within(dialog).getByRole("combobox", { name: "Type" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("says so on the page when a write fails after the panel was closed", async () => {
+    width(true);
+    month([MERCADO]);
+    let answer!: (r: PatchResult) => void;
+    patch.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    const dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    answer({ kind: "error" });
+    expect((await screen.findByRole("alert")).textContent).toContain("We could not save");
+  });
+
+  it("says so when Undo is refused, and keeps the Toast to try again", async () => {
+    width(true);
+    month([MERCADO]);
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: { ...MERCADO, type: "transfer", spendingCategory: null } });
+    open();
+    const dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    patch.mockResolvedValueOnce({ kind: "error" });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain("We could not save");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
   it("reads the month again once after two writes on different rows, not after each", async () => {
     width(true);
     month([MERCADO, SALARIO]);
@@ -480,6 +507,7 @@ describe("Note", () => {
     await userEvent.keyboard("{Enter}");
     expect(patch).toHaveBeenCalledTimes(1);
     expect(patch).toHaveBeenCalledWith("t1", { note: "" });
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Edit note" })));
   });
 
   it("sends nothing when the Note is unchanged", async () => {
@@ -503,6 +531,7 @@ describe("Note", () => {
     await userEvent.keyboard("{Escape}");
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(screen.getByRole("dialog")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Edit note" })));
     expect(patch).not.toHaveBeenCalled();
     expect(screen.queryByText("Note changed")).toBeNull();
   });
