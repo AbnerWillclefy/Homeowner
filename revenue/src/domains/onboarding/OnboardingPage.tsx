@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { HideValuesProvider } from "../../shared/HideValues";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { BanksStep } from "./components/BanksStep";
 import { CredentialsStep } from "./components/CredentialsStep";
@@ -32,24 +33,26 @@ export function OnboardingPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[35rem] flex-col gap-6 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-2 py-2">
-        <span className="section-title text-brand">{t("app.name")}</span>
-        <span className="body text-text-muted">{t("onboarding.step", { n: step, total: STEPS })}</span>
-      </header>
-      <main id="main" className="flex flex-col gap-6">
-        <div aria-hidden className="flex gap-2">
-          {Array.from({ length: STEPS }, (_, i) => (
-            <i key={i} className={`h-1 flex-1 rounded-full ${i < step ? "bg-brand" : "bg-surface-hover"}`} />
-          ))}
-        </div>
-        <div ref={card} className="flex flex-col gap-6">
-          {step === 1 && <CredentialsStep onNext={next} onSkip={next} />}
-          {step === 2 && <BanksStep onBack={back} onNext={next} onSkip={next} onCredentials={() => setStep(1)} />}
-          {step === 3 && <IncomeStep onBack={back} onNext={next} onSkip={next} />}
-          {step === 4 && <DoneStep onBack={back} onFinish={finish} />}
-        </div>
-      </main>
-    </div>
+    <HideValuesProvider>
+      <div className="mx-auto flex min-h-dvh w-full max-w-[35rem] flex-col gap-6 p-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span className="section-title text-brand">{t("app.name")}</span>
+          <span className="body text-text-muted">{t("onboarding.step", { n: step, total: STEPS })}</span>
+        </header>
+        <main id="main" className="flex flex-col gap-6">
+          <div aria-hidden className="flex gap-2">
+            {Array.from({ length: STEPS }, (_, i) => (
+              <i key={i} className={`h-1 flex-1 rounded-full ${i < step ? "bg-brand" : "bg-surface-hover"}`} />
+            ))}
+          </div>
+          <div ref={card} className="flex flex-col gap-6">
+            {step === 1 && <CredentialsStep onNext={next} onSkip={next} />}
+            {step === 2 && <BanksStep onBack={back} onNext={next} onSkip={next} onCredentials={() => setStep(1)} />}
+            {step === 3 && <IncomeStep onBack={back} onNext={next} onSkip={next} />}
+            {step === 4 && <DoneStep onBack={back} onFinish={finish} />}
+          </div>
+        </main>
+      </div>
+    </HideValuesProvider>
   );
 }

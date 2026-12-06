@@ -344,6 +344,14 @@ describe("OnboardingPage", () => {
       expect(screen.queryByText(/Still importing/)).toBeNull();
     });
 
+    it("hides the amount when hide values is on", async () => {
+      localStorage.setItem("revenue.hideValues", "1");
+      commitments(500_000);
+      await toDone();
+      expect(await screen.findByText(/You can spend in/)).toBeTruthy();
+      expect(screen.queryByText(/1.200,00|1,200\.00/)).toBeNull();
+    });
+
     it("says the amount will change while importing", async () => {
       vi.mocked(sources.getSources).mockResolvedValue(WITH_BANK);
       commitments(500_000);
