@@ -1,17 +1,19 @@
 import { Banner, Card, EmptyState, Skeleton } from "@homeowner/bedrock";
 import { Receipt, SearchX } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { monthLabel } from "../../shared/month/month";
 import { useMonthParam } from "../../shared/month/useMonthParam";
 import { PageHeader } from "../../shared/PageHeader";
 import { useMediaQuery } from "../../shared/useMediaQuery";
-import type { Transaction } from "./api";
+import type { Transaction, TransactionEdit } from "./api";
 import { EditSheet } from "./components/EditSheet";
+import { UndoToast, type UndoChange } from "./components/UndoToast";
 import { Toolbar } from "./components/Toolbar";
 import { TotalsRow } from "./components/TotalsRow";
 import { TransactionsList, TransactionsTable } from "./components/TransactionRows";
-import { useTransactions } from "./hooks/useTransactions";
+import { useTransactions, type EditOutcome } from "./hooks/useTransactions";
+import { applyEdit, undoFor } from "./logic/edit";
 import { filterRows, isFiltered, NO_FILTER } from "./logic/filter";
 import { sourceCount, totalsOf } from "./logic/totals";
 
@@ -22,9 +24,16 @@ export function TransactionsPage() {
   const { t, locale } = useI18n();
   const desktop = useMediaQuery(DESKTOP);
   const { month } = useMonthParam();
-  const { data, loading, failed, reload, notice, edit } = useTransactions(month);
+  const { data, loading, failed, reload, notice, edit, busy } = useTransactions(month);
   const [filter, setFilter] = useState(NO_FILTER);
-  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<UndoChange | null>(null);
+
+  // A notice and the panel belong to the month they were made in.
+  useEffect(() => {
+    setEditingId(null);
+    setToast(null);
+  }, [month]);
 
   const label = monthLabel(month, locale);
   const all = data?.transactions ?? [];
@@ -32,9 +41,27 @@ export function TransactionsPage() {
   const totals = totalsOf(all);
   const plural = (key: "tx.count" | "tx.sources", n: number) => t(n === 1 ? `${key}.one` : `${key}.other`, { n });
   const subtitle = data && all.length > 0 ? t("tx.subtitle", { month: label, count: plural("tx.count", all.length), sources: plural("tx.sources", sourceCount(all)) }) : label;
+  // The panel shows the row as it is now, and closes when the row leaves the list.
+  const editing = all.find((r) => r.id === editingId) ?? null;
   const clear = () => setFilter(NO_FILTER);
   const List = desktop ? TransactionsTable : TransactionsList;
   const Wrap = desktop ? Card : "div";
+
+  /** Sends a change, then offers Undo for it. Undo is a change too, so it is optimistic and busy-tracked, and offers nothing in turn. */
+  async function change(tx: Transaction, body: TransactionEdit, undo = false): Promise<EditOutcome> {
+    const { outcome, before } = await edit(tx, body);
+    if (outcome === "gone") setEditingId(null);
+    if (outcome === "ok" && !undo) setToast({ kind: "type" in body ? "type" : "spendingCategory" in body ? "category" : "note", before, after: applyEdit(before, body) });
+    else if (undo && outcome === "ok") setToast(null);
+    return outcome;
+  }
+
+  async function undoLast(last: UndoChange) {
+    const row = all.find((r) => r.id === last.after.id);
+    if (!row || busy.has(row.id)) return;
+    // A refused Undo keeps the notice, so it can be tried again.
+    if ((await change(row, undoFor(last.before, last.after), true)) === "failed") setToast(last);
+  }
 
   return (
     <section className="flex flex-col gap-6">
@@ -72,14 +99,15 @@ export function TransactionsPage() {
               {rows.length === 0 ? (
                 <EmptyState icon={SearchX} kind="no-results" title={t("tx.noResults.title")} message={t("tx.noResults.message")} action={{ label: t("tx.noResults.clear"), onClick: clear }} />
               ) : (
-                <List rows={rows} caption={t("tx.caption", { month: label })} onEdit={setEditing} />
+                <List rows={rows} caption={t("tx.caption", { month: label })} onEdit={(tx) => setEditingId(tx.id)} />
               )}
             </>
           )}
         </Wrap>
       </div>
 
-      {editing && <EditSheet key={editing.id} tx={editing} onSave={(body) => edit(editing, body)} onClose={() => setEditing(null)} />}
+      {editing && <EditSheet key={editing.id} tx={editing} busy={busy.has(editing.id)} onChange={(body) => change(editing, body)} onClose={() => setEditingId(null)} toast={<UndoToast change={toast} open onClose={() => setToast(null)} onUndo={(last) => void undoLast(last)} />} />}
+      <UndoToast change={toast} open={editing === null} lifted onClose={() => setToast(null)} onUndo={(last) => void undoLast(last)} />
     </section>
   );
 }
