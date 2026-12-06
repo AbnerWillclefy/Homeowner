@@ -93,6 +93,11 @@ type matchRequest struct {
 	GramsPerUnit *int64 `json:"gramsPerUnit"`
 }
 
+// amountRequest is the body of an amount correction.
+type amountRequest struct {
+	AmountMilli *int64 `json:"amountMilli"`
+}
+
 // Match is a decoded line choice: an existing item, a new one, or ignore.
 type Match struct {
 	ItemID       string
@@ -103,8 +108,9 @@ type Match struct {
 	Ignore       bool
 }
 
-// ListRow is one line of the next shopping list. UnitPriceCents and PriceCents
-// are absent for an item never bought.
+// ListRow is one line of the next shopping list. QuantityMilli is in Unit, "KG"
+// (grams) or "UN" (thousandths of a unit). UnitPriceCents, per kg or per unit,
+// and PriceCents are absent for an item with no purchase that has an amount.
 type ListRow struct {
 	ItemID         string  `json:"itemId"`
 	Name           string  `json:"name"`

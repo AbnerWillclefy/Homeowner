@@ -111,8 +111,9 @@ func TestValidateDraft(t *testing.T) {
 func ptr[T any](v T) *T { return &v }
 
 func TestBuildList(t *testing.T) {
-	bought := func(id string, qty, price int64) ListInput {
-		return ListInput{ItemID: id, Name: id, State: RanOut, Unit: "UN", LastQuantityMilli: &qty, LastUnitPriceCents: &price}
+	// bought is an item whose latest purchase has amount milli and cost total cents.
+	bought := func(id string, amount, total int64) ListInput {
+		return ListInput{ItemID: id, Name: id, State: RanOut, Unit: "UN", LastAmountMilli: &amount, LastTotalCents: &total}
 	}
 	cases := []struct {
 		name      string
@@ -145,14 +146,47 @@ func TestBuildList(t *testing.T) {
 					t.Errorf("row = %+v", r)
 				}
 			}},
-		{"0,755 kg at 5990 prices to the rounded cent", []ListInput{func() ListInput { i := bought("a", 755, 5990); i.Unit = "KG"; return i }()}, []string{"a"}, 4522, // 4522.45
+		{"0,755 kg bought for 4522 shows its price per kg", []ListInput{func() ListInput { i := bought("a", 755, 4522); i.Unit = "KG"; return i }()}, []string{"a"}, 4522,
 			func(t *testing.T, rows []ListRow) {
-				if *rows[0].PriceCents != 4522 || rows[0].Unit != "KG" {
+				if *rows[0].PriceCents != 4522 || *rows[0].UnitPriceCents != 5989 || rows[0].Unit != "KG" { // 5989.4
 					t.Errorf("row = %+v", rows[0])
 				}
 			}},
-		{"rounds half up", []ListInput{bought("a", 500, 5)}, []string{"a"}, 3, nil}, // 2.5 -> 3
-		{"total skips unpriced rows", []ListInput{bought("a", 2000, 300), {ItemID: "b", Name: "b", State: RanOut}}, []string{"a", "b"}, 600, nil},
+		{"rounds half up", []ListInput{func() ListInput { i := bought("a", 1000, 5); i.EditQuantityMilli = ptr(int64(500)); return i }()}, []string{"a"}, 3, nil}, // 2.5 -> 3
+		{"scaling the line total beats a rounded unit price", []ListInput{func() ListInput { i := bought("a", 3000, 1000); i.EditQuantityMilli = ptr(int64(9000)); return i }()}, []string{"a"}, 3000,
+			func(t *testing.T, rows []ListRow) {
+				// The unit price rounds to 333, and 9 x 333 = 2997: the row must price from the total instead.
+				if *rows[0].PriceCents != 3000 || *rows[0].UnitPriceCents != 333 {
+					t.Errorf("row = %+v", rows[0])
+				}
+			}},
+		{"a weight item bought as 1 UN of 500 g shows 500 KG, priced from the line", []ListInput{func() ListInput { i := bought("a", 500, 1299); i.Unit = "KG"; return i }()}, []string{"a"}, 1299,
+			func(t *testing.T, rows []ListRow) {
+				r := rows[0]
+				if r.QuantityMilli != 500 || r.Unit != "KG" || *r.PriceCents != 1299 || *r.UnitPriceCents != 2598 {
+					t.Errorf("row = %+v", r)
+				}
+			}},
+		{"a count item from a KG line shows units", []ListInput{bought("a", 4000, 2000)}, []string{"a"}, 2000,
+			func(t *testing.T, rows []ListRow) {
+				if rows[0].QuantityMilli != 4000 || rows[0].Unit != "UN" || *rows[0].UnitPriceCents != 500 {
+					t.Errorf("row = %+v", rows[0])
+				}
+			}},
+		{"no purchase has an amount: one unit, unpriced, in the item's unit", []ListInput{{ItemID: "a", Name: "a", State: RanOut, Unit: "KG"}}, []string{"a"}, 0,
+			func(t *testing.T, rows []ListRow) {
+				r := rows[0]
+				if r.QuantityMilli != 1000 || r.Unit != "KG" || r.UnitPriceCents != nil || r.PriceCents != nil {
+					t.Errorf("row = %+v", r)
+				}
+			}},
+		{"an edit on an unpriced row keeps it unpriced", []ListInput{{ItemID: "a", Name: "a", State: RanOut, EditQuantityMilli: ptr(int64(3000))}}, []string{"a"}, 0,
+			func(t *testing.T, rows []ListRow) {
+				if rows[0].QuantityMilli != 3000 || rows[0].PriceCents != nil {
+					t.Errorf("row = %+v", rows[0])
+				}
+			}},
+		{"total skips unpriced rows", []ListInput{bought("a", 2000, 600), {ItemID: "b", Name: "b", State: RanOut}}, []string{"a", "b"}, 600, nil},
 		{"empty list totals 0", nil, nil, 0, nil},
 	}
 	for _, c := range cases {

@@ -98,6 +98,8 @@ func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
 		httpx.WriteError(w, http.StatusNotFound, "not found")
 	case errors.Is(err, errNameTaken):
 		httpx.WriteError(w, http.StatusConflict, "name_taken")
+	case errors.Is(err, errNotMatched):
+		badAmount(w, "not_matched")
 	case errors.Is(err, errNotRanOut):
 		httpx.WriteError(w, http.StatusConflict, "not_ran_out")
 	case errors.As(err, &bad):
@@ -548,6 +550,38 @@ func (h *Handler) MatchLine(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, rec)
+}
+
+func badAmount(w http.ResponseWriter, code string) {
+	httpx.WriteJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_amount", "fields": map[string]string{"amountMilli": code}})
+}
+
+// CorrectAmount answers PUT /me/finance/pantry/receipts/{id}/lines/{n}/amount
+// with {"amountMilli": 1..maxMilli}: the real amount of a matched line, in its
+// item's kind. The body replaces the earlier correction, so repeating it is safe.
+func (h *Handler) CorrectAmount(w http.ResponseWriter, r *http.Request) {
+	id := itemID(w, r)
+	n, nerr := strconv.ParseInt(r.PathValue("n"), 10, 32)
+	if id == "" {
+		return
+	}
+	if nerr != nil || n < 1 {
+		httpx.WriteError(w, http.StatusNotFound, "not found")
+		return
+	}
+	// Decoded here, not by DecodeBody, so a wrong type or an extra key is a field error too.
+	var req amountRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&req) != nil || req.AmountMilli == nil || *req.AmountMilli < 1 || *req.AmountMilli > maxMilli {
+		badAmount(w, "invalid")
+		return
+	}
+	if err := h.store.CorrectAmount(r.Context(), identity.CurrentUser(r.Context()).ID, id, int(n), *req.AmountMilli); err != nil {
+		h.fail(w, "pantry: correct amount", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ShoppingList answers GET /me/finance/pantry/list.

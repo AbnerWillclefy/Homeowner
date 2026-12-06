@@ -295,7 +295,7 @@ export interface ShoppingListItem {
   quantityMilli: number;
   /** `UN` or `KG`. */
   unit: string;
-  /** Absent for an item never bought; so is `priceCents`, the whole line. */
+  /** Per kg or per unit; absent, like `priceCents` (the whole line), when no purchase has an amount. */
   unitPriceCents?: number;
   priceCents?: number;
 }
