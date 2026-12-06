@@ -7,18 +7,24 @@ import (
 )
 
 // Item is one Pantry item as the API returns it. RanOutOn is set only while
-// the item is ran out; LastPriceCents and AvgDurationDays only once it has a
-// purchase, or a completed purchase-to-run-out cycle.
+// the item is ran out; LastPriceCents once it has a purchase. UnitKind is
+// "weight", "count" or null (never bought, none set). AvgDurationDays is how
+// many days DurationAmountMilli of the item lasts (grams for weight,
+// thousandths of a unit for count), and both are set only once a completed
+// cycle counts.
 type Item struct {
 	ID             string  `json:"id"`
 	Name           string  `json:"name"`
 	PreferredBrand *string `json:"preferredBrand"`
 	Fixed          bool    `json:"fixed"`
+	UnitKind       *string `json:"unitKind"`
 	State          string  `json:"state"`
 	RanOutOn       *string `json:"ranOutOn,omitempty"`
 
 	LastPriceCents  *int64 `json:"lastPriceCents,omitempty"`
 	AvgDurationDays *int   `json:"avgDurationDays,omitempty"`
+
+	DurationAmountMilli *int64 `json:"durationAmountMilli,omitempty"`
 }
 
 // Patch is a decoded PATCH body: nil fields are left alone; BrandSet with a
@@ -28,6 +34,7 @@ type Patch struct {
 	Brand    *string
 	BrandSet bool
 	Fixed    *bool
+	UnitKind *string // Weight or Count
 }
 
 type createRequest struct {
@@ -39,6 +46,7 @@ type patchRequest struct {
 	Name           *string         `json:"name"`
 	PreferredBrand json.RawMessage `json:"preferredBrand"`
 	Fixed          *bool           `json:"fixed"`
+	UnitKind       json.RawMessage `json:"unitKind"`
 }
 
 // Receipt is a saved receipt as the API returns it. The client derives the
@@ -81,15 +89,18 @@ type matchRequest struct {
 	ItemID  *string         `json:"itemId"`
 	NewItem *newItemRequest `json:"newItem"`
 	Ignore  *bool           `json:"ignore"`
+	// GramsPerUnit is the weight of one unit, for a line whose unit does not fit the item's kind.
+	GramsPerUnit *int64 `json:"gramsPerUnit"`
 }
 
 // Match is a decoded line choice: an existing item, a new one, or ignore.
 type Match struct {
-	ItemID   string
-	NewName  string
-	NewBrand *string
-	NewItem  bool
-	Ignore   bool
+	ItemID       string
+	GramsPerUnit *int64
+	NewName      string
+	NewBrand     *string
+	NewItem      bool
+	Ignore       bool
 }
 
 // ListRow is one line of the next shopping list. UnitPriceCents and PriceCents
@@ -113,17 +124,25 @@ type ShoppingList struct {
 	GroceriesLeftCents *int64    `json:"groceriesLeftCents,omitempty"`
 }
 
-// Price is one purchase of an item: the unit price paid at a store on a day.
+// Price is one purchase of an item: the unit price paid at a store on a day,
+// the receipt line it came from (N is the line's number), its raw unit and its
+// amount in the item's kind, null when missing. UnitPriceCents is per Unit, so
+// TotalCents is what the purchase cost.
 type Price struct {
 	IssuedOn       string `json:"issuedOn"`
 	UnitPriceCents int64  `json:"unitPriceCents"`
 	StoreName      string `json:"storeName"`
+	ReceiptID      string `json:"receiptId"`
+	N              int    `json:"n"`
+	Unit           string `json:"unit"`
+	AmountMilli    *int64 `json:"amountMilli"`
+	TotalCents     int64  `json:"totalCents"`
 }
 
 // ItemDetail is the answer of GET pantry/items/{id}; Prices run newest first.
 type ItemDetail struct {
 	Item            Item    `json:"item"`
-	AvgDurationDays *int    `json:"avgDurationDays,omitempty"`
+	AvgDurationDays *int    `json:"avgDurationDays,omitempty"` // the item's, which has its amount
 	Prices          []Price `json:"prices"`
 }
 

@@ -59,6 +59,9 @@ type Groceries interface {
 	GroceriesLeft(ctx context.Context, userID, month string) (*int64, error)
 }
 
+// maxGramsPerUnit caps the weight of one unit at 100 kg.
+const maxGramsPerUnit = 100_000
+
 // maxQuantityMilli caps a list quantity at 1 000 units.
 const maxQuantityMilli = 1_000_000
 
@@ -205,8 +208,15 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			ok = ok && bok
 		}
 	}
+	if req.UnitKind != nil { // present: weight or count; null is refused, it cannot unset a kind
+		var k *string
+		if json.Unmarshal(req.UnitKind, &k) != nil || k == nil || (*k != Weight && *k != Count) {
+			ok = false
+		}
+		p.UnitKind = k
+	}
 	// An explicit null name decodes to nil too, so it counts as absent here.
-	if !ok || (p.Name == nil && !p.BrandSet && p.Fixed == nil) {
+	if !ok || (p.Name == nil && !p.BrandSet && p.Fixed == nil && p.UnitKind == nil) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid item")
 		return
 	}
@@ -522,6 +532,12 @@ func (h *Handler) MatchLine(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if g := req.GramsPerUnit; g != nil {
+		m.GramsPerUnit = g
+		if *g < 1 || *g > maxGramsPerUnit || m.Ignore || m.NewItem {
+			chosen = 0
+		}
+	}
 	if chosen != 1 || (req.Ignore != nil && !*req.Ignore) || (m.NewItem && !validName(m.NewName)) || (req.ItemID != nil && !uuidRe.MatchString(m.ItemID)) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid match")
 		return
@@ -588,7 +604,8 @@ func (h *Handler) Detail(w http.ResponseWriter, r *http.Request) {
 	}
 	out := ItemDetail{Item: f.Item, AvgDurationDays: f.AvgDurationDays, Prices: make([]Price, len(f.purchases))}
 	for i, p := range f.purchases {
-		out.Prices[i] = Price{IssuedOn: p.issuedOn.Format(time.DateOnly), UnitPriceCents: p.unitPriceCents, StoreName: p.storeName}
+		out.Prices[i] = Price{IssuedOn: p.issuedOn.Format(time.DateOnly), UnitPriceCents: p.unitPriceCents, StoreName: p.storeName,
+			ReceiptID: p.receiptID, N: p.lineNo, Unit: p.unit, AmountMilli: p.amountMilli, TotalCents: p.totalCents}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }

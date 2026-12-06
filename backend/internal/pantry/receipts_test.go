@@ -332,3 +332,132 @@ func TestReceiptRouteWithoutAClientIs503(t *testing.T) {
 	app := apitest.Start(t, apitest.WithFinance(apitest.FinanceTestKey(), "ana@example.com"))
 	apitest.ExpectStatus(t, app.SignInAs("ana@example.com").Post(receiptsPath, map[string]any{"code": nfcetest.Key}), http.StatusServiceUnavailable)
 }
+
+func kindOfItem(t *testing.T, c *apitest.Client, id string) any {
+	t.Helper()
+	for _, it := range items(t, c) {
+		if it["id"] == id {
+			return it["unitKind"]
+		}
+	}
+	t.Fatalf("item %s not listed", id)
+	return nil
+}
+
+func pricesOf(t *testing.T, c *apitest.Client, id string) []map[string]any {
+	t.Helper()
+	r := c.Get("/me/finance/pantry/items/" + id)
+	apitest.ExpectStatus(t, r, http.StatusOK)
+	var out []map[string]any
+	for _, p := range r.Body["prices"].([]any) {
+		out = append(out, p.(map[string]any))
+	}
+	return out
+}
+
+func TestTheFirstMatchedLineSetsTheItemsKindAndLaterOnesDoNot(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	if _, err := app.DB.Exec(context.Background(), `UPDATE finance_pantry_receipt_lines SET unit = 'KG' WHERE receipt_id = $1 AND line_no = 2`, id); err != nil {
+		t.Fatal(err)
+	}
+	unit := add(t, ana, map[string]any{"name": "Margarina"})
+	kilo := add(t, ana, map[string]any{"name": "Queijo"})
+	if kindOfItem(t, ana, unit) != nil {
+		t.Fatal("a new item has a kind")
+	}
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": unit}), http.StatusOK)
+	apitest.ExpectStatus(t, putLine(ana, id, 2, map[string]any{"itemId": kilo}), http.StatusOK)
+	if kindOfItem(t, ana, unit) != "count" || kindOfItem(t, ana, kilo) != "weight" {
+		t.Errorf("kinds = %v, %v, want count, weight", kindOfItem(t, ana, unit), kindOfItem(t, ana, kilo))
+	}
+	// A KG line matched to the count item leaves its kind alone.
+	apitest.ExpectStatus(t, putLine(ana, id, 2, map[string]any{"itemId": unit}), http.StatusOK)
+	if kindOfItem(t, ana, unit) != "count" {
+		t.Errorf("kind after a KG line = %v, want count", kindOfItem(t, ana, unit))
+	}
+	// A new item takes its kind from the line it is made from.
+	apitest.ExpectStatus(t, putLine(ana, id, 3, map[string]any{"newItem": map[string]any{"name": "Requeijão"}}), http.StatusOK)
+	for _, it := range items(t, ana) {
+		if it["name"] == "Requeijão" && it["unitKind"] != "count" {
+			t.Errorf("new item kind = %v, want count", it["unitKind"])
+		}
+	}
+}
+
+func TestASavedMatchSetsAnItemsMissingKindOnTheNextReceipt(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	item := add(t, ana, map[string]any{"name": "Margarina"})
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": item}), http.StatusOK)
+	// The item lost its kind (an item made before kinds existed and never bought since).
+	if _, err := app.DB.Exec(context.Background(), `UPDATE finance_pantry_items SET unit_kind = NULL WHERE id = $1`, item); err != nil {
+		t.Fatal(err)
+	}
+	post(t, ana, nfcetest.OtherKey, http.StatusCreated)
+	if got := kindOfItem(t, ana, item); got != "count" {
+		t.Errorf("kind after the saved match = %v, want count", got)
+	}
+}
+
+func TestAConversionGivenOnceAppliesToTheNextReceipt(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	first := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	cheese := add(t, ana, map[string]any{"name": "Queijo"})
+	apitest.ExpectStatus(t, patch(ana, cheese, map[string]any{"unitKind": "weight"}), http.StatusOK)
+
+	// Without the weight of one unit the purchase is missing its amount.
+	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": cheese}), http.StatusOK)
+	if _, err := app.DB.Exec(context.Background(), `UPDATE finance_pantry_receipt_lines SET quantity_milli = 1000 WHERE line_no = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if p := pricesOf(t, ana, cheese); len(p) != 1 || p[0]["amountMilli"] != nil || p[0]["unit"] != "PTE8" {
+		t.Fatalf("without a conversion = %v", p)
+	}
+
+	// 1 UN of 500 g is 500 g, and the older purchase of the same product fits again.
+	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": cheese, "gramsPerUnit": 500}), http.StatusOK)
+	if p := pricesOf(t, ana, cheese); len(p) != 1 || p[0]["amountMilli"] != float64(500) {
+		t.Fatalf("with a conversion = %v", p)
+	}
+	// A later re-match without the field keeps what the User gave.
+	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": cheese}), http.StatusOK)
+	// The next receipt matches on its own, with no prompt.
+	second := post(t, ana, nfcetest.OtherKey, http.StatusCreated)
+	if lines(second)[0]["itemId"] != cheese {
+		t.Fatalf("second trip line 1 = %v", lines(second)[0])
+	}
+	if p := pricesOf(t, ana, cheese); len(p) != 2 || p[0]["amountMilli"] != float64(500) || p[1]["amountMilli"] != float64(500) {
+		t.Errorf("after the next receipt = %v", p)
+	}
+}
+
+func TestGramsPerUnitValidation(t *testing.T) {
+	t.Parallel()
+	_, ana, _ := startReceipts(t)
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	item := add(t, ana, map[string]any{"name": "Queijo"})
+	cases := []struct {
+		name string
+		body any
+		want int
+	}{
+		{"with ignore", map[string]any{"ignore": true, "gramsPerUnit": 500}, 400},
+		{"with a new item", map[string]any{"newItem": map[string]any{"name": "Leite"}, "gramsPerUnit": 500}, 400},
+		{"zero", map[string]any{"itemId": item, "gramsPerUnit": 0}, 400},
+		{"negative", map[string]any{"itemId": item, "gramsPerUnit": -5}, 400},
+		{"over 100 kg", map[string]any{"itemId": item, "gramsPerUnit": 100001}, 400},
+		{"a fraction", map[string]any{"itemId": item, "gramsPerUnit": 2.5}, 400},
+		{"a string", map[string]any{"itemId": item, "gramsPerUnit": "500"}, 400},
+		{"1 g", map[string]any{"itemId": item, "gramsPerUnit": 1}, 200},
+		{"100 kg", map[string]any{"itemId": item, "gramsPerUnit": 100000}, 200},
+	}
+	for _, c := range cases {
+		if r := putLine(ana, id, 1, c.body); r.Status != c.want {
+			t.Errorf("%s: status = %d, want %d (%s)", c.name, r.Status, c.want, r.Raw)
+		}
+	}
+}

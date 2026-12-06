@@ -43,7 +43,7 @@ const latestPurchase = `(SELECT max(rc.issued_on) FROM finance_pantry_receipt_li
 	        JOIN finance_pantry_receipts rc ON rc.id = l.receipt_id WHERE l.item_id = i.id)`
 
 const selectItem = `
-	SELECT i.id, i.name, i.preferred_brand, i.fixed,
+	SELECT i.id, i.name, i.preferred_brand, i.fixed, i.unit_kind,
 	       (SELECT max(r.ran_out_on) FROM finance_pantry_run_outs r WHERE r.item_id = i.id),
 	       ` + latestPurchase + `
 	FROM finance_pantry_items i WHERE i.user_id = $1`
@@ -51,7 +51,7 @@ const selectItem = `
 func scanItem(row pgx.Row) (Item, error) {
 	var it Item
 	var ranOut, purchase *time.Time
-	if err := row.Scan(&it.ID, &it.Name, &it.PreferredBrand, &it.Fixed, &ranOut, &purchase); err != nil {
+	if err := row.Scan(&it.ID, &it.Name, &it.PreferredBrand, &it.Fixed, &it.UnitKind, &ranOut, &purchase); err != nil {
 		return Item{}, err
 	}
 	it.State = StateOf(purchase, ranOut)
@@ -69,6 +69,10 @@ type purchase struct {
 	unit           string
 	unitPriceCents int64
 	storeName      string
+	receiptID      string
+	lineNo         int
+	totalCents     int64
+	amountMilli    *int64 // in the item's kind; nil when missing
 }
 
 // facts is an item with what its purchases and run-outs say about it. The
@@ -102,8 +106,10 @@ func (s *Store) loadFacts(ctx context.Context, userID string, only *string) ([]f
 	}
 	rows.Close()
 	prows, err := s.db.Query(ctx, `
-		SELECT l.item_id, rc.issued_on, l.quantity_milli, l.unit, l.unit_price_cents, rc.store_name
+		SELECT l.item_id, rc.issued_on, l.quantity_milli, l.unit, l.unit_price_cents, rc.store_name,
+		       l.receipt_id, l.line_no, l.total_cents, l.amount_milli, l.amount_kind, m.grams_per_unit
 		FROM finance_pantry_receipt_lines l JOIN finance_pantry_receipts rc ON rc.id = l.receipt_id
+		LEFT JOIN finance_pantry_line_matches m ON m.user_id = l.user_id AND m.line_key = l.line_key
 		WHERE l.user_id = $1 AND l.item_id IS NOT NULL AND ($2::uuid IS NULL OR l.item_id = $2::uuid)
 		ORDER BY rc.issued_on DESC, rc.id, l.line_no`, userID, only)
 	if err != nil {
@@ -113,13 +119,22 @@ func (s *Store) loadFacts(ctx context.Context, userID string, only *string) ([]f
 	for prows.Next() {
 		var id string
 		var p purchase
-		if err := prows.Scan(&id, &p.issuedOn, &p.quantityMilli, &p.unit, &p.unitPriceCents, &p.storeName); err != nil {
+		var corrected *int64
+		var correctedKind *string
+		var gramsPerUnit *int64
+		if err := prows.Scan(&id, &p.issuedOn, &p.quantityMilli, &p.unit, &p.unitPriceCents, &p.storeName,
+			&p.receiptID, &p.lineNo, &p.totalCents, &corrected, &correctedKind, &gramsPerUnit); err != nil {
 			return nil, err
 		}
 		i, ok := at[id]
 		if !ok {
 			continue // created after the items were read
 		}
+		kind := ""
+		if out[i].UnitKind != nil {
+			kind = *out[i].UnitKind
+		}
+		p.amountMilli = AmountOf(kind, p.quantityMilli, p.unit, corrected, correctedKind, gramsPerUnit)
 		out[i].purchases = append(out[i].purchases, p)
 	}
 	if err := prows.Err(); err != nil {
@@ -148,11 +163,11 @@ func (s *Store) loadFacts(ctx context.Context, userID string, only *string) ([]f
 	}
 	for i := range out {
 		f := &out[i]
-		dates := make([]time.Time, len(f.purchases))
+		bought := make([]Bought, len(f.purchases))
 		for j, p := range f.purchases {
-			dates[j] = p.issuedOn
+			bought[j] = Bought{On: p.issuedOn, AmountMilli: p.amountMilli}
 		}
-		f.AvgDurationDays = AvgDuration(dates, f.runOuts)
+		f.AvgDurationDays, f.DurationAmountMilli = Duration(bought, f.runOuts)
 		if len(f.purchases) > 0 {
 			f.LastPriceCents = &f.purchases[0].unitPriceCents
 		}
@@ -269,20 +284,31 @@ func (s *Store) Create(ctx context.Context, userID, name string, brand *string, 
 	return s.get(ctx, userID, id)
 }
 
-// Update changes the fields whose flag is set; a nil brand clears it.
+// Update changes the fields whose flag is set; a nil brand clears it. A new
+// unit kind clears the quantity of the item's list edit, which was in the old
+// unit, and keeps its removal.
 func (s *Store) Update(ctx context.Context, userID, id string, p Patch, now time.Time) (Item, error) {
-	tag, err := s.db.Exec(ctx, `
-		UPDATE finance_pantry_items SET
-			name = CASE WHEN $3 THEN $4 ELSE name END,
-			preferred_brand = CASE WHEN $5 THEN $6 ELSE preferred_brand END,
-			fixed = COALESCE($7, fixed), updated_at = $8
-		WHERE id = $1 AND user_id = $2`,
-		id, userID, p.Name != nil, p.Name, p.BrandSet, p.Brand, p.Fixed, now)
+	err := s.inLockedItem(ctx, userID, id, func(tx pgx.Tx) error {
+		if p.UnitKind != nil {
+			if _, err := tx.Exec(ctx, `
+				UPDATE finance_pantry_list_edits SET quantity_milli = NULL, updated_at = $4
+				WHERE user_id = $1 AND item_id = $2 AND EXISTS (
+					SELECT 1 FROM finance_pantry_items WHERE id = $2 AND unit_kind IS DISTINCT FROM $3::text)`,
+				userID, id, p.UnitKind, now); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(ctx, `
+			UPDATE finance_pantry_items SET
+				name = CASE WHEN $3 THEN $4 ELSE name END,
+				preferred_brand = CASE WHEN $5 THEN $6 ELSE preferred_brand END,
+				fixed = COALESCE($7, fixed), unit_kind = COALESCE($9::text, unit_kind), updated_at = $8
+			WHERE id = $1 AND user_id = $2`,
+			id, userID, p.Name != nil, p.Name, p.BrandSet, p.Brand, p.Fixed, now, p.UnitKind)
+		return nameTaken(err)
+	})
 	if err != nil {
-		return Item{}, nameTaken(err)
-	}
-	if tag.RowsAffected() == 0 {
-		return Item{}, errNotFound
+		return Item{}, err
 	}
 	return s.get(ctx, userID, id)
 }
@@ -495,6 +521,20 @@ func (s *Store) AddReceipt(ctx context.Context, userID, key string, rc nfce.Rece
 		WHERE l.receipt_id = $1 AND m.user_id = $2 AND m.line_key = l.line_key`, id, userID); err != nil {
 		return Receipt{}, false, err
 	}
+	// An item still without a kind takes it from its first line on this receipt.
+	kinds := make([]string, len(rc.Lines))
+	nos := make([]int, len(rc.Lines))
+	for i, l := range rc.Lines {
+		kinds[i], nos[i] = KindOf(l.Unit), i+1
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE finance_pantry_items i SET unit_kind = k.kind
+		FROM (SELECT DISTINCT ON (l.item_id) l.item_id, ks.kind
+			FROM finance_pantry_receipt_lines l JOIN unnest($2::int[], $3::text[]) ks (n, kind) ON ks.n = l.line_no
+			WHERE l.receipt_id = $1 AND l.item_id IS NOT NULL ORDER BY l.item_id, l.line_no) k
+		WHERE i.id = k.item_id AND i.unit_kind IS NULL`, id, nos, kinds); err != nil {
+		return Receipt{}, false, err
+	}
 	if err := clearEdits(ctx, tx, userID, id); err != nil {
 		return Receipt{}, false, err
 	}
@@ -577,16 +617,18 @@ func clearEdits(ctx context.Context, tx pgx.Tx, userID, receiptID string) error 
 
 // MatchLine saves the User's choice for line n of the receipt, creating the
 // item when asked, and applies it to every line of this receipt with the same
-// key. A receipt, line or item that is not the User's is errNotFound.
+// key. The item takes the kind of the line's unit when it has none, and a
+// given weight of one unit is remembered for the product. A receipt, line or
+// item that is not the User's is errNotFound.
 func (s *Store) MatchLine(ctx context.Context, userID, receiptID string, n int, m Match, now time.Time) (Receipt, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return Receipt{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	var key string
-	err = tx.QueryRow(ctx, `SELECT line_key FROM finance_pantry_receipt_lines WHERE user_id = $1 AND receipt_id = $2 AND line_no = $3`,
-		userID, receiptID, n).Scan(&key)
+	var key, unit string
+	err = tx.QueryRow(ctx, `SELECT line_key, unit FROM finance_pantry_receipt_lines WHERE user_id = $1 AND receipt_id = $2 AND line_no = $3`,
+		userID, receiptID, n).Scan(&key, &unit)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Receipt{}, errNotFound
 	}
@@ -599,26 +641,31 @@ func (s *Store) MatchLine(ctx context.Context, userID, receiptID string, n int, 
 	case m.NewItem:
 		var id string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO finance_pantry_items (id, user_id, name, preferred_brand, created_at, updated_at)
-			VALUES (gen_random_uuid(), $1, $2, $3, $4, $4) RETURNING id`, userID, m.NewName, m.NewBrand, now).Scan(&id); err != nil {
+			INSERT INTO finance_pantry_items (id, user_id, name, preferred_brand, unit_kind, created_at, updated_at)
+			VALUES (gen_random_uuid(), $1, $2, $3, $5, $4, $4) RETURNING id`, userID, m.NewName, m.NewBrand, now, KindOf(unit)).Scan(&id); err != nil {
 			return Receipt{}, nameTaken(err)
 		}
 		item = &id
 	default:
 		var id string
-		err := tx.QueryRow(ctx, `SELECT id FROM finance_pantry_items WHERE id = $1 AND user_id = $2`, m.ItemID, userID).Scan(&id)
+		// Locked, so the kind below and a PATCH of it run one after the other.
+		err := tx.QueryRow(ctx, `SELECT id FROM finance_pantry_items WHERE id = $1 AND user_id = $2 FOR UPDATE`, m.ItemID, userID).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Receipt{}, errNotFound
 		}
 		if err != nil {
 			return Receipt{}, err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE finance_pantry_items SET unit_kind = $2 WHERE id = $1 AND unit_kind IS NULL`, id, KindOf(unit)); err != nil {
+			return Receipt{}, err
+		}
 		item = &id
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO finance_pantry_line_matches (user_id, line_key, item_id, ignored, updated_at) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (user_id, line_key) DO UPDATE SET item_id = $3, ignored = $4, updated_at = $5`,
-		userID, key, item, m.Ignore, now); err != nil {
+		INSERT INTO finance_pantry_line_matches (user_id, line_key, item_id, ignored, grams_per_unit, updated_at) VALUES ($1, $2, $3, $4, $6, $5)
+		ON CONFLICT (user_id, line_key) DO UPDATE SET item_id = $3, ignored = $4, updated_at = $5,
+			grams_per_unit = COALESCE($6, finance_pantry_line_matches.grams_per_unit)`,
+		userID, key, item, m.Ignore, now, m.GramsPerUnit); err != nil {
 		return Receipt{}, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE finance_pantry_receipt_lines SET item_id = $4, ignored = $5
