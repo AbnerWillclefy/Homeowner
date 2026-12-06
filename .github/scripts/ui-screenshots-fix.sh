@@ -11,8 +11,8 @@ repo=${GITHUB_REPOSITORY:?}
 agent=${AGENT_LOGIN:-homeowner-agents}
 max_rounds=${MAX_ROUNDS:-2}
 
-edit() { gh pr edit "$pr" -R "$repo" "$@"; }
-comment() { gh pr comment "$pr" -R "$repo" --body "**Frontend Engineer:** $1"; }
+edit() { gh pr edit "$pr" -R "$repo" "$@" >&2; } # stdout of fix mode goes to $GITHUB_OUTPUT: only key=value lines
+comment() { gh pr comment "$pr" -R "$repo" --body "**Frontend Engineer:** $1" >&2; }
 needs_human() { # needs_human <reason> <run link>
   edit --add-label needs-human
   comment "$1 See $2"

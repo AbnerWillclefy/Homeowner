@@ -17,8 +17,8 @@ for ((i = 0; i < ${#args[@]}; i++)); do
 done
 serve() { jq -r "$filter" "$FIX/$1"; }
 case "$*" in
-  "pr edit"*) echo "edit ${*:3}" >>"$FIX/calls" ;;
-  "pr comment"*) echo "comment $*" >>"$FIX/calls" ;;
+  "pr edit"*) echo "edit ${*:3}" >>"$FIX/calls"; echo https://github.com/o/r/pull/7 ;;
+  "pr comment"*) echo "comment $*" >>"$FIX/calls"; echo https://github.com/o/r/pull/7#issuecomment-1 ;;
   "label create"*) echo "label ${*:3}" >>"$FIX/calls" ;;
   "pr view"*) serve pr.json ;;
   "api "*"/check-runs"*) serve checks.json ;;
@@ -55,7 +55,10 @@ check() { # check <name> <one regex per expected write, in order>; no regexes me
   done
   if ((bad)); then echo "FAIL $name"; echo "--- calls:"; cat "$fix/calls"; echo "--- out: $out"; failures=$((failures + 1)); else echo "ok   $name"; fi
 }
-fixrun() { out=$("$here/ui-screenshots-fix.sh" fix 7 99 "${1:-$head}" 2>&1) || true; }
+fixrun() { # stdout only: the workflow appends it to $GITHUB_OUTPUT, so every line must be key=value
+  out=$("$here/ui-screenshots-fix.sh" fix 7 99 "${1:-$head}" 2>/dev/null) || true
+  if grep -qvE '^[a-z_]+=|^$' <<<"$out"; then echo "FAIL fix prints a non key=value line: $out"; failures=$((failures + 1)); fi
+}
 guard() { out=$("$here/ui-screenshots-fix.sh" guard 7 2>&1) || true; }
 
 reset; jq '.author.login = "maintainer"' "$fix/pr.json" >"$fix/t" && mv "$fix/t" "$fix/pr.json"
