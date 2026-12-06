@@ -11,13 +11,13 @@ export function DeleteDataCard() {
   return (
     <Card className="gap-4 border-danger-soft">
       <h2 className="section-title">{t("settings.delete.title")}</h2>
-      <p className="body text-text-muted">{t("settings.delete.hint")}</p>
-      <div>
+      <div className="flex flex-col gap-4 desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between">
+        <p className="body max-w-120 text-text-muted">{t("settings.delete.hint")}</p>
         <Dialog
           open={open}
           onOpenChange={setOpen}
           trigger={
-            <Button variant="secondary" size="lg" className="w-full text-danger desktop:w-auto" loading={deletion.isPending}>
+            <Button variant="secondary" className="w-full text-danger desktop:w-auto" loading={deletion.isPending}>
               {t("settings.delete.open")}
             </Button>
           }
