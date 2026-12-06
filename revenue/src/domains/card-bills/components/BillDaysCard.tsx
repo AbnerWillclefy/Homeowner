@@ -59,7 +59,7 @@ export function BillDaysCard({ card, save }: { card: CardSource; save(closeDay: 
         <p className="caption text-text-muted">{t("cardBills.days.bank")} {t("cardBills.days.clear")}</p>
         {failed && <Banner tone="danger">{t("cardBills.days.failed")}</Banner>}
         {saved && <p role="status" className="caption text-text-muted">{t("cardBills.days.saved")}</p>}
-        <div><Button type="submit" loading={saving}>{t("cardBills.days.save")}</Button></div>
+        <Button type="submit" variant="secondary" size="lg" className="w-full" loading={saving}>{t("cardBills.days.save")}</Button>
       </form>
     </Card>
   );
