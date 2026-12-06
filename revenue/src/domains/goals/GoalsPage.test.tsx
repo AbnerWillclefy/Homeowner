@@ -495,13 +495,17 @@ describe("the Emergency reserve target", () => {
     await waitFor(() => expect(document.activeElement).toBe(set));
   });
 
-  it("shows the no-date label and, on desktop, the on-time badge", async () => {
+  it.each([
+    ["desktop", true, true],
+    ["phone", false, false],
+  ])("shows the no-date label, and the on-time badge only on desktop, on %s", async (_name, desktop, badge) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
     serve();
     open();
     await ready("Carro");
     const reserve = card("Emergency reserve");
     expect(within(reserve).getByText("No date")).toBeTruthy();
-    expect(within(reserve).getByText("On time")).toBeTruthy();
+    expect(within(reserve).queryByText("On time") !== null).toBe(badge);
   });
 });
 
