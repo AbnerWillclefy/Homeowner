@@ -11,7 +11,7 @@ import type { NetWorthPoint } from "../api";
  * Draws only the points it is given, so days before the first sync stay empty; the table holds every value.
  * A hidden value leaves the axis, tooltip, label and table.
  */
-export function NetWorthLine({ series }: { series: NetWorthPoint[] }) {
+export function NetWorthLine({ series, compact = false }: { series: NetWorthPoint[]; compact?: boolean }) {
   const { t, locale } = useI18n();
   const { hidden } = useHideValues();
   const first = series[0]!;
@@ -23,7 +23,7 @@ export function NetWorthLine({ series }: { series: NetWorthPoint[] }) {
     <div className="flex flex-col gap-1">
       <ChartContainer
         label={label}
-        className="h-60"
+        className="h-32 desktop:h-60"
         alternative={
           <Table>
             <TableCaption>{t("netWorth.table")}</TableCaption>
@@ -47,9 +47,9 @@ export function NetWorthLine({ series }: { series: NetWorthPoint[] }) {
         <AreaChart accessibilityLayer={false} data={series} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis dataKey="day" hide />
-          <YAxis orientation="right" hide={hidden} tickCount={3} tickLine={false} axisLine={false} width={72} domain={["auto", "auto"]} tickFormatter={(c: number) => formatAmount(c, { locale, precision: "compact" })} />
+          <YAxis orientation="right" hide={hidden || compact} tickCount={3} tickLine={false} axisLine={false} width={72} domain={["auto", "auto"]} tickFormatter={(c: number) => formatAmount(c, { locale, precision: "compact" })} />
           <Area dataKey="cents" type="monotone" stroke="var(--brand)" strokeWidth={2.5} fill="var(--brand)" fillOpacity={0.12} dot={false} />
-          <ReferenceDot x={last.day} y={last.cents} r={6} fill="var(--brand)" stroke="var(--surface)" strokeWidth={2} aria-hidden className="net-worth-end-dot" />
+          <ReferenceDot x={last.day} y={last.cents} r={6} fill="var(--surface)" stroke="var(--brand)" strokeWidth={2.5} aria-hidden className="net-worth-end-dot" />
           <Tooltip content={<ChartTooltipContent formatValue={money} />} labelFormatter={(d) => formatDay(String(d), locale)} />
         </AreaChart>
       </ChartContainer>

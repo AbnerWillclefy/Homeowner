@@ -1,4 +1,4 @@
-import { Badge, Card, CardContent, CardLabel, DescriptionList, EmptyState, SegmentedControl, Skeleton } from "@homeowner/bedrock";
+import { Badge, Card, CardContent, CardLabel, DescriptionList, EmptyState, List, SegmentedControl, Skeleton } from "@homeowner/bedrock";
 import { Amount, formatAmount, ListRow } from "@homeowner/bedrock/finance";
 import { CreditCard, Landmark, TrendingDown, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
@@ -68,8 +68,11 @@ export function NetWorthPage() {
               <div className="flex flex-wrap items-start justify-between gap-4 max-desktop:flex-col max-desktop:items-stretch">
                 <div className="flex flex-col gap-1">
                   <CardLabel>{t("netWorth.today")}</CardLabel>
-                  <Amount cents={today.totalCents} size="hero" locale={locale} {...hiddenProps} />
-                  <span className="body text-text-muted">{!placeholder && startsLate(data.series, range) ? t("netWorth.startsAt") : t(`netWorth.note.${range}`)}</span>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Amount cents={today.totalCents} size="hero" locale={locale} {...hiddenProps} />
+                    {changeText && <Badge tone={up ? "positive" : "neutral"} icon={up ? TrendingUp : TrendingDown}>{changeText}</Badge>}
+                  </div>
+                  {desktop && <span className="body text-text-muted">{!placeholder && startsLate(data.series, range) ? t("netWorth.startsAt") : t(`netWorth.note.${range}`)}</span>}
                 </div>
                 <SegmentedControl
                   block={!desktop}
@@ -79,13 +82,7 @@ export function NetWorthPage() {
                   options={RANGES.map((r) => ({ value: r, label: t(`netWorth.range.${r}`) }))}
                 />
               </div>
-              {changeText && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Badge tone={up ? "positive" : "neutral"} icon={up ? TrendingUp : TrendingDown}>{changeText}</Badge>
-                  <span className="caption text-text-muted">{t("netWorth.line")}</span>
-                </div>
-              )}
-              <NetWorthLine series={data.series} />
+              <NetWorthLine series={data.series} compact={!desktop} />
             </CardContent>
           </Card>
 
@@ -101,15 +98,15 @@ export function NetWorthPage() {
                   <div key={i} className={`h-full rounded-sm ${["bg-brand", "bg-cat-transport", "bg-danger"][i]}`} style={{ width: `${w}%` }} />
                 ))}
               </div>
-              <ul className="divide-y divide-border">
+              <List className="rounded-none border-0 bg-transparent">
                 {row("/goals", icon(TrendingUp, "bg-brand-soft text-brand"), t("netWorth.investments"), withNames(names.investments && t(names.investments.length === 1 ? "netWorth.count.one" : "netWorth.count.many", { count: names.investments.length }), names.investments), today.investmentsCents, monthBadge(data.monthChange?.investmentsCents))}
                 {row("/sources", icon(Landmark, "bg-cat-transport-soft text-cat-transport"), t("netWorth.accounts"), withNames(null, names.accounts), today.balancesCents, monthBadge(data.monthChange?.balancesCents))}
                 {row("/card-bills", icon(CreditCard, "bg-danger-soft text-danger"), t("netWorth.openBills"), withNames(null, names.cards), -today.cardBillsCents, undefined)}
-              </ul>
+              </List>
             </CardContent>
           </Card>
 
-          <Card className="desktop:col-span-4" role="region" aria-labelledby="net-worth-how">
+          <Card className="desktop:col-span-4 desktop:self-start" role="region" aria-labelledby="net-worth-how">
             <CardContent className="gap-3">
               <CardLabel id="net-worth-how">{t("netWorth.how")}</CardLabel>
               <DescriptionList
@@ -117,10 +114,10 @@ export function NetWorthPage() {
                   { label: t("netWorth.balances"), value: <Amount cents={today.balancesCents} size="sm" locale={locale} {...hiddenProps} /> },
                   { label: t("netWorth.plusInvestments"), value: <Amount cents={today.investmentsCents} size="sm" locale={locale} {...hiddenProps} /> },
                   { label: t("netWorth.cardBills"), value: <Amount cents={today.cardBillsCents} size="sm" locale={locale} {...hiddenProps} /> },
-                  { label: t("netWorth.total"), value: <Amount cents={today.totalCents} size="md" locale={locale} {...hiddenProps} />, total: true },
+                  { label: t("netWorth.total"), value: <Amount cents={today.totalCents} size="sm" locale={locale} {...hiddenProps} />, total: true },
                 ]}
               />
-              <p className="caption text-text-muted">
+              <p className={`${desktop ? "body" : "caption"} text-text-muted`}>
                 {desktop
                   ? [t("netWorth.futureOut"), !placeholder && startsLate(data.series, range) ? t("netWorth.historyFrom", { date: formatDay(data.series[0]!.day, locale) }) : null].filter(Boolean).join(" ")
                   : t("netWorth.gap", { amount: money(today.cardBillsCents) })}
