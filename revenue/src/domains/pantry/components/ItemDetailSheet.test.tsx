@@ -336,6 +336,54 @@ describe("the run-out day", () => {
     await waitFor(() => expect(vi.mocked(api.getPantry).mock.calls.length).toBeGreaterThan(reads));
   });
 
+  it("shows the failure inside the form and keeps the typed day when the write fails", async () => {
+    vi.mocked(api.markRanOut).mockResolvedValue({ kind: "error" });
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    fireEvent.change(dateField(sheet), { target: { value: "2020-01-05" } });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    expect(await within(sheet).findByText(/We could not save/)).toBeTruthy();
+    expect(dateField(sheet).value).toBe("2020-01-05");
+  });
+
+  it("closes the form and reads the Pantry and the item again after a write", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    const pantryReads = vi.mocked(api.getPantry).mock.calls.length;
+    const itemReads = vi.mocked(api.getItem).mock.calls.length;
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(within(sheet).queryByLabelText("Date it ran out")).toBeNull());
+    await waitFor(() => expect(vi.mocked(api.getPantry).mock.calls.length).toBeGreaterThan(pantryReads));
+    await waitFor(() => expect(vi.mocked(api.getItem).mock.calls.length).toBeGreaterThan(itemReads));
+  });
+
+  it("leaves the field unbounded below for an item never bought", async () => {
+    serve(detail({ prices: [] }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    expect(dateField(sheet).min).toBe("");
+    expect(within(sheet).getByText("Up to today")).toBeTruthy();
+  });
+
+  it("returns focus to \"Another day\" after Cancel", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(sheet).getByRole("button", { name: "Another day" })));
+  });
+
+  it("moves focus to \"Change\" once a write turns the item into a run-out", async () => {
+    serve(detail({ prices: PAST }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Another day" }));
+    vi.mocked(api.getPantry).mockResolvedValue([ranOut]);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(sheet).getByRole("button", { name: "Change the date it ran out" })));
+  });
+
   it("says it in pt-BR", async () => {
     serve(detail({ prices: PAST }));
     const { sheet } = await openRice("pt-BR");
