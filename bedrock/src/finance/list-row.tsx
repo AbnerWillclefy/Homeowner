@@ -41,11 +41,11 @@ type ListRowProps = Omit<ComponentProps<"div">, "title"> & {
   action?: RowAction;
 } & ({ hidden?: false; hiddenLabel?: never } | { hidden: true; hiddenLabel: string });
 
-const layout = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-2 text-left text-text";
+const layout = "-mx-2 grid w-[calc(100%+var(--space-16))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-2 py-2 text-left text-text";
 const interactive =
   "min-h-control-lg cursor-pointer rounded-md outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-/** Dividers belong to the list: wrap rows in `<ul className="divide-y divide-border">`. */
+/** The row bleeds 8px past its list on each side, so the list's container needs at least 8px of inline padding. Dividers belong to the list: wrap rows in `<ul className="divide-y divide-border">`. */
 export function ListRow({ leading, title, subtitle, cents, income, end, locale, currency, hidden, hiddenLabel, asChild, action, className, children, ...props }: ListRowProps) {
   const money = { cents, income, locale, currency, size: "sm" } as const;
   const body = (
@@ -55,25 +55,25 @@ export function ListRow({ leading, title, subtitle, cents, income, end, locale, 
         <span className="body-strong truncate">{title}</span>
         {subtitle && <span className="caption truncate text-text-muted">{subtitle}</span>}
       </span>
-      <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
+      <span className="flex shrink-0 flex-col items-end gap-1 whitespace-nowrap">
         {hidden ? <Amount {...money} hidden hiddenLabel={hiddenLabel} /> : <Amount {...money} />}
         {end && <span className="caption text-text-muted">{end}</span>}
       </span>
     </>
   );
   const row = asChild ? (
-    <Slot.Root data-slot="list-row" className={cn(layout, interactive, action && "min-w-0 flex-1", className)} {...props}>
+    <Slot.Root data-slot="list-row" className={cn(layout, interactive, action && "mx-0 w-auto min-w-0 flex-1", className)} {...props}>
       <Slot.Slottable>{children}</Slot.Slottable>
       {body}
     </Slot.Root>
   ) : (
-    <div data-slot="list-row" className={cn(layout, action && "min-w-0 flex-1", className)} {...props}>
+    <div data-slot="list-row" className={cn(layout, action && "mx-0 w-auto min-w-0 flex-1", className)} {...props}>
       {body}
     </div>
   );
   if (!action) return row;
   return (
-    <div className="flex items-center gap-2">
+    <div className="-mx-2 flex items-center gap-2 pr-2">
       {row}
       <Button
         size="sm"

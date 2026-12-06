@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Finance: `ListRow` bleeds 8px past its list on each side (−8px margin, 8px padding), like `.br-listrow`, so its hover reaches past the content. On a row with an `action` the wrapper bleeds and the button lines up with the list's edge. The end column stacks with a 4px gap. The container needs at least 8px of inline padding (#1047).
+
 - Core: `PageHeader` takes `back` (a control before the title in the same row; `shrink-0` is the caller's), for a phone's back link (#862).
 
 - Finance: new `Swatch` (an 8px colour dot, by tone or Spending Category) and `ShareBar` (a 12px bar of category shares with a required `label`), drawn from the Revenue artboards (#862).
