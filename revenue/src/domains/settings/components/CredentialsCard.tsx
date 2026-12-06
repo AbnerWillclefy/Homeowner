@@ -1,4 +1,4 @@
-import { Banner, Button, Card, Dialog, Input, Sheet } from "@homeowner/bedrock";
+import { Banner, Button, Card, Dialog, Input, List, Row, Sheet } from "@homeowner/bedrock";
 import { Ellipsis, Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -35,24 +35,28 @@ function SavedRow({ desktop, onManage }: { desktop: boolean; onManage(): void })
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="body">{t("settings.creds.savedTitle")}</span>
-          <span className="caption text-text-muted">{t("settings.creds.encrypted")}</span>
+          <span className="body text-text-muted tabular-nums">{t("settings.creds.encrypted")}</span>
         </div>
         <Button size="sm" variant="secondary" onClick={onManage}>{t("settings.creds.replace")}</Button>
       </div>
     );
   return (
-    <div className="flex items-center gap-4">
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
-        <Lock className="size-5" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="body-strong">{t("settings.creds.savedTitle")}</span>
-        <span className="caption text-text-muted">{t("settings.creds.encrypted")}</span>
-      </div>
-      <Button icon={Ellipsis} variant="secondary" className="w-control-lg shrink-0 px-0" onClick={onManage}>
-        <span className="sr-only">{t("settings.creds.manage")}</span>
-      </Button>
-    </div>
+    <List>
+      <Row
+        leading={
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
+            <Lock className="size-5" />
+          </span>
+        }
+        title={t("settings.creds.savedTitle")}
+        caption={t("settings.creds.encrypted")}
+        trailing={
+          <Button icon={Ellipsis} variant="secondary" className="size-control-lg shrink-0 rounded-full border-border bg-surface px-0" onClick={onManage}>
+            <span className="sr-only">{t("settings.creds.manage")}</span>
+          </Button>
+        }
+      />
+    </List>
   );
 }
 
