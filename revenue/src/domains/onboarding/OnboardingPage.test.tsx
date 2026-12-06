@@ -248,6 +248,28 @@ describe("OnboardingPage", () => {
       expect(goals.putContribution).not.toHaveBeenCalled();
     });
 
+    it("clears a saved saving when the field is emptied", async () => {
+      vi.mocked(goals.getSavings).mockResolvedValue({ ...SAVINGS, contributionBaseCents: 90_000, reserveSharePercent: 30 });
+      await toIncome();
+      const saving = screen.getByLabelText("How much to save each month") as HTMLInputElement;
+      await waitFor(() => expect(saving.value).toContain("900"));
+      await userEvent.clear(saving);
+      await userEvent.type(screen.getByLabelText("How much comes in each month"), "5000");
+      await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+      await heading("All set");
+      expect(goals.putContribution).toHaveBeenCalledWith(null);
+    });
+
+    it("refuses a zero saving as a field error without writing", async () => {
+      await toIncome();
+      await userEvent.type(screen.getByLabelText("How much comes in each month"), "5000");
+      await userEvent.type(screen.getByLabelText("How much to save each month"), "0");
+      await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+      expect(await screen.findByText("Enter an amount above zero.")).toBeTruthy();
+      expect(settings.putIncome).not.toHaveBeenCalled();
+      expect(goals.putContribution).not.toHaveBeenCalled();
+    });
+
     it("stays on the step with both values when the contribution fails", async () => {
       vi.mocked(goals.putContribution).mockResolvedValue({ kind: "error" });
       await toIncome();

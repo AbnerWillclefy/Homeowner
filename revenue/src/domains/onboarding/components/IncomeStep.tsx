@@ -11,7 +11,7 @@ import { StepActions, StepHeading } from "./StepFrame";
 
 /**
  * Step 3: Monthly income, with what it turns on, and the monthly saving. Same checks and writes as Settings; a failed save keeps what was typed.
- * The saving starts empty (or as saved) and an empty one writes nothing: no amount is ever committed for the User.
+ * The saving starts empty (or as saved) and an empty one from the start writes nothing: no amount is ever committed for the User.
  */
 export function IncomeStep({ onBack, onNext, onSkip }: { onBack(): void; onNext(): void; onSkip(): void }) {
   const { t, locale } = useI18n();
@@ -36,9 +36,11 @@ export function IncomeStep({ onBack, onNext, onSkip }: { onBack(): void; onNext(
     const contribution = savingValue === null ? null : contributionOf({ cents: savingValue, share: String(share) });
     if (contribution && !contribution.ok) return setSavingProblem(t(goalFieldErrorKey("baseCents", "invalid")));
     setSavingProblem(null);
+    // Emptying a saved saving clears it, as Settings does, so the hint's "nothing is set aside" is true.
+    const cleared = typedSaving?.cents === null && savings.data?.contributionBaseCents != null;
     setSaving(true);
     // Both writes are idempotent PUTs, so a retry after one failed sends both again.
-    const ok = (await save(read.cents)) && (!contribution || (await savings.saveContribution({ baseCents: contribution.baseCents, reserveSharePercent: contribution.reserveSharePercent })).kind === "ok");
+    const ok = (await save(read.cents)) && (cleared ? (await savings.saveContribution(null)).kind === "ok" : !contribution || (await savings.saveContribution({ baseCents: contribution.baseCents, reserveSharePercent: contribution.reserveSharePercent })).kind === "ok");
     setSaving(false);
     if (ok) onNext();
     else setFailed(true);
