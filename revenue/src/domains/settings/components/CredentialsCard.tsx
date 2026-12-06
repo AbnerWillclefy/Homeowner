@@ -32,7 +32,7 @@ function SavedRow({ desktop, onManage }: { desktop: boolean; onManage(): void })
   const { t } = useI18n();
   if (desktop)
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="body">{t("settings.creds.savedTitle")}</span>
           <span className="caption text-text-muted">{t("settings.creds.encrypted")}</span>
