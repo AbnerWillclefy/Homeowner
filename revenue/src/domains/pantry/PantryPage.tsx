@@ -21,7 +21,7 @@ const DESKTOP = "(min-width: 1024px)";
 /**
  * "Despensa" at `/pantry`: what is at home and what ran out. One tap on "Acabou" moves the item at once and offers "Desfazer".
  * "Adicionar nota", the header's primary action, opens the receipt Sheet; "Lista de compras" links to the shopping list.
- * The "Novo item" form sits in the "Na despensa" card from 1024px, in a card of its own above the lists below it.
+ * The "Novo item" form sits in the "Na despensa" card from 1024px, in a card of its own after the lists below it, the last thing on the page.
  */
 export function PantryPage() {
   const { t } = useI18n();
@@ -33,17 +33,16 @@ export function PantryPage() {
   const [receipt, setReceipt] = useState(false);
   const receiptOpener = useRef<HTMLElement | null>(null);
   const desktop = useMediaQuery(DESKTOP);
-  // The row a Sheet opened from, and the button in it to hand focus back to: the menu for the edit Sheet, the name for the detail.
-  const opener = useRef<{ id: string; button: string } | null>(null);
+  // The row a Sheet opened from: focus goes back to its name button when the last Sheet or question closes.
+  const opener = useRef<string | null>(null);
 
   const viewing = (data ?? []).find((i) => i.id === viewingId);
 
   useEffect(() => {
-    if (editing || viewing || !opener.current) return;
-    const { id, button } = opener.current;
-    document.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"] ${button}`)?.focus();
+    if (editing || deleting || viewing || !opener.current) return;
+    document.querySelector<HTMLElement>(`[data-item="${CSS.escape(opener.current)}"] [data-open]`)?.focus();
     opener.current = null;
-  }, [editing, viewing]);
+  }, [editing, deleting, viewing]);
 
   const openReceipt = () => { receiptOpener.current = document.activeElement as HTMLElement | null; setReceipt(true); };
   // The Sheet has no trigger of its own, so focus goes back to the header action that opened it.
@@ -75,9 +74,7 @@ export function PantryPage() {
       today={today}
       busy={busy}
       onRanOut={(i) => void ranOut(i)}
-      onOpen={(i) => { opener.current = { id: i.id, button: "[data-open]" }; setViewingId(i.id); }}
-      onEdit={(i) => { opener.current = { id: i.id, button: "[data-menu] button" }; setEditing(i); }}
-      onDelete={setDeleting}
+      onOpen={(i) => { opener.current = i.id; setViewingId(i.id); }}
     />
   );
 
@@ -131,11 +128,6 @@ export function PantryPage() {
                 </div>
                 {out.length === 0 ? <p className="body text-text-muted">{t("pantry.out.none")}</p> : rows(out, t("pantry.outCaption"))}
               </Card>
-              {!desktop && (
-                <Card variant="compact" className="order-first">
-                  <AddItemForm add={add} />
-                </Card>
-              )}
               <Card variant={desktop ? "default" : "compact"} className="min-w-0 desktop:col-span-7">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="section-title">{t("pantry.inHead")}</h2>
@@ -144,6 +136,11 @@ export function PantryPage() {
                 {desktop && <AddItemForm add={add} />}
                 {stock.length === 0 ? <p className="body text-text-muted">{t("pantry.stock.none")}</p> : rows(stock, t("pantry.inCaption"))}
               </Card>
+              {!desktop && (
+                <Card variant="compact">
+                  <AddItemForm add={add} />
+                </Card>
+              )}
             </>
           )}
         </div>
@@ -154,6 +151,8 @@ export function PantryPage() {
             item={viewing}
             busy={busy.has(viewing.id)}
             onRanOut={(i) => { setViewingId(null); void ranOut(i); }}
+            onEdit={(i) => { setViewingId(null); setEditing(i); }}
+            onDelete={(i) => { setViewingId(null); setDeleting(i); }}
             onClose={() => setViewingId(null)}
             onGone={closeGone}
           />
