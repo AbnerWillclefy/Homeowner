@@ -4,6 +4,7 @@ import { Check, ChevronRight, Receipt } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import type { MessageKey } from "../../../shared/i18n/catalogs";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { Bill } from "../../bills/api";
@@ -15,6 +16,16 @@ import { formatDay } from "../logic/month";
 const tile = (
   <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-sunken text-text-muted">
     <Receipt className="size-4" />
+  </span>
+);
+
+// The phone's paid mark: a check on the tile's corner. Decorative, the row's subtitle says "paga".
+const paidTile = (
+  <span className="relative inline-flex">
+    {tile}
+    <span aria-hidden className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full border-2 border-surface bg-positive text-on-brand">
+      <Check className="size-2.5" />
+    </span>
   </span>
 );
 
@@ -35,6 +46,7 @@ export function BillsAlert({ bills, today, setPaid, notice }: Props) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
   const { hidden: isHidden } = useHideValues();
+  const desktop = useMediaQuery("(min-width: 1024px)");
   const [open, setOpen] = useState(false);
   // The Bills marked from the panel, kept so the panel still lists them, now paid, and can undo.
   const [batch, setBatch] = useState<Bill[] | null>(null);
@@ -119,11 +131,12 @@ export function BillsAlert({ bills, today, setPaid, notice }: Props) {
             return (
               <li key={bill.id}>
                 <ListRow
-                  leading={tile}
+                  leading={!desktop && bill.paid ? paidTile : tile}
                   title={bill.name}
-                  subtitle={t(overdue ? "overview.bills.overdue" : "overview.bills.due", { date })}
+                  subtitle={!desktop && bill.paid ? t("overview.bills.paidRow") : t(overdue ? "overview.bills.overdue" : "overview.bills.due", { date })}
+                  className={!desktop ? (bill.paid ? "[&_.caption]:text-positive" : overdue ? "[&_.caption]:text-warning" : undefined) : undefined}
                   cents={bill.paidCents ?? bill.expectedCents}
-                  end={<BillStatus state={billState(bill, today)} />}
+                  end={desktop ? <BillStatus state={billState(bill, today)} /> : undefined}
                   locale={locale}
                   {...hidden}
                 />
