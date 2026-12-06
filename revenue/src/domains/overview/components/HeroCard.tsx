@@ -14,7 +14,8 @@ import { PaceView } from "./PaceView";
 export function HeroCard({ data, income, month }: { data: CommitmentMonth; income: number | null; month: string }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
-  const size = useMediaQuery("(min-width: 1024px)") ? "hero" : "lg";
+  const desktop = useMediaQuery("(min-width: 1024px)");
+  const size = desktop ? "hero" : "lg";
   const days = daysInMonth(month);
   const view = heroView(data, income, days);
   if (view.kind === "none") return null;
@@ -30,7 +31,7 @@ export function HeroCard({ data, income, month }: { data: CommitmentMonth; incom
   }
   const left = view.kind === "left";
   return (
-    <Card variant="hero" aria-labelledby="overview-hero">
+    <Card variant="hero" className={desktop ? undefined : "p-4"} aria-labelledby="overview-hero">
       <div className="flex items-center justify-between gap-2">
         <h2 id="overview-hero" className="card-label">{t(left ? "overview.hero.label" : "overview.hero.labelPast")}</h2>
         {left && view.onPace !== null && (
@@ -49,7 +50,7 @@ export function HeroCard({ data, income, month }: { data: CommitmentMonth; incom
         )}
         {left && view.cents < 0 && <p className="caption text-text-muted">{t("overview.allowance.hintNegative")}</p>}
       </div>
-      {data.pace && <PaceView pace={data.pace} month={month} />}
+      {data.pace && <PaceView pace={data.pace} month={month} compact={!desktop} />}
       {left && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 tabular-nums">
           <span className="body text-text-muted">{t("overview.hero.spent")}</span>

@@ -10,7 +10,7 @@ import { paceView } from "../logic/pace";
  * Money spent so far against the straight line to the month's end, on the hero card. Every value is also in a table for screen
  * readers. With values hidden the sentences carry no amount and the chart ignores the pointer, so its tooltip stays shut.
  */
-export function PaceView({ pace, month }: { pace: Pace; month: string }) {
+export function PaceView({ pace, month, compact }: { pace: Pace; month: string; compact?: boolean }) {
   const { t, locale } = useI18n();
   const { hidden } = useHideValues();
   const hiddenProps = useHiddenProps();
@@ -42,6 +42,7 @@ export function PaceView({ pace, month }: { pace: Pace; month: string }) {
     <div className={hidden ? "pointer-events-none" : undefined}>
       <PaceChart
         variant="hero"
+        className={compact ? "h-26" : undefined}
         days={days}
         limitCents={pace.lineEndCents}
         spent={view.points}

@@ -176,6 +176,7 @@ describe("Overview", () => {
   });
 
   it("shows the result of the month with its parts and the change against the month before", async () => {
+    matchMedia(true);
     api();
     page();
     await heading("Resultado do mês");
@@ -224,7 +225,7 @@ describe("Overview", () => {
   it("hides the change badge when the previous month has no data", async () => {
     api({ history: { status: 200, data: { to: "2026-11", months: [month("2026-10", 0, 0, 0), month("2026-11", 980000, 512741, 120000)] } } });
     page();
-    await heading("Resultado do mês");
+    await heading("Resultado até hoje");
     expect(screen.getByText(/R\$\s3\.472,59/)).toBeTruthy();
     expect(screen.queryByText(/ vs /)).toBeNull();
   });
@@ -391,10 +392,10 @@ describe("Overview", () => {
     expect(screen.getByRole("button", { name: /2 contas a pagar/ })).toBeTruthy();
     const group = screen.getByRole("radiogroup", { name: "Resumo" });
     expect(within(group).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Resultado", "Categorias", "Patrimônio"]);
-    expect(screen.getByRole("heading", { level: 2, name: "Resultado do mês" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Resultado até hoje" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 2, name: "Gastos por categoria" })).toBeNull();
     await userEvent.click(within(group).getByRole("radio", { name: "Categorias" }));
-    expect(screen.queryByRole("heading", { level: 2, name: "Resultado do mês" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: "Resultado até hoje" })).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Gastos por categoria" })).toBeTruthy();
     await userEvent.click(within(group).getByRole("radio", { name: "Patrimônio" }));
     expect(screen.getByRole("heading", { level: 2, name: "Patrimônio" })).toBeTruthy();
@@ -422,12 +423,21 @@ describe("Overview", () => {
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(6);
   });
 
+  it("puts \"até hoje\" in the phone result heading, with no inline text and no link to Projeção", async () => {
+    matchMedia(false);
+    api();
+    page();
+    const card = (await heading("Resultado até hoje")).parentElement!.parentElement!;
+    expect(within(card).queryByText("até hoje")).toBeNull();
+    expect(within(card).queryByRole("link")).toBeNull();
+  });
+
   it("hides the result lines' amounts on a phone", async () => {
     matchMedia(false);
     localStorage.setItem(HIDE_VALUES_STORAGE_KEY, "1");
     api();
     page();
-    await heading("Resultado do mês");
+    await heading("Resultado até hoje");
     const parts = screen.getByText("Entradas").closest("ul")!;
     expect(parts.textContent).not.toMatch(/R\$\s?\d/);
     expect(parts.querySelectorAll("li .rounded-full")).toHaveLength(3); // a swatch per row
@@ -437,7 +447,7 @@ describe("Overview", () => {
     matchMedia(false);
     api();
     page();
-    await heading("Resultado do mês");
+    await heading("Resultado até hoje");
     const { violations } = await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
     expect(violations).toEqual([]);
   });
@@ -446,10 +456,10 @@ describe("Overview", () => {
     matchMedia(false);
     api();
     const phone = page();
-    await heading("Resultado do mês");
+    await heading("Resultado até hoje");
     expect(document.querySelectorAll(".value-hero")).toHaveLength(0);
     expect(within(screen.getByRole("heading", { level: 2, name: "Você ainda pode gastar" }).parentElement!.parentElement!).getAllByText(/R\$/).some((el) => el.classList.contains("value-lg"))).toBe(true);
-    expect(within(screen.getByRole("heading", { level: 2, name: "Resultado do mês" }).parentElement!.parentElement!).getAllByText(/R\$/).some((el) => el.classList.contains("value-md"))).toBe(true);
+    expect(within(screen.getByRole("heading", { level: 2, name: "Resultado até hoje" }).parentElement!.parentElement!).getAllByText(/R\$/).some((el) => el.classList.contains("value-md"))).toBe(true);
     phone.unmount();
     matchMedia(true);
     page();
@@ -481,6 +491,30 @@ describe("Overview", () => {
     expect(bar.querySelectorAll("[data-slot=segment]")).toHaveLength(4);
     expect(card.querySelectorAll("li")).toHaveLength(3);
     expect(within(card).getByText("R$ 3.000,00")).toBeTruthy();
+  });
+
+  it("merges Outros among the top three with the rest into one segment on a phone", async () => {
+    matchMedia(false);
+    const cats = [["housing", 300000], ["other", 200000], ["groceries", 100000], ["transport", 50000]] as const;
+    api({ transactions: { status: 200, data: { categories: cats.map(([category, spentCents]) => ({ category, spentCents })), limits: {}, transactions: [tx("e1", "expense", -300000, "housing")] } } });
+    page();
+    await heading("Você ainda pode gastar");
+    await userEvent.click(screen.getByRole("radio", { name: "Categorias" }));
+    const card = (await heading("Gastos por categoria")).parentElement!.parentElement!;
+    const bar = card.querySelector("[role=img][aria-label]")!;
+    expect(bar.querySelectorAll("[data-slot=segment]")).toHaveLength(3); // housing, other (two parts), groceries
+    expect(bar.getAttribute("aria-label")).toMatch(/Outros .*resto/);
+  });
+
+  it("says nothing was spent, with no share bar, when the month has only income on a phone", async () => {
+    matchMedia(false);
+    api({ transactions: { status: 200, data: { categories: [], limits: {}, transactions: [tx("pay", "income", 500000)] } } });
+    page();
+    await heading("Você ainda pode gastar");
+    await userEvent.click(screen.getByRole("radio", { name: "Categorias" }));
+    const card = (await heading("Gastos por categoria")).parentElement!.parentElement!;
+    expect(within(card).getByText("Ainda não há gasto neste mês.")).toBeTruthy();
+    expect(card.querySelector("[role=img]")).toBeNull();
   });
 
   it("shows one row per category and no rest segment when there are three or fewer", async () => {
@@ -526,6 +560,18 @@ describe("Overview", () => {
     expect(within(dialog).getByText("R$ 129,90")).toBeTruthy();
   });
 
+  it("draws a past-due unpaid bill in the warning tone on a phone sheet, with no badge", async () => {
+    matchMedia(false);
+    api({ bills: { status: 200, data: [bill("b1", "Luz", "2026-11-05", 18000)] } });
+    page();
+    await heading("Você ainda pode gastar");
+    await userEvent.click(await screen.findByRole("button", { name: /1 conta a pagar/ }));
+    const dialog = screen.getByRole("dialog");
+    const row = within(dialog).getByText(/Venceu em 5 de Nov\./).closest("li")!;
+    expect(row.querySelector("[class*='text-warning']")).toBeTruthy();
+    expect(within(dialog).queryByText(/^(Paga|Pendente|Atrasada)$/)).toBeNull();
+  });
+
   it("keeps the status badges in the desktop panel", async () => {
     matchMedia(true);
     api();
@@ -565,7 +611,7 @@ describe("Overview", () => {
     api();
     page("/", "en");
     expect(await heading("You can still spend")).toBeTruthy();
-    expect(screen.getByText("Month result")).toBeTruthy();
+    expect(screen.getByText("Result so far")).toBeTruthy();
     expect(screen.getByRole("img", { name: /under pace/ })).toBeTruthy();
     expect(screen.getByText("+16% vs Oct")).toBeTruthy();
   });
