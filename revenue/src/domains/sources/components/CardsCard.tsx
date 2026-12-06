@@ -18,15 +18,16 @@ interface Props {
   onAddManual(): void;
   onEditManual(card: ManualCard): void;
   onRetryManual(): void;
+  desktop: boolean;
 }
 
 /** The credit cards, each connected one a link to Faturas with its limit, closing day and open bill, then the manual cards (the row opens their form); the foot adds a manual card. */
-export function CardsCard({ sources, manualCards, manualFailed, openBills, onAddManual, onEditManual, onRetryManual }: Props) {
+export function CardsCard({ sources, manualCards, manualFailed, openBills, onAddManual, onEditManual, onRetryManual, desktop }: Props) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
   const total = [...sources, ...manualCards].reduce((n, s) => n + (openBills.get(s.id) ?? 0), 0);
   return (
-    <Card role="group" aria-labelledby="sources-cards">
+    <Card variant={desktop ? "default" : "compact"} role="group" aria-labelledby="sources-cards">
       <div className="flex items-center justify-between gap-2">
         <h2 id="sources-cards" className="card-label text-text-muted">{t("sources.group.cards")}</h2>
         {openBills.size > 0 && <Amount cents={total} size="sm" locale={locale} {...hidden} />}

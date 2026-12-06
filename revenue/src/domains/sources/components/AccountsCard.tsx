@@ -9,13 +9,13 @@ import { RenameSource } from "./RenameSource";
 import { SourceRow } from "./SourceRow";
 
 /** The checking and savings accounts with their balances and, in the heading, the total of the balances read. A row opens the rename form. */
-export function AccountsCard({ sources }: { sources: Source[] }) {
+export function AccountsCard({ sources, desktop }: { sources: Source[]; desktop: boolean }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
   const lines = sources.map((source) => ({ source, balance: balanceLine(source, locale) }));
   const known = lines.flatMap((l) => (l.balance.kind === "known" ? [l.balance.cents] : []));
   return (
-    <Card role="group" aria-labelledby="sources-accounts">
+    <Card variant={desktop ? "default" : "compact"} role="group" aria-labelledby="sources-accounts">
       <div className="flex items-center justify-between gap-2">
         <h2 id="sources-accounts" className="card-label text-text-muted">{t("sources.group.accounts")}</h2>
         {known.length > 0 && <Amount cents={known.reduce((a, b) => a + b, 0)} size="sm" locale={locale} {...hidden} />}

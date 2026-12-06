@@ -60,7 +60,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
   const note = useNote();
   const action = useAction(busy, onPaid);
   return (
-    <ul aria-label={caption} className="divide-y divide-border max-desktop:-mx-2">
+    <ul aria-label={caption} className="divide-y divide-border">
       {rows.map((bill) => {
         const state = billState(bill, today);
         const subtitle = [t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }), note(bill, state)].filter(Boolean).join(" · ");

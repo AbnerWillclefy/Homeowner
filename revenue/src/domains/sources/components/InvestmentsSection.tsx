@@ -34,7 +34,7 @@ export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, 
   const [failed, setFailed] = useState(false);
   const run = async (write: Promise<SaveOutcome>) => setFailed((await write).kind === "failed");
   return (
-    <Card role="group" aria-labelledby="investments-title">
+    <Card variant={desktop ? "default" : "compact"} role="group" aria-labelledby="investments-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="investments-title" className="card-label text-text-muted">{t("investments.title")}</h2>
         <Amount cents={investments.reduce((n, i) => n + i.valueCents, 0)} size="sm" locale={locale} {...hidden} />
