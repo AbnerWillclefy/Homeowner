@@ -51,10 +51,10 @@
 </sc-if>
 <sc-if value="{{qtySheet}}" hint-placeholder-val="{{ false }}">
 <div class="rv-overlay" style="z-index: 20"><div style="flex: 1"></div>
-<div class="br-sheet br-sheet--bottom" role="dialog" aria-label="{{t.qtyOf}} Feijão" style="padding-bottom: 32px"><span class="br-sheet__grab"></span>
-<div class="br-sheet__head"><div class="rv-stack" style="gap: 0"><span class="br-sheet__title">Feijão</span><span class="br-muted">R$ 8,19 {{t.unitEach}}</span></div><button class="br-iconbtn" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></button></div>
-<div class="rv-between"><span class="br-field__label">{{t.qty}}</span><span class="br-stepper" role="group" aria-label="{{t.qtyOf}} Feijão"><button class="br-stepper__btn" style="width: 48px; height: 48px" aria-label="{{t.less}}"><i class="ri ri-minus" aria-hidden="true"></i></button><output class="br-stepper__value">2</output><button class="br-stepper__btn" style="width: 48px; height: 48px" aria-label="{{t.more}}"><i class="ri ri-plus" aria-hidden="true"></i></button></span></div>
-<dl class="rv-dl"><dt class="rv-dl__total">{{t.lineTotal}}</dt><dd class="rv-dl__total">R$ 16,38</dd></dl>
+<div class="br-sheet br-sheet--bottom" role="dialog" aria-label="{{t.qtyOf}} {{sheet.name}}" style="padding-bottom: 32px"><span class="br-sheet__grab"></span>
+<div class="br-sheet__head"><div class="rv-stack" style="gap: 0"><span class="br-sheet__title">{{sheet.name}}</span><span class="br-muted">{{sheet.meta}}</span></div><button class="br-iconbtn" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></button></div>
+<div class="rv-between"><span class="br-field__label">{{t.qty}}</span><span class="br-stepper" role="group" aria-label="{{t.qtyOf}} {{sheet.name}}"><button class="br-stepper__btn" style="width: 48px; height: 48px" aria-label="{{t.less}}"><i class="ri ri-minus" aria-hidden="true"></i></button><output class="br-stepper__value">{{sheet.qty}}</output><button class="br-stepper__btn" style="width: 48px; height: 48px" aria-label="{{t.more}}"><i class="ri ri-plus" aria-hidden="true"></i></button></span></div>
+<dl class="rv-dl"><dt class="rv-dl__total">{{t.lineTotal}}</dt><dd class="rv-dl__total">{{sheet.price}}</dd></dl>
 <button class="br-btn br-btn--ghost br-btn--lg br-btn--block"><i class="ri ri-trash" aria-hidden="true"></i>{{t.removeFromList}}</button>
 </div></div>
 </sc-if>
@@ -66,33 +66,34 @@
 </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["ready","empty","loading","error"],"default":"ready"},"limit":{"editor":"enum","options":["ok","over","none"],"default":"ok"},"qtySheet":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
-// Shopping list, phone. A row is check, name with quantity × price, and the line total; tapping it opens the quantity sheet (prop qtySheet). The expected total and what is left of the groceries limit stay in the dock, in thumb reach.
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["ready","empty","loading","error"],"default":"ready"},"limit":{"editor":"enum","options":["ok","over","none"],"default":"ok"},"qtySheet":{"editor":"boolean","default":false},"qtyKind":{"editor":"enum","options":["count","weight"],"default":"count"},"$preview":{"width":390,"height":844}}'>
+// Shopping list, phone. A row is check, name with quantity × price, and the line total; tapping it opens the quantity sheet (prop qtySheet; qtyKind picks a count line or a weight line). The expected total and what is left of the groceries limit stay in the dock, in thumb reach.
 const COPY = {
-  'pt-BR': { title: 'Lista de compras', subOf: '{a} itens · {b} marcados', pantry: 'Despensa', check: 'Marcar', qtyOf: 'Quantidade de', less: 'Menos', more: 'Mais', remove: 'Remover', back: 'Voltar para a despensa', editQty: 'Mudar quantidade de', qty: 'Quantidade', unitEach: 'cada', lineTotal: 'Total do item', removeFromList: 'Tirar da lista', close: 'Fechar', total: 'Total previsto', left: 'Sobra no limite de mercado', over: 'Passou do limite de mercado em {v}. Dá para comprar mesmo assim.', noLimit: 'Sem limite de mercado.', setLimit: 'Definir', noPrice: 'sem preço ainda', each: '{v} cada', addItem: 'Novo item', addPh: 'Ex.: sal', add: 'Incluir', loading: 'Carregando a lista', error: 'Não deu para carregar a lista.', retry: 'Tentar', emptyTitle: 'Lista vazia', emptyText: 'O que acabar na despensa entra aqui sozinho.', itemsHead: 'Itens', summaryHead: 'Resumo', nav: 'Principal', tabHome: 'Início', tabTx: 'Lançamentos', tabPlan: 'Planejar', tabMore: 'Mais' },
-  en: { title: 'Shopping list', subOf: '{a} items · {b} checked', pantry: 'Pantry', check: 'Check', qtyOf: 'Quantity of', less: 'Less', more: 'More', remove: 'Remove', back: 'Back to the pantry', editQty: 'Change quantity of', qty: 'Quantity', unitEach: 'each', lineTotal: 'Item total', removeFromList: 'Take off the list', close: 'Close', total: 'Expected total', left: 'Left of groceries limit', over: 'Over the groceries limit by {v}. You can still buy.', noLimit: 'No groceries limit.', setLimit: 'Set', noPrice: 'no price yet', each: '{v} each', addItem: 'New item', addPh: 'E.g. salt', add: 'Add', loading: 'Loading the list', error: "Couldn't load the list.", retry: 'Retry', emptyTitle: 'List is empty', emptyText: 'What runs out in the pantry lands here by itself.', itemsHead: 'Items', summaryHead: 'Summary', nav: 'Main', tabHome: 'Home', tabTx: 'Transactions', tabPlan: 'Plan', tabMore: 'More' },
+  'pt-BR': { title: 'Lista de compras', subOf: '{a} itens · {b} marcados', pantry: 'Despensa', check: 'Marcar', qtyOf: 'Quantidade de', less: 'Menos', more: 'Mais', remove: 'Remover', back: 'Voltar para a despensa', editQty: 'Mudar quantidade de', qty: 'Quantidade', unitEach: 'cada', lineTotal: 'Total do item', removeFromList: 'Tirar da lista', close: 'Fechar', total: 'Total previsto', left: 'Sobra no limite de mercado', over: 'Passou do limite de mercado em {v}. Dá para comprar mesmo assim.', noLimit: 'Sem limite de mercado.', setLimit: 'Definir', noPrice: 'sem preço ainda', each: '{v} cada', un: 'un', addItem: 'Novo item', addPh: 'Ex.: sal', add: 'Incluir', loading: 'Carregando a lista', error: 'Não deu para carregar a lista.', retry: 'Tentar', emptyTitle: 'Lista vazia', emptyText: 'O que acabar na despensa entra aqui sozinho.', itemsHead: 'Itens', summaryHead: 'Resumo', nav: 'Principal', tabHome: 'Início', tabTx: 'Lançamentos', tabPlan: 'Planejar', tabMore: 'Mais' },
+  en: { title: 'Shopping list', subOf: '{a} items · {b} checked', pantry: 'Pantry', check: 'Check', qtyOf: 'Quantity of', less: 'Less', more: 'More', remove: 'Remove', back: 'Back to the pantry', editQty: 'Change quantity of', qty: 'Quantity', unitEach: 'each', lineTotal: 'Item total', removeFromList: 'Take off the list', close: 'Close', total: 'Expected total', left: 'Left of groceries limit', over: 'Over the groceries limit by {v}. You can still buy.', noLimit: 'No groceries limit.', setLimit: 'Set', noPrice: 'no price yet', each: '{v} each', un: 'pcs', addItem: 'New item', addPh: 'E.g. salt', add: 'Add', loading: 'Loading the list', error: "Couldn't load the list.", retry: 'Retry', emptyTitle: 'List is empty', emptyText: 'What runs out in the pantry lands here by itself.', itemsHead: 'Items', summaryHead: 'Summary', nav: 'Main', tabHome: 'Home', tabTx: 'Transactions', tabPlan: 'Plan', tabMore: 'More' },
 };
-// Sample list. kg quantities carry three decimals; cents are the price of the whole line.
+// Sample list, as revenue-fake-api.mjs serves it. Weight shows in g under 1 kg and in kg from 1 kg up, stepping by 100 g; count shows in un, stepping by 1.
 const ITEMS = [
   { name: 'Arroz', unit: 2790, q: 1, step: 1, checked: true },
   { name: 'Feijão', unit: 819, q: 2, step: 1, checked: false },
-  { name: 'Queijo minas', unit: 6490, q: 0.45, step: 0.001, kg: true, checked: false },
+  { name: 'Queijo minas', unit: 6490, q: 0.45, step: 0.1, kg: true, checked: false },
   { name: 'Café', unit: 1890, q: 1, step: 1, checked: false },
   { name: 'Sal', unit: null, q: 1, step: 1, checked: false },
-  { name: 'Peito de frango', unit: 2190, q: 1.234, step: 0.001, kg: true, checked: false },
+  { name: 'Peito de frango', unit: 2190, q: 1.234, step: 0.1, kg: true, checked: false },
 ];
 const brl = (c) => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shape = (t, locale, view, limit) => {
-  const num = (v, d) => v.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const amount = (i) => !i.kg ? i.q + ' ' + t.un : i.q < 1 ? Math.round(i.q * 1000) + ' g' : i.q.toLocaleString(locale, { maximumFractionDigits: 3 }) + ' kg';
+  const unitPrice = (i) => i.unit == null ? t.noPrice : i.kg ? brl(i.unit) + '/kg' : t.each.replace('{v}', brl(i.unit));
   const rows = ITEMS.map((i) => {
     const cents = i.unit == null ? null : Math.round(i.unit * i.q);
     return {
       name: i.name, checked: String(i.checked), isChecked: i.checked, atMin: i.q <= i.step,
       deco: i.checked ? 'line-through' : 'none', color: i.checked ? 'var(--text-muted)' : 'var(--text)',
-      qty: i.kg ? num(i.q, 3) + ' kg' : String(i.q),
-      meta: i.unit == null ? t.noPrice : t.each.replace('{v}', brl(i.unit) + (i.kg ? '/kg' : '')),
+      qty: amount(i),
+      meta: unitPrice(i),
       price: cents == null ? '—' : brl(cents),
-      phoneMeta: (i.kg ? num(i.q, 3) + ' kg' : i.q) + ' × ' + (i.unit == null ? t.noPrice : brl(i.unit) + (i.kg ? '/kg' : '')),
+      phoneMeta: amount(i) + ' · ' + unitPrice(i),
     };
   });
   const total = ITEMS.filter((i) => !i.checked && i.unit != null).reduce((s, i) => s + Math.round(i.unit * i.q), 0);
@@ -113,7 +114,7 @@ class Component extends DCLogic {
     const locale = this.props.locale ?? 'pt-BR';
     const t = COPY[locale];
     const s = shape(t, locale === 'en' ? 'en-US' : 'pt-BR', this.props.view ?? 'ready', this.props.limit ?? 'ok');
-    return { theme: this.props.theme ?? 'dark', t, ...s, hasField: !s.isLoading, qtySheet: !!this.props.qtySheet && s.isReady, noLimitNote: !s.hasLimit };
+    return { theme: this.props.theme ?? 'dark', t, ...s, hasField: !s.isLoading, qtySheet: !!this.props.qtySheet && s.isReady, noLimitNote: !s.hasLimit, sheet: s.rows[this.props.qtyKind === 'weight' ? 2 : 1] };
   }
 }
 </script>
