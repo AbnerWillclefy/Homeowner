@@ -29,3 +29,5 @@ export function roleSelectors(side: "app" | "design"): Record<string, string>;
 /** Runs in the page, so it is passed to `page.evaluate` with `roleSelectors(...)` and uses nothing outside itself. */
 export function measureBoxes(selectors: Record<string, string>): Boxes;
 export function compareBoxes(app: Boxes, design: Boxes, threshold?: number): Measure;
+/** Draws red outlines over `boxes` (viewport px); they ignore pointer events. */
+export function outline(page: Page, boxes: { x: number; top: number; width: number; height: number }[]): Promise<void>;
