@@ -22,8 +22,8 @@ const ROWS = [
   ["Notebook Dell", -45_000, "expense", "shopping", "Nubank Ultravioleta", 4, { number: 3, total: 10 }],
   ["Passagem LATAM", -50_000, "expense", "leisure", "Nubank Ultravioleta", 4, { number: 2, total: 6 }],
   ["Amazon", -28_990, "expense", "shopping", "Itaú Click", 3],
-  // The one expense no rule could categorise: the Categories artboards' "Sem categoria" card.
-  ["PIX Pagamento 8841", -4_500, "expense", null, "Itaú", 19],
+  // The one expense no rule could categorise: the Categories artboards' "Sem categoria" card (the artboard dates it the 19th, after TODAY, so the fake uses the 3rd).
+  ["PIX Pagamento 8841", -4_500, "expense", null, "Itaú", 3],
 ];
 
 const SOURCES = [
@@ -51,7 +51,7 @@ function addMonths(from, n) {
 /** The instant `hours` before midday São Paulo time on `today`. */
 const hoursBeforeMidday = (today, hours) => new Date(Date.parse(`${today}T12:00:00-03:00`) - hours * 3_600_000).toISOString();
 
-/** The artboard's November in any month, same days of the month (all on or before TODAY's, but the uncategorised row, which the artboard dates the 19th). */
+/** The artboard's November in any month, same days of the month (all on or before TODAY's). */
 function transactions(month) {
   const rows = ROWS.map(([description, amountCents, type, spendingCategory, sourceName, day, installment = null], i) => ({
     id: `t${i + 1}`, sourceId: SOURCE_ID[sourceName], postedOn: `${month}-${pad(day)}`, countsOn: `${month}-${pad(day)}`, description, sourceName, amountCents, currency: "BRL", type, spendingCategory: spendingCategory ?? (type === "expense" ? "other" : null),
