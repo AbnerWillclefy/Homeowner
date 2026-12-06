@@ -71,28 +71,83 @@ Layout the screen tickets check:
 
 <sc-if value="{{panel}}" hint-placeholder-val="{{ false }}">
 <div class="rv-scrim"></div>
-<aside class="rv-panel" role="dialog" aria-label="{{t.itemSheet}} Arroz">
+<aside class="rv-panel" style="overflow-y: auto" role="dialog" aria-label="{{t.itemSheet}} Arroz">
 <div class="rv-between"><div class="rv-stack" style="gap: 0"><span class="rv-section">Arroz</span><span class="br-muted">Tio João · 5 kg</span></div><button class="br-iconbtn br-iconbtn--sm" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></button></div>
-<span class="br-badge br-badge--brand" style="align-self: flex-start"><i class="ri ri-sm ri-repeat" aria-hidden="true"></i>{{t.always}}</span>
-<div class="rv-split" style="grid-template-columns: 1fr 1fr"><div class="rv-kv"><span class="rv-kv__k">{{t.avg}}</span><span class="br-amount br-amount--md"><span class="br-amount__value">{{t.avgVal}}</span></span></div><div class="rv-kv"><span class="rv-kv__k">{{t.lastPrice}}</span><span class="br-amount br-amount--md"><span class="br-amount__value">R$ 27,90</span></span><span class="br-muted" style="font-size: 12px; line-height: 16px">{{t.lastWhere}}</span></div></div>
+<span class="br-badge br-badge--brand" style="align-self: flex-start; flex: none"><i class="ri ri-sm ri-repeat" aria-hidden="true"></i>{{t.always}}</span>
+<div class="rv-split" style="grid-template-columns: 1fr 1fr"><div class="rv-kv"><span class="rv-kv__k">{{t.avg}}</span><sc-if value="{{counted}}" hint-placeholder-val="{{ true }}"><span style="font: 600 16px/24px var(--font-sans); color: var(--text)">{{lasts}}</span></sc-if><sc-if value="{{noCycle}}" hint-placeholder-val="{{ false }}"><span class="br-muted">{{t.noCycle}}</span></sc-if></div><div class="rv-kv"><span class="rv-kv__k">{{t.lastPrice}}</span><span class="br-amount br-amount--md"><span class="br-amount__value">R$ 27,90</span></span><span class="br-muted" style="font-size: 12px; line-height: 16px">{{t.lastWhere}}</span></div></div>
+<sc-if value="{{inStock}}" hint-placeholder-val="{{ true }}">
+<div class="rv-row" style="flex-wrap: nowrap; gap: 8px"><button class="br-btn br-btn--secondary" style="flex: 1"><i class="ri ri-package-x" aria-hidden="true"></i>{{t.ranOut}}</button><button class="br-btn br-btn--ghost" aria-expanded="{{dateOpen}}">{{t.otherDay}}</button></div>
+</sc-if>
+<sc-if value="{{isOut}}" hint-placeholder-val="{{ false }}">
+<dl class="rv-dl" style="align-items: center"><dt>{{t.ranOutOn}}</dt><dd>12/11<button class="br-btn br-btn--ghost br-btn--sm" aria-expanded="{{dateOpen}}" aria-label="{{t.changeDate}}">{{t.change}}</button></dd></dl>
+</sc-if>
+<sc-if value="{{showDate}}" hint-placeholder-val="{{ false }}">
+<label class="br-field"><span class="br-field__label">{{t.dateLabel}}</span><span class="br-input"><input type="date" value="2026-11-12" min="2026-11-03" max="2026-11-20"></span><span class="br-field__hint">{{t.range}}</span></label>
+<div class="rv-row" style="gap: 8px"><button class="br-btn br-btn--primary">{{t.confirm}}</button><button class="br-btn br-btn--ghost">{{t.cancel}}</button></div>
+</sc-if>
 <span class="br-card__label">{{t.history}}</span>
 <svg class="br-chart" viewBox="0 0 300 120" role="img" aria-label="{{t.historyLabel}}"><line class="grid" x1="0" x2="300" y1="20" y2="20"/><line class="grid" x1="0" x2="300" y2="60" y1="60"/><line class="grid" x1="0" x2="300" y1="100" y2="100"/><path class="area" d="M10 80 L80 60 L150 70 L220 40 L290 30 L290 100 L10 100Z"/><path class="line" d="M10 80 L80 60 L150 70 L220 40 L290 30"/><circle class="end" cx="290" cy="30" r="4"/><text x="10" y="116">jun</text><text x="145" y="116">set</text><text x="265" y="116">nov</text></svg>
+<span class="br-card__label">{{t.buys}}</span>
+<div class="br-list">
+<sc-for list="{{buys}}" as="b" hint-placeholder-count="4">
+<div class="br-listrow" style="grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; cursor: default">
+<span class="br-listrow__main"><span class="br-listrow__title">{{b.where}}</span><sc-if value="{{b.hasQty}}" hint-placeholder-val="{{ true }}"><span class="br-listrow__meta">{{b.qty}}</span></sc-if><sc-if value="{{b.missing}}" hint-placeholder-val="{{ false }}"><span class="br-badge br-badge--warning" style="align-self: flex-start"><i class="ri ri-sm ri-alert" aria-hidden="true"></i>{{t.noWeight}}</span></sc-if></span>
+<span class="br-amount br-amount--sm"><span class="br-amount__value">{{b.total}}</span></span>
+<button class="br-btn br-btn--ghost br-btn--sm" aria-label="{{t.fixOf}} {{b.where}}" aria-expanded="{{b.fixOpen}}">{{t.fix}}</button>
+</div>
+<!-- The correction form opens inline under its row on desktop; on the phone it is a Sheet. -->
+<sc-if value="{{b.fixing}}" hint-placeholder-val="{{ false }}">
+<form class="rv-row" style="flex-wrap: nowrap; gap: 8px; padding: 8px 0 16px" aria-label="{{t.fixTitle}}"><label class="br-field" style="flex: 1"><span class="br-field__label">{{qtyLabel}}</span><span class="br-input"><input inputmode="numeric" value="{{b.fixValue}}" placeholder="{{fixPh}}"></span></label><button class="br-btn br-btn--primary" style="align-self: flex-end" type="submit">{{t.save}}</button><button class="br-btn br-btn--ghost" style="align-self: flex-end" type="button">{{t.cancel}}</button></form>
+</sc-if>
+</sc-for>
+</div>
+<div class="rv-stack" style="gap: 8px; border-top: 1px solid var(--border); padding-top: 16px">
+<span class="br-field__label" id="kind-label">{{t.kind}}</span>
+<div class="br-seg br-seg--block" role="group" aria-labelledby="kind-label"><button aria-pressed="{{isWeight}}">{{t.weight}}</button><button aria-pressed="{{isCount}}">{{t.count}}</button></div>
+<span class="br-field__hint">{{t.kindHint}}</span>
+</div>
 </aside>
 </sc-if>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["ready","empty","loading","error"],"default":"ready"},"panel":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["ready","empty","loading","error"],"default":"ready"},"panel":{"editor":"boolean","default":false},"duration":{"editor":"enum","options":["counted","none"],"default":"counted"},"kind":{"editor":"enum","options":["weight","count"],"default":"weight"},"ranOut":{"editor":"enum","options":["no","yes"],"default":"no"},"dateField":{"editor":"boolean","default":false},"history":{"editor":"enum","options":["ok","missing"],"default":"ok"},"correct":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const COPY = {
-  'pt-BR': { title: 'Despensa', sub: '24 itens · 3 acabaram', subEmpty: '0 itens', list: 'Lista de compras', addReceipt: 'Adicionar nota', outHead: 'Acabaram', inHead: 'Na despensa', out: 'Acabou', ranOut: 'Acabou', ranOutOf: 'Marcar como acabou:', always: 'Sempre comprar', moreOf: 'Mais ações de', close: 'Fechar', addItem: 'Novo item', addPh: 'Ex.: arroz', add: 'Incluir', loading: 'Carregando a despensa', error: 'Não deu para carregar a despensa.', retry: 'Tentar', emptyTitle: 'Despensa vazia', emptyText: 'Inclua um item ou adicione uma nota para ela se encher sozinha.', itemSheet: 'Item', avg: 'Dura em média', avgVal: '22 dias', lastPrice: 'Último preço', lastWhere: 'Mercado Bom Preço · 02/11', history: 'Preço ao longo do tempo', historyLabel: 'Preço do arroz, de R$ 24 a R$ 27,90', forecast: 'Previsão', soon: 'em breve', lasts: 'dura ~{n} dias', lastsNone: 'ainda sem média', outAgo: 'acabou há {n} dias', fixed: 'sempre comprar' },
-  en: { title: 'Pantry', sub: '24 items · 3 ran out', subEmpty: '0 items', list: 'Shopping list', addReceipt: 'Add receipt', outHead: 'Ran out', inHead: 'In the pantry', out: 'Ran out', ranOut: 'Ran out', ranOutOf: 'Mark as ran out:', always: 'Always buy', moreOf: 'More actions for', close: 'Close', addItem: 'New item', addPh: 'E.g. rice', add: 'Add', loading: 'Loading the pantry', error: "Couldn't load the pantry.", retry: 'Retry', emptyTitle: 'Pantry is empty', emptyText: 'Add an item, or add a receipt and it fills itself.', itemSheet: 'Item', avg: 'Lasts on average', avgVal: '22 days', lastPrice: 'Last price', lastWhere: 'Bom Preço market · 11/02', history: 'Price over time', historyLabel: 'Price of rice, from R$ 24 to R$ 27.90', forecast: 'Forecast', soon: 'coming soon', lasts: 'lasts ~{n} days', lastsNone: 'no average yet', outAgo: 'ran out {n} days ago', fixed: 'always buy' },
+  'pt-BR': { title: 'Despensa', sub: '24 itens · 3 acabaram', subEmpty: '0 itens', list: 'Lista de compras', addReceipt: 'Adicionar nota', outHead: 'Acabaram', inHead: 'Na despensa', out: 'Acabou', ranOut: 'Acabou', ranOutOf: 'Marcar como acabou:', always: 'Sempre comprar', moreOf: 'Mais ações de', close: 'Fechar', addItem: 'Novo item', addPh: 'Ex.: arroz', add: 'Incluir', loading: 'Carregando a despensa', error: 'Não deu para carregar a despensa.', retry: 'Tentar', emptyTitle: 'Despensa vazia', emptyText: 'Inclua um item ou adicione uma nota para ela se encher sozinha.', itemSheet: 'Item', avg: 'Duração', lasts1: '{q} dura ~{n} dias', lastsN: '{q} duram ~{n} dias', noCycle: 'Marque "Acabou" uma vez para calcular.', otherDay: 'Foi outro dia', ranOutOn: 'Acabou em', change: 'Alterar', changeDate: 'Alterar a data em que acabou', dateLabel: 'Data em que acabou', range: 'Entre 03/11 e hoje', confirm: 'Confirmar', cancel: 'Cancelar', buys: 'Compras', noWeight: 'Sem peso', fix: 'Corrigir', fixOf: 'Corrigir a quantidade de', fixTitle: 'Corrigir quantidade', qtyG: 'Quantidade (g)', qtyUn: 'Quantidade (un)', save: 'Salvar', un: 'un', kind: 'Medir por', weight: 'Peso', count: 'Unidade', kindHint: 'Ao mudar, compras em outra unidade ficam sem peso.', lastPrice: 'Último preço', lastWhere: 'Mercado Bom Preço · 02/11', history: 'Preço ao longo do tempo', historyLabel: 'Preço do arroz, de R$ 24 a R$ 27,90', forecast: 'Previsão', soon: 'em breve', lasts: 'dura ~{n} dias', lastsNone: 'ainda sem média', outAgo: 'acabou há {n} dias', fixed: 'sempre comprar' },
+  en: { title: 'Pantry', sub: '24 items · 3 ran out', subEmpty: '0 items', list: 'Shopping list', addReceipt: 'Add receipt', outHead: 'Ran out', inHead: 'In the pantry', out: 'Ran out', ranOut: 'Ran out', ranOutOf: 'Mark as ran out:', always: 'Always buy', moreOf: 'More actions for', close: 'Close', addItem: 'New item', addPh: 'E.g. rice', add: 'Add', loading: 'Loading the pantry', error: "Couldn't load the pantry.", retry: 'Retry', emptyTitle: 'Pantry is empty', emptyText: 'Add an item, or add a receipt and it fills itself.', itemSheet: 'Item', avg: 'Lasts', lasts1: '{q} lasts ~{n} days', lastsN: '{q} last ~{n} days', noCycle: 'Mark "Ran out" once to work it out.', otherDay: 'Another day', ranOutOn: 'Ran out on', change: 'Change', changeDate: 'Change the date it ran out', dateLabel: 'Date it ran out', range: 'Between 11/03 and today', confirm: 'Confirm', cancel: 'Cancel', buys: 'Purchases', noWeight: 'No weight', fix: 'Correct', fixOf: 'Correct the amount of', fixTitle: 'Correct amount', qtyG: 'Amount (g)', qtyUn: 'Amount (pcs)', save: 'Save', un: 'pcs', kind: 'Measure by', weight: 'Weight', count: 'Unit', kindHint: 'If you change it, purchases in the other unit lose their weight.', lastPrice: 'Last price', lastWhere: 'Bom Preço market · 11/02', history: 'Price over time', historyLabel: 'Price of rice, from R$ 24 to R$ 27.90', forecast: 'Forecast', soon: 'coming soon', lasts: 'lasts ~{n} days', lastsNone: 'no average yet', outAgo: 'ran out {n} days ago', fixed: 'always buy' },
+};
+// The panel's purchases, newest first: [store, pt-BR date, en date, kg, units, total]. The same as MobilePantryItem's.
+const BUYS = [['Bom Preço', '02/11', '11/02', 5, 1, 'R$ 27,90'], ['Atacadão', '24/09', '09/24', 10, 2, 'R$ 49,80'], ['Bom Preço', '27/08', '08/27', 5, 1, 'R$ 26,50'], ['Atacadão', '31/07', '07/31', 5, 1, 'R$ 24,00']];
+const MISSING = 2;
+// The item panel's props, as MobilePantryItem takes them.
+const panelVals = (t, p, en) => {
+  const weight = (p.kind ?? 'weight') === 'weight';
+  const counted = (p.duration ?? 'counted') === 'counted';
+  const out = p.ranOut === 'yes';
+  const missing = p.history === 'missing';
+  const fixAt = !p.correct ? -1 : missing ? MISSING : 0;
+  const qty = (b) => weight ? (b[3] < 1 ? b[3] * 1000 + ' g' : b[3] + ' kg') : b[4] + ' ' + t.un;
+  const latest = BUYS[0];
+  return {
+    counted, noCycle: !counted,
+    lasts: ((weight ? latest[3] : latest[4]) !== 1 ? t.lastsN : t.lasts1).replace('{q}', qty(latest)).replace('{n}', 22),
+    inStock: !out, isOut: out, dateOpen: String(!!p.dateField), showDate: !!p.dateField,
+    isWeight: String(weight), isCount: String(!weight),
+    qtyLabel: weight ? t.qtyG : t.qtyUn, fixPh: weight ? '500' : '1',
+    buys: BUYS.map((b, i) => {
+      const gap = missing && i === MISSING;
+      return { where: b[0] + ' · ' + b[en ? 2 : 1], qty: qty(b), total: b[5], hasQty: !gap, missing: gap, fixing: i === fixAt, fixOpen: String(i === fixAt), fixValue: gap ? '' : String(weight ? b[3] * 1000 : b[4]) };
+    }),
+  };
 };
 class Component extends DCLogic {
   renderVals() {
-    const t = COPY[this.props.locale ?? 'pt-BR'];
+    const locale = this.props.locale ?? 'pt-BR';
+    const t = COPY[locale];
     const view = this.props.view ?? 'ready';
     const n = (s, v) => s.replace('{n}', v);
     return {
+      ...panelVals(t, this.props, locale === 'en'),
       theme: this.props.theme ?? 'dark',
       t: { ...t, sub: view === 'ready' ? t.sub : view === 'empty' ? t.subEmpty : '' },
       isReady: view === 'ready', isEmpty: view === 'empty', isLoading: view === 'loading', isError: view === 'error',
