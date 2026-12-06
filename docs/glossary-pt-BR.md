@@ -115,7 +115,7 @@ The Pantry is in Revenue, so these words come from `revenue/src/shared/i18n/cata
 |---|---|---|---|
 | Pantry | despensa ("Despensa" as the screen's name) | estoque, inventário, geladeira | The in-stock group is "Na despensa"; a deleted item "sai da despensa". |
 | Pantry item | item (plural "itens") | produto, mercadoria | "Novo item", "Renomear", "Editar item", "Excluir este item?". Its brand is "Marca preferida". |
-| Fixed item | sempre comprar ("Sempre comprar" as the checkbox, "sempre comprar" as the row badge) | item fixo, favorito, recorrente | Described by what it does, not named as a noun. |
+| Fixed item | sempre comprar ("Sempre comprar" as the checkbox, "sempre comprar" in the row's meta line) | item fixo, favorito, recorrente | Described by what it does, not named as a noun. |
 | Ran out | acabou (plural "acabaram") | esgotado, em falta, sem estoque | The button is "Acabou", the group "Acabaram", the row "acabou há {count} dias". Not "esgotado": that is the Drained Check-in level. |
 | Shopping list | lista de compras | lista de mercado, carrinho | The groceries Spending limit beside it is "limite de mercado" ("Sobra no limite de mercado"). |
 | Receipt | nota (short for "nota fiscal") | cupom, recibo, fatura | "Adicionar nota", "Ler QR da nota", "Nota já adicionada". The same word as a Transaction's Note; the two never share a screen, but the native speaker should confirm the overlap is acceptable. "Mercado" names the store ("receipt.store"). |

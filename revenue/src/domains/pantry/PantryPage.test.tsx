@@ -24,7 +24,7 @@ vi.mock("../bills/api", async (original) => ({ ...(await original<typeof import(
 vi.mock("../sources/api", async (original) => ({ ...(await original<typeof import("../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
 const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, ...over });
-const RICE = item({ preferredBrand: "Tio João", fixed: true });
+const RICE = item({ preferredBrand: "Tio João", fixed: true, avgDurationDays: 22 });
 const BEANS = item({ id: "p2", name: "Feijão" });
 const MILK = item({ id: "p3", name: "Leite", state: "ran_out", ranOutOn: "2030-01-08" });
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
@@ -69,14 +69,15 @@ describe("layout and states", () => {
     expect((await screen.findByRole("link", { name: "Shopping list" })).getAttribute("href")).toBe("/pantry/list");
   });
 
-  it("says how long ago an item ran out and its brand, with no always-buy mark, icon or end badge on the row", async () => {
-    serve([RICE, MILK]);
+  it("says how long ago an item ran out and its brand, with the always-buy words in the meta line and no icon or end badge", async () => {
+    serve([RICE, BEANS, MILK]);
     open();
     await screen.findByText("Arroz");
+    expect(within(row("Feijão")).getByText("no average yet")).toBeTruthy();
     expect(within(row("Leite")).getByText("ran out 2 days ago")).toBeTruthy();
     expect(within(row("Leite")).queryByText("Ran out")).toBeNull();
-    expect(within(row("Arroz")).getByText("Tio João")).toBeTruthy();
-    expect(within(row("Arroz")).queryByText(/always buy/i)).toBeNull();
+    expect(within(row("Arroz")).getByText("lasts ~22 days · Tio João · always buy")).toBeTruthy();
+    expect(within(row("Leite")).queryByText(/always buy/i)).toBeNull();
     expect(row("Arroz").querySelector("svg:not(button svg)")).toBeNull();
   });
 

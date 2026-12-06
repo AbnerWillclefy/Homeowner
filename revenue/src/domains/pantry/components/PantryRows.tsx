@@ -15,14 +15,16 @@ interface RowsProps {
   onOpen(item: PantryItem): void;
 }
 
-/** What a row says under its name: how long ago it ran out, and the preferred brand. */
+/** What a row says under its name: how long ago it ran out or how long it lasts, the preferred brand, and \"always buy\". */
 function useMeta() {
   const { t } = useI18n();
   return (item: PantryItem, today: string) => {
     const days = item.ranOutOn ? daysBetween(item.ranOutOn, today) : null;
     return [
       days === null ? null : days === 0 ? t("pantry.ranOutToday") : t(days === 1 ? "pantry.ranOutAgo.one" : "pantry.ranOutAgo.many", { count: days }),
+      item.state === "in_stock" ? (item.avgDurationDays === undefined ? t("pantry.lastsNone") : t(item.avgDurationDays === 1 ? "pantry.lasts.one" : "pantry.lasts.many", { count: item.avgDurationDays })) : null,
       item.preferredBrand,
+      item.fixed ? t("pantry.fixed") : null,
     ].filter(Boolean).join(" · ");
   };
 }
@@ -40,7 +42,7 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
       {rows.map((item) => {
         const line = meta(item, today);
         return (
-          <li key={item.id} data-item={item.id} className="relative flex items-center gap-4 py-1">
+          <li key={item.id} data-item={item.id} className="relative flex min-h-12 items-center gap-4 py-1">
             <span className="flex min-w-0 flex-1 flex-col">
               {/* Its ::after covers the row, so the whole row opens the item while the button's name stays the item's name. */}
               <button
@@ -48,7 +50,7 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
                 aria-haspopup="dialog"
                 data-open
                 onClick={() => onOpen(item)}
-                className="body-strong min-h-11 cursor-pointer truncate rounded-sm text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="body-strong cursor-pointer truncate rounded-sm text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {item.name}
               </button>
@@ -58,12 +60,12 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
               <Button
                 size="sm"
                 variant="secondary"
-                icon={PackageX}
                 loading={busy.has(item.id)}
                 onClick={() => onRanOut(item)}
                 aria-label={t("pantry.ranOutNamed", { name: item.name })}
                 className="relative shrink-0 max-tablet:size-control-lg max-tablet:rounded-full max-tablet:px-0"
               >
+                <PackageX className="size-4 tablet:hidden" aria-hidden />
                 <span className="max-tablet:sr-only">{t("pantry.ranOut")}</span>
               </Button>
             )}

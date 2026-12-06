@@ -136,11 +136,7 @@ export function PantryPage() {
                 {desktop && <AddItemForm add={add} />}
                 {stock.length === 0 ? <p className="body text-text-muted">{t("pantry.stock.none")}</p> : rows(stock, t("pantry.inCaption"))}
               </Card>
-              {!desktop && (
-                <Card variant="compact">
-                  <AddItemForm add={add} />
-                </Card>
-              )}
+              {!desktop && <AddItemForm add={add} />}
             </>
           )}
         </div>
