@@ -249,13 +249,19 @@ describe("states", () => {
   });
 });
 
-describe("editing", () => {
-  const editRow = async (name: string) => {
-    await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
-    return screen.findByRole("dialog");
-  };
+const editRow = async (name: string) => {
+  await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
+  return screen.findByRole("dialog");
+};
+const choose = async (dialog: HTMLElement, field: string, option: string) => {
+  await userEvent.click(within(dialog).getByRole("combobox", { name: field }));
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+};
+const rowOf = (name: string) => screen.getByRole("button", { name, hidden: true }).closest("tr")!;
+const TRANSFER = tx({ id: "t6", description: "Pix para a Ana", type: "transfer", spendingCategory: null, amountCents: -3000 });
 
-  it("shows the detail in the side panel, without the use-for-next-purchases switch", async () => {
+describe("editing", () => {
+  it("shows the detail in the side panel, without the use-for-next-purchases switch or a Save button", async () => {
     width(true);
     month([MERCADO]);
     open();
@@ -263,116 +269,218 @@ describe("editing", () => {
     expect(within(dialog).getByText("Nubank · Jan 5")).toBeTruthy();
     expect(within(dialog).getByText(/150\.00/)).toBeTruthy();
     expect(within(dialog).queryByRole("switch")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Save" })).toBeNull();
+    expect(within(dialog).getByText("Changes here apply at once. A notice with Undo appears below.")).toBeTruthy();
   });
 
-  it("offers the Spending Category only for an expense", async () => {
+  it("offers all four types, and a Category that is disabled with a dash and its hint on a non-Expense", async () => {
     width(true);
     month([MERCADO, SALARIO]);
     open();
     let dialog = await editRow("Mercado");
-    expect(within(dialog).getByRole("combobox", { name: "Spending Category" })).toBeTruthy();
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Income" }));
-    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    expect((within(dialog).getByRole("combobox", { name: "Spending Category" }) as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Type" }));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(options).toEqual(["Income", "Expense", "Transfer", "Saving"]);
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     dialog = await editRow("Salário");
-    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    const category = within(dialog).getByRole("combobox", { name: "Spending Category" }) as HTMLButtonElement;
+    expect(category.disabled).toBe(true);
+    expect(category.textContent).toContain("—");
+    expect(within(dialog).getByText("Transfers and Savings stay out of the month's spending")).toBeTruthy();
   });
 
-  it("updates the row behind the open sheet before the API answers, then keeps the server's row", async () => {
+  it("sends the type the moment it is chosen, with no Save, and the row follows before the API answers", async () => {
     width(true);
     month([MERCADO]);
     let answer!: (r: PatchResult) => void;
     patch.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Saving" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(patch).toHaveBeenCalledWith("t1", { type: "saving" });
-    const row = (await screen.findByRole("button", { name: "Mercado Boa Compra", hidden: true })).closest("tr")!;
-    await waitFor(() => expect(within(row).getByText("Saving")).toBeTruthy());
-    answer({ kind: "ok", transaction: { ...MERCADO, type: "saving", spendingCategory: null } });
-    await waitFor(() => expect(within(row).getByText("Saving")).toBeTruthy());
-    expect(screen.queryByRole("alert")).toBeNull();
+    await choose(dialog, "Type", "Transfer");
+    expect(patch).toHaveBeenCalledWith("t1", { type: "transfer" });
+    await waitFor(() => expect(within(rowOf("Mercado Boa Compra")).getByText("Transfer")).toBeTruthy());
+    const saved = { ...MERCADO, type: "transfer" as const, spendingCategory: null };
+    month([saved]);
+    answer({ kind: "ok", transaction: saved });
+    expect(await screen.findByText("Type changed")).toBeTruthy();
+    expect(within(rowOf("Mercado Boa Compra")).getByText("Transfer")).toBeTruthy();
+    expect(screen.queryAllByRole("alert").filter((a) => a.textContent?.includes("We could not save"))).toHaveLength(0);
   });
 
-  it("changes the category from the select", async () => {
+  it("changes the category at once, shows a Toast, and Undo sends the old one back", async () => {
     width(true);
     month([MERCADO]);
-    const saved = { ...MERCADO, spendingCategory: "pets" as const };
-    patch.mockImplementation(async () => (month([saved]), { kind: "ok", transaction: saved }));
+    let answer!: (r: PatchResult) => void;
+    patch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("combobox", { name: "Spending Category" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Pets" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await choose(dialog, "Spending Category", "Pets");
     expect(patch).toHaveBeenCalledWith("t1", { spendingCategory: "pets" });
-    expect(await screen.findByText("Pets")).toBeTruthy();
+    // The tag changes before the PATCH answers.
+    await waitFor(() => expect(within(rowOf("Mercado Boa Compra")).getByText("Pets")).toBeTruthy());
+    answer({ kind: "ok", transaction: { ...MERCADO, spendingCategory: "pets" } });
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: MERCADO });
+    await userEvent.click(undo);
+    expect(patch).toHaveBeenLastCalledWith("t1", { spendingCategory: "groceries" });
+    await waitFor(() => expect(within(rowOf("Mercado Boa Compra")).getByText("Groceries")).toBeTruthy());
+    expect(within(rowOf("Mercado Boa Compra")).queryByText("Pets")).toBeNull();
   });
 
-  it("rolls the row back and says so inside the sheet, which stays open with the typed Note, when the API refuses", async () => {
+  it("undoes Expense to Transfer with one PATCH that restores the type and the category", async () => {
     width(true);
     month([MERCADO]);
-    patch.mockResolvedValue({ kind: "error" });
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: { ...MERCADO, type: "transfer", spendingCategory: null } });
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Transfer" }));
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "Fone");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect((await within(dialog).findByRole("alert")).textContent).toContain("We could not save");
-    expect((within(dialog).getByRole("textbox", { name: "Note" }) as HTMLInputElement).value).toBe("Fone");
-    const row = screen.getByRole("button", { name: "Mercado Boa Compra", hidden: true }).closest("tr")!;
-    expect(within(row).getByText("Expense")).toBeTruthy();
-    expect(within(row).queryByText("Transfer")).toBeNull();
+    await choose(dialog, "Type", "Transfer");
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: MERCADO });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(patch).toHaveBeenCalledTimes(2);
+    expect(patch).toHaveBeenLastCalledWith("t1", { type: "expense", spendingCategory: "groceries" });
   });
 
-  it("ignores Close while the save is pending, then shows the failure inside the sheet", async () => {
+  it("restores the row and says so inside the panel when the API refuses, and disables the controls while a write is in flight", async () => {
     width(true);
     month([MERCADO]);
-    let answer: (r: { kind: "error" }) => void = () => {};
+    let answer!: (r: PatchResult) => void;
     patch.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Transfer" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    await choose(dialog, "Type", "Transfer");
+    await waitFor(() => expect((within(dialog).getByRole("combobox", { name: "Type" }) as HTMLButtonElement).disabled).toBe(true));
+    expect((within(dialog).getByRole("combobox", { name: "Spending Category" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(dialog).getByRole("button", { name: "Edit note" }) as HTMLButtonElement).disabled).toBe(true);
     answer({ kind: "error" });
-    expect((await within(screen.getByRole("dialog")).findByRole("alert")).textContent).toContain("We could not save");
+    expect((await within(dialog).findByRole("alert")).textContent).toContain("We could not save");
+    expect(within(rowOf("Mercado Boa Compra")).getByText("Expense")).toBeTruthy();
+    expect(within(rowOf("Mercado Boa Compra")).queryByText("Transfer")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect((within(dialog).getByRole("combobox", { name: "Type" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("says the row is gone and reads the month again when the API cannot find it", async () => {
+  it("says so on the page when a write fails after the panel was closed", async () => {
+    width(true);
+    month([MERCADO]);
+    let answer!: (r: PatchResult) => void;
+    patch.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    const dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    answer({ kind: "error" });
+    expect((await screen.findByRole("alert")).textContent).toContain("We could not save");
+  });
+
+  it("does not show one row's refusal inside another row's panel", async () => {
+    width(true);
+    month([MERCADO, SALARIO]);
+    patch.mockResolvedValue({ kind: "error" });
+    open();
+    let dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = await editRow("Salário");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  it("says so when Undo is refused, and keeps the Toast to try again", async () => {
+    width(true);
+    month([MERCADO]);
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: { ...MERCADO, type: "transfer", spendingCategory: null } });
+    open();
+    const dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    patch.mockResolvedValueOnce({ kind: "error" });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain("We could not save");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
+  it("reads the month again once after two writes on different rows, not after each", async () => {
+    width(true);
+    month([MERCADO, SALARIO]);
+    const answers: ((r: PatchResult) => void)[] = [];
+    patch.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const { client } = open();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    let dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Saving");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = await editRow("Salário");
+    await choose(dialog, "Type", "Transfer");
+    expect(answers).toHaveLength(2);
+    answers[0]!({ kind: "ok", transaction: { ...MERCADO, type: "saving", spendingCategory: null } });
+    await screen.findByText("Type changed");
+    expect(invalidate).not.toHaveBeenCalled();
+    answers[1]!({ kind: "ok", transaction: { ...SALARIO, type: "transfer" } });
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(3));
+    expect(invalidate.mock.calls.map((c) => c[0]?.queryKey)).toEqual([["finance", "transactions"], ["finance", "history"], ["finance", "commitments"]]);
+  });
+
+  it("says the row is gone, closes the panel and reads the month again when the API cannot find it", async () => {
     width(true);
     month([MERCADO]);
     patch.mockResolvedValue({ kind: "not-found" });
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Transfer" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await choose(dialog, "Type", "Transfer");
     expect((await screen.findByRole("alert")).textContent).toContain("no longer here");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     await waitFor(() => expect(vi.mocked(getMonth)).toHaveBeenCalledTimes(2));
   });
 
-  it("reads the month again after a save", async () => {
+  it("keeps another row's panel open when an Undo finds its own row gone", async () => {
     width(true);
-    month([MERCADO]);
-    patch.mockResolvedValue({ kind: "ok", transaction: { ...MERCADO, type: "income", spendingCategory: null } });
-    const { client } = open();
-    const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Income" }));
-    const invalidate = vi.spyOn(client, "invalidateQueries");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(3));
-    expect(invalidate.mock.calls.map((c) => c[0]?.queryKey)).toEqual([["finance", "transactions"], ["finance", "history"], ["finance", "commitments"]]);
+    month([MERCADO, SALARIO]);
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: { ...MERCADO, type: "transfer", spendingCategory: null } });
+    open();
+    let dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    await screen.findByRole("button", { name: "Undo" });
+    // The panel's Close comes before the Toast's.
+    await userEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = await editRow("Salário");
+    patch.mockResolvedValueOnce({ kind: "not-found" });
+    const reads = vi.mocked(getMonth).mock.calls.length;
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Undo" }));
+    expect(patch).toHaveBeenLastCalledWith("t1", { type: "expense", spendingCategory: "groceries" });
+    // The month is read again only on the gone path.
+    await waitFor(() => expect(vi.mocked(getMonth)).toHaveBeenCalledTimes(reads + 1));
+    expect(within(screen.getByRole("dialog")).getByText("Salário")).toBeTruthy();
+  });
+
+  it("gives every phone row its leading icon: an Income's and a Transfer's included", async () => {
+    width(false);
+    const rows = [MERCADO, SALARIO, TRANSFER, tx({ id: "t7", description: "Reserva", type: "saving", spendingCategory: null })];
+    month(rows);
+    open();
+    await screen.findByText("Salário");
+    for (const row of rows) {
+      const button = screen.getByRole("button", { name: new RegExp(row.description) });
+      expect(button.firstElementChild?.querySelector("svg"), row.type).toBeTruthy();
+    }
+  });
+
+  it("gives every desktop row its leading icon too", async () => {
+    width(true);
+    month([SALARIO, TRANSFER]);
+    open();
+    for (const name of ["Salário", "Pix para a Ana"]) expect(rowOf(name === "Salário" ? await screen.findByRole("button", { name }).then(() => name) : name).querySelector("svg")).toBeTruthy();
   });
 });
 
 describe("Note", () => {
   const WITH_NOTE = tx({ note: "Fone Bluetooth" });
-  const editRow = async (name: string) => {
-    await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
-    return screen.findByRole("dialog");
-  };
 
   it.each([true, false])("shows the Note under the description, and no line when there is none, desktop %s", async (desktop) => {
     width(desktop);
@@ -391,50 +499,103 @@ describe("Note", () => {
     expect(screen.getByText("Fone Bluetooth")).toBeTruthy();
   });
 
-  it("saves a Note, trimmed", async () => {
+  it("shows the Note in the details list, or a dash, with a button to edit it", async () => {
     width(true);
-    month([MERCADO]);
-    patch.mockResolvedValue({ kind: "ok", transaction: { ...MERCADO, note: "Fone" } });
+    month([MERCADO, WITH_NOTE && { ...WITH_NOTE, id: "t8", description: "Padaria" }]);
     open();
     let dialog = await editRow("Mercado");
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "  Fone ");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(patch).toHaveBeenCalledWith("t1", { note: "Fone" });
+    const row = within(dialog).getByText("Note").closest("div")!;
+    expect(row.textContent).toContain("—");
+    expect(within(row).getByRole("button", { name: "Edit note" })).toBeTruthy();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = await editRow("Padaria");
+    expect(within(within(dialog).getByText("Note").closest("div")!).getByText("Fone Bluetooth")).toBeTruthy();
   });
 
-  it("sends an empty text to clear a Note", async () => {
+  it("opens a field from the pencil, and typing then blurring saves the trimmed Note with a Toast and Undo", async () => {
+    width(true);
+    month([MERCADO]);
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: { ...MERCADO, note: "Fone" } });
+    open();
+    const dialog = await editRow("Mercado");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "  Fone ");
+    await userEvent.tab();
+    expect(patch).toHaveBeenCalledWith("t1", { note: "Fone" });
+    expect(await screen.findByText("Note changed")).toBeTruthy();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: MERCADO });
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(patch).toHaveBeenLastCalledWith("t1", { note: "" });
+  });
+
+  it("saves on Enter, and clears a Note with an empty text", async () => {
     width(true);
     month([WITH_NOTE]);
     patch.mockResolvedValue({ kind: "ok", transaction: MERCADO });
     open();
     const dialog = await editRow("Mercado");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
     await userEvent.clear(within(dialog).getByRole("textbox", { name: "Note" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await userEvent.keyboard("{Enter}");
+    expect(patch).toHaveBeenCalledTimes(1);
     expect(patch).toHaveBeenCalledWith("t1", { note: "" });
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Edit note" })));
   });
 
-  it("shows the too-long error inside the sheet without sending the request", async () => {
+  it("sends nothing when the Note is unchanged", async () => {
+    width(true);
+    month([WITH_NOTE]);
+    open();
+    const dialog = await editRow("Mercado");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
+    await userEvent.tab();
+    expect(patch).not.toHaveBeenCalled();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+  });
+
+  it("cancels on Escape, sending nothing and keeping the panel open", async () => {
     width(true);
     month([MERCADO]);
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.click(within(dialog).getByRole("textbox", { name: "Note" }));
-    await userEvent.paste("x".repeat(201));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect((await within(dialog).findByRole("alert")).textContent).toContain("at most 200");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "Fone");
+    await userEvent.keyboard("{Escape}");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Edit note" })));
     expect(patch).not.toHaveBeenCalled();
+    expect(screen.queryByText("Note changed")).toBeNull();
   });
 
-  it("shows the server's too-long answer as the field error", async () => {
+  it("shows 201 characters as the field's error and sends nothing", async () => {
+    width(true);
+    month([MERCADO]);
+    open();
+    const dialog = await editRow("Mercado");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
+    await userEvent.click(within(dialog).getByRole("textbox", { name: "Note" }));
+    await userEvent.paste("x".repeat(201));
+    expect(within(dialog).getByText("A Note can have at most 200 characters.")).toBeTruthy();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.tab();
+    expect(patch).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("textbox", { name: "Note" })).toBeTruthy();
+  });
+
+  it("shows the server's too-long answer inside the panel", async () => {
     width(true);
     month([MERCADO]);
     patch.mockResolvedValue({ kind: "note-too-long" });
     open();
     const dialog = await editRow("Mercado");
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "Fone");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "Fone{Enter}");
     expect((await within(dialog).findByRole("alert")).textContent).toContain("at most 200");
+    expect((within(dialog).getByRole("textbox", { name: "Note" }) as HTMLInputElement).value).toBe("Fone");
   });
 
   it("says the Note applies to every installment, only on an installment", async () => {
@@ -442,10 +603,13 @@ describe("Note", () => {
     month([MERCADO, tx({ id: "t5", description: "Geladeira", installment: { number: 5, total: 12 } })]);
     open();
     let dialog = await editRow("Mercado");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
     expect(within(dialog).queryByText("Applies to every installment.")).toBeNull();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     dialog = await editRow("Geladeira");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
     expect(within(dialog).getByText("Applies to every installment.")).toBeTruthy();
   });
 });

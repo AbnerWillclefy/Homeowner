@@ -1,80 +1,109 @@
 import { Banner, Button, Input, Select, Sheet } from "@homeowner/bedrock";
-import { useId, useState, type FormEvent } from "react";
+import { CategoryIcon } from "@homeowner/bedrock/finance";
+import { Pencil } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { TYPES, type Transaction, type TransactionEdit, type TransactionType } from "../api";
 import type { EditOutcome } from "../hooks/useTransactions";
-import { SPENDING_CATEGORIES, spendingKey, type SpendingCategory } from "../logic/categories";
-import { editFor, noteTooLong } from "../logic/edit";
+import { SPENDING_CATEGORIES, spendingKey, tagOf, type SpendingCategory } from "../logic/categories";
+import { noteEdit, noteTooLong, typeEdit } from "../logic/edit";
 import { Money } from "./Money";
+import { TYPE_ICONS } from "./TypeIcon";
+
+const NONE = "none";
 
 /**
- * The Transaction's detail, in the side panel: its amount, and its type and, for an Expense, its Spending Category to
- * change, and its Note. The sheet stays open until the save answers; a refusal shows inside it, with what was typed kept.
+ * The Transaction's detail, in the side panel: its amount, and its type, Spending Category and Note to change. There is no form
+ * and no Save: each change is sent at once, and the page offers Undo. A refusal, kept by the page, shows inside the panel, which stays open.
  */
-export function EditSheet({ tx, onSave, onClose }: { tx: Transaction; onSave(edit: TransactionEdit): Promise<EditOutcome>; onClose(): void }) {
-  const { t, locale } = useI18n();
-  const formId = useId();
-  const [type, setType] = useState<TransactionType>(tx.type);
-  const [category, setCategory] = useState<SpendingCategory>(tx.spendingCategory ?? "other");
-  const [note, setNote] = useState(tx.note ?? "");
-  const [saving, setSaving] = useState(false);
-  const [refused, setRefused] = useState<EditOutcome | null>(null);
-  const tooLong = noteTooLong(note) || refused === "note-too-long";
-  const date = formatDay(tx.postedOn, locale);
+// Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
+const DESKTOP = "(min-width: 1024px)";
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (saving || noteTooLong(note)) return;
-    const edit = editFor(tx, type, category, note);
-    if (!edit) return onClose();
-    setSaving(true);
-    setRefused(null);
-    const outcome = await onSave(edit);
-    setSaving(false);
-    if (outcome === "ok" || outcome === "gone") onClose();
-    else setRefused(outcome);
+export function EditSheet({ tx, busy, refused, toast, onChange, onClose }: { tx: Transaction; busy: boolean; refused: EditOutcome | null; toast: ReactNode; onChange(edit: TransactionEdit): Promise<EditOutcome>; onClose(): void }) {
+  const { t, locale } = useI18n();
+  const desktop = useMediaQuery(DESKTOP);
+  const pencil = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  const [text, setText] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  const date = formatDay(tx.postedOn, locale);
+  const expense = tx.type === "expense";
+  const tooLong = text !== null && noteTooLong(text);
+
+  async function send(edit: TransactionEdit | null) {
+    return edit ? onChange(edit) : "ok";
   }
 
+  function saveNote() {
+    if (cancelled.current || text === null || tooLong) return;
+    const edit = noteEdit(tx, text);
+    refocus.current = true;
+    const typed = text;
+    setText(null);
+    // A refused Note comes back in the field, so it need not be typed again.
+    void send(edit).then((o) => { if (o === "failed" || o === "note-too-long") { cancelled.current = false; setText(typed); } });
+  }
+
+  function keys(event: KeyboardEvent) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    saveNote();
+  }
+
+  // Radix closes a Sheet on Escape from a capture listener on the document, which no handler on the field runs before; the window comes first.
+  const editing = text !== null;
+  useEffect(() => {
+    if (!editing) return;
+    const cancel = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      cancelled.current = true;
+      refocus.current = true;
+      setText(null);
+    };
+    window.addEventListener("keydown", cancel, true);
+    return () => window.removeEventListener("keydown", cancel, true);
+  }, [editing]);
+
+  // The field that had focus is gone: put it back on the pencil that opened it, once a write in flight lets it be focused.
+  useEffect(() => {
+    if (editing || busy || !refocus.current) return;
+    refocus.current = false;
+    pencil.current?.focus();
+  }, [editing, busy]);
+
   return (
-    <Sheet
-      open
-      onOpenChange={(open) => !open && !saving && onClose()}
-      title={tx.description}
-      subtitle={`${tx.sourceName} · ${date}`}
-      closeLabel={t("app.close")}
-      footer={
-        <Button type="submit" form={formId} disabled={saving}>
-          {t("tx.edit.save")}
-        </Button>
-      }
-    >
-      <form id={formId} onSubmit={submit} className="flex flex-col gap-6">
+    <Sheet open onOpenChange={(open) => !open && onClose()} title={tx.description} subtitle={`${tx.sourceName} · ${date}`} closeLabel={t("app.close")}>
+      <div className="flex flex-col gap-6">
         <Money tx={tx} size="lg" />
-        <fieldset className="flex flex-col gap-1">
-          <legend className="label pb-2 text-text-muted">{t("tx.edit.type")}</legend>
-          {TYPES.map((option) => (
-            <label key={option} className="body flex min-h-11 items-center gap-3 [overflow-wrap:anywhere]">
-              <input type="radio" name={`${formId}-type`} className="size-5 accent-brand" checked={type === option} onChange={() => setType(option)} />
-              {t(`tx.type.${option}`)}
-            </label>
-          ))}
-        </fieldset>
-        {type === "expense" && (
-          <Select
-            label={t("tx.edit.category")}
-            value={category}
-            onValueChange={(v) => setCategory(v as SpendingCategory)}
-            options={SPENDING_CATEGORIES.map((id) => ({ value: id, label: t(spendingKey(id)) }))}
-          />
-        )}
-        <Input
-          label={t("tx.edit.noteLabel")}
-          value={note}
-          onChange={(e) => { setNote(e.target.value); setRefused(null); }}
-          hint={tx.installment ? t("tx.edit.noteAllParts") : undefined}
-          error={tooLong ? t("tx.edit.noteTooLong") : undefined}
-        />
+        <div className="flex flex-col gap-6">
+          <div className="order-2 tablet:order-1">
+            <Select
+              label={t("tx.edit.type")}
+              value={tx.type}
+              disabled={busy}
+              onValueChange={(v) => void send(typeEdit(tx, v as TransactionType))}
+              options={TYPES.map((type) => {
+                const Icon = TYPE_ICONS[type];
+                return { value: type, label: t(`tx.type.${type}`), icon: <Icon aria-hidden className="size-4 text-text-muted" /> };
+              })}
+            />
+          </div>
+          <div className="order-1 tablet:order-2">
+            <Select
+              label={t("tx.edit.category")}
+              value={expense ? (tx.spendingCategory ?? "other") : NONE}
+              disabled={busy || !expense}
+              hint={expense ? undefined : t("tx.edit.categoryNone")}
+              onValueChange={(v) => void send({ spendingCategory: v as SpendingCategory })}
+              options={expense
+                ? SPENDING_CATEGORIES.map((id) => ({ value: id, label: t(spendingKey(id)), icon: <CategoryIcon category={tagOf(id)} size="sm" /> }))
+                : [{ value: NONE, label: "—" }]}
+            />
+          </div>
+        </div>
         <dl className="body flex flex-col gap-2 border-t border-border pt-4">
           <div className="flex justify-between gap-4">
             <dt className="text-text-muted">{t("tx.edit.source")}</dt>
@@ -84,9 +113,39 @@ export function EditSheet({ tx, onSave, onClose }: { tx: Transaction; onSave(edi
             <dt className="text-text-muted">{t("tx.edit.date")}</dt>
             <dd className="text-right">{date}</dd>
           </div>
+          {editing ? (
+            <div>
+              <dt className="sr-only">{t("tx.edit.noteLabel")}</dt>
+              <dd>
+              <Input
+                label={t("tx.edit.noteLabel")}
+                autoFocus
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onBlur={saveNote}
+                onKeyDown={keys}
+                hint={tx.installment ? t("tx.edit.noteAllParts") : undefined}
+                error={tooLong ? t("tx.edit.noteTooLong") : undefined}
+              />
+              </dd>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-text-muted">{t("tx.edit.noteLabel")}</dt>
+              <dd className="flex min-w-0 items-center gap-2 text-right">
+                <span className="[overflow-wrap:anywhere]">{tx.note ?? "—"}</span>
+                <Button ref={pencil} variant="ghost" size={desktop ? "sm" : "md"} icon={Pencil} className={`${desktop ? "w-control-sm" : "w-control-md"} shrink-0 px-0`} disabled={busy} onClick={() => { cancelled.current = false; setText(tx.note ?? ""); }}>
+                  <span className="sr-only">{t("tx.edit.noteEdit")}</span>
+                </Button>
+              </dd>
+            </div>
+          )}
         </dl>
+        {refused === "note-too-long" && <Banner tone="danger">{t("tx.edit.noteTooLong")}</Banner>}
         {refused === "failed" && <Banner tone="danger">{t("tx.edit.failed")}</Banner>}
-      </form>
+        <p className="body text-text-muted">{t("tx.edit.live")}</p>
+      </div>
+      {toast}
     </Sheet>
   );
 }
