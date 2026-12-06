@@ -365,6 +365,14 @@ describe("connected banks", () => {
       expect(screen.getByText(/A bank asked for a new authorization/)).toBeTruthy();
     });
 
+    it("shows an edited investment's badge under its row, and a picked row is the button to its form with no pencil", async () => {
+      vi.mocked(goalsApi.getSavings).mockResolvedValue(savings([BANK_EDITED, { ...PICKED, id: "i4", name: "CDB" }]));
+      open();
+      const row = (await screen.findByRole("button", { name: /^Edit Fundo/ })).closest("li")!;
+      expect(within(row).getAllByText("Edited · bank says R$1,000.00")).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: /^Edit CDB/ })).toHaveLength(1);
+    });
+
     it("shows no Banner when every bank is fine", async () => {
       vi.mocked(api.getSources).mockResolvedValue(status([CHECKING], { items: [ITEMS[0]!] }));
       open();

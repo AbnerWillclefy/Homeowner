@@ -1,5 +1,5 @@
 import { Badge, Button, Card } from "@homeowner/bedrock";
-import { Check, RefreshCw, TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { BankItem, Source } from "../api";
 import { RemoveBank } from "./RemoveBank";
@@ -42,7 +42,7 @@ export function BanksCard({ items, sources, reconnect }: Props) {
       {reconnect && items.filter((i) => i.status === "reconnect").map((item) => (
         <div key={item.id} className="flex flex-col gap-2">
           <span className="caption text-text-muted">{t("sources.banks.reconnectNote", { bank: item.bankName ?? t("plan.sources.aBank") })}</span>
-          <Button variant="secondary" icon={RefreshCw} loading={reconnect.connecting} className="w-full" onClick={() => reconnect.run(item.id)}>
+          <Button variant="secondary" loading={reconnect.connecting} className="w-full" onClick={() => reconnect.run(item.id)}>
             {t("sources.reconnect", { bank: item.bankName ?? t("sources.banks.unnamed") })}
           </Button>
         </div>

@@ -16,15 +16,16 @@ interface Props {
   takeBankValue(id: string): Promise<SaveOutcome>;
   onAdd(): void;
   onEdit(investment: Investment): void;
-  /** The edited badge sits in the row on the desktop and under it on the phone. */
+  /** The edited badge and "Usar valor do banco" sit in and beside the row on the desktop, under it on the phone. */
   desktop: boolean;
 }
 
 /**
- * Investimentos, one single-line row each, ordered by what they count toward (reserve, goals, not picked). A row ends in a
- * pencil that opens its form. An edited bank one swaps the pencil for "Usar valor do banco" and says "Editado" with the
- * bank's value in a badge; one with nothing picked has the "Escolher" badge, is itself the button to the form, and
- * counts toward neither meanwhile. A bank one cannot be deleted.
+ * Investimentos, one single-line row each, ordered by what they count toward (reserve, goals, not picked). On the phone a
+ * row is the button to its form; on the desktop a pencil beside it opens the form. An edited bank one says "Editado" with
+ * the bank's value in a badge and offers "Usar valor do banco" (beside the row on the desktop, by the badge under it on the
+ * phone) where the pencil would be; one with nothing picked has the "Escolher" badge, is itself the button to the form,
+ * and counts toward neither meanwhile. A bank one cannot be deleted.
  */
 export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, desktop }: Props) {
   const { t, locale } = useI18n();
@@ -52,26 +53,21 @@ export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, 
             ? <Badge tone="neutral" icon={Pencil}>{t("investments.edited", { amount: hidden.hidden ? hidden.hiddenLabel : money(inv.bankValueCents!) })}</Badge>
             : undefined;
           const edit = t("sources.investment.edit", { name: inv.name });
-          const end = unpicked
-            ? <Badge tone="warning">{t("sources.investment.choose")}</Badge>
-            : (
-              <span className="flex items-center gap-2">
-                {desktop && edited}
-                {showEdited ? (
-                  <Button variant="secondary" size="sm" aria-label={t("investments.useBank.row", { name: inv.name })} onClick={() => void run(takeBankValue(inv.id))}>
-                    {t("investments.useBank")}
-                  </Button>
-                ) : (
-                  <Button variant="ghost" icon={Pencil} onClick={() => onEdit(inv)}><span className="sr-only">{edit}</span></Button>
-                )}
-              </span>
-            );
+          const control = showEdited ? (
+            <Button variant="secondary" size="sm" aria-label={t("investments.useBank.row", { name: inv.name })} onClick={() => void run(takeBankValue(inv.id))}>
+              {t("investments.useBank")}
+            </Button>
+          ) : (
+            <Button variant="ghost" icon={Pencil} onClick={() => onEdit(inv)}><span className="sr-only">{edit}</span></Button>
+          );
+          const end = unpicked ? <Badge tone="warning">{t("sources.investment.choose")}</Badge> : desktop ? edited : undefined;
           return (
-            <li key={inv.id}>
-              <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end}>
-                {unpicked ? <button type="button" aria-label={edit} onClick={() => onEdit(inv)} /> : undefined}
+            <li key={inv.id} className={desktop ? "flex items-center gap-2" : undefined}>
+              <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end} className={desktop ? "min-w-0 flex-1" : undefined}>
+                {unpicked || !desktop ? <button type="button" aria-label={edit} onClick={() => onEdit(inv)} /> : undefined}
               </SourceRow>
-              {!desktop && edited && <div className="pb-2 pl-12">{edited}</div>}
+              {desktop && !unpicked && control}
+              {!desktop && edited && <div className="flex flex-wrap items-center gap-2 pb-2 pl-12">{edited}{control}</div>}
             </li>
           );
         })}
