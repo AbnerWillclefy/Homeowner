@@ -35,7 +35,10 @@ let requestPermission: ReturnType<typeof vi.fn>;
 let deps: RemindersDeps;
 const deleteSubscription = vi.fn(async () => ok);
 
+const width = (desktop: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
+
 beforeEach(() => {
+  width(false);
   localStorage.clear();
   availability = { kind: "available" };
   vi.mocked(api.getMonthlyIncome).mockResolvedValue(null);
@@ -74,6 +77,7 @@ const open = (options: Parameters<typeof renderApp>[1] = {}) =>
   renderApp(
     <Routes>
       <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/more" element={<p>more screen</p>} />
       <Route path="/onboarding" element={<p>first run</p>} />
     </Routes>,
     { path: "/settings", locale: "en", ...options },
@@ -195,6 +199,23 @@ describe("planning", () => {
   });
 });
 
+describe("back button", () => {
+  it("is a link to Mais on the phone and goes there", async () => {
+    open();
+    const back = await screen.findByRole("link", { name: "Back" });
+    expect(back.getAttribute("href")).toBe("/more");
+    await userEvent.click(back);
+    expect(await screen.findByText("more screen")).toBeTruthy();
+  });
+
+  it("is not there on desktop", async () => {
+    width(true);
+    open();
+    await screen.findByLabelText("How much comes in each month");
+    expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
+  });
+});
+
 describe("delete my data", () => {
   it("lists what goes, deletes after the confirmation and goes to onboarding", async () => {
     open();
@@ -243,6 +264,7 @@ describe("credentials", () => {
 
   it("shows saved credentials without any part of the Client ID, and Replace opens the form", async () => {
     vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
+    width(true);
     open();
     expect(await screen.findByText("Credentials saved")).toBeTruthy();
     expect(screen.queryByLabelText("Client ID")).toBeNull();
@@ -262,6 +284,7 @@ describe("credentials", () => {
   it("shows a refusal inside the open sheet when replacing", async () => {
     vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
     vi.mocked(api.putCredentials).mockResolvedValue({ kind: "rejected" });
+    width(true);
     open();
     await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
     const dialog = await screen.findByRole("dialog");
@@ -279,13 +302,61 @@ describe("credentials", () => {
     expect(within(dialog).getByRole("button", { name: "Remover" })).toBeTruthy();
   });
 
-  it("removes saved credentials after a confirmation", async () => {
+  it("on desktop shows only Replace, and Remove lives in the sheet it opens", async () => {
     vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
     vi.mocked(api.deleteCredentials).mockResolvedValue(ok);
+    width(true);
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    expect(screen.queryByRole("button", { name: "Replace or remove the credentials" })).toBeNull();
+    const dialog = await screen.findByRole("dialog");
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(api.deleteCredentials).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Remove credentials" }));
     await waitFor(() => expect(api.deleteCredentials).toHaveBeenCalledOnce());
+  });
+
+  it("has no Remove outside the sheet on desktop", async () => {
+    vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
+    width(true);
+    open();
+    await screen.findByRole("button", { name: "Replace" });
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("on the phone shows the menu button and no Replace", async () => {
+    vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
+    open();
+    await screen.findByRole("button", { name: "Replace or remove the credentials" });
+    expect(screen.queryByRole("button", { name: "Replace" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("keeps the sheet open and shows a failed removal inside it", async () => {
+    vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
+    vi.mocked(api.deleteCredentials).mockResolvedValue({ kind: "error" } as never);
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Replace or remove the credentials" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove credentials" }));
+    expect(await within(await screen.findByRole("dialog")).findByText("We could not do that now. Try again in a moment.")).toBeTruthy();
+    expect(screen.getAllByText("We could not do that now. Try again in a moment.")).toHaveLength(1);
+  });
+
+  it("clears the typed Client Secret from the page once saved", async () => {
+    vi.mocked(api.putCredentials).mockResolvedValue(ok);
+    open();
+    const secret = await screen.findByLabelText("Client Secret");
+    expect((secret as HTMLInputElement).type).toBe("password");
+    await userEvent.type(await screen.findByLabelText("Client ID"), "id");
+    await userEvent.type(secret, "s3cr3t-value");
+    expect((secret as HTMLInputElement).value).toBe("s3cr3t-value");
+    await userEvent.click(screen.getByRole("button", { name: "Save credentials" }));
+    await waitFor(() => expect(api.putCredentials).toHaveBeenCalledWith("id", "s3cr3t-value"));
+    await waitFor(() => expect((secret as HTMLInputElement).value).toBe(""));
+    expect(Array.from(document.querySelectorAll("input")).some((i) => i.value.includes("s3cr3t-value"))).toBe(false);
+    expect(document.body.textContent).not.toContain("s3cr3t-value");
   });
 
   it("closes the phone sheet after removing, leaving no stray Cancel", async () => {

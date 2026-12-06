@@ -1,11 +1,15 @@
 import { Banner, Button, Card, Dialog, Input, Sheet } from "@homeowner/bedrock";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { MessageKey } from "../../../shared/i18n/catalogs";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { useCredentials } from "../hooks/useFinanceSettings";
 
-/** The remove confirmation, with its own open state so the phone Sheet and the desktop row can each hold one. */
+// Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
+const DESKTOP = "(min-width: 1024px)";
+
+/** The remove confirmation, inside the Sheet that "Trocar" opens. */
 function RemoveButton({ remove }: { remove(): void }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -20,6 +24,35 @@ function RemoveButton({ remove }: { remove(): void }) {
       confirmLabel={t("settings.creds.removeConfirm")}
       onConfirm={remove}
     />
+  );
+}
+
+/** The saved credentials' row: a "Trocar" button on desktop, the artboard's list row with a 48px menu button on the phone; both open the Sheet. */
+function SavedRow({ desktop, onManage }: { desktop: boolean; onManage(): void }) {
+  const { t } = useI18n();
+  if (desktop)
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col">
+          <span className="body">{t("settings.creds.savedTitle")}</span>
+          <span className="caption text-text-muted">{t("settings.creds.encrypted")}</span>
+        </div>
+        <Button size="sm" variant="secondary" onClick={onManage}>{t("settings.creds.replace")}</Button>
+      </div>
+    );
+  return (
+    <div className="flex items-center gap-4">
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
+        <Lock className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="body-strong">{t("settings.creds.savedTitle")}</span>
+        <span className="caption text-text-muted">{t("settings.creds.encrypted")}</span>
+      </div>
+      <Button icon={Ellipsis} variant="secondary" className="w-control-lg shrink-0 px-0" onClick={onManage}>
+        <span className="sr-only">{t("settings.creds.manage")}</span>
+      </Button>
+    </div>
   );
 }
 
@@ -60,6 +93,7 @@ export function CredentialsCard() {
       if (ok) setEditing(false);
     });
 
+  const desktop = useMediaQuery(DESKTOP);
   const form = (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
       <Input label={t("settings.creds.clientId")} name="clientId" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} required />
@@ -84,48 +118,25 @@ export function CredentialsCard() {
         <Banner tone="danger">{t("settings.creds.loadFailed")}</Banner>
       ) : (
         !loading && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col">
-              <span className="body">{t(saved ? "settings.creds.savedTitle" : "settings.creds.none")}</span>
-              {saved && <span className="caption text-text-muted">{t("settings.creds.encrypted")}</span>}
-            </div>
-            {saved && (
-              <>
-                <Button
-                  icon={Ellipsis}
-                  variant="secondary"
-                  className="w-control-lg px-0 desktop:hidden"
-                  onClick={() => {
-                    setFailure(null);
-                    setEditing(true);
-                  }}
-                >
-                  <span className="sr-only">{t("settings.creds.manage")}</span>
-                </Button>
-                <div className="hidden gap-2 desktop:flex">
-                  <Button size="sm" variant="secondary" onClick={() => {
-                      setFailure(null);
-                      setEditing(true);
-                    }}>
-                    {t("settings.creds.replace")}
-                  </Button>
-                  <RemoveButton remove={removeSaved} />
-                </div>
-              </>
-            )}
-          </div>
+          saved ? (
+            <SavedRow desktop={desktop} onManage={() => {
+              setFailure(null);
+              setEditing(true);
+            }} />
+          ) : (
+            <span className="body">{t("settings.creds.none")}</span>
+          )
         )
       )}
       {!loading && saved === false && form}
       {saved && (
         <Sheet open={editing} onOpenChange={setEditing} title={t("settings.creds.title")} closeLabel={t("app.close")}>
           {form}
-          <div className="mt-4 desktop:hidden">
+          <div className="mt-4">
             <RemoveButton remove={removeSaved} />
           </div>
         </Sheet>
       )}
-      {failure && saved && !editing && <Banner tone="danger">{t(failure)}</Banner>}
     </Card>
   );
 }

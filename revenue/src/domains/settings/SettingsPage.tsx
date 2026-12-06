@@ -8,13 +8,16 @@ import { DeleteDataCard } from "./components/DeleteDataCard";
 import { NotificationsCard } from "./components/NotificationsCard";
 import { PlanningCard } from "./components/PlanningCard";
 
+// MORE.path in app/screens.tsx; importing it would make a cycle, since that file imports this page.
+const MORE_PATH = "/more";
+
 /** Settings, in the artboard's order: planning, appearance, alerts, the Pluggy connection, deleting the data; signing out stays at the bottom. */
 export function SettingsPage() {
   const { t } = useI18n();
   const { signOut } = useAuth();
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title={t("nav.settings")} subtitle={t("settings.subtitle")} />
+      <PageHeader title={t("nav.settings")} subtitle={t("settings.subtitle")} back={{ to: MORE_PATH, label: t("nav.back") }} />
       <div className="grid gap-6 desktop:grid-cols-12" data-testid="settings-grid">
         {/* 8 of 12 columns is the artboard's 880px column; each card sits in its own spanned cell. */}
         <div className="desktop:col-span-8">
