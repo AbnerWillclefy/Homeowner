@@ -438,6 +438,27 @@ describe("editing", () => {
     await waitFor(() => expect(vi.mocked(getMonth)).toHaveBeenCalledTimes(2));
   });
 
+  it("keeps another row's panel open when an Undo finds its own row gone", async () => {
+    width(true);
+    month([MERCADO, SALARIO]);
+    patch.mockResolvedValueOnce({ kind: "ok", transaction: { ...MERCADO, type: "transfer", spendingCategory: null } });
+    open();
+    let dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    await screen.findByRole("button", { name: "Undo" });
+    // The panel's Close comes before the Toast's.
+    await userEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = await editRow("Salário");
+    patch.mockResolvedValueOnce({ kind: "not-found" });
+    const reads = vi.mocked(getMonth).mock.calls.length;
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Undo" }));
+    expect(patch).toHaveBeenLastCalledWith("t1", { type: "expense", spendingCategory: "groceries" });
+    // The month is read again only on the gone path.
+    await waitFor(() => expect(vi.mocked(getMonth)).toHaveBeenCalledTimes(reads + 1));
+    expect(within(screen.getByRole("dialog")).getByText("Salário")).toBeTruthy();
+  });
+
   it("gives every phone row its leading icon: an Income's and a Transfer's included", async () => {
     width(false);
     const rows = [MERCADO, SALARIO, TRANSFER, tx({ id: "t7", description: "Reserva", type: "saving", spendingCategory: null })];
