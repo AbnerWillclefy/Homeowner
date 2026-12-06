@@ -33,16 +33,17 @@ export function EditSheet({ tx, busy, refused, toast, onChange, onClose }: { tx:
   const tooLong = text !== null && noteTooLong(text);
 
   async function send(edit: TransactionEdit | null) {
-    if (!edit) return;
-    await onChange(edit);
+    return edit ? onChange(edit) : "ok";
   }
 
   function saveNote() {
     if (cancelled.current || text === null || tooLong) return;
     const edit = noteEdit(tx, text);
     refocus.current = true;
+    const typed = text;
     setText(null);
-    void send(edit);
+    // A refused Note comes back in the field, so it need not be typed again.
+    void send(edit).then((o) => { if (o === "failed" || o === "note-too-long") { cancelled.current = false; setText(typed); } });
   }
 
   function keys(event: KeyboardEvent) {

@@ -28,7 +28,7 @@ export function TransactionsPage() {
   const [filter, setFilter] = useState(NO_FILTER);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [toast, setToast] = useState<UndoChange | null>(null);
-  const [refused, setRefused] = useState<EditOutcome | null>(null);
+  const [refused, setRefused] = useState<{ id: string; outcome: EditOutcome } | null>(null);
 
   // A notice and the panel belong to the month they were made in.
   useEffect(() => {
@@ -53,8 +53,8 @@ export function TransactionsPage() {
   async function change(tx: Transaction, body: TransactionEdit, undo = false): Promise<EditOutcome> {
     setRefused(null);
     const { outcome, before } = await edit(tx, body);
-    if (outcome === "failed" || outcome === "note-too-long") setRefused(outcome);
-    if (outcome === "gone") setEditingId(null);
+    if (outcome === "failed" || outcome === "note-too-long") setRefused({ id: tx.id, outcome });
+    if (outcome === "gone") setEditingId((id) => (id === tx.id ? null : id));
     if (outcome === "ok" && !undo) setToast({ kind: "type" in body ? "type" : "spendingCategory" in body ? "category" : "note", before, after: applyEdit(before, body) });
     else if (undo && outcome === "ok") setToast(null);
     return outcome;
@@ -73,7 +73,7 @@ export function TransactionsPage() {
 
       {notice && <Banner tone="danger">{t("tx.edit.gone")}</Banner>}
       {/* While the panel is open the refusal shows inside it. */}
-      {!editing && refused && <Banner tone="danger">{t(refused === "failed" ? "tx.edit.failed" : "tx.edit.noteTooLong")}</Banner>}
+      {!editing && refused && <Banner tone="danger">{t(refused.outcome === "failed" ? "tx.edit.failed" : "tx.edit.noteTooLong")}</Banner>}
 
       <div className="grid gap-6 desktop:grid-cols-12">
         {desktop && data && all.length > 0 && (
@@ -112,7 +112,7 @@ export function TransactionsPage() {
         </Wrap>
       </div>
 
-      {editing && <EditSheet key={editing.id} tx={editing} busy={busy.has(editing.id)} refused={refused} onChange={(body) => change(editing, body)} onClose={() => setEditingId(null)} toast={<UndoToast change={toast} open onClose={() => setToast(null)} onUndo={(last) => void undoLast(last)} />} />}
+      {editing && <EditSheet key={editing.id} tx={editing} busy={busy.has(editing.id)} refused={refused?.id === editing.id ? refused.outcome : null} onChange={(body) => change(editing, body)} onClose={() => setEditingId(null)} toast={<UndoToast change={toast} open onClose={() => setToast(null)} onUndo={(last) => void undoLast(last)} />} />}
       <UndoToast change={toast} open={editing === null} lifted onClose={() => setToast(null)} onUndo={(last) => void undoLast(last)} />
     </section>
   );

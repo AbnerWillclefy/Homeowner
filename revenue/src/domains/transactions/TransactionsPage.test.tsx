@@ -376,6 +376,20 @@ describe("editing", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("We could not save");
   });
 
+  it("does not show one row's refusal inside another row's panel", async () => {
+    width(true);
+    month([MERCADO, SALARIO]);
+    patch.mockResolvedValue({ kind: "error" });
+    open();
+    let dialog = await editRow("Mercado");
+    await choose(dialog, "Type", "Transfer");
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialog = await editRow("Salário");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
   it("says so when Undo is refused, and keeps the Toast to try again", async () => {
     width(true);
     month([MERCADO]);
@@ -560,6 +574,7 @@ describe("Note", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Note" }), "Fone{Enter}");
     expect((await within(dialog).findByRole("alert")).textContent).toContain("at most 200");
+    expect((within(dialog).getByRole("textbox", { name: "Note" }) as HTMLInputElement).value).toBe("Fone");
   });
 
   it("says the Note applies to every installment, only on an installment", async () => {
