@@ -54,7 +54,7 @@ describe("the screen", () => {
     open();
     expect(await screen.findAllByText("R$10,000.00")).toHaveLength(2); // the hero and the sum line
     const how = screen.getByRole("region", { name: "How the number is made" });
-    const lines = within(how).getAllByText(/R\$/).map((n) => n.textContent);
+    const lines = within(how).getAllByText(/^R\$/).map((n) => n.textContent);
     expect(lines).toEqual(["R$6,000.00", "R$5,000.00", "R$1,000.00", "R$10,000.00"]);
     expect(6_000_00 + 5_000_00 - 1_000_00).toBe(DATA.today!.totalCents);
     const from = screen.getByRole("region", { name: "Where it comes from" });
@@ -134,7 +134,44 @@ describe("the screen", () => {
   it("labels the line as balances plus Investments without card bills, and says what the gap to the headline is", async () => {
     open();
     expect((await screen.findByRole("img", { name: /Balances \+ investments, without card bills/ })).getAttribute("aria-label")).toContain("R$11,000.00");
-    expect(screen.getByText(/last point.*card bills.*R\$1,000\.00/i)).toBeTruthy();
+    expect(screen.getByText(/does not subtract the open card bills.*ends R\$1,000\.00 higher/i)).toBeTruthy();
+  });
+
+  it.each([
+    ["a fall in the accounts", { monthChange: { balancesCents: -20_000, investmentsCents: 50_000, totalCents: 30_000 } }, "-R$200.00 this month", "bg-surface-hover"],
+    ["a rise in the accounts", {}, "+R$200.00 this month", "bg-positive-soft"],
+    ["a falling series", { series: [{ day: "2030-01-09", cents: 1_100_000 }, { day: "2030-01-10", cents: 1_050_000 }] }, "-R$500.00", "bg-surface-hover"],
+  ])("never uses the warning tone: %s", async (_name, patch, text, tone) => {
+    vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, ...patch });
+    open();
+    await screen.findByRole("region", { name: "Where it comes from" });
+    const badge = screen.getAllByText((c, el) => el!.tagName === "SPAN" && c.includes(text) && el!.className.includes("rounded-full"))[0]!;
+    expect(badge.className).toContain(tone);
+    expect(badge.className).not.toContain("warning");
+  });
+
+  it("draws one dot at the end of the line", async () => {
+    const { container } = open();
+    await screen.findByRole("img", { name: /Balances/ });
+    expect(container.querySelectorAll(".net-worth-end-dot")).toHaveLength(1);
+  });
+
+  it("on the phone, puts the gap note in the card that explains the number, and on desktop the exclusions and the history start", async () => {
+    const { unmount } = open();
+    const how = await screen.findByRole("region", { name: "How the number is made" });
+    expect(within(how).getByText(/ends R\$1,000\.00 higher/)).toBeTruthy();
+    expect(within(how).queryByText(/Future instalments/)).toBeNull();
+    unmount();
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("1024"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      open();
+      const desk = await screen.findByRole("region", { name: "How the number is made" });
+      expect(within(desk).getByText(/Future instalments are left out.*history starts on Jan 9/)).toBeTruthy();
+      expect(within(desk).queryByText(/ends R\$/)).toBeNull();
+    } finally {
+      window.matchMedia = mm;
+    }
   });
 
   it("holds the series in a table", async () => {

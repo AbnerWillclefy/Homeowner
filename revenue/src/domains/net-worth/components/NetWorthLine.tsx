@@ -1,6 +1,6 @@
 import { ChartContainer, ChartTooltipContent, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@homeowner/bedrock";
 import { formatAmount } from "@homeowner/bedrock/finance";
-import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceDot, Tooltip, XAxis, YAxis } from "recharts";
 import { useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
@@ -49,6 +49,7 @@ export function NetWorthLine({ series }: { series: NetWorthPoint[] }) {
           <XAxis dataKey="day" hide />
           <YAxis orientation="right" hide={hidden} tickCount={3} tickLine={false} axisLine={false} width={72} domain={["auto", "auto"]} tickFormatter={(c: number) => formatAmount(c, { locale, precision: "compact" })} />
           <Area dataKey="cents" type="monotone" stroke="var(--brand)" strokeWidth={2.5} fill="var(--brand)" fillOpacity={0.12} dot={false} />
+          <ReferenceDot x={last.day} y={last.cents} r={6} fill="var(--brand)" stroke="var(--surface)" strokeWidth={2} aria-hidden className="net-worth-end-dot" />
           <Tooltip content={<ChartTooltipContent formatValue={money} />} labelFormatter={(d) => formatDay(String(d), locale)} />
         </AreaChart>
       </ChartContainer>

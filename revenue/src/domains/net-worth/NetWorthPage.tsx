@@ -7,6 +7,7 @@ import { useHiddenProps, useHideValues } from "../../shared/HideValues";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { useMediaQuery } from "../../shared/useMediaQuery";
 import { PageHeader } from "../../shared/PageHeader";
+import { formatDay } from "../../shared/month/month";
 import { percentText } from "../overview/logic/format";
 import { NetWorthLine } from "./components/NetWorthLine";
 import { useNetWorth } from "./hooks/useNetWorth";
@@ -34,7 +35,7 @@ export function NetWorthPage() {
   const changeText = change && [...(hidden ? [] : [money(change.cents, true)]), ...(change.percent === null ? [] : [percentText(change.percent, locale)])].join(" · ");
   const withNames = (count: string | null | undefined, list: string[] | undefined) => [count, list?.join(", ")].filter(Boolean).join(" · ") || undefined;
   const monthBadge = (cents: number | undefined) =>
-    cents === undefined ? undefined : <Badge tone={cents >= 0 ? "positive" : "warning"}>{t("netWorth.monthDelta", { amount: money(cents, true) })}</Badge>;
+    cents === undefined ? undefined : <Badge tone={cents >= 0 ? "positive" : "neutral"}>{t("netWorth.monthDelta", { amount: money(cents, true) })}</Badge>;
 
   const row = (to: string, icon: ReactNode, title: string, subtitle: string | undefined, cents: number, end: ReactNode) => (
     <li key={to}>
@@ -80,12 +81,11 @@ export function NetWorthPage() {
               </div>
               {changeText && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Badge tone={up ? "positive" : "warning"} icon={up ? TrendingUp : TrendingDown}>{changeText}</Badge>
+                  <Badge tone={up ? "positive" : "neutral"} icon={up ? TrendingUp : TrendingDown}>{changeText}</Badge>
                   <span className="caption text-text-muted">{t("netWorth.line")}</span>
                 </div>
               )}
               <NetWorthLine series={data.series} />
-              <p className="caption text-text-muted">{t("netWorth.gap", { amount: money(today.cardBillsCents) })}</p>
             </CardContent>
           </Card>
 
@@ -120,6 +120,11 @@ export function NetWorthPage() {
                   { label: t("netWorth.total"), value: <Amount cents={today.totalCents} size="md" locale={locale} {...hiddenProps} />, total: true },
                 ]}
               />
+              <p className="caption text-text-muted">
+                {desktop
+                  ? [t("netWorth.futureOut"), !placeholder && startsLate(data.series, range) ? t("netWorth.historyFrom", { date: formatDay(data.series[0]!.day, locale) }) : null].filter(Boolean).join(" ")
+                  : t("netWorth.gap", { amount: money(today.cardBillsCents) })}
+              </p>
             </CardContent>
           </Card>
         </div>
