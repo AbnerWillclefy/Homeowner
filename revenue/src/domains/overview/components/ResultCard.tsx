@@ -29,7 +29,7 @@ export function ResultCard({ history, month, current }: { history: HistoryMonth[
     <Card variant={desktop ? "default" : "compact"}>
       <CardHead label={t("overview.result.heading")} to="/projection" name={t("nav.projection")} />
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <Amount cents={resultCents(now)} size="lg" locale={locale} {...hidden} />
+        <Amount cents={resultCents(now)} size={desktop ? "lg" : "md"} locale={locale} {...hidden} />
         {current && <span className="body text-text-muted">{t("overview.result.untilToday")}</span>}
         {change !== null && (
           <Badge tone={change >= 0 ? "positive" : "warning"} icon={change >= 0 ? TrendingUp : TrendingDown}>
