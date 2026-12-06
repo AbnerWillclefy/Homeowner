@@ -29,9 +29,9 @@ export function shortfall(months: CommitmentMonth[], month: string, series: Seri
   };
 }
 
-/** The categories under the plan's pace, with how far each is over, and what the others give back: both add to the plan Leftover less the pace Leftover. */
+/** The categories whose pace is above their limit, with how far each is over, and what the others give back: the plan Leftover less the first plus the second is the pace Leftover. */
 export function paceGaps(planned: CommitmentMonth["planned"]) {
-  const gaps = planned.map((p) => ({ category: p.category, cents: p.cents - p.paceCents }));
+  const gaps = planned.map((p) => ({ category: p.category, cents: p.paceCents - p.cents }));
   return {
     over: gaps.filter((g) => g.cents > 0),
     backCents: -gaps.filter((g) => g.cents < 0).reduce((sum, g) => sum + g.cents, 0),

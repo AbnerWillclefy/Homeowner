@@ -195,8 +195,8 @@ describe("the chosen month", () => {
   });
 
   it("lists each category over its plan at the pace, and what the others under it give back, adding up to the pace Leftover", async () => {
-    // Plan Leftover 1,201: less 600 and 400 over the plan, plus 500 under it, is 701.
-    vi.mocked(api.getCommitments).mockResolvedValue(withJanuary({ paceLeftoverCents: 70100, planned: [
+    // Plan Leftover 1,201: less 500 over the plan, plus 600 and 400 under it, is 1,701 (the API's pace Leftover).
+    vi.mocked(api.getCommitments).mockResolvedValue(withJanuary({ paceLeftoverCents: 170100, planned: [
       { category: "eating_out", cents: 100000, paceCents: 40000, limited: true },
       { category: "transport", cents: 50000, paceCents: 10000, limited: true },
       { category: "groceries", cents: 30000, paceCents: 80000, limited: true },
@@ -207,12 +207,12 @@ describe("the chosen month", () => {
     await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));
     const [, gaps] = card.querySelectorAll("dl");
     expect([...gaps!.children].map(line)).toEqual([
-      "Leftover by plan R$1,201.00", "− Eating out over plan R$600.00", "− Transport over plan R$400.00", "+ Under plan in other categories R$500.00", "Leftover at current pace R$701.00",
+      "Leftover by plan R$1,201.00", "− Groceries over plan R$500.00", "+ Under plan in other categories R$1,000.00", "Leftover at current pace R$1,701.00",
     ]);
   });
 
   it("has no category rows when none is over its plan", async () => {
-    vi.mocked(api.getCommitments).mockResolvedValue(withJanuary({ planned: [{ category: "groceries", cents: 30000, paceCents: 80000, limited: true }] }));
+    vi.mocked(api.getCommitments).mockResolvedValue(withJanuary({ planned: [{ category: "groceries", cents: 80000, paceCents: 30000, limited: true }] }));
     open();
     const card = await detail("January 2030");
     await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));

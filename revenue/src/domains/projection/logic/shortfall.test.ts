@@ -34,6 +34,6 @@ describe("paceGaps", () => {
       { category: "groceries", cents: 300, paceCents: 800, limited: true },
       { category: "health", cents: 200, paceCents: 200, limited: false },
     ];
-    expect(paceGaps(planned)).toEqual({ over: [{ category: "eating_out", cents: 600 }, { category: "transport", cents: 400 }], backCents: 500 });
+    expect(paceGaps(planned)).toEqual({ over: [{ category: "groceries", cents: 500 }], backCents: 1000 });
   });
 });
