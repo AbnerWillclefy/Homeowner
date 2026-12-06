@@ -94,7 +94,7 @@ export function GoalsList({ goals, where, reorder, onEdit, onDelete }: Props) {
           >
             <div className="flex items-start justify-between gap-2">
               <h2 className="body-strong flex min-w-0 items-center gap-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full" style={{ background: tone.soft, color: tone.color }}>
+                <span className="grid size-6 desktop:size-8 shrink-0 place-items-center rounded-sm desktop:rounded-md" style={{ background: tone.soft, color: tone.color }}>
                   <Target className="size-4" aria-hidden />
                 </span>
                 <span className="[overflow-wrap:anywhere]">{goal.name}</span>

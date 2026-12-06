@@ -478,6 +478,25 @@ describe("the Emergency reserve target", () => {
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Clear" }));
     expect(api.putReserve).toHaveBeenCalledWith(null);
   });
+
+  it("gives focus to \"Set a target\" once clearing removes the menu", async () => {
+    vi.mocked(api.getSavings).mockResolvedValueOnce(SAVINGS).mockResolvedValue({ ...SAVINGS, reserveTargetCents: null, reserve: { targetCents: null, savedCents: 0, monthCents: null, expectedMonth: null } });
+    vi.mocked(api.putReserve).mockResolvedValue(ok);
+    open();
+    await changeViaMenu();
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Clear" }));
+    const set = await screen.findByRole("button", { name: "Set a target" });
+    await waitFor(() => expect(document.activeElement).toBe(set));
+  });
+
+  it("shows the no-date label and, on desktop, the on-time badge", async () => {
+    serve();
+    open();
+    await ready("Carro");
+    const reserve = card("Emergency reserve");
+    expect(within(reserve).getByText("No date")).toBeTruthy();
+    expect(within(reserve).getByText("On time")).toBeTruthy();
+  });
 });
 
 describe("the Monthly contribution", () => {
