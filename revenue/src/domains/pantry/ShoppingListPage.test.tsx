@@ -281,17 +281,56 @@ describe("the summary as a list of terms", () => {
   });
 });
 
+describe("on a desktop", () => {
+  it("keeps the stepper and the remove button in the row, the Pantry tool, and no Back link", async () => {
+    serve(list());
+    open();
+    await screen.findByText("Arroz");
+    expect(within(row("Feijão")).getByRole("group", { name: "Quantity of Feijão" })).toBeTruthy();
+    expect(within(row("Feijão")).getByRole("button", { name: "Remove Feijão" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pantry" }).getAttribute("href")).toBe("/pantry");
+    expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
+  });
+});
+
 describe("on a phone", () => {
   beforeEach(() => width(false));
 
-  it("keeps each row to a check, the name with quantity times price, the price and one button, with no stepper", async () => {
+  it("keeps each row to a check, the name with quantity times price, the price, with the name as the one button and no pencil or stepper", async () => {
     serve(list());
     open();
     await screen.findByText("Arroz");
     expect(row("Queijo minas").textContent).toContain("0.450 kg × ");
     expect(row("Sal").textContent).toContain("1 × no price yet");
     expect(within(row("Feijão")).queryByRole("group")).toBeNull();
-    expect(within(row("Feijão")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Edit quantity of Feijão"]);
+    const buttons = within(row("Feijão")).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Edit quantity of Feijão"]);
+    expect(buttons[0]!.textContent).toContain("Feijão");
+    expect(buttons[0]!.textContent).toContain("2 × ");
+    expect(row("Feijão").querySelector(".lucide-pencil")).toBeNull();
+  });
+
+  it("has a Back link to the Pantry and no Pantry tool in the header", async () => {
+    serve(list());
+    open();
+    await screen.findByText("Arroz");
+    expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/pantry");
+    expect(screen.queryByRole("link", { name: "Pantry" })).toBeNull();
+  });
+
+  it("says Voltar in pt-BR", async () => {
+    serve(list());
+    open("pt-BR");
+    await screen.findByText("Arroz");
+    expect(screen.getByRole("link", { name: "Voltar" }).getAttribute("href")).toBe("/pantry");
+  });
+
+  it("opens the quantity Sheet when the name is tapped", async () => {
+    serve(list());
+    open();
+    await screen.findByText("Arroz");
+    await userEvent.click(within(row("Feijão")).getByText("Feijão"));
+    expect(await screen.findByRole("dialog", { name: "Feijão" })).toBeTruthy();
   });
 
   it("changes the quantity in a Sheet, sends one write, and shows the item total", async () => {
