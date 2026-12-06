@@ -234,7 +234,7 @@ The state of a Pantry item the User marked as finished ("Acabou") after its late
 _Avoid_: Out of stock, Empty, Finished, Running low
 
 **Shopping list**:
-The next shopping trip's list, built by the app: every Pantry item that Ran out and every Fixed item, with a quantity (the User's, else the last bought, else one unit), the last price paid and the expected total. The User can change a quantity or remove an item until it is next bought. Ticking items off in the store stays on that device.
+The next shopping trip's list, built by the app: every Pantry item that Ran out and every Fixed item, with a quantity in the item's unit (the User's, else the latest purchase that has an amount, else one unit), a price from that purchase and the expected total. The User can change a quantity or remove an item until it is next bought. Ticking items off in the store stays on that device.
 _Avoid_: Grocery list, Cart, Order
 
 **Receipt**:
