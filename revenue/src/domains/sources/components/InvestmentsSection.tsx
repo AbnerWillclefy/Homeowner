@@ -1,10 +1,10 @@
-import { Badge, Banner, Button, Card, SegmentedControl } from "@homeowner/bedrock";
+import { Badge, Banner, Button, Card } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
-import type { Investment, Serves } from "../../goals/api";
+import type { Investment } from "../../goals/api";
 import { useMoney } from "../../goals/hooks/useMoney";
 import type { SaveOutcome } from "../../goals/hooks/useSavings";
 import { groupInvestments } from "../../goals/logic/investments";
@@ -13,18 +13,21 @@ import { SourceRow } from "./SourceRow";
 
 interface Props {
   investments: Investment[];
-  pick(id: string, serves: Serves): Promise<SaveOutcome>;
   takeBankValue(id: string): Promise<SaveOutcome>;
   onAdd(): void;
   onEdit(investment: Investment): void;
+  /** The edited badge and "Usar valor do banco" sit in and beside the row on the desktop, under it on the phone. */
+  desktop: boolean;
 }
 
 /**
- * Investimentos, one single-line row each, ordered by what they count toward (reserve, goals, not picked). Tapping a row
- * opens its form; a bank one has the "Escolher" badge and a pick control until picked (it counts toward neither
- * meanwhile), says "edited" with the bank's value beside it, and cannot be deleted.
+ * Investimentos, one single-line row each, ordered by what they count toward (reserve, goals, not picked). On the phone a
+ * row is the button to its form; on the desktop a pencil beside it opens the form. An edited bank one says "Editado" with
+ * the bank's value in a badge and offers "Usar valor do banco" (beside the row on the desktop, by the badge under it on the
+ * phone) where the pencil would be; one with nothing picked has the "Escolher" badge, is itself the button to the form,
+ * and counts toward neither meanwhile. A bank one cannot be deleted.
  */
-export function InvestmentsSection({ investments, pick, takeBankValue, onAdd, onEdit }: Props) {
+export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, desktop }: Props) {
   const { t, locale } = useI18n();
   const money = useMoney();
   const hidden = useHiddenProps();
@@ -40,43 +43,36 @@ export function InvestmentsSection({ investments, pick, takeBankValue, onAdd, on
       {investments.length === 0 && <p className="body text-text-muted">{t("investments.empty")}</p>}
       <ul className="divide-y divide-border">
         {groupInvestments(investments).flatMap((g) => g.items).map((inv) => {
-          const bank = inv.source === "pluggy";
-          const editable = !bank || inv.serves !== null;
+          const unpicked = inv.serves === null;
+          const showEdited = inv.edited && inv.bankValueCents !== null;
           const subtitle = [
-            t(inv.serves === null ? "sources.investment.none" : inv.serves === "reserve" ? "goals.reserve.title" : "goals.title"),
-            inv.edited && t("investments.edited"),
+            t(unpicked ? "sources.investment.none" : inv.serves === "reserve" ? "goals.reserve.title" : "goals.title"),
+            inv.source === "pluggy" && !inv.reportedByBank && t("investments.gone"),
           ].filter(Boolean).join(" · ");
-          const end = inv.serves === null
-            ? <Badge tone="warning">{t("sources.investment.choose")}</Badge>
-            : inv.edited && inv.bankValueCents !== null ? t("investments.bankValue", { amount: hidden.hidden ? hidden.hiddenLabel : money(inv.bankValueCents) }) : undefined;
+          const edited = showEdited
+            ? <Badge tone="neutral" icon={Pencil}>{t("investments.edited", { amount: hidden.hidden ? hidden.hiddenLabel : money(inv.bankValueCents!) })}</Badge>
+            : undefined;
+          const edit = t("sources.investment.edit", { name: inv.name });
+          const control = showEdited ? (
+            <Button variant="secondary" size="sm" aria-label={t("investments.useBank.row", { name: inv.name })} onClick={() => void run(takeBankValue(inv.id))}>
+              {t("investments.useBank")}
+            </Button>
+          ) : (
+            <Button variant="ghost" icon={Pencil} onClick={() => onEdit(inv)}><span className="sr-only">{edit}</span></Button>
+          );
+          const end = unpicked ? <Badge tone="warning">{t("sources.investment.choose")}</Badge> : desktop ? edited : undefined;
           return (
-            <li key={inv.id} className="flex flex-col">
-              <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end}>
-                {editable ? <button type="button" aria-label={t("sources.investment.edit", { name: inv.name })} onClick={() => onEdit(inv)} /> : undefined}
+            <li key={inv.id} className={desktop ? "flex items-center gap-2" : undefined}>
+              <SourceRow leading={<BankLogo name={inv.name} />} title={inv.name} subtitle={subtitle} cents={inv.valueCents} end={end} className={desktop ? "min-w-0 flex-1" : undefined}>
+                {unpicked || !desktop ? <button type="button" aria-label={edit} onClick={() => onEdit(inv)} /> : undefined}
               </SourceRow>
-              {bank && (
-                <div className="flex flex-col gap-2 pb-3">
-                  {inv.serves === null && <p className="caption text-text-muted">{t("investments.pickNote")}</p>}
-                  <SegmentedControl
-                    block
-                    label={t("investments.servesLabel", { name: inv.name })}
-                    value={inv.serves ?? ""}
-                    onValueChange={(v) => void run(pick(inv.id, v as Serves))}
-                    options={[{ value: "reserve", label: t("investments.serves.reserve") }, { value: "goals", label: t("investments.serves.goals") }]}
-                  />
-                  {!inv.reportedByBank && <p className="caption text-text-muted">{t("investments.gone")}</p>}
-                  {inv.edited && (
-                    <Button variant="secondary" size="sm" className="self-end" aria-label={t("investments.useBank.row", { name: inv.name })} onClick={() => void run(takeBankValue(inv.id))}>
-                      {t("investments.useBank")}
-                    </Button>
-                  )}
-                </div>
-              )}
+              {desktop && !unpicked && control}
+              {!desktop && edited && <div className="flex flex-wrap items-center gap-2 pb-2 pl-12">{edited}{control}</div>}
             </li>
           );
         })}
       </ul>
-      <p className="caption text-text-muted">{t("investments.hint")}</p>
+      <p className="caption text-text-muted desktop:hidden">{t("investments.hint")}</p>
       <Button variant="ghost" icon={Plus} className="w-full desktop:w-auto desktop:self-start" onClick={onAdd}>
         {t("investments.add")}
       </Button>

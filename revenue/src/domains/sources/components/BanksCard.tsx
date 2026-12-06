@@ -1,4 +1,4 @@
-import { Badge, Card } from "@homeowner/bedrock";
+import { Badge, Button, Card } from "@homeowner/bedrock";
 import { Check, TriangleAlert } from "lucide-react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { BankItem, Source } from "../api";
@@ -6,8 +6,15 @@ import { RemoveBank } from "./RemoveBank";
 import { BankLogo } from "../../../shared/BankLogo";
 import { SourceRow } from "./SourceRow";
 
-/** The connected banks, each with Ok or Reconectar, its product count and Remover (the whole connection and its Sources). Reconnecting is the page's banner. */
-export function BanksCard({ items, sources }: { items: BankItem[]; sources: Source[] }) {
+interface Props {
+  items: BankItem[];
+  sources: Source[];
+  /** On the desktop, the note and the Reconnect button of each bank that needs it sit under the list; on the phone the page's top banner says it. */
+  reconnect?: { connecting: boolean; run(itemId: string): void };
+}
+
+/** The connected banks, each with Ok or Reconectar, its product count and Remover (the whole connection and its Sources). */
+export function BanksCard({ items, sources, reconnect }: Props) {
   const { t } = useI18n();
   return (
     <Card role="group" aria-labelledby="sources-banks">
@@ -32,6 +39,14 @@ export function BanksCard({ items, sources }: { items: BankItem[]; sources: Sour
           );
         })}
       </ul>
+      {reconnect && items.filter((i) => i.status === "reconnect").map((item) => (
+        <div key={item.id} className="flex flex-col gap-2">
+          <span className="caption text-text-muted">{t("sources.banks.reconnectNote", { bank: item.bankName ?? t("plan.sources.aBank") })}</span>
+          <Button variant="secondary" loading={reconnect.connecting} className="w-full" onClick={() => reconnect.run(item.id)}>
+            {t("sources.reconnect", { bank: item.bankName ?? t("sources.banks.unnamed") })}
+          </Button>
+        </div>
+      ))}
     </Card>
   );
 }

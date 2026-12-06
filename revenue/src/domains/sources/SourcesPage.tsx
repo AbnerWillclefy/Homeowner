@@ -2,6 +2,7 @@ import { Banner, Button, Card, Dialog, EmptyState, Skeleton } from "@homeowner/b
 import { Landmark, Lock, Plus, RefreshCw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
+import { useMediaQuery } from "../../shared/useMediaQuery";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { useMonthParam } from "../../shared/month/useMonthParam";
 import { PageHeader } from "../../shared/PageHeader";
@@ -21,12 +22,15 @@ import type { ManualCard } from "./api";
 import { useConnectBanks, useSources } from "./hooks/useSources";
 import { FAILURE_KEY } from "./logic/failureMessages";
 
+const DESKTOP = "(min-width: 1024px)";
+
 /**
  * "Fontes" at `/sources` on the 12-column grid: the accounts, the Investments and the credit cards (connected, then typed by hand) on the left; the connected
- * banks and the read-only note on the right. Connect banks through Pluggy Connect; the saved credentials live in Settings.
+ * banks and the read-only note on the right. A bank that needs reconnecting is a Banner and a button above the cards on the phone, and the note and button under the bank list on the desktop. Connect banks through Pluggy Connect; the saved credentials live in Settings.
  */
 export function SourcesPage() {
   const { t, locale } = useI18n();
+  const desktop = useMediaQuery(DESKTOP);
   const { thisMonth } = useMonthParam();
   const { data, loading, failed, reload } = useSources();
   const { connect, connecting, problem, closed } = useConnectBanks();
@@ -76,7 +80,7 @@ export function SourcesPage() {
           )}
         </Banner>
       )}
-      {(data?.items ?? []).filter((i) => i.status === "reconnect").map((item) => {
+      {!desktop && (data?.items ?? []).filter((i) => i.status === "reconnect").map((item) => {
         const bank = item.bankName ?? t("sources.banks.unnamed");
         return (
           <div key={item.id} className="flex flex-col gap-3">
@@ -103,9 +107,8 @@ export function SourcesPage() {
             {accounts.length > 0 && <AccountsCard sources={accounts} />}
             <Block label={t("investments.title")} failed={t("sources.failed.investments")} state={savings}>
               {(s) => (
-                <InvestmentsSection
+                <InvestmentsSection desktop={desktop}
                   investments={s.investments}
-                  pick={savings.pickServes}
                   takeBankValue={savings.takeBankValue}
                   onAdd={() => { remember(); setForm({ investment: null }); }}
                   onEdit={(investment) => { remember(); setForm({ investment }); }}
@@ -123,7 +126,7 @@ export function SourcesPage() {
             />
           </div>
           <div className="flex flex-col gap-6 desktop:col-span-4">
-            {data.items.length > 0 && <BanksCard items={data.items} sources={data.sources} />}
+            {data.items.length > 0 && <BanksCard items={data.items} sources={data.sources} reconnect={desktop ? { connecting, run: (id) => void connect(id) } : undefined} />}
             <Card>
               <div className="flex items-start gap-2">
                 <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-text-muted" />
@@ -134,7 +137,7 @@ export function SourcesPage() {
         </div>
       )}
 
-      {form && <InvestmentFormSheet key={form.investment?.id ?? "new"} investment={form.investment} save={(input) => savings.saveInvestment(form.investment?.id ?? null, input)} onDelete={form.investment && form.investment.source !== "pluggy" ? () => { const investment = form.investment!; setForm(null); setDeleteFailed(false); setDeleting(investment); } : undefined} onClose={() => { setForm(null); restore(); }} />}
+      {form && <InvestmentFormSheet key={form.investment?.id ?? "new"} investment={form.investment} save={(input) => savings.saveInvestment(form.investment?.id ?? null, input)} pick={(serves) => savings.pickServes(form.investment!.id, serves)} onDelete={form.investment && form.investment.source !== "pluggy" ? () => { const investment = form.investment!; setForm(null); setDeleteFailed(false); setDeleting(investment); } : undefined} onClose={() => { setForm(null); restore(); }} />}
       {manualForm && (
         <ManualCardSheet
           key={manualForm.card?.id ?? "new"}
