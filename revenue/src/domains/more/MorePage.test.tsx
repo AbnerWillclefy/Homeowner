@@ -25,7 +25,7 @@ const NOW = new Date("2030-01-10T15:00:00Z");
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
 
 const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 29, dueDate: "2030-01-29", paid: false, paidBy: null, paidCents: null, ...over });
-const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "ran_out", ranOutOn: "2030-01-08", ...over });
+const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "ran_out", ranOutOn: "2030-01-08", unitKind: null, ...over });
 const tx = (id: string, categorySetBy: string) =>
   ({ id, postedOn: "2030-01-05", description: "Pix", sourceName: "Nubank", amountCents: -4500, type: "expense", spendingCategory: "other", categorySetBy }) as categoriesApi.Spending["transactions"][number];
 const commitments = (cards: number[]) =>
