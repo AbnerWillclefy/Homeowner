@@ -64,8 +64,12 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
     if (!fixing || read?.kind !== "ok" || read.detail.prices.some((p) => p.receiptId === fixing.receiptId && p.n === fixing.n)) return;
     setFixing(null);
     setLeft(true);
-    document.querySelector<HTMLElement>("[data-fix]")?.focus();
   }, [fixing, read]);
+  // Focus goes to the first remaining "Corrigir", or to the message when the item has no purchase left.
+  const leftRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (left) (document.querySelector<HTMLElement>("[data-fix]") ?? leftRef.current)?.focus();
+  }, [left]);
 
   const [dateOpen, setDateOpen] = useState(false);
   // After the form closes focus goes back to its opener; a write that moves the item swaps the opener, so wait for that.
@@ -181,9 +185,9 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
               onFix={(p) => { setLeft(false); setFixing(p && { receiptId: p.receiptId, n: p.n }); }}
               submit={(p, milli) => correct(p.receiptId, p.n, milli)}
             />
-            {left && <Banner tone="danger">{t("pantry.field.amountMilli.not_matched")}</Banner>}
           </>
         )}
+        {left && <div ref={leftRef} tabIndex={-1}><Banner tone="danger">{t("pantry.field.amountMilli.not_matched")}</Banner></div>}
         <Banner icon={Clock}>
           <strong>{t("pantry.item.forecast")}</strong> · {t("pantry.item.soon")}
         </Banner>
