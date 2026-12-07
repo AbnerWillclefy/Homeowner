@@ -9,5 +9,7 @@ export default defineConfig({
   testMatch: "**/*.capture.ts",
   fullyParallel: false,
   workers: 1,
+  // A pair opens two pages (After, Before) and an artboard: measured 3.5s at most for 45 pairs; 60s leaves room for a slow runner.
+  timeout: 60_000,
   reporter: "list",
 });

@@ -131,6 +131,12 @@ export const SCREENS: Record<string, Entry> = {
   Parts: none("A component sheet, not a screen."),
 };
 
+/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`. `stored`, `userAgent` and `path` are setup, not state. */
+export function captionOf(entry: Screen): string {
+  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : ""].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "default";
+}
+
 /** The four tabs: a change to the app frame alone shoots them all. */
 const TABS = ["Main", "Chores", "Home", "Me"];
 
