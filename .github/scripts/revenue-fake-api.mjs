@@ -187,7 +187,7 @@ function shoppingList() {
   return { items, expectedTotalCents: items.reduce((sum, i) => sum + (i.priceCents ?? 0), 0), groceriesLeftCents: 15_849 };
 }
 
-/** One item's detail: MobilePantryItem's four purchases at two stores, newest first. A weight item buys 5 or 10 kg (grams), a count item 1 or 2 units (thousandths); a line total is what the artboard shows. `unitPriceCents` is the line total, so the chart runs from R$ 24 to R$ 27,90 as the artboard's does. */
+/** One item's detail: MobilePantryItem's four purchases at two stores, newest first. A weight item buys 5 or 10 kg (grams), a count item 1 or 2 units (thousandths); a line total is what the artboard shows. `unitPriceCents` is per unit (the line total over the units bought), so the chart runs from R$ 24 to R$ 27,90 as the artboard's does. */
 function pantryItem(id, today) {
   const row = pantry(today).items.find((i) => i.id === id);
   if (!row) return null;
@@ -197,7 +197,7 @@ function pantryItem(id, today) {
     item: { ...row, lastPriceCents: 2790 },
     avgDurationDays: row.avgDurationDays ?? null,
     prices: buys.map(([days, totalCents, storeName, kg, units], i) => ({
-      issuedOn: daysAgo(today, days), unitPriceCents: totalCents, storeName,
+      issuedOn: daysAgo(today, days), unitPriceCents: Math.round(totalCents / units), storeName,
       receiptId: `r${i + 1}`, n: 1, unit: weight ? "KG" : "UN", amountMilli: weight ? kg * 1000 : units * 1000, totalCents,
     })),
   };

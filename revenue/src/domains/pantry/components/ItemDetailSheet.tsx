@@ -58,6 +58,14 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
   const desktop = useMediaQuery(DESKTOP);
   const correct = useCorrectAmount();
   const [fixing, setFixing] = useState<{ receiptId: string; n: number } | null>(null);
+  // A refused correction reads the item again; if that purchase left it (unmatched elsewhere), its row and form are gone, so say why here.
+  const [left, setLeft] = useState(false);
+  useEffect(() => {
+    if (!fixing || read?.kind !== "ok" || read.detail.prices.some((p) => p.receiptId === fixing.receiptId && p.n === fixing.n)) return;
+    setFixing(null);
+    setLeft(true);
+    document.querySelector<HTMLElement>("[data-fix]")?.focus();
+  }, [fixing, read]);
 
   const [dateOpen, setDateOpen] = useState(false);
   // After the form closes focus goes back to its opener; a write that moves the item swaps the opener, so wait for that.
@@ -170,9 +178,10 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
               busy={busy}
               desktop={desktop}
               fixing={fixing}
-              onFix={(p) => setFixing(p && { receiptId: p.receiptId, n: p.n })}
+              onFix={(p) => { setLeft(false); setFixing(p && { receiptId: p.receiptId, n: p.n }); }}
               submit={(p, milli) => correct(p.receiptId, p.n, milli)}
             />
+            {left && <Banner tone="danger">{t("pantry.field.amountMilli.not_matched")}</Banner>}
           </>
         )}
         <Banner icon={Clock}>

@@ -306,17 +306,17 @@ describe("on a desktop", () => {
 describe("on a phone", () => {
   beforeEach(() => width(false));
 
-  it("keeps each row to a check, the name with quantity times price, the price, with the name as the one button and no pencil or stepper", async () => {
+  it("keeps each row to a check, the name with quantity and price, the price, with the name as the one button and no pencil or stepper", async () => {
     serve(list());
     open();
     await screen.findByText("Arroz");
-    expect(row("Queijo minas").textContent).toContain("450 g × ");
-    expect(row("Sal").textContent).toContain("1 pc × no price yet");
+    expect(row("Queijo minas").textContent).toContain("450 g · ");
+    expect(row("Sal").textContent).toContain("1 pc · no price yet");
     expect(within(row("Feijão")).queryByRole("group")).toBeNull();
     const buttons = within(row("Feijão")).getAllByRole("button");
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Edit quantity of Feijão"]);
     expect(buttons[0]!.textContent).toContain("Feijão");
-    expect(buttons[0]!.textContent).toContain("2 pcs × ");
+    expect(buttons[0]!.textContent).toContain("2 pcs · ");
     expect(row("Feijão").querySelector(".lucide-pencil")).toBeNull();
   });
 

@@ -611,6 +611,21 @@ describe("the purchases", () => {
     await waitFor(() => expect(vi.mocked(api.getItem).mock.calls.length).toBeGreaterThan(reads));
   });
 
+  it("closes the form, says why and returns focus when the refused purchase left the item", async () => {
+    vi.mocked(api.correctAmount).mockResolvedValue({ kind: "fields", fields: { amountMilli: "not_matched" } });
+    const full = detail();
+    serve(full);
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    vi.mocked(api.getItem).mockResolvedValue({ kind: "ok", detail: { ...full, prices: full.prices.filter((p) => p.storeName !== "Atacadão") } });
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    expect(await within(sheet).findByText("This purchase is no longer this item's.")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Correct amount" })).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.hasAttribute("data-fix")).toBe(true);
+  });
+
   it("starts the form over for another purchase", async () => {
     serve(detail());
     const { sheet } = await openRice();

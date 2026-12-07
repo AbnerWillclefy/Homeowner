@@ -51,7 +51,7 @@ export function RemoveButton({ item, busy, onRemove, label }: { item: ShoppingLi
 }
 
 /**
- * One row per line. Desktop: check, name, quantity stepper, price and remove. Phone: check, name with "quantity × price",
+ * One row per line. Desktop: check, name, quantity stepper, price and remove. Phone: check, name with "quantity · price",
  * and the line price; the name opens the quantity Sheet, so a row stays one line. A ticked row stays in place, struck through, so it can be unticked.
  */
 export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, onQuantity, onRemove }: RowsProps) {
@@ -66,8 +66,9 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
         const { step, min } = stepFor(item.unit);
         const kg = item.unit === "KG";
         const unitPrice = item.unitPriceCents === undefined ? t("list.noPrice") : kg ? `${money(item.unitPriceCents)}/kg` : money(item.unitPriceCents);
-        const meta = [item.unitPriceCents === undefined || kg ? unitPrice : t("list.each", { price: unitPrice }), item.preferredBrand].filter(Boolean).join(" · ");
-        const phoneMeta = `${quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))} × ${unitPrice}`;
+        const priceText = item.unitPriceCents === undefined || kg ? unitPrice : t("list.each", { price: unitPrice });
+        const meta = [priceText, item.preferredBrand].filter(Boolean).join(" · ");
+        const phoneMeta = `${quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))} · ${priceText}`;
         const price =
           item.priceCents === undefined ? (
             <span aria-hidden="true" className="value-sm text-text-muted">—</span>
@@ -102,7 +103,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
           <li key={item.itemId} data-item={item.itemId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 py-1">
             {/* Pulls the checkbox's 48px hit area to the card's edge, as the artboard's `.rv-phone .br-listrow > .br-checkbox` does. */}
             <span className="-ml-2">{check}</span>
-            {/* The name and its "quantity × price" are the button that opens the quantity Sheet, as the artboard has no pencil. */}
+            {/* The name and its "quantity · price" are the button that opens the quantity Sheet, as the artboard has no pencil. */}
             <button
               type="button"
               aria-haspopup="dialog"
