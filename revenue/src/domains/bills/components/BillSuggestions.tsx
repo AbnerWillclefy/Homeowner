@@ -30,7 +30,7 @@ export function BillSuggestions({ suggestions, desktop, dismissing, onAdd, onDis
         <CardLabel>{t("bills.suggestions.heading")}</CardLabel>
         <p className="caption text-text-muted">{t("bills.suggestions.question")}</p>
       </div>
-      <List className="rounded-none border-0 bg-transparent">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {shown.map((s) => (
           <li key={s.merchantKey} className="flex items-center gap-1">
             <div className="min-w-0 flex-1">
