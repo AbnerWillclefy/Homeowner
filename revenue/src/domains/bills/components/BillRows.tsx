@@ -1,4 +1,4 @@
-import { Badge, Menu } from "@homeowner/bedrock";
+import { Badge, List, Menu } from "@homeowner/bedrock";
 import { CategoryIcon, formatAmount, ListRow } from "@homeowner/bedrock/finance";
 import { Check, Pencil, Trash2, Undo2 } from "lucide-react";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
@@ -60,7 +60,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
   const note = useNote();
   const action = useAction(busy, onPaid);
   return (
-    <ul aria-label={caption} className="divide-y divide-border">
+    <List aria-label={caption} className="rounded-none border-0 bg-transparent">
       {rows.map((bill) => {
         const state = billState(bill, today);
         const subtitle = [t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }), note(bill, state)].filter(Boolean).join(" · ");
@@ -97,7 +97,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -107,12 +107,12 @@ export function NextMonthRows({ rows, caption, desktop }: { rows: Bill[]; captio
   const { locale, t } = useI18n();
   const hidden = useHiddenProps();
   return (
-    <ul aria-label={caption} className="divide-y divide-border">
+    <List aria-label={caption} className="rounded-none border-0 bg-transparent">
       {rows.map((bill) => (
         <li key={bill.id}>
           <ListRow leading={<CategoryIcon category="other" />} title={bill.name} cents={bill.expectedCents} {...(desktop ? { end: <Badge>{formatDay(bill.dueDate, locale)}</Badge> } : { subtitle: t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }) })} locale={locale} {...hidden} />
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
