@@ -253,3 +253,9 @@ test("shooting again with differences replaces the whole pair instead of piling 
   assert.equal(withScreenshots(once, prefix, md), once);
   assert.equal(once.match(/<details>/g).length, 2);
 });
+
+test("the note for rows left out names each state by its caption", () => {
+  const rows = ["Empty", "Full"].map((caption) => ({ route: "/goals", caption, after: `${prefix}a.png` }));
+  const [line] = pairsMarkdown({ Mobile: rows }, 1).Mobile;
+  assert.match(line, /1 more state not shown: \/goals Full/);
+});

@@ -86,7 +86,7 @@ async function main([outDir, prefix]) {
             await after.screenshot({ path: join(outDir, `${base}-after.png`) });
             row.before = `${prefix}${base}-before.png`;
           } catch (error) {
-            row.note = "state not on main";
+            row.note = "main did not render";
             console.error(`${file} ${state.caption}: ${row.note}: ${error.message}`);
           }
           await before.close();

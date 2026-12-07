@@ -245,7 +245,7 @@ export async function outline(page, boxes) {
   }, boxes);
 }
 
-/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name". `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
+/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name" (a row's caption follows its name). `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
 export function pairsMarkdown(images, budget = Infinity) {
   return Object.fromEntries(
     Object.entries(images).map(([heading, rows]) => {
@@ -262,7 +262,7 @@ export function pairsMarkdown(images, budget = Infinity) {
       };
       const rowHtml = (row) => `<tr><td colspan="${columns.length}"><code>${row.route}</code>${row.caption ? ` ${row.caption}` : ""}</td></tr><tr>${columns.map(([field]) => cell(row, field)).join("")}</tr>${row.measure ? measureRow(row.measure, columns.length) : ""}`;
       const head = `<table><tr>${columns.map(([, name]) => `<th>${name}</th>`).join("")}</tr>`;
-      const rest = (left) => (left.length ? `<p>${left.length} more state${left.length === 1 ? "" : "s"} not shown: ${left.map((r) => r.route).join(", ")}</p>` : "");
+      const rest = (left) => (left.length ? `<p>${left.length} more state${left.length === 1 ? "" : "s"} not shown: ${left.map((r) => (r.caption ? `${r.route} ${r.caption}` : r.route)).join(", ")}</p>` : "");
       let body = "";
       let shown = 0;
       // A row is added only while the table, closed with the note for the rows after it, stays inside the budget (the first always is).
