@@ -8,12 +8,18 @@ const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const RUNTIME = here("./dc-runtime.js");
 const BEDROCK = here("../../docs/design/bedrock");
 
-/** The file on disk behind a URL path of the artboard origin, or null for a path outside the allowed directories. */
-export function artboardPath(dir, urlPath) {
+/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. */
+export const PHONE_CSS = {
+  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}",
+  revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}",
+};
+
+/** The file on disk behind a URL path of the artboard origin, or null for a path outside the allowed directories. `bedrock` is where `ds/bedrock/` is read from. */
+export function artboardPath(dir, urlPath, bedrock = BEDROCK) {
   const name = decodeURIComponent(urlPath).replace(/^\/+/, "");
   if (name.split("/").includes("..")) return null;
   if (name === "support.js") return RUNTIME;
-  const [base, rest] = name.startsWith("ds/bedrock/") ? [BEDROCK, name.slice("ds/bedrock/".length)] : [dir, name];
+  const [base, rest] = name.startsWith("ds/bedrock/") ? [bedrock, name.slice("ds/bedrock/".length)] : [dir, name];
   const file = resolve(base, rest);
   return file.startsWith(resolve(base) + sep) ? file : null;
 }
@@ -24,10 +30,10 @@ export function leftoversIn(html) {
 }
 
 /** Answers one request of the artboard origin from `dir`. A stylesheet that is not there is added to `missing`: the runtime resolves a failed stylesheet quietly, so only this keeps an unstyled artboard from passing. */
-export async function serveArtboard(route, dir, missing) {
+export async function serveArtboard(route, dir, missing, bedrock) {
   const request = route.request();
   const path = new URL(request.url()).pathname;
-  const found = artboardPath(dir, path);
+  const found = artboardPath(dir, path, bedrock);
   const notFound = () => {
     if (request.resourceType() === "stylesheet") missing.push(path);
     return route.fulfill({ status: 404, body: "not found" });
@@ -36,14 +42,14 @@ export async function serveArtboard(route, dir, missing) {
   return route.fulfill({ path: found, status: 200 }).catch(notFound);
 }
 
-/** Shoots `file` of `dir` into `path` at `viewport`. `css` is added after the render, to reshape a fixed frame without editing the file. Throws "<file>: ..." when the artboard breaks. */
-export async function shootArtboard(page, dir, file, viewport, path, css = "") {
+/** Shoots `file` of `dir` into `path` at `viewport`. `css` is added after the render, to reshape a fixed frame without editing the file. `query` ("?view=empty") sets props of the artboard, `bedrock` is the directory `ds/bedrock/` is read from. Throws "<file>: ..." when the artboard breaks. */
+export async function shootArtboard(page, dir, file, viewport, path, css = "", { query = "", bedrock } = {}) {
   const errors = [];
   const missing = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(`${ORIGIN}/**`, (route) => serveArtboard(route, dir, missing));
+  await page.route(`${ORIGIN}/**`, (route) => serveArtboard(route, dir, missing, bedrock));
   await page.setViewportSize(viewport);
-  await page.goto(`${ORIGIN}/${file}`, { waitUntil: "networkidle" });
+  await page.goto(`${ORIGIN}/${file}${query}`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => document.documentElement.dataset.dc, null, { timeout: 10000 }).catch(() => {
     throw new Error(`${file}: the artboard never finished rendering${errors.length ? `: ${errors.join("; ")}` : ""}`);
   });

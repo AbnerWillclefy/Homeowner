@@ -43,6 +43,7 @@ a migration (expand-only, so it stays), Terraform resources, data written in the
 UI changes only: leave the headings empty, the ui-screenshots check fills them in itself.
 A web/ change gets Before / After / Artboard pairs (pt-BR, dark, 390px) under "### pt-BR"; a bedrock/-only change gets its showcase sections under "### pt-BR" and "### English".
 A revenue/ change gets Before / After / Artboard pairs of the whole screen (pt-BR, dark) under "### Mobile" and "### Desktop".
+A change to only `docs/design/homeowner/` or `docs/design/revenue/` artboards gets Before / After of each changed artboard, in each state its props declare (pt-BR, dark), under "### pt-BR".
 
 ### pt-BR
 

@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 import { leftoversIn } from "./artboards.mjs";
 
-const { lookup, truthy, expand, renderSource } = createRequire(import.meta.url)("./dc-runtime.js");
+const { lookup, truthy, expand, overridesFrom, parts, renderSource } = createRequire(import.meta.url)("./dc-runtime.js");
 const noImports = () => assert.fail("no import expected");
 
 test("looks a path up through a nested scope", () => {
@@ -60,4 +60,24 @@ test("every Revenue artboard expands with its default props and leaves nothing b
     assert.ok(html.length > 200, `${file} rendered almost nothing`);
     assert.equal(leftoversIn(html), null, file);
   }
+});
+
+test("the query sets declared props only: booleans parsed, enum values checked, $preview and unknown names ignored", () => {
+  const declared = {
+    ranOut: { editor: "boolean", default: false },
+    view: { editor: "enum", options: ["ready", "empty"], default: "ready" },
+    $preview: { width: 390, height: 844 },
+  };
+  assert.deepEqual(overridesFrom("?ranOut=true&view=empty", declared), { ranOut: true, view: "empty" });
+  assert.deepEqual(overridesFrom("?ranOut=false", declared), { ranOut: false });
+  assert.deepEqual(overridesFrom("?ranOut=yes&view=gone&nope=1&$preview=x&constructor=1", declared), {});
+});
+
+test("an override from the query changes what a real artboard renders", () => {
+  const dir = new URL("../../docs/design/revenue/", import.meta.url);
+  const read = (name) => readFileSync(new URL(`${name}.dc.html`, dir), "utf8");
+  const source = read("MobilePantry");
+  const overrides = overridesFrom("?view=empty", parts(source).declared);
+  assert.deepEqual(overrides, { view: "empty" });
+  assert.notEqual(renderSource(source, read, overrides).html, renderSource(source, read).html);
 });

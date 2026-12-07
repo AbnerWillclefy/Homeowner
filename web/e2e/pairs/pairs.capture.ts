@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import { diffElements, measureElements } from "../../../.github/scripts/element-diff.mjs";
-import { compareBoxes, outline, measureBoxes, measureOverflow, overflowOf, roleSelectors, shootArtboard } from "../../../.github/scripts/artboards.mjs";
+import { compareBoxes, outline, measureBoxes, measureOverflow, overflowOf, PHONE_CSS, roleSelectors, shootArtboard } from "../../../.github/scripts/artboards.mjs";
 import type { BrowserContext, Page } from "@playwright/test";
 import { apiBaseUrl, cognitoClientId, cognitoRegion, passwordPolicy } from "../env";
 import { expect, test } from "../fixtures";
@@ -32,8 +32,6 @@ const OUT = resolve(process.env["PAIRS_OUT"] ?? "pairs-out");
 const RESULTS = resolve(process.env["PAIRS_RESULTS"] ?? "pairs-results");
 const ARTBOARDS = fileURLToPath(new URL("../../../docs/design/homeowner/", import.meta.url));
 const VIEWPORT = { width: 390, height: 844 };
-// The artboards are a fixed 390 x 844 frame with an inner scroller: the frame grows to the page, like the app shot.
-const PHONE_CSS = ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}";
 const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 const BEFORE_URL = process.env["PAIRS_BEFORE_URL"];
@@ -184,7 +182,7 @@ for (const name of names) {
       held?.release();
 
       const designPage = await context.newPage();
-      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS);
+      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner);
       const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
       await designPage.close();
       // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (.github/scripts/design-pairs.sh).

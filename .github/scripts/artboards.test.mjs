@@ -80,6 +80,8 @@ test("routes support.js to the stand-in, bedrock to the design system, the rest 
   const bedrock = artboardPath(dir, "/ds/bedrock/tokens.css");
   assert.equal(bedrock, resolve(fileURLToPath(new URL("../../docs/design/bedrock/tokens.css", import.meta.url))));
   assert.equal(artboardPath(dir, "/Goals.dc.html"), join(dir, "Goals.dc.html"));
+  assert.equal(artboardPath(dir, "/ds/bedrock/tokens.css", "/tmp/main/bedrock"), resolve("/tmp/main/bedrock/tokens.css"));
+  assert.match(artboardPath(dir, "/support.js", "/tmp/main/bedrock"), /dc-runtime\.js$/);
 });
 
 test("refuses a path that leaves the directory", () => {
