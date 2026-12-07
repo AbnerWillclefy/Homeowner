@@ -153,18 +153,18 @@ function bills(month, today) {
 
 const daysAgo = (today, days) => new Date(Date.parse(`${today}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 
-/** Three items that ran out and four in stock, one always bought and one never bought: both states, both marks. */
+/** Three items that ran out and four in stock, one always bought and one never bought: both states, both marks. Rice is the artboards' weight item (5 kg last ~22 days); an item with a duration also has its reference amount, in grams for weight and thousandths for count. */
 function pantry(today) {
-  const item = (id, name, over = {}) => ({ id, name, preferredBrand: null, fixed: false, state: "in_stock", ...over });
+  const item = (id, name, over = {}) => ({ id, name, preferredBrand: null, fixed: false, state: "in_stock", unitKind: "weight", ...over });
   return {
     items: [
-      item("p1", "Leite", { state: "ran_out", ranOutOn: daysAgo(today, 2) }),
+      item("p1", "Leite", { unitKind: "count", state: "ran_out", ranOutOn: daysAgo(today, 2) }),
       item("p2", "Café", { state: "ran_out", ranOutOn: daysAgo(today, 5) }),
       item("p3", "Sabão em pó", { state: "ran_out", ranOutOn: daysAgo(today, 9) }),
-      item("p4", "Arroz", { preferredBrand: "Tio João", fixed: true, avgDurationDays: 22 }),
-      item("p5", "Feijão", { avgDurationDays: 18 }),
-      item("p6", "Azeite"),
-      item("p7", "Queijo minas", { avgDurationDays: 9 }),
+      item("p4", "Arroz", { preferredBrand: "Tio João", fixed: true, avgDurationDays: 22, durationAmountMilli: 5000 }),
+      item("p5", "Feijão", { avgDurationDays: 18, durationAmountMilli: 1000 }),
+      item("p6", "Azeite", { unitKind: null }),
+      item("p7", "Queijo minas", { avgDurationDays: 9, durationAmountMilli: 500 }),
     ],
   };
 }
