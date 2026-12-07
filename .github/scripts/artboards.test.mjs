@@ -80,6 +80,8 @@ test("routes support.js to the stand-in, bedrock to the design system, the rest 
   const bedrock = artboardPath(dir, "/ds/bedrock/tokens.css");
   assert.equal(bedrock, resolve(fileURLToPath(new URL("../../docs/design/bedrock/tokens.css", import.meta.url))));
   assert.equal(artboardPath(dir, "/Goals.dc.html"), join(dir, "Goals.dc.html"));
+  assert.equal(artboardPath(dir, "/ds/bedrock/tokens.css", "/tmp/main/bedrock"), resolve("/tmp/main/bedrock/tokens.css"));
+  assert.match(artboardPath(dir, "/support.js", "/tmp/main/bedrock"), /dc-runtime\.js$/);
 });
 
 test("refuses a path that leaves the directory", () => {
@@ -250,4 +252,10 @@ test("shooting again with differences replaces the whole pair instead of piling 
   assert.match(once, /<details>/);
   assert.equal(withScreenshots(once, prefix, md), once);
   assert.equal(once.match(/<details>/g).length, 2);
+});
+
+test("the note for rows left out names each state by its caption", () => {
+  const rows = ["Empty", "Full"].map((caption) => ({ route: "/goals", caption, after: `${prefix}a.png` }));
+  const [line] = pairsMarkdown({ Mobile: rows }, 1).Mobile;
+  assert.match(line, /1 more state not shown: \/goals Full/);
 });

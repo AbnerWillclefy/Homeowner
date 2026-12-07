@@ -87,7 +87,18 @@
     const declared = JSON.parse(script[0].match(/data-props='([^']*)'/)?.[1] ?? "{}");
     const defaults = Object.fromEntries(Object.entries(declared).filter(([k]) => k !== "$preview").map(([k, v]) => [k, v.default]));
     const helmet = template.match(/<helmet>([\s\S]*?)<\/helmet>/)?.[1] ?? "";
-    return { template: template.replace(/<helmet>[\s\S]*?<\/helmet>/, ""), code: script[1], defaults, helmet };
+    return { template: template.replace(/<helmet>[\s\S]*?<\/helmet>/, ""), code: script[1], defaults, declared, helmet };
+  }
+
+  /** The props a URL query sets: only names the artboard declares (never `$preview`), "true"/"false" as booleans for a boolean prop, and an enum value only when it is one of its options. */
+  function overridesFrom(search, declared) {
+    const out = {};
+    for (const [name, value] of new URLSearchParams(search)) {
+      const prop = Object.hasOwn(declared, name) && name !== "$preview" ? declared[name] : null;
+      if (prop?.editor === "boolean" && (value === "true" || value === "false")) out[name] = value === "true";
+      else if (prop?.editor === "enum" && prop.options.includes(value)) out[name] = value;
+    }
+    return out;
   }
 
   /** Names of the components a source imports, directly. */
@@ -120,7 +131,7 @@
         sources[name] = await fetchText(new URL(`${name}.dc.html`, location.href));
         queue.push(...importsOf(parts(sources[name]).template));
       }
-      const { html, helmet } = renderSource(page, (name) => sources[name]);
+      const { html, helmet } = renderSource(page, (name) => sources[name], overridesFrom(location.search, parts(page).declared));
       document.head.insertAdjacentHTML("beforeend", helmet);
       // Wait for the helmet's stylesheets so document.fonts.ready sees their @font-face rules.
       await Promise.all([...document.head.querySelectorAll("link[rel=stylesheet]")].filter((l) => !l.sheet)
@@ -133,7 +144,7 @@
     }
   }
 
-  const api = { lookup, truthy, expand, parts, importsOf, renderSource, DCLogic };
+  const api = { lookup, truthy, expand, parts, importsOf, overridesFrom, renderSource, DCLogic };
   if (typeof module === "object" && module.exports) module.exports = api;
   if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", run);
 })();

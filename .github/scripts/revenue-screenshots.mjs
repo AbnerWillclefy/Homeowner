@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { diffElements, measureElements } from "./element-diff.mjs";
-import { compareBoxes, outline, measureBoxes, measureOverflow, overflowOf, pairsMarkdown, roleSelectors, shootArtboard } from "./artboards.mjs";
+import { compareBoxes, outline, PHONE_CSS, measureBoxes, measureOverflow, overflowOf, pairsMarkdown, roleSelectors, shootArtboard } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 import { DESCRIPTION_LIMIT, MARGIN } from "./web-screenshots.mjs";
 import { answer, TODAY } from "./revenue-fake-api.mjs";
@@ -26,9 +26,6 @@ export const TIMEZONE = "America/Sao_Paulo";
 export const FIXED_TIME = `${TODAY}T12:00:00-03:00`;
 
 const ARTBOARD_DIR = fileURLToPath(new URL("../../docs/design/revenue/", import.meta.url));
-
-// The phone artboards are a fixed 390 x 844 frame with an inner scroller. Opened at 375px that would cut 15px and everything below the fold, so the frame grows to the page (the files are not edited).
-const PHONE_CSS = ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}";
 
 const dc = (mobile, desktop) => ({ Mobile: mobile && `${mobile}.dc.html`, Desktop: desktop && `${desktop}.dc.html` });
 /** The artboard file of each route and width, null when the design has none (docs/design/revenue/README.md). Every route of the app has an entry. */
@@ -157,7 +154,7 @@ async function main([outDir, prefix]) {
       if (artboard) {
         // A second page of the same context, so the context's settings reach the artboard too.
         const designPage = await context.newPage();
-        await shootArtboard(designPage, ARTBOARD_DIR, artboard, viewport, join(outDir, `${base}-design.png`), heading === "Mobile" ? PHONE_CSS : "");
+        await shootArtboard(designPage, ARTBOARD_DIR, artboard, viewport, join(outDir, `${base}-design.png`), heading === "Mobile" ? PHONE_CSS.revenue : "");
         const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
         await designPage.close();
         // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (design-pairs.sh).

@@ -8,12 +8,18 @@ const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const RUNTIME = here("./dc-runtime.js");
 const BEDROCK = here("../../docs/design/bedrock");
 
-/** The file on disk behind a URL path of the artboard origin, or null for a path outside the allowed directories. */
-export function artboardPath(dir, urlPath) {
+/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. */
+export const PHONE_CSS = {
+  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}",
+  revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}",
+};
+
+/** The file on disk behind a URL path of the artboard origin, or null for a path outside the allowed directories. `bedrock` is where `ds/bedrock/` is read from. */
+export function artboardPath(dir, urlPath, bedrock = BEDROCK) {
   const name = decodeURIComponent(urlPath).replace(/^\/+/, "");
   if (name.split("/").includes("..")) return null;
   if (name === "support.js") return RUNTIME;
-  const [base, rest] = name.startsWith("ds/bedrock/") ? [BEDROCK, name.slice("ds/bedrock/".length)] : [dir, name];
+  const [base, rest] = name.startsWith("ds/bedrock/") ? [bedrock, name.slice("ds/bedrock/".length)] : [dir, name];
   const file = resolve(base, rest);
   return file.startsWith(resolve(base) + sep) ? file : null;
 }
@@ -24,10 +30,10 @@ export function leftoversIn(html) {
 }
 
 /** Answers one request of the artboard origin from `dir`. A stylesheet that is not there is added to `missing`: the runtime resolves a failed stylesheet quietly, so only this keeps an unstyled artboard from passing. */
-export async function serveArtboard(route, dir, missing) {
+export async function serveArtboard(route, dir, missing, bedrock) {
   const request = route.request();
   const path = new URL(request.url()).pathname;
-  const found = artboardPath(dir, path);
+  const found = artboardPath(dir, path, bedrock);
   const notFound = () => {
     if (request.resourceType() === "stylesheet") missing.push(path);
     return route.fulfill({ status: 404, body: "not found" });
@@ -36,14 +42,14 @@ export async function serveArtboard(route, dir, missing) {
   return route.fulfill({ path: found, status: 200 }).catch(notFound);
 }
 
-/** Shoots `file` of `dir` into `path` at `viewport`. `css` is added after the render, to reshape a fixed frame without editing the file. Throws "<file>: ..." when the artboard breaks. */
-export async function shootArtboard(page, dir, file, viewport, path, css = "") {
+/** Shoots `file` of `dir` into `path` at `viewport`. `css` is added after the render, to reshape a fixed frame without editing the file. `query` ("?view=empty") sets props of the artboard, `bedrock` is the directory `ds/bedrock/` is read from. Throws "<file>: ..." when the artboard breaks. */
+export async function shootArtboard(page, dir, file, viewport, path, css = "", { query = "", bedrock } = {}) {
   const errors = [];
   const missing = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(`${ORIGIN}/**`, (route) => serveArtboard(route, dir, missing));
+  await page.route(`${ORIGIN}/**`, (route) => serveArtboard(route, dir, missing, bedrock));
   await page.setViewportSize(viewport);
-  await page.goto(`${ORIGIN}/${file}`, { waitUntil: "networkidle" });
+  await page.goto(`${ORIGIN}/${file}${query}`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => document.documentElement.dataset.dc, null, { timeout: 10000 }).catch(() => {
     throw new Error(`${file}: the artboard never finished rendering${errors.length ? `: ${errors.join("; ")}` : ""}`);
   });
@@ -239,7 +245,7 @@ export async function outline(page, boxes) {
   }, boxes);
 }
 
-/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name". `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
+/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name" (a row's caption follows its name). `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
 export function pairsMarkdown(images, budget = Infinity) {
   return Object.fromEntries(
     Object.entries(images).map(([heading, rows]) => {
@@ -256,7 +262,7 @@ export function pairsMarkdown(images, budget = Infinity) {
       };
       const rowHtml = (row) => `<tr><td colspan="${columns.length}"><code>${row.route}</code>${row.caption ? ` ${row.caption}` : ""}</td></tr><tr>${columns.map(([field]) => cell(row, field)).join("")}</tr>${row.measure ? measureRow(row.measure, columns.length) : ""}`;
       const head = `<table><tr>${columns.map(([, name]) => `<th>${name}</th>`).join("")}</tr>`;
-      const rest = (left) => (left.length ? `<p>${left.length} more state${left.length === 1 ? "" : "s"} not shown: ${left.map((r) => r.route).join(", ")}</p>` : "");
+      const rest = (left) => (left.length ? `<p>${left.length} more state${left.length === 1 ? "" : "s"} not shown: ${left.map((r) => (r.caption ? `${r.route} ${r.caption}` : r.route)).join(", ")}</p>` : "");
       let body = "";
       let shown = 0;
       // A row is added only while the table, closed with the note for the rows after it, stays inside the budget (the first always is).

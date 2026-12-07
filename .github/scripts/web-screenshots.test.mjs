@@ -79,7 +79,7 @@ test("a budget that fits two of five rows lists two and says 3 more; a large one
   const one = pairsMarkdown({ "pt-BR": rows.slice(0, 1) })["pt-BR"][0].length;
   const [two] = pairsMarkdown({ "pt-BR": rows }, one * 2 + 100)["pt-BR"];
   assert.equal(two.split("<img").length - 1, 2 * 3);
-  assert.match(two, /<p>3 more states not shown: \/c · C, \/d · D, \/e · E<\/p>$/);
+  assert.match(two, /<p>3 more states not shown: \/c · C default, \/d · D default, \/e · E default<\/p>$/);
   assert.ok(!two.includes("\n"));
   const [all] = pairsMarkdown({ "pt-BR": rows }, 1e6)["pt-BR"];
   assert.equal(all.split("<img").length - 1, 5 * 3);

@@ -176,6 +176,15 @@ Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a d
 height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows,
 the measure file has the rest). The check never fails on a difference; it fails only if the measurement itself throws. See ADR 0030.
 
+### Artboard-only pull requests
+
+A pull request that changes only `docs/design/homeowner/` or `docs/design/revenue/` artboards (no `web/`, `revenue/` or `bedrock/` UI file) gets
+`.github/scripts/artboard-screenshots.mjs`: Before (main's copy, served from a worktree of `HEAD^1`) and After of each changed artboard under `### pt-BR`,
+in pt-BR and dark mode at the artboard's `$preview` size, with the changed elements outlined in red. Each artboard is shot in its default state, then once per
+other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
+(`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
+An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
+
 ### Spacing grid
 
 The `ui-screenshots` check fails a pull request that adds an off-grid spacing class under `web/`, `revenue/` or `bedrock/`
