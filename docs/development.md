@@ -156,6 +156,10 @@ CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run buil
 
 A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
 theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as a Before (main) / After / Artboard table with the changed elements outlined in red under `### pt-BR`.
+Each row has a caption with the fake-data world and the state. Before is main's build opened by this pull request's capture, fakes and openers;
+an artboard main's `screens.ts` lacks is a new screen (After and Artboard only), and a state main cannot open says "state not on main". Rows past the
+description's size limit are left out and named in "N more states not shown". A visual difference never fails the check
+([architecture](architecture/web.md#design-check)).
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. A screen at 390px that scrolls sideways fails the check
 and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
@@ -171,6 +175,18 @@ PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
 ```
 
 The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
+
+Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only. For the Before column, build main in a worktree,
+serve it on port 4174 as the check does, and point the capture at it (an absolute path; `-before.png` and outlined `-after.png` join the PNGs):
+
+```sh
+git fetch origin main
+git worktree add --detach /tmp/homeowner-main origin/main
+(cd /tmp/homeowner-main && npm ci && npm run build:e2e -w web)
+(cd /tmp/homeowner-main/web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
+PAIRS_BEFORE_URL=http://127.0.0.1:4174 PAIRS_BEFORE_DIR=/tmp/homeowner-main PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
+git worktree remove --force /tmp/homeowner-main   # when done (stop the preview first)
+```
 
 Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a design selector with the `data-slot` Bedrock sets, the x, width,
 height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows,

@@ -49,24 +49,36 @@ The `web-e2e` workflow builds the app with `npm run build:e2e` (a production bui
 
 ## Design check
 
-A pull request that changes a web screen shows that screen beside its artboard in `docs/design/homeowner/`, measured, scanned with axe, and with its new spacing classes checked. It is the `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`), GitHub Actions and Playwright only, sharing its artboard code with [Revenue's design check](revenue.md#design-check) ([ADR 0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md), [ADR 0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md)).
+A pull request that changes a web screen shows that screen three times: Before (main's build), After (the pull request's build) and the artboard in `docs/design/homeowner/`, with the elements that changed between Before and After outlined in red. The screen is also measured against its artboard, scanned with axe, and its new spacing classes are checked. It is the `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`), GitHub Actions and Playwright only, sharing its artboard code with [Revenue's design check](revenue.md#design-check) ([ADR 0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md), [ADR 0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md)).
 
 ```mermaid
 flowchart LR
   PR["Pull request changes web/"] --> SG["spacing-grid.mjs<br/>added off-grid classes fail"]
+  PR --> MAIN["worktree of main (HEAD^1)<br/>npm ci, build:e2e,<br/>vite preview on port 4174"]
   PR --> CAP["pairs.capture.ts<br/>(playwright.pairs.config.ts)"]
-  CAP -->|"built app, e2e fakes,<br/>pt-BR, dark, 390px"| APP["auto-web-…-app.png<br/>boxes, overflow, axe"]
+  CAP -->|"pull request's build, e2e fakes,<br/>pt-BR, dark, 390px"| APP["auto-web-…-app.png<br/>boxes, overflow, axe"]
   CAP -->|"shootArtboard + height guard"| DES["auto-web-…-design.png<br/>boxes"]
+  MAIN -->|"same openScreen, fakes and openers<br/>(this pull request's harness)"| BEF["main's screen"]
+  APP --> DIFF["measureElements on both pages<br/>diffElements (by element)"]
+  BEF --> DIFF
+  DIFF -->|"red outlines"| BA["auto-web-…-before.png<br/>auto-web-…-after.png"]
   APP --> M["compareBoxes<br/>-measure.json"]
   DES --> M
   M --> RES["one JSON per artboard<br/>web/pairs-results"]
+  BA --> RES
   RES --> WS["web-screenshots.mjs<br/>fails on overflow or axe"]
-  WS --> DESC["Description: App / Design table<br/>and differences over 4px under pt-BR"]
+  WS --> DESC["Description under pt-BR:<br/>Before / After / Artboard table,<br/>captions, differences over 4px"]
   APP --> BR["branch screenshots/head-branch"]
   DES --> BR
+  BA --> BR
   M --> BR
-  BR -->|"design-pairs.sh downloads PNGs<br/>and -measure.json"| REV["Claude Code Review<br/>(REVIEW.md)"]
+  BR -->|"design-pairs.sh downloads -app.png,<br/>-design.png and -measure.json"| REV["Claude Code Review<br/>(REVIEW.md)"]
 ```
+
+Two choices here a newcomer would not expect:
+
+- **Before is main's app driven by this pull request's harness.** The workflow checks out main (the merge commit's first parent, `HEAD^1`) in a second worktree, installs and builds it there, and serves it on port 4174. The capture then opens each screen on it with the pull request's own `openScreen`, fakes, openers, clock, viewport and browser options (`CONTEXT_OPTIONS`), in a separate browser context. Main's test code is never run: only its app and its `SCREENS` map. So a difference between Before and After is the app's, not the harness's. The cost: when the pull request changes the fakes or an opener, main may not open the same state. A request of main's that no fake answers is logged and shows in the picture; it never fails the check.
+- **The diff is by element, not by pixel.** `.github/scripts/element-diff.mjs` reads every visible element with text, a `data-slot`, or that is an image, icon or input (`measureElements`), with its text, x, width, height and the gap from the element before it. `diffElements` lines the two lists up by key (a longest common subsequence) and returns what changed (other text, or a size or gap more than 1px off), what was added and what was removed. Because it compares the gap rather than the absolute top, a block that grows marks itself and not everything below it. `outline` draws the red boxes over Before (changed and removed) and After (changed and added). A pixel diff would mark every line under a change, and fonts render a pixel differently from run to run. No difference ever fails the check: it is there for the person reading.
 
 - **Which screens.** `web/e2e/pairs/screens.ts` maps every artboard (`SCREENS`, by file name) to a path, a fake-data world (`Data`: `default`, `unchecked`, `no-chores`, `loading`, `offline`, `signed-out` and the rest) and an optional state, or to `none` with the reason it has no screen yet; `screens.test.ts` fails when a file of `docs/design/homeowner/` has no entry. `changedArtboards` picks the artboards whose domain folders the pull request changed, else the four tabs when `web/src/app/` changed (a frame change that comes with a domain's screens is wiring for them, so the tabs are left out), and `Main` when only shared code did, except that a change to `web/src/index.css` shoots every artboard that has a screen, because the base styles reach all of them.
 - **Openers.** `web/e2e/pairs/openers.ts` holds one opener per state (`STATES`: the Check-in, a Task's Sheet, the Streak, the Home history and its edit Sheet, the voice panel, the Leave confirm and others). Each finds its button by role and by the pt-BR catalog's own words, so rewording a button does not break it.
@@ -77,9 +89,11 @@ flowchart LR
 - **Axe** (#924). After the shot (so the picture is unchanged) and after the opener (so an open Sheet or Dialog is scanned), the capture runs axe-core on the page. `web-screenshots.mjs` (`axeFailures`) fails the check on any serious or critical violation, naming the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT`; moderate and minor ones pass. `AXE_EXEMPT` is empty, bounded by `MAX_AXE_EXEMPT` (0) in `screens.test.ts`, and an exempt screen with no violation left fails until it is removed.
 - **Spacing guard** (#921). Before any shot, `.github/scripts/spacing-grid.mjs` reads the lines the pull request adds under `web/`, `revenue/` or `bedrock/` and fails on a spacing class off the 8px grid: an odd step other than `1` (`gap-3`, `p-5`), a fractional step (`mt-0.5`), or an arbitrary px value that is neither 4 nor a multiple of 8. It runs even when the shots are skipped, and only on added lines, so older off-grid classes do not block unrelated work ([development.md](../development.md), Spacing grid).
 - **Fresh shots.** The check shoots when a heading has no image, or when its own images on `screenshots/<head branch>` are from another commit than the head. It decides by commit, not by event: an edit of the description right after a push cancels that push's run, so the edit's run must shoot. The description is read again just before it is written, so an edit made during the shots survives (on a change to both Revenue and web, only one made before the web capture).
-- **The description and the review.** `web-screenshots.mjs` writes one App / Design table under `### pt-BR`. In the Claude Code Review, `.github/scripts/design-pairs.sh` downloads the PNGs and `-measure.json` files of the head commit into `.design-pairs/`; `REVIEW.md` has the reviewer raise one finding per visible difference and one per measured difference over 4px, anchored in the Bedrock component under `bedrock/src/` when the role is a Bedrock one.
+- **Before, After and new screens.** The Before shots run last for each pair, after the clean `-app.png`, the artboard, the measurement and axe, so the outlines touch none of them. When main's `SCREENS` has no entry for the artboard (or marks it `none`), the row says "new screen" and After is the clean `-app.png`. When main cannot open the state (the opener or a wait fails within 10 seconds), the row says "state not on main" and the check still passes. Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only.
+- **The description and the review.** `web-screenshots.mjs` writes one Before / After / Artboard table under `### pt-BR` (`pairsMarkdown` in `artboards.mjs`). Each row has a caption from its entry (`captionOf` in `screens.ts`: the fake-data world and the state). GitHub caps a description at 65,536 characters, so the table gets what is left after the rest of the description less a 2,000-character margin; rows past that budget are left out and the table ends with "N more states not shown" and their names. In the Claude Code Review, `.github/scripts/design-pairs.sh` downloads only the clean `-app.png` and `-design.png` files and the `-measure.json` files of the head commit into `.design-pairs/`, never the outlined `-before.png` and `-after.png`; `REVIEW.md` has the reviewer raise one finding per visible difference and one per measured difference over 4px, anchored in the Bedrock component under `bedrock/src/` when the role is a Bedrock one.
+- **Run time.** Building main adds a second `npm ci` and build to the job, and each pair opens the screen twice. Locally, all 45 pairs took 2m28s with Before and 1m37s without; the slowest pair took about 3.5s, so the per-test timeout in `playwright.pairs.config.ts` is 60s. The job's `timeout-minutes` went from 15 to 30 for the extra install and build.
 
-To run it locally: `npm run build:e2e`, then `PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts` ([development.md](../development.md)).
+To run it locally: `npm run build:e2e`, then `PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts`; for the Before column, serve main from a worktree as [development.md](../development.md) (Design pairs) shows.
 
 ## Localization
 
