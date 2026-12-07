@@ -2,7 +2,7 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../api/client";
 import { createSessionStore } from "../../api/client";
-import { addItem, addReceipt, deleteItem, editListItem, getItem, getList, changeRanOutDate, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
+import { addItem, addReceipt, correctAmount, deleteItem, editListItem, getItem, getList, changeRanOutDate, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
 
 const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null, unitKind: "weight" };
 
@@ -193,7 +193,7 @@ describe("the Pantry read's price and duration", () => {
   });
 });
 
-const PRICE = { issuedOn: "2030-01-02", unitPriceCents: 2790, storeName: "Bom Preço" };
+const PRICE = { issuedOn: "2030-01-02", unitPriceCents: 2790, storeName: "Bom Preço", receiptId: "r1", n: 2, unit: "KG", amountMilli: 5000, totalCents: 2790 };
 const DETAIL = { item: ITEM, avgDurationDays: 22, prices: [PRICE, { ...PRICE, issuedOn: "2029-12-01", unitPriceCents: 2400 }] };
 
 describe("getItem", () => {
@@ -206,6 +206,11 @@ describe("getItem", () => {
   it("reads a missing average as null, and no purchases as an empty list", async () => {
     const { avgDurationDays: _, ...bare } = DETAIL;
     expect(await getItem("p1", setup(200, { ...bare, prices: [] }).client)).toEqual({ kind: "ok", detail: { item: ITEM, avgDurationDays: null, prices: [] } });
+  });
+
+  it("reads a purchase missing its weight: amountMilli null is kept, not dropped", async () => {
+    const detail = { ...DETAIL, prices: [{ ...PRICE, amountMilli: null }] };
+    expect(await getItem("p1", setup(200, detail).client)).toEqual({ kind: "ok", detail });
   });
 
   it("answers not-found for 404 and throws for any other failure", async () => {
@@ -222,8 +227,14 @@ describe("getItem", () => {
 
   it.each([
     ["issuedOn", 20300102], ["unitPriceCents", "27,90"], ["unitPriceCents", 1.5], ["storeName", null],
+    ["receiptId", 5], ["n", 0], ["n", 1.5], ["unit", null], ["amountMilli", 0], ["amountMilli", 1.5], ["amountMilli", "500"], ["totalCents", "1"], ["totalCents", 1.5],
   ])("refuses a price with a bad %s", async (field, value) => {
     await expect(getItem("p1", setup(200, { ...DETAIL, prices: [{ ...PRICE, [field]: value }] }).client)).rejects.toThrow();
+  });
+
+  it.each(["receiptId", "n", "unit", "amountMilli", "totalCents"])("refuses a price with no %s, null for the amount included in the key", async (field) => {
+    const { [field]: _, ...bare } = PRICE as Record<string, unknown>;
+    await expect(getItem("p1", setup(200, { ...DETAIL, prices: [bare] }).client)).rejects.toThrow();
   });
 });
 
@@ -327,5 +338,26 @@ describe("editListItem", () => {
     expect(await editListItem("p1", { removed: true }, setup(404, {}).client)).toEqual({ kind: "not-found" });
     expect(await editListItem("p1", { removed: true }, setup(500, {}).client)).toEqual({ kind: "error" });
     expect(await editListItem("p1", { removed: true }, setup(204, "", true).client)).toEqual({ kind: "error" });
+  });
+});
+
+describe("correctAmount", () => {
+  it("PUTs the amount to the encoded line and answers ok on 204", async () => {
+    const { client, sent } = setup(204, {});
+    expect(await correctAmount("r/1", 3, 450, client)).toEqual({ kind: "ok" });
+    expect(sent[0]!.method).toBe("put");
+    expect(sent[0]!.url).toBe("/me/finance/pantry/receipts/r%2F1/lines/3/amount");
+    expect(JSON.parse(sent[0]!.data)).toEqual({ amountMilli: 450 });
+  });
+
+  it.each([["invalid"], ["not_matched"]])("hands back a 400's %s field code", async (code) => {
+    expect(await correctAmount("r1", 1, 0, setup(400, { fields: { amountMilli: code } }).client)).toEqual({ kind: "fields", fields: { amountMilli: code } });
+  });
+
+  it("answers not-found for 404 and error for anything else, a network failure included", async () => {
+    expect(await correctAmount("r1", 1, 5, setup(404, {}).client)).toEqual({ kind: "not-found" });
+    expect(await correctAmount("r1", 1, 5, setup(500, {}).client)).toEqual({ kind: "error" });
+    expect(await correctAmount("r1", 1, 5, setup(400, {}).client)).toEqual({ kind: "error" });
+    expect(await correctAmount("r1", 1, 5, setup(204, {}, true).client)).toEqual({ kind: "error" });
   });
 });

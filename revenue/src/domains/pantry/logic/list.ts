@@ -1,4 +1,5 @@
 import type { ShoppingList, ShoppingListItem } from "../api";
+import { amountLabel, kindOf } from "./amount";
 
 /** How long a burst of taps on a stepper waits before one write carries its final value. */
 export const WRITE_DELAY_MS = 500;
@@ -7,16 +8,15 @@ export const WRITE_DELAY_MS = 500;
 export const overBy = (totalCents: number, leftCents: number | undefined): number | null =>
   leftCents !== undefined && totalCents > leftCents ? totalCents - leftCents : null;
 
-/** The Stepper's step and minimum in thousandths: a count steps by 1, a weight by 0,1 kg. */
+/** The Stepper's step and minimum in thousandths: a count steps by 1, a weight by 100 g. */
 export const stepFor = (unit: string): { step: number; min: number } => (unit === "KG" ? { step: 100, min: 100 } : { step: 1000, min: 1000 });
 
-/** "2" for a count, "0,450 kg" for a weight, "1,5 cx" for another unit: thousandths of the unit, in the locale's number format. */
-export function quantityLabel(quantityMilli: number, unit: string, locale: string): string {
-  const weight = unit === "KG";
-  const digits = weight ? 3 : 0;
-  const text = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: 3 }).format(quantityMilli / 1000);
-  return unit === "UN" ? text : `${text} ${unit.toLowerCase()}`;
-}
+/** "450 g", "1,5 kg" or "2 un": thousandths of the row's unit (`KG` is weight, the only other unit is `UN`), through the same helper as the item's history. `countUnit` is the unit's name in the User's language. */
+export const quantityLabel = (quantityMilli: number, unit: string, locale: string, countUnit?: string): string =>
+  amountLabel(quantityMilli, kindOf(unit), locale, countUnit);
+
+/** The catalog key of a count's unit name: singular for exactly one. */
+export const countUnitKey = (quantityMilli: number) => (quantityMilli === 1000 ? ("pantry.unit.count.one" as const) : ("pantry.unit.count.many" as const));
 
 /** Ticks of items that left the list are dropped. */
 export const pruneChecked = (ids: string[], items: ShoppingListItem[]): string[] => ids.filter((id) => items.some((i) => i.itemId === id));

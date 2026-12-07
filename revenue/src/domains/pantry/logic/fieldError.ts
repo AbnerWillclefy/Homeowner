@@ -1,6 +1,6 @@
 import type { MessageKey } from "../../../shared/i18n/catalogs";
 
-/** Every field code an item can come back with, keyed "field.code": ours from the form, the API's `name_taken` as "taken". */
+/** Every field code a pantry form can come back with, keyed "field.code": ours from the form, the API's `name_taken` as "taken". */
 const KEYS: Record<string, MessageKey> = {
   "name.required": "pantry.field.name.required",
   "name.too_long": "pantry.field.name.too_long",
@@ -10,6 +10,9 @@ const KEYS: Record<string, MessageKey> = {
   "on.invalid": "pantry.field.on.invalid",
   "on.future": "pantry.field.on.future",
   "on.before_purchase": "pantry.field.on.before_purchase",
+  "amountMilli.invalid": "pantry.field.amountMilli.invalid",
+  "amountMilli.too_big": "pantry.field.amountMilli.too_big",
+  "amountMilli.not_matched": "pantry.field.amountMilli.not_matched",
 };
 
 /** The message for a field's error code. A code this app does not know still gets a message. */
