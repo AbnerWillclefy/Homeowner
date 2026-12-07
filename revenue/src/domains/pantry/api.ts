@@ -36,6 +36,16 @@ export interface ItemPrice {
   issuedOn: string;
   unitPriceCents: number;
   storeName: string;
+  /** The receipt the purchase came from; with `n` it names the line `correctAmount` fixes. */
+  receiptId: string;
+  /** The line's 1-based position on that receipt. */
+  n: number;
+  /** The line's receipt unit, `KG` or `UN`. */
+  unit: string;
+  /** In the item's amount unit (grams for weight, thousandths of a unit for count); `null` is a purchase missing its weight, which the duration leaves out. */
+  amountMilli: number | null;
+  /** What the line cost, not per unit. */
+  totalCents: number;
 }
 
 export interface ItemDetail {
@@ -83,8 +93,12 @@ function parseItem(v: unknown): PantryItem | null {
 
 function parsePrice(v: unknown): ItemPrice | null {
   if (!isRecord(v)) return null;
-  const { issuedOn, unitPriceCents, storeName } = v;
-  return typeof issuedOn === "string" && isInt(unitPriceCents) && typeof storeName === "string" ? { issuedOn, unitPriceCents, storeName } : null;
+  const { issuedOn, unitPriceCents, storeName, receiptId, n, unit, amountMilli, totalCents } = v;
+  if (typeof issuedOn !== "string" || !isInt(unitPriceCents) || typeof storeName !== "string") return null;
+  if (typeof receiptId !== "string" || !isInt(n) || n < 1 || typeof unit !== "string" || !isInt(totalCents)) return null;
+  // The key is required: null means "missing a weight", and an absent key would be a malformed body.
+  if (amountMilli !== null && (!isInt(amountMilli) || amountMilli < 1)) return null;
+  return { issuedOn, unitPriceCents, storeName, receiptId, n, unit, amountMilli, totalCents };
 }
 
 /** An item read: its detail, or a 404 (deleted on another device). Anything else throws, so a query shows its error state. */
@@ -235,6 +249,16 @@ export async function matchLine(receiptId: string, n: number, choice: MatchChoic
   if (response?.status === 404) return { kind: "not-found" };
   const receipt = response?.status === 200 ? parseReceipt(response.data) : null;
   return receipt ? { kind: "ok", receipt } : { kind: "error" };
+}
+
+/** A correction: saved, the amount refused (400 `amountMilli`: `invalid`, or `not_matched` when the line was unmatched elsewhere), the line is gone, or it failed. */
+export type CorrectAmountResult = WriteResult | { kind: "fields"; fields: FieldCodes };
+
+/** `PUT /me/finance/pantry/receipts/{id}/lines/{n}/amount`: a new `amountMilli` for a matched line, in the item's amount unit. The price stays as read. */
+export async function correctAmount(receiptId: string, n: number, amountMilli: number, client: AxiosInstance = apiClient): Promise<CorrectAmountResult> {
+  const response = await send(client, "PUT", `/me/finance/pantry/receipts/${encodeURIComponent(receiptId)}/lines/${n}/amount`, 204, { amountMilli });
+  const fields = response?.status === 400 ? fieldsOf(response) : null;
+  return fields ? { kind: "fields", fields } : writeResult(response, 204);
 }
 
 /** One line of a draft read from a photo, before the User has checked it. */
