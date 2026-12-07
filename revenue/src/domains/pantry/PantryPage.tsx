@@ -25,7 +25,7 @@ const DESKTOP = "(min-width: 1024px)";
  */
 export function PantryPage() {
   const { t } = useI18n();
-  const { data, loading, failed, reload, refresh, notice, busy, setRanOut, add, update, remove } = usePantry();
+  const { data, loading, failed, reload, refresh, notice, busy, setRanOut, setRanOutOn, add, update, remove } = usePantry();
   const [editing, setEditing] = useState<PantryItem | null>(null);
   const [deleting, setDeleting] = useState<PantryItem | null>(null);
   const [toast, setToast] = useState<PantryItem | null>(null);
@@ -147,6 +147,7 @@ export function PantryPage() {
             item={viewing}
             busy={busy.has(viewing.id)}
             onRanOut={(i) => { setViewingId(null); void ranOut(i); }}
+            onRanOutOn={(i, on) => setRanOutOn(i.id, on, i.state === "ran_out")}
             onEdit={(i) => { setViewingId(null); setEditing(i); }}
             onDelete={(i) => { setViewingId(null); setDeleting(i); }}
             onClose={() => setViewingId(null)}

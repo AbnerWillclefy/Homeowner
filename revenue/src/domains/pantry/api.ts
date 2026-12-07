@@ -1,6 +1,6 @@
 import type { AxiosInstance } from "axios";
 import { apiClient } from "../../api/client";
-import { send, writeResult, type FieldCodes, type WriteResult } from "../../api/write";
+import { fieldsOf, send, writeResult, type FieldCodes, type WriteResult } from "../../api/write";
 import { readList } from "../bills/api";
 
 export type { FieldCodes, WriteResult } from "../../api/write";
@@ -114,9 +114,25 @@ export const updateItem = (id: string, patch: PantryPatch, client: AxiosInstance
 export const deleteItem = async (id: string, client: AxiosInstance = apiClient): Promise<WriteResult> =>
   writeResult(await send(client, "DELETE", itemUrl(id), 204), 204);
 
-/** `POST .../run-outs`: the item ran out today. Repeating it is harmless. */
-export const markRanOut = async (id: string, client: AxiosInstance = apiClient): Promise<WriteResult> =>
-  writeResult(await send(client, "POST", `${itemUrl(id)}/run-outs`, 204), 204);
+/** A run-out write: `fields` is a 400's `{ on: invalid | future | before_purchase }`; `not-ran-out` is a 409 (the item went back in stock). */
+export type RanOutResult = WriteResult | { kind: "fields"; fields: FieldCodes } | { kind: "not-ran-out" };
+
+async function ranOutWrite(client: AxiosInstance, method: string, url: string, body?: unknown): Promise<RanOutResult> {
+  const response = await send(client, method, url, 204, body);
+  if (response?.status === 400) {
+    const fields = fieldsOf(response);
+    if (fields) return { kind: "fields", fields };
+  }
+  return conflict(response, "not_ran_out") ? { kind: "not-ran-out" } : writeResult(response, 204);
+}
+
+/** `POST .../run-outs`: the item ran out on `on` (`YYYY-MM-DD`), or today when no day is given, which sends no body. Repeating it is harmless. */
+export const markRanOut = (id: string, on?: string, client: AxiosInstance = apiClient): Promise<RanOutResult> =>
+  ranOutWrite(client, "POST", `${itemUrl(id)}/run-outs`, on === undefined ? undefined : { on });
+
+/** `PATCH .../run-outs/latest`: moves the current run-out to `on`. */
+export const changeRanOutDate = (id: string, on: string, client: AxiosInstance = apiClient): Promise<RanOutResult> =>
+  ranOutWrite(client, "PATCH", `${itemUrl(id)}/run-outs/latest`, { on });
 
 /** `DELETE .../run-outs/latest`. A 409 `not_ran_out` means it is already back in stock, which is what was asked. */
 export const undoRanOut = async (id: string, client: AxiosInstance = apiClient): Promise<WriteResult> => {

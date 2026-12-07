@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ItemDetail } from "../api";
-import { chartPoints, daysCopy, detailView, lowestPoint } from "./itemDetail";
+import { saoPauloDay } from "../../../shared/month/month";
+import { chartPoints, daysCopy, detailView, lowestPoint, ranOutBounds, ranOutDayError } from "./itemDetail";
 
 const ITEM = { id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null } as const;
 const price = (issuedOn: string, unitPriceCents: number, storeName = "Bom Preço") => ({ issuedOn, unitPriceCents, storeName });
@@ -51,5 +52,37 @@ describe("detailView", () => {
 describe("daysCopy", () => {
   it.each([[1, "pantry.item.days.one"], [2, "pantry.item.days.many"], [22, "pantry.item.days.many"], [0, "pantry.item.days.many"]])("%i days uses %s", (n, key) => {
     expect(daysCopy(n)).toEqual({ key, count: n });
+  });
+});
+
+describe("ranOutBounds", () => {
+  it("allows any past day for an item never bought", () => {
+    expect(ranOutBounds([], "2030-01-10")).toEqual({ min: null, max: "2030-01-10", any: true });
+  });
+
+  it("starts the day after the newest purchase, across a month end", () => {
+    expect(ranOutBounds([price("2030-01-31", 1), price("2029-12-01", 1)], "2030-02-10").min).toBe("2030-02-01");
+    expect(ranOutBounds([price("2030-01-09", 1)], "2030-01-10")).toMatchObject({ min: "2030-01-10", any: true });
+  });
+
+  it("has no valid day when bought today", () => {
+    expect(ranOutBounds([price("2030-01-10", 1)], "2030-01-10").any).toBe(false);
+  });
+
+  it("ends on the São Paulo day, not the UTC one", () => {
+    expect(ranOutBounds([], saoPauloDay(new Date("2030-01-10T01:00:00Z"))).max).toBe("2030-01-09");
+  });
+});
+
+describe("ranOutDayError", () => {
+  const b = { min: "2030-01-05", max: "2030-01-10" };
+  it("answers the API's codes", () => {
+    expect(ranOutDayError("", b)).toBe("invalid");
+    expect(ranOutDayError("2030-02-30x", b)).toBe("invalid");
+    expect(ranOutDayError("2030-01-11", b)).toBe("future");
+    expect(ranOutDayError("2030-01-04", b)).toBe("before_purchase");
+    expect(ranOutDayError("2030-01-05", b)).toBeNull();
+    expect(ranOutDayError("2030-01-10", b)).toBeNull();
+    expect(ranOutDayError("2000-01-01", { min: null, max: "2030-01-10" })).toBeNull();
   });
 });

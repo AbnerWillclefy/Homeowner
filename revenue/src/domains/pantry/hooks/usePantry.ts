@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { saoPauloDay } from "../../../shared/month/month";
-import { addItem, deleteItem, getPantry, markRanOut, undoRanOut, updateItem, type FieldCodes, type PantryItem, type PantryPatch } from "../api";
+import { addItem, changeRanOutDate, deleteItem, getPantry, markRanOut, undoRanOut, updateItem, type FieldCodes, type PantryItem, type PantryPatch } from "../api";
 import { withRanOut } from "../logic/pantry";
 
 export const pantryKey = ["finance", "pantry"] as const;
 
 export type SaveOutcome = { kind: "ok" } | { kind: "fields"; fields: FieldCodes } | { kind: "failed" };
+/** `conflict`: the item went back in stock on another device, or is gone; the lists are read again. */
+export type RanOutOutcome = SaveOutcome | { kind: "conflict" };
 export type Notice = "failed" | "gone";
 
 /** The Pantry and the writes that change it. A run-out (or its undo) shows at once and rolls back when the API refuses it. */
@@ -46,6 +48,21 @@ export function usePantry() {
       return result.kind === "ok";
     },
     [client, refresh, setBusyId],
+  );
+
+  /** Marks the item ran out on a chosen day, or moves its current run-out. Not optimistic: the date form waits for the answer. */
+  const setRanOutOn = useCallback(
+    async (id: string, on: string, change: boolean): Promise<RanOutOutcome> => {
+      setNotice(null);
+      setBusyId(id, true);
+      const result = await (change ? changeRanOutDate : markRanOut)(id, on);
+      setBusyId(id, false);
+      if (result.kind === "fields") return result;
+      if (result.kind === "error") return { kind: "failed" };
+      if (pending.current === 0) refresh();
+      return result.kind === "ok" ? { kind: "ok" } : { kind: "conflict" };
+    },
+    [refresh, setBusyId],
   );
 
   // A missing item (404) is read again too: it is gone, and the list says so.
@@ -91,6 +108,7 @@ export function usePantry() {
     notice,
     busy,
     setRanOut,
+    setRanOutOn,
     add,
     update,
     remove,
