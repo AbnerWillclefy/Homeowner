@@ -95,7 +95,7 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
         const failed = page.waitForEvent("requestfailed", { predicate: (request) => /\/home\/day-plan/.test(request.url()), timeout: 500 });
         await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
         await failed;
-      }).toPass();
+      }).toPass({ timeout: 10_000 });
       if (await page.evaluate(() => navigator.onLine)) throw new Error(`${name}: the page still reads navigator.onLine`);
     }
   }
