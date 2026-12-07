@@ -60,6 +60,8 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes |
 | [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` |
 | [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018) |
+| [0032](../adr/0032-the-projection-follows-the-bank-balance.md) | The Projection follows the bank balance |
+| [0033](../adr/0033-a-pantry-items-duration-is-days-per-amount-over-whole-cycles.md) | A Pantry item's duration is days per amount over whole cycles |
 
 ## Keeping this current
 
