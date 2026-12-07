@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { ShoppingListItem } from "../api";
-import { quantityLabel, stepFor } from "../logic/list";
+import { countUnitKey, quantityLabel, stepFor } from "../logic/list";
 
 interface RowsProps {
   rows: ShoppingListItem[];
@@ -67,7 +67,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
         const kg = item.unit === "KG";
         const unitPrice = item.unitPriceCents === undefined ? t("list.noPrice") : kg ? `${money(item.unitPriceCents)}/kg` : money(item.unitPriceCents);
         const meta = [item.unitPriceCents === undefined || kg ? unitPrice : t("list.each", { price: unitPrice }), item.preferredBrand].filter(Boolean).join(" · ");
-        const phoneMeta = `${quantityLabel(item.quantityMilli, item.unit, locale)} × ${unitPrice}`;
+        const phoneMeta = `${quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))} × ${unitPrice}`;
         const price =
           item.priceCents === undefined ? (
             <span aria-hidden="true" className="value-sm text-text-muted">—</span>
@@ -91,7 +91,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
               step={step / 1000}
               min={min / 1000}
               max={1000}
-              format={() => quantityLabel(item.quantityMilli, item.unit, locale)}
+              format={() => quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))}
               disabled={busy.has(item.itemId)}
               onValueChange={(v) => onQuantity(item.itemId, Math.round(v * 1000))}
             />

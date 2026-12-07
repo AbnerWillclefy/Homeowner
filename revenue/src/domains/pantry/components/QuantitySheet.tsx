@@ -4,7 +4,7 @@ import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { ShoppingListItem } from "../api";
 import type { ListNotice } from "../hooks/useShoppingList";
-import { quantityLabel, stepFor } from "../logic/list";
+import { countUnitKey, quantityLabel, stepFor } from "../logic/list";
 import { RemoveButton } from "./ShoppingRows";
 
 interface Props {
@@ -40,7 +40,7 @@ export function QuantitySheet({ item, busy, notice, onQuantity, onRemove, onClos
             step={step / 1000}
             min={min / 1000}
             max={1000}
-            format={() => quantityLabel(item.quantityMilli, item.unit, locale)}
+            format={() => quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))}
             disabled={busy}
             onValueChange={(v) => onQuantity(item.itemId, Math.round(v * 1000))}
           />

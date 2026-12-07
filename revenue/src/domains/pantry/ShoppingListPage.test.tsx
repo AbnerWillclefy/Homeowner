@@ -48,9 +48,9 @@ describe("the list", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Shopping list" })).toBeTruthy();
     expect(screen.getByText("4 items · 0 checked")).toBeTruthy();
     expect(row("Arroz").textContent).toMatch(MONEY("27.90"));
-    expect(within(row("Feijão")).getByRole("status").textContent).toBe("2");
+    expect(within(row("Feijão")).getByRole("status").textContent).toBe("2 pcs");
     expect(row("Feijão").textContent).toMatch(MONEY("8.19"));
-    expect(row("Queijo minas").textContent).toContain("0.450 kg");
+    expect(row("Queijo minas").textContent).toContain("450 g");
     expect(row("Queijo minas").textContent).toMatch(/64[,.]90\/kg/);
     expect(row("Sal").textContent).toContain("no price yet");
     expect(row("Sal").textContent).not.toMatch(/R\$/);
@@ -157,11 +157,21 @@ describe("editing", () => {
     await userEvent.click(more);
     await userEvent.click(within(row("Queijo minas")).getByRole("button", { name: "More" }));
     // The screen answers at once: the line and the total are repriced.
-    expect(within(row("Feijão")).getByRole("status").textContent).toBe("4");
-    expect(within(row("Queijo minas")).getByRole("status").textContent).toBe("0.550 kg");
+    expect(within(row("Feijão")).getByRole("status").textContent).toBe("4 pcs");
+    expect(within(row("Queijo minas")).getByRole("status").textContent).toBe("550 g");
     expect(row("Feijão").textContent).toMatch(MONEY("32.76"));
     await waitFor(() => expect(api.editListItem).toHaveBeenCalledTimes(2), { timeout: 3000 });
     expect(vi.mocked(api.editListItem).mock.calls.map((c) => [c[0], c[1]]).sort()).toEqual([["p2", { quantityMilli: 4000 }], ["p3", { quantityMilli: 550 }]]);
+  });
+
+  it("shows a weight line in kg from a kilo up and steps by 100 g across it", async () => {
+    serve(list({ items: [{ ...CHEESE, quantityMilli: 950, priceCents: 6166 }] }));
+    open();
+    await screen.findByText("Queijo minas");
+    expect(within(row("Queijo minas")).getByRole("status").textContent).toBe("950 g");
+    await userEvent.click(within(row("Queijo minas")).getByRole("button", { name: "More" }));
+    expect(within(row("Queijo minas")).getByRole("status").textContent).toBe("1.05 kg");
+    await waitFor(() => expect(api.editListItem).toHaveBeenCalledWith("p3", { quantityMilli: 1050 }), { timeout: 3000 });
   });
 
   it("will not step below the minimum", async () => {
@@ -169,7 +179,7 @@ describe("editing", () => {
     open();
     await screen.findByText("Arroz");
     await userEvent.click(within(row("Arroz")).getByRole("button", { name: "Less" }));
-    expect(within(row("Arroz")).getByRole("status").textContent).toBe("1");
+    expect(within(row("Arroz")).getByRole("status").textContent).toBe("1 pc");
     await new Promise((r) => setTimeout(r, 700));
     expect(api.editListItem).not.toHaveBeenCalled();
   });
@@ -180,9 +190,9 @@ describe("editing", () => {
     open();
     await screen.findByText("Arroz");
     await userEvent.click(within(row("Feijão")).getByRole("button", { name: "More" }));
-    expect(within(row("Feijão")).getByRole("status").textContent).toBe("3");
+    expect(within(row("Feijão")).getByRole("status").textContent).toBe("3 pcs");
     expect(await screen.findByText("We couldn't save. The item went back as it was.", {}, { timeout: 3000 })).toBeTruthy();
-    expect(within(row("Feijão")).getByRole("status").textContent).toBe("2");
+    expect(within(row("Feijão")).getByRole("status").textContent).toBe("2 pcs");
   });
 
   it("asks before removing, and removing sends the edit and drops the line and its price from the total", async () => {
@@ -300,13 +310,13 @@ describe("on a phone", () => {
     serve(list());
     open();
     await screen.findByText("Arroz");
-    expect(row("Queijo minas").textContent).toContain("0.450 kg × ");
-    expect(row("Sal").textContent).toContain("1 × no price yet");
+    expect(row("Queijo minas").textContent).toContain("450 g × ");
+    expect(row("Sal").textContent).toContain("1 pc × no price yet");
     expect(within(row("Feijão")).queryByRole("group")).toBeNull();
     const buttons = within(row("Feijão")).getAllByRole("button");
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Edit quantity of Feijão"]);
     expect(buttons[0]!.textContent).toContain("Feijão");
-    expect(buttons[0]!.textContent).toContain("2 × ");
+    expect(buttons[0]!.textContent).toContain("2 pcs × ");
     expect(row("Feijão").querySelector(".lucide-pencil")).toBeNull();
   });
 
@@ -341,7 +351,7 @@ describe("on a phone", () => {
     const sheet = await screen.findByRole("dialog", { name: "Feijão" });
     expect(sheet.querySelector("dl")!.textContent).toMatch(/Item total.*16[,.]38/);
     await userEvent.click(within(sheet).getByRole("button", { name: "More" }));
-    expect(within(sheet).getByRole("status").textContent).toBe("3");
+    expect(within(sheet).getByRole("status").textContent).toBe("3 pcs");
     expect(sheet.querySelector("dl")!.textContent).toMatch(/24[,.]57/);
     await waitFor(() => expect(api.editListItem).toHaveBeenCalledWith("p2", { quantityMilli: 3000 }), { timeout: 3000 });
     await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
