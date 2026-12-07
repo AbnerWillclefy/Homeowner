@@ -1,5 +1,5 @@
 // Turns what the web app's design-pairs capture wrote (web/e2e/pairs/pairs.capture.ts) into the pull request description:
-// one App / Design table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt.
+// one After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt.
 // Usage: BODY=<description> PAIRS_RESULTS=<dir of the capture's JSON files> node web-screenshots.mjs <image url prefix>
 // The PNGs are already in the screenshots worktree: the capture wrote them there (PAIRS_OUT).
 import { readdirSync, readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { withScreenshots } from "./bedrock-screenshots.mjs";
 /** The rows of the table, in artboard order (each with its measured differences, which never fail the check), and the overflow messages that are not exempt. `results` are the capture's rows. */
 export function rowsFrom(results, prefix) {
   const sorted = [...results].sort((a, b) => a.artboard.localeCompare(b.artboard));
-  const rows = sorted.map((r) => ({ route: `${r.route} · ${r.artboard}`, app: `${prefix}${r.app}`, design: `${prefix}${r.design}`, measure: r.measure }));
+  const rows = sorted.map((r) => ({ route: `${r.route} · ${r.artboard}`, after: `${prefix}${r.app}`, design: `${prefix}${r.design}`, measure: r.measure }));
   const overflowing = sorted.filter((r) => r.overflow && !r.exempt).map((r) => r.overflow);
   for (const r of sorted) if (r.overflow && r.exempt) console.error(`warning (exempt): ${r.overflow}`);
   return { rows, overflowing };

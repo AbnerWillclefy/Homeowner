@@ -41,7 +41,7 @@ a migration (expand-only, so it stays), Terraform resources, data written in the
 
 <!--
 UI changes only: leave the headings empty, the ui-screenshots check fills them in itself.
-A web/ change gets App / Design pairs (pt-BR, dark, 390px) under "### pt-BR"; a bedrock/-only change gets its showcase sections under "### pt-BR" and "### English".
+A web/ change gets After / Artboard pairs (pt-BR, dark, 390px) under "### pt-BR"; a bedrock/-only change gets its showcase sections under "### pt-BR" and "### English".
 A revenue/ change shows the whole screen in pt-BR and dark mode under "### Mobile" and "### Desktop", with each screen's artboard beside it.
 
 ### pt-BR

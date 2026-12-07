@@ -117,7 +117,7 @@ async function main([outDir, prefix]) {
         writeFileSync(join(outDir, `${base}-measure.json`), JSON.stringify({ app: appBoxes, design: designBoxes }));
         measure = compareBoxes(appBoxes, designBoxes);
       }
-      images[heading].push({ route, app: `${prefix}${base}-app.png`, design: artboard ? `${prefix}${base}-design.png` : null, measure });
+      images[heading].push({ route, after: `${prefix}${base}-app.png`, design: artboard ? `${prefix}${base}-design.png` : null, measure });
     }
     await context.close();
   }

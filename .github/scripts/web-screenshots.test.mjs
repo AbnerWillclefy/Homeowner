@@ -27,6 +27,8 @@ test("the rows come out as one pt-BR table, labelled by route and artboard, with
   assert.match(md["pt-BR"][0], /<code>\/ · CheckIn<\/code>[\s\S]*<code>\/ · Main<\/code>/);
   assert.match(md["pt-BR"][0], /src="https:\/\/example\.test\/auto-web-main-mobile-design\.png"/);
   assert.doesNotMatch(md["pt-BR"][0], /no artboard/);
+  assert.match(md["pt-BR"][0], /<th>After<\/th><th>Artboard<\/th>/);
+  assert.doesNotMatch(md["pt-BR"][0], /<th>App<\/th>/);
 });
 
 test("a Revenue table already in the description survives the web table, and an old web table is replaced", () => {

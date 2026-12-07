@@ -218,25 +218,44 @@ export function compareBoxes(app, design, threshold = 4) {
 /** Most rows of one pair's table: GitHub caps a description at 65,536 characters, and a drifted frame can differ everywhere. The measure file keeps them all. */
 export const MAX_TABLE_ROWS = 20;
 
-/** The differences of a pair as one table row, on the pair's own line. `measure` is compareBoxes' answer; "" without any. */
-function measureRow({ diffs, small }) {
+/** The differences of a pair as one table row of `columns` cells, on the pair's own line. `measure` is compareBoxes' answer; "" without any. */
+function measureRow({ diffs, small }, columns) {
   if (!diffs.length && !small) return "";
   const n = diffs.length;
   const rows = diffs.slice(0, MAX_TABLE_ROWS).map((d) => `<tr><td>${d.index === undefined ? d.role : `${d.role} #${d.index + 1}`}</td><td>${d.prop}</td><td>${d.app}</td><td>${d.design}</td></tr>`).join("");
   const more = n > MAX_TABLE_ROWS ? `<p>${n - MAX_TABLE_ROWS} more in the measure file</p>` : "";
   const table = n ? `<table><tr><th>Element</th><th>Property</th><th>App</th><th>Design</th></tr>${rows}</table>${more}` : "";
-  return `<tr><td colspan="2"><details><summary>${n} difference${n === 1 ? "" : "s"} over 4px, ${small} smaller</summary>${table}</details></td></tr>`;
+  return `<tr><td colspan="${columns}"><details><summary>${n} difference${n === 1 ? "" : "s"} over 4px, ${small} smaller</summary>${table}</details></td></tr>`;
 }
 
-/** One HTML table per heading with App and Design side by side. `images` is { Mobile: [{ route, app, design, measure? }] } with URLs; `design` is null without an artboard, `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
+/** Draws a 2px red outline over each of `boxes` ({x, top, width, height}, viewport px). They are fixed and ignore pointer events, so they cannot change a measurement; call it after measuring and with the viewport as tall as the page. */
+export async function outline(page, boxes) {
+  await page.evaluate((list) => {
+    for (const b of list) {
+      const el = document.createElement("div");
+      el.style.cssText = `position:fixed;left:${b.x}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;outline:2px solid red;pointer-events:none;z-index:2147483647`;
+      document.body.append(el);
+    }
+  }, boxes);
+}
+
+/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
 export function pairsMarkdown(images) {
-  const cell = (url, alt) => (url ? `<td><img src="${url}" alt="${alt}"></td>` : "<td>no artboard</td>");
   return Object.fromEntries(
-    Object.entries(images).map(([heading, rows]) => [
-      heading,
-      rows.length
-        ? [`<table><tr><th>App</th><th>Design</th></tr>${rows.map(({ route, app, design, measure }) => `<tr><td colspan="2"><code>${route}</code></td></tr><tr>${cell(app, `${route} ${heading} app`)}${cell(design, `${route} ${heading} design`)}</tr>${measure ? measureRow(measure) : ""}`).join("")}</table>`]
-        : [],
-    ]),
+    Object.entries(images).map(([heading, rows]) => {
+      if (!rows.length) return [heading, []];
+      const columns = [
+        ["before", "Before", rows.some((r) => r.before !== undefined)],
+        ["after", "After", true],
+        ["design", "Artboard", rows.some((r) => r.design !== undefined)],
+      ].filter(([, , shown]) => shown);
+      const cell = (row, field) => {
+        const url = row[field];
+        if (url) return `<td><img src="${url}" alt="${row.route} ${heading} ${field}"></td>`;
+        return `<td>${field === "before" ? (row.note ?? "new screen") : "no artboard"}</td>`;
+      };
+      const body = rows.map((row) => `<tr><td colspan="${columns.length}"><code>${row.route}</code>${row.caption ? ` ${row.caption}` : ""}</td></tr><tr>${columns.map(([field]) => cell(row, field)).join("")}</tr>${row.measure ? measureRow(row.measure, columns.length) : ""}`).join("");
+      return [heading, [`<table><tr>${columns.map(([, name]) => `<th>${name}</th>`).join("")}</tr>${body}</table>`]];
+    }),
   );
 }
