@@ -15,12 +15,13 @@ vi.mock("../api", async (original) => ({ ...(await original<typeof import("../ap
 vi.mock("../../bills/api", async (original) => ({ ...(await original<typeof import("../../bills/api")>()), getBills: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../sources/api", async (original) => ({ ...(await original<typeof import("../../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
-const RICE: PantryItem = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null };
+const RICE: PantryItem = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null, unitKind: "weight" };
 const BEANS: PantryItem = { ...RICE, id: "p2", name: "Feijão", preferredBrand: null, fixed: false };
 const price = (issuedOn: string, unitPriceCents: number, storeName: string) => ({ issuedOn, unitPriceCents, storeName });
 // Newest first, as the API sends them.
 const PRICES = [price("2030-01-02", 2790, "Bom Preço"), price("2029-12-01", 2400, "Atacadão"), price("2029-10-15", 2650, "Bom Preço")];
-const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({ item: RICE, avgDurationDays: 22, prices: PRICES, ...over });
+const COUNTED: PantryItem = { ...RICE, avgDurationDays: 22, durationAmountMilli: 500 };
+const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({ item: COUNTED, avgDurationDays: 22, prices: PRICES, ...over });
 const serve = (d: ItemDetail) => vi.mocked(api.getItem).mockResolvedValue({ kind: "ok", detail: d });
 
 const open = (locale: "pt-BR" | "en" = "en") => renderApp(<HideValuesProvider><PantryPage /></HideValuesProvider>, { path: "/pantry", locale });
@@ -50,7 +51,7 @@ describe("an item with purchases", () => {
     expect(within(sheet).getByRole("heading", { name: "Arroz" })).toBeTruthy();
     expect(within(sheet).getByText("Tio João")).toBeTruthy();
     expect(within(sheet).getByText("Always buy")).toBeTruthy();
-    expect(await within(sheet).findByText("22 days")).toBeTruthy();
+    expect(await within(sheet).findByText("500 g last ~22 days")).toBeTruthy();
     expect(within(sheet).getByText("Last price")).toBeTruthy();
     expect(within(sheet).getAllByText(/R\$\s?27[,.]90/)).toHaveLength(2); // the card and the chart's alternative
     expect(within(sheet).getByText("Bom Preço · Jan 2")).toBeTruthy();
@@ -60,10 +61,24 @@ describe("an item with purchases", () => {
   });
 
   it("says one day in the singular, in pt-BR", async () => {
-    serve(detail({ avgDurationDays: 1 }));
+    serve(detail({ avgDurationDays: 1, item: { ...COUNTED, avgDurationDays: 1, durationAmountMilli: 1000 } }));
     const { sheet } = await openRice("pt-BR");
-    expect(await within(sheet).findByText("1 dia")).toBeTruthy();
-    expect(within(sheet).getByText("Dura em média")).toBeTruthy();
+    expect(await within(sheet).findByText("1 kg dura ~1 dia")).toBeTruthy();
+    expect(within(sheet).getByText("Duração")).toBeTruthy();
+  });
+
+  it.each([
+    ["pt-BR", 500, "weight", 22, "500 g duram ~22 dias"],
+    ["pt-BR", 1500, "weight", 5, "1,5 kg dura ~5 dias"],
+    ["pt-BR", 2000, "count", 12, "2 un duram ~12 dias"],
+    ["pt-BR", 1000, "count", 1, "1 un dura ~1 dia"],
+    ["en", 1000, "weight", 3, "1 kg lasts ~3 days"],
+    ["en", 2000, "count", 12, "2 pcs last ~12 days"],
+    ["en", 1000, "count", 1, "1 pcs lasts ~1 day"],
+  ] as const)("shows how long the usual amount lasts, in %s: %i %s, %i days", async (locale, amount, kind, days, text) => {
+    serve(detail({ avgDurationDays: days, item: { ...COUNTED, unitKind: kind, avgDurationDays: days, durationAmountMilli: amount } }));
+    const { sheet } = await openRice(locale);
+    expect(await within(sheet).findByText(text)).toBeTruthy();
   });
 
   it("holds a place for the forecast and computes nothing", async () => {
@@ -84,7 +99,7 @@ describe("an item with purchases", () => {
     localStorage.setItem(HIDE_VALUES_STORAGE_KEY, "1");
     serve(detail());
     const { sheet } = await openRice();
-    await within(sheet).findByText("22 days");
+    await within(sheet).findByText("500 g last ~22 days");
     expect(sheet.textContent).not.toMatch(/27[,.]90/);
     expect(sheet.textContent).not.toMatch(/24[,.]00/);
     expect(within(sheet).getByRole("img").getAttribute("aria-label")).toContain("hidden value");
@@ -168,6 +183,70 @@ describe("a write still pending", () => {
   });
 });
 
+describe("the unit kind", () => {
+  const kind = (sheet: HTMLElement, name: "Weight" | "Unit") => within(within(sheet).getByRole("radiogroup", { name: "Measure by" })).getByRole("radio", { name });
+  it("shows the kind and PATCHes the other one, reading the Pantry and the item again", async () => {
+    serve(detail());
+    vi.mocked(api.updateItem).mockResolvedValue({ kind: "ok" });
+    const { sheet } = await openRice();
+    await within(sheet).findByText("500 g last ~22 days");
+    expect(kind(sheet, "Weight").getAttribute("aria-checked")).toBe("true");
+    expect(kind(sheet, "Unit").getAttribute("aria-checked")).toBe("false");
+    const reads = vi.mocked(api.getItem).mock.calls.length;
+    serve(detail({ item: { ...RICE, unitKind: "count" } }));
+    await userEvent.click(kind(sheet, "Unit"));
+    expect(api.updateItem).toHaveBeenCalledWith("p1", { unitKind: "count" });
+    await waitFor(() => expect(vi.mocked(api.getItem).mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() => expect(kind(sheet, "Unit").getAttribute("aria-checked")).toBe("true"));
+    expect(within(sheet).queryByRole("alert")).toBeNull();
+  });
+
+  it("is inert and keeps the choice on screen until the write answers, and does not update the duration itself", async () => {
+    serve(detail());
+    let answer: (r: { kind: "ok" }) => void = () => {};
+    vi.mocked(api.updateItem).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { sheet } = await openRice();
+    await within(sheet).findByText("500 g last ~22 days");
+    await userEvent.click(kind(sheet, "Unit"));
+    expect(kind(sheet, "Unit").getAttribute("aria-checked")).toBe("true");
+    expect(kind(sheet, "Weight").hasAttribute("disabled")).toBe(true);
+    expect(within(sheet).getByText("500 g last ~22 days")).toBeTruthy();
+    answer({ kind: "ok" });
+  });
+
+  it("puts the old kind back and shows the error inside the sheet when the write fails", async () => {
+    serve(detail());
+    vi.mocked(api.updateItem).mockResolvedValue({ kind: "error" });
+    const { sheet } = await openRice();
+    await within(sheet).findByText("500 g last ~22 days");
+    await userEvent.click(kind(sheet, "Unit"));
+    expect((await within(sheet).findByRole("alert")).textContent).toContain("Couldn't change it.");
+    expect(kind(sheet, "Weight").getAttribute("aria-checked")).toBe("true");
+    expect(kind(sheet, "Weight").hasAttribute("disabled")).toBe(false);
+  });
+
+  it("is hidden for an item with no kind and for one never bought", async () => {
+    serve(detail({ item: { ...RICE, unitKind: null } }));
+    const first = await openRice();
+    await within(first.sheet).findByText("Last price");
+    expect(within(first.sheet).queryByRole("radiogroup", { name: "Measure by" })).toBeNull();
+    first.unmount();
+    serve(detail({ prices: [], avgDurationDays: null }));
+    const second = await openRice();
+    await within(second.sheet).findByText("Never bought");
+    expect(within(second.sheet).queryByRole("radiogroup", { name: "Measure by" })).toBeNull();
+  });
+
+  it("says it in pt-BR", async () => {
+    serve(detail());
+    const { sheet } = await openRice("pt-BR");
+    await within(sheet).findByText("500 g duram ~22 dias");
+    expect(within(sheet).getByRole("radiogroup", { name: "Medir por" })).toBeTruthy();
+    expect(within(sheet).getByRole("radio", { name: "Peso" })).toBeTruthy();
+    expect(within(sheet).getByRole("radio", { name: "Unidade" })).toBeTruthy();
+  });
+});
+
 describe("an item that cannot show numbers yet", () => {
   it("says never bought, with no zeros and no chart", async () => {
     serve(detail({ avgDurationDays: null, prices: [] }));
@@ -180,10 +259,11 @@ describe("an item that cannot show numbers yet", () => {
   });
 
   it("explains the missing average when bought but never finished, and still shows the price", async () => {
-    serve(detail({ avgDurationDays: null }));
+    serve(detail({ avgDurationDays: null, item: RICE }));
     const { sheet } = await openRice();
     expect(await within(sheet).findByText(/Mark "Ran out" once/)).toBeTruthy();
     expect(within(sheet).queryByText(/days?$/)).toBeNull();
+    expect(within(sheet).queryByText(/lasts?\b.*~/)).toBeNull();
     expect(within(sheet).getByText("Last price")).toBeTruthy();
   });
 });
@@ -196,7 +276,7 @@ describe("loading, failing and a deleted item", () => {
     expect(within(sheet).queryByText("Never bought")).toBeNull();
     serve(detail());
     await userEvent.click(within(sheet).getByRole("button", { name: "Retry" }));
-    expect(await within(sheet).findByText("22 days")).toBeTruthy();
+    expect(await within(sheet).findByText("500 g last ~22 days")).toBeTruthy();
   });
 
   it("shows a loading state while it reads", async () => {
