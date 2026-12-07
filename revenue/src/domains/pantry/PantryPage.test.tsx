@@ -23,8 +23,8 @@ vi.mock("./api", async (original) => ({
 vi.mock("../bills/api", async (original) => ({ ...(await original<typeof import("../bills/api")>()), getBills: vi.fn().mockResolvedValue([]) }));
 vi.mock("../sources/api", async (original) => ({ ...(await original<typeof import("../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
-const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, ...over });
-const RICE = item({ preferredBrand: "Tio João", fixed: true, avgDurationDays: 22 });
+const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, unitKind: "weight", ...over });
+const RICE = item({ preferredBrand: "Tio João", fixed: true, avgDurationDays: 22, durationAmountMilli: 500 });
 const BEANS = item({ id: "p2", name: "Feijão" });
 const MILK = item({ id: "p3", name: "Leite", state: "ran_out", ranOutOn: "2030-01-08" });
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };

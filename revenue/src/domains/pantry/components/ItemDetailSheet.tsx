@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, CardContent, CardLabel, ChartContainer, ChartTooltipContent, EmptyState, Sheet, Skeleton } from "@homeowner/bedrock";
+import { Badge, Banner, Button, Card, CardContent, CardLabel, ChartContainer, ChartTooltipContent, EmptyState, SegmentedControl, Sheet, Skeleton } from "@homeowner/bedrock";
 import { formatAmount, StatCard } from "@homeowner/bedrock/finance";
 import { Clock, PackageX, Pencil, Receipt, RefreshCw, Repeat, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -6,10 +6,11 @@ import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts"
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay, saoPauloDay } from "../../../shared/month/month";
-import type { PantryItem } from "../api";
+import type { PantryItem, UnitKind } from "../api";
 import { useItem } from "../hooks/useItem";
-import type { RanOutOutcome } from "../hooks/usePantry";
-import { daysCopy, detailView, ranOutBounds, type PricePoint } from "../logic/itemDetail";
+import type { RanOutOutcome, SaveOutcome } from "../hooks/usePantry";
+import { amountLabel } from "../logic/amount";
+import { daysCopy, detailView, lastsKey, ranOutBounds, type PricePoint } from "../logic/itemDetail";
 import { RanOutDateForm } from "./RanOutDateForm";
 
 interface Props {
@@ -19,6 +20,8 @@ interface Props {
   onRanOut(item: PantryItem): void;
   /** "Foi outro dia" (in stock) or "Alterar" (ran out): the chosen day; resolves when the write answers. */
   onRanOutOn(item: PantryItem, on: string): Promise<RanOutOutcome>;
+  /** The "Medir por" choice: resolves when the write answers; the Pantry and this item are read again after. */
+  onKind(item: PantryItem, kind: UnitKind): Promise<SaveOutcome>;
   /** "Renomear": opens the edit Sheet (name, brand, "Sempre comprar"). */
   onEdit(item: PantryItem): void;
   /** "Excluir": asks before deleting. */
@@ -29,12 +32,12 @@ interface Props {
 }
 
 /**
- * What an item costs and how fast it goes: average duration, last price with store and date, and the price history.
+ * What an item costs and how fast it goes: how long its usual amount lasts, last price with store and date, and the price history.
  * The head comes from the Pantry row, so it shows at once; the rest is read when the Sheet opens.
  * A forecast has no data behind it yet, so its place holds static copy. It also holds the item's actions: "Acabou"
- * (in stock only) with "Foi outro dia", or the run-out's day with "Alterar", then "Renomear" and "Excluir" under a rule; all wait while a write on the item is pending.
+ * (in stock only) with "Foi outro dia", or the run-out's day with "Alterar", then "Medir por" (once it has a purchase and a kind), "Renomear" and "Excluir" under rules; all wait while a write on the item is pending.
  */
-export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onEdit, onDelete, onClose, onGone }: Props) {
+export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEdit, onDelete, onClose, onGone }: Props) {
   const { t, locale } = useI18n();
   const { hidden } = useHideValues();
   const hiddenProps = useHiddenProps();
@@ -57,6 +60,25 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onEdit, onDe
   // The detail's purchases set the first valid day, so nothing is offered until it is read; a purchase today leaves no valid day.
   const bounds = read?.kind === "ok" ? ranOutBounds(read.detail.prices, saoPauloDay(new Date())) : null;
   const canPickDay = bounds?.any === true;
+
+  // The kind being written. It stays on screen until the read after the write lands, because the duration and amounts change with it, server-side.
+  const [kindWrite, setKindWrite] = useState<{ kind: UnitKind; answered: boolean } | null>(null);
+  const [kindFailed, setKindFailed] = useState(false);
+  const settled = kindWrite?.answered === true && !query.isFetching;
+  useEffect(() => {
+    if (settled) setKindWrite(null);
+  }, [settled]);
+  const chooseKind = async (kind: UnitKind) => {
+    setKindFailed(false);
+    setKindWrite({ kind, answered: false });
+    const outcome = await onKind(item, kind);
+    if (outcome.kind === "ok") setKindWrite({ kind, answered: true });
+    else {
+      setKindWrite(null);
+      setKindFailed(true);
+    }
+  };
+  const unitKind = read?.kind === "ok" ? read.detail.item.unitKind : null;
 
   const money = (cents: number) => (hidden ? t("hide.label") : formatAmount(cents, { locale }));
   const view = read?.kind === "ok" ? detailView(read.detail) : null;
@@ -108,8 +130,13 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onEdit, onDe
               <Card variant="compact">
                 <CardLabel>{t("pantry.item.avg")}</CardLabel>
                 <CardContent>
-                  {view.avgDays !== null ? (
-                    <p className="section-title">{t(daysCopy(view.avgDays).key, { count: view.avgDays })}</p>
+                  {view.avgDays !== null && view.amountMilli !== null && view.unitKind !== null ? (
+                    <p className="section-title">
+                      {t(lastsKey(view.amountMilli, view.unitKind, locale), {
+                        amount: amountLabel(view.amountMilli, view.unitKind, locale, t(lastsKey(view.amountMilli, view.unitKind, locale) === "pantry.item.lasts.one" ? "pantry.unit.count.one" : "pantry.unit.count.many")),
+                        days: t(daysCopy(view.avgDays).key, { count: view.avgDays }),
+                      })}
+                    </p>
                   ) : (
                     <p className="caption text-text-muted">{t("pantry.item.noCycle")}</p>
                   )}
@@ -144,6 +171,21 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onEdit, onDe
         )}
         {dateOpen && bounds && (
           <RanOutDateForm initial={item.ranOutOn ?? bounds.max} bounds={bounds} submit={(on) => onRanOutOn(item, on)} onClose={closeDate} />
+        )}
+        {view?.kind === "ready" && unitKind && (
+          <div className="flex flex-col gap-2 border-t border-border pt-4">
+            <span aria-hidden className="body-strong">{t("pantry.kind.label")}</span>
+            <SegmentedControl
+              label={t("pantry.kind.label")}
+              block
+              disabled={busy || kindWrite !== null}
+              value={kindWrite?.kind ?? unitKind}
+              options={[{ value: "weight", label: t("pantry.kind.weight") }, { value: "count", label: t("pantry.kind.count") }]}
+              onValueChange={(next) => void chooseKind(next as UnitKind)}
+            />
+            <p className="caption text-text-muted">{t("pantry.kind.hint")}</p>
+            {kindFailed && <Banner tone="danger">{t("pantry.kind.failed")}</Banner>}
+          </div>
         )}
         <div className="flex flex-col gap-2 border-t border-border pt-4">
           <Button variant="ghost" size="lg" icon={Pencil} disabled={busy} onClick={() => onEdit(item)} className="w-full">{t("pantry.rename")}</Button>

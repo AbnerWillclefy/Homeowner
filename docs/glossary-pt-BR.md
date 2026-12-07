@@ -120,5 +120,8 @@ The Pantry is in Revenue, so these words come from `revenue/src/shared/i18n/cata
 | Shopping list | lista de compras | lista de mercado, carrinho | The groceries Spending limit beside it is "limite de mercado" ("Sobra no limite de mercado"). |
 | Receipt | nota (short for "nota fiscal") | cupom, recibo, fatura | "Adicionar nota", "Ler QR da nota", "Nota já adicionada". The same word as a Transaction's Note; the two never share a screen, but the native speaker should confirm the overlap is acceptable. "Mercado" names the store ("receipt.store"). |
 | Access key | chave de acesso | código, número da nota | "Chave de acesso ou link", "Colar a chave"; "44 números, abaixo do QR". |
+| Unit kind | medir por ("Medir por" as the label, "Peso" and "Unidade" as the two choices) | tipo de unidade, tipo de medida | Whether an item's amounts are counted in grams or in units. The hint is "Ao mudar, compras em outra unidade ficam sem peso." |
+| Weight per unit | peso de 1 unidade ("Quanto pesa 1 unidade?", "Peso de 1 un (g)") | peso unitário, gramatura | Asked once for a product when a receipt line's unit differs from the item's kind; "Pular" leaves it blank and the purchase shows without weight. "un" is the short unit. |
+| Duration line | "{quantidade} dura ~{n} dias" ("500 g duram ~12 dias", "1 kg dura ~1 dia"), under the label "Duração" | dura em média, vida útil | The verb agrees with the amount as shown; the figure is the usual amount bought and the days it lasts, and nothing shows until a cycle counts. |
 
 Apple and Android labels must match what the device shows in pt-BR. They are not yet verified on a pt-BR device.

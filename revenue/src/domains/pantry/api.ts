@@ -7,6 +7,9 @@ export type { FieldCodes, WriteResult } from "../../api/write";
 
 export type PantryState = "in_stock" | "ran_out";
 
+/** How an item's amounts are counted: grams or units. Null until a purchase or the User sets it. */
+export type UnitKind = "weight" | "count";
+
 /** One Pantry item, as `GET /me/finance/pantry` lists it. */
 export interface PantryItem {
   id: string;
@@ -19,8 +22,12 @@ export interface PantryItem {
   ranOutOn: string | null;
   /** The newest purchase's unit price; absent for an item never bought. */
   lastPriceCents?: number;
-  /** Days from a purchase to its run-out, averaged; absent until one cycle is complete. */
+  /** `null` for an item never bought with none set; the API always sends the key. */
+  unitKind: UnitKind | null;
+  /** Days that `durationAmountMilli` of the item lasts, averaged over its complete cycles; absent until one is complete. */
   avgDurationDays?: number;
+  /** The reference amount `avgDurationDays` is for: grams for weight, thousandths of a unit for count. Present exactly when `avgDurationDays` is. */
+  durationAmountMilli?: number;
 }
 
 /** One purchase of an item, as `GET pantry/items/{id}` lists it (newest first). */
@@ -33,6 +40,7 @@ export interface ItemPrice {
 
 export interface ItemDetail {
   item: PantryItem;
+  /** The item's own `avgDurationDays`, or null until a cycle is complete. */
   avgDurationDays: number | null;
   prices: ItemPrice[];
 }
@@ -42,6 +50,7 @@ export interface PantryPatch {
   name?: string;
   preferredBrand?: string | null;
   fixed?: boolean;
+  unitKind?: UnitKind;
 }
 
 /** A save: the item went through, one of its fields was refused (a 409 `name_taken` is `{ name: "taken" }`), or it failed. */
@@ -59,13 +68,16 @@ function parseItem(v: unknown): PantryItem | null {
   if (state !== "in_stock" && state !== "ran_out") return null;
   if (preferredBrand !== undefined && preferredBrand !== null && typeof preferredBrand !== "string") return null;
   if (ranOutOn !== undefined && ranOutOn !== null && typeof ranOutOn !== "string") return null;
-  const { lastPriceCents, avgDurationDays } = v;
+  const { lastPriceCents, avgDurationDays, durationAmountMilli, unitKind } = v;
+  if (unitKind !== "weight" && unitKind !== "count" && unitKind !== null) return null;
   if (lastPriceCents !== undefined && !isInt(lastPriceCents)) return null;
   if (avgDurationDays !== undefined && !isInt(avgDurationDays)) return null;
+  if (durationAmountMilli !== undefined && (!isInt(durationAmountMilli) || durationAmountMilli < 1)) return null;
+  if ((avgDurationDays === undefined) !== (durationAmountMilli === undefined)) return null;
   return {
-    id, name, preferredBrand: preferredBrand ?? null, fixed, state, ranOutOn: ranOutOn ?? null,
+    id, name, preferredBrand: preferredBrand ?? null, fixed, state, ranOutOn: ranOutOn ?? null, unitKind,
     ...(lastPriceCents === undefined ? {} : { lastPriceCents }),
-    ...(avgDurationDays === undefined ? {} : { avgDurationDays }),
+    ...(avgDurationDays === undefined ? {} : { avgDurationDays, durationAmountMilli }),
   };
 }
 
@@ -175,8 +187,8 @@ export type AddReceiptResult =
   | { kind: "unavailable" }
   | { kind: "error" };
 
-/** How one line is matched: to an item, to a new item, or "not a pantry item". */
-export type MatchChoice = { itemId: string } | { newItem: { name: string; brand: string | null } } | { ignore: true };
+/** How one line is matched: to an item (with the weight of one unit when the line's unit differs from the item's kind), to a new item, or "not a pantry item". */
+export type MatchChoice = { itemId: string; gramsPerUnit?: number } | { newItem: { name: string; brand: string | null } } | { ignore: true };
 
 /** A match: the receipt as it is now, a refused name (409 `name_taken` is `{ name: "taken" }`), a receipt or line that is gone, or a failure. */
 export type MatchResult = { kind: "ok"; receipt: Receipt } | { kind: "fields"; fields: FieldCodes } | { kind: "not-found" } | { kind: "error" };

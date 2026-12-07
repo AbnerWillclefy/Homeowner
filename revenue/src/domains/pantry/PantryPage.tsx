@@ -148,6 +148,7 @@ export function PantryPage() {
             busy={busy.has(viewing.id)}
             onRanOut={(i) => { setViewingId(null); void ranOut(i); }}
             onRanOutOn={(i, on) => setRanOutOn(i.id, on, i.state === "ran_out")}
+            onKind={(i, unitKind) => update(i.id, { unitKind })}
             onEdit={(i) => { setViewingId(null); setEditing(i); }}
             onDelete={(i) => { setViewingId(null); setDeleting(i); }}
             onClose={() => setViewingId(null)}

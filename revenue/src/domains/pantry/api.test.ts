@@ -4,7 +4,7 @@ import { createApiClient } from "../../api/client";
 import { createSessionStore } from "../../api/client";
 import { addItem, addReceipt, deleteItem, editListItem, getItem, getList, changeRanOutDate, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
 
-const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null };
+const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null, unitKind: "weight" };
 
 function setup(status: number, data: unknown, fail = false) {
   const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
@@ -21,10 +21,15 @@ function setup(status: number, data: unknown, fail = false) {
 
 describe("getPantry", () => {
   it("reads the items, defaulting a brand and a run-out day the API leaves out", async () => {
-    const out = { id: "p2", name: "Leite", fixed: false, state: "ran_out", ranOutOn: "2030-01-08" };
+    const out = { id: "p2", name: "Leite", fixed: false, state: "ran_out", ranOutOn: "2030-01-08", unitKind: null };
     const { client, sent } = setup(200, { items: [ITEM, out] });
     expect(await getPantry(client)).toEqual([ITEM, { ...out, preferredBrand: null }]);
     expect(sent[0]!.url).toBe("/me/finance/pantry");
+  });
+
+  it("refuses a row with no unitKind, because the API always sends it", async () => {
+    const { unitKind: _, ...bare } = ITEM;
+    await expect(getPantry(setup(200, { items: [bare] }).client)).rejects.toThrow();
   });
 
   it("throws on a failure status and on a malformed body", async () => {
@@ -34,6 +39,7 @@ describe("getPantry", () => {
 
   it.each([
     ["id", 1], ["name", null], ["fixed", "yes"], ["state", "running_low"], ["preferredBrand", 5], ["ranOutOn", 20300108],
+    ["unitKind", "kg"], ["unitKind", 1],
   ])("refuses a bad %s", async (field, value) => {
     await expect(getPantry(setup(200, { items: [{ ...ITEM, [field]: value }] }).client)).rejects.toThrow();
   });
@@ -170,12 +176,20 @@ describe("matchLine", () => {
 
 describe("the Pantry read's price and duration", () => {
   it("passes lastPriceCents and avgDurationDays through when the API sends them", async () => {
-    const rich = { ...ITEM, lastPriceCents: 2790, avgDurationDays: 22 };
+    const rich = { ...ITEM, lastPriceCents: 2790, avgDurationDays: 22, durationAmountMilli: 500 };
     expect(await getPantry(setup(200, { items: [rich] }).client)).toEqual([rich]);
   });
 
   it.each([["lastPriceCents", "27,90"], ["lastPriceCents", 27.9], ["avgDurationDays", null], ["avgDurationDays", "22"]])("refuses a row with a bad %s (%j)", async (field, value) => {
-    await expect(getPantry(setup(200, { items: [{ ...ITEM, [field]: value }] }).client)).rejects.toThrow();
+    await expect(getPantry(setup(200, { items: [{ ...ITEM, avgDurationDays: 22, durationAmountMilli: 500, [field]: value }] }).client)).rejects.toThrow();
+  });
+
+  it.each([["durationAmountMilli", "500"], ["durationAmountMilli", 2.5], ["durationAmountMilli", 0]])("refuses a row with a bad %s (%j)", async (field, value) => {
+    await expect(getPantry(setup(200, { items: [{ ...ITEM, avgDurationDays: 22, durationAmountMilli: 500, [field]: value }] }).client)).rejects.toThrow();
+  });
+
+  it.each([[{ avgDurationDays: 22 }], [{ durationAmountMilli: 500 }]])("refuses a row with only one of the duration's two fields (%j)", async (half) => {
+    await expect(getPantry(setup(200, { items: [{ ...ITEM, ...half }] }).client)).rejects.toThrow();
   });
 });
 
