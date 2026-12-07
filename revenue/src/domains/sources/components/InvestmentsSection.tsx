@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card } from "@homeowner/bedrock";
+import { Badge, Banner, Button, Card, List } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
@@ -41,7 +41,7 @@ export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, 
       </div>
       {failed && <Banner tone="danger">{t("investments.failed")}</Banner>}
       {investments.length === 0 && <p className="body text-text-muted">{t("investments.empty")}</p>}
-      <ul className="divide-y divide-border">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {groupInvestments(investments).flatMap((g) => g.items).map((inv) => {
           const unpicked = inv.serves === null;
           const showEdited = inv.edited && inv.bankValueCents !== null;
@@ -71,7 +71,7 @@ export function InvestmentsSection({ investments, takeBankValue, onAdd, onEdit, 
             </li>
           );
         })}
-      </ul>
+      </List>
       <p className="caption text-text-muted desktop:hidden">{t("investments.hint")}</p>
       <Button variant="ghost" icon={Plus} className="w-full desktop:w-auto desktop:self-start" onClick={onAdd}>
         {t("investments.add")}

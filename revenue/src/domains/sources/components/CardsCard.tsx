@@ -1,4 +1,4 @@
-import { Banner, Button, Card } from "@homeowner/bedrock";
+import { Banner, Button, Card, List } from "@homeowner/bedrock";
 import { Amount, formatAmount } from "@homeowner/bedrock/finance";
 import { Pencil, Plus } from "lucide-react";
 import { Link } from "react-router";
@@ -32,7 +32,7 @@ export function CardsCard({ sources, manualCards, manualFailed, openBills, onAdd
         <h2 id="sources-cards" className="card-label text-text-muted">{t("sources.group.cards")}</h2>
         {openBills.size > 0 && <Amount cents={total} size="sm" locale={locale} {...hidden} />}
       </div>
-      <ul className="divide-y divide-border">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {sources.map((source) => {
           const bill = openBills.get(source.id);
           const limit = source.creditLimitCents === undefined ? null : hidden.hidden ? t("sources.card.limit", { amount: hidden.hiddenLabel }) : t("sources.card.limit", { amount: formatAmount(source.creditLimitCents, { locale, precision: "whole" }) });
@@ -61,7 +61,7 @@ export function CardsCard({ sources, manualCards, manualFailed, openBills, onAdd
             </li>
           );
         })}
-      </ul>
+      </List>
       {manualFailed && (
         <Banner tone="danger">
           {t("sources.card.manualFailed")}{" "}

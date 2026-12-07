@@ -1,4 +1,4 @@
-import { Button, Card, CardLabel } from "@homeowner/bedrock";
+import { Button, Card, CardLabel, List } from "@homeowner/bedrock";
 import { CategoryIcon, ListRow } from "@homeowner/bedrock/finance";
 import { Plus, X } from "lucide-react";
 import { useHiddenProps } from "../../../shared/HideValues";
@@ -30,7 +30,7 @@ export function BillSuggestions({ suggestions, desktop, dismissing, onAdd, onDis
         <CardLabel>{t("bills.suggestions.heading")}</CardLabel>
         <p className="caption text-text-muted">{t("bills.suggestions.question")}</p>
       </div>
-      <ul className="divide-y divide-border">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {shown.map((s) => (
           <li key={s.merchantKey} className="flex items-center gap-1">
             <div className="min-w-0 flex-1">
@@ -51,7 +51,7 @@ export function BillSuggestions({ suggestions, desktop, dismissing, onAdd, onDis
             )}
           </li>
         ))}
-      </ul>
+      </List>
       {!desktop && (
         <Button variant="ghost" className="w-full" loading={dismissing} onClick={() => onDismissAll(shown)}>
           {t("bills.suggestions.dismissAll")}
