@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PantryItem } from "../api";
 import { daysBetween, groupItems, itemFormOf, withRanOut } from "./pantry";
 
-const item = (over: Partial<PantryItem>): PantryItem => ({ id: over.name ?? "x", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, ...over });
+const item = (over: Partial<PantryItem>): PantryItem => ({ id: over.name ?? "x", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, unitKind: "weight", ...over });
 
 describe("groupItems", () => {
   it("puts the item that ran out last first, and orders the rest by name", () => {

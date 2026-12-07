@@ -1,4 +1,5 @@
-import type { AddReceiptResult, ReadPhotoResult, Receipt, ReceiptDraft, ReceiptLine, SaveDraftResult } from "../api";
+import type { AddReceiptResult, PantryItem, ReadPhotoResult, Receipt, ReceiptDraft, ReceiptLine, SaveDraftResult } from "../api";
+import { kindOf } from "./amount";
 
 /** Why the paste step shows a message above the field: the camera is unusable, the code was refused, or the read failed. */
 export type PasteNotice = "denied" | "invalid" | "failed" | null;
@@ -92,3 +93,15 @@ export const currentLine = (step: Extract<Step, { kind: "matching" }>): ReceiptL
 export function quantityText(line: ReceiptLine, locale: string): string {
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(line.quantityMilli / 1000)} ${line.unit.toLowerCase()}`;
 }
+
+/** Picking this item for this line means asking the weight of one unit: the item has a kind and the line's unit reads as the other. */
+export const needsWeight = (item: PantryItem, line: ReceiptLine): boolean => item.unitKind !== null && item.unitKind !== kindOf(line.unit);
+
+/** The most grams one unit may weigh, the backend's limit. */
+export const MAX_GRAMS_PER_UNIT = 100_000;
+
+/** The weight typed in the form: a whole number of grams from 1 to 100 000. */
+export const gramsPerUnitOf = (text: string): number | null => {
+  const grams = /^\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
+  return grams >= 1 && grams <= MAX_GRAMS_PER_UNIT ? grams : null;
+};

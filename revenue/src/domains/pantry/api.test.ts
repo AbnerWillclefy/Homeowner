@@ -1,13 +1,13 @@
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../api/client";
-import { createSessionStore } from "../../auth/session";
-import { addItem, addReceipt, deleteItem, editListItem, getItem, getList, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
+import { createSessionStore } from "../../api/client";
+import { addItem, addReceipt, correctAmount, deleteItem, editListItem, getItem, getList, changeRanOutDate, getPantry, markRanOut, matchLine, readPhoto, saveDraft, undoRanOut, updateItem } from "./api";
 
-const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null };
+const ITEM = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null, unitKind: "weight" };
 
 function setup(status: number, data: unknown, fail = false) {
-  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
   store.save({ idToken: "id", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
   const sent: InternalAxiosRequestConfig[] = [];
   const adapter: AxiosAdapter = async (config) => {
@@ -21,10 +21,15 @@ function setup(status: number, data: unknown, fail = false) {
 
 describe("getPantry", () => {
   it("reads the items, defaulting a brand and a run-out day the API leaves out", async () => {
-    const out = { id: "p2", name: "Leite", fixed: false, state: "ran_out", ranOutOn: "2030-01-08" };
+    const out = { id: "p2", name: "Leite", fixed: false, state: "ran_out", ranOutOn: "2030-01-08", unitKind: null };
     const { client, sent } = setup(200, { items: [ITEM, out] });
     expect(await getPantry(client)).toEqual([ITEM, { ...out, preferredBrand: null }]);
     expect(sent[0]!.url).toBe("/me/finance/pantry");
+  });
+
+  it("refuses a row with no unitKind, because the API always sends it", async () => {
+    const { unitKind: _, ...bare } = ITEM;
+    await expect(getPantry(setup(200, { items: [bare] }).client)).rejects.toThrow();
   });
 
   it("throws on a failure status and on a malformed body", async () => {
@@ -34,6 +39,7 @@ describe("getPantry", () => {
 
   it.each([
     ["id", 1], ["name", null], ["fixed", "yes"], ["state", "running_low"], ["preferredBrand", 5], ["ranOutOn", 20300108],
+    ["unitKind", "kg"], ["unitKind", 1],
   ])("refuses a bad %s", async (field, value) => {
     await expect(getPantry(setup(200, { items: [{ ...ITEM, [field]: value }] }).client)).rejects.toThrow();
   });
@@ -63,7 +69,7 @@ describe("writes", () => {
   });
 
   it("maps 404 and a failure on each write", async () => {
-    for (const write of [(c: Parameters<typeof deleteItem>[1]) => deleteItem("p1", c), (c: Parameters<typeof deleteItem>[1]) => markRanOut("p1", c), (c: Parameters<typeof deleteItem>[1]) => undoRanOut("p1", c)]) {
+    for (const write of [(c: Parameters<typeof deleteItem>[1]) => deleteItem("p1", c), (c: Parameters<typeof deleteItem>[1]) => markRanOut("p1", undefined, c), (c: Parameters<typeof deleteItem>[1]) => undoRanOut("p1", c)]) {
       expect(await write(setup(404, {}).client)).toEqual({ kind: "not-found" });
       expect(await write(setup(500, {}).client)).toEqual({ kind: "error" });
       expect(await write(setup(204, null, true).client)).toEqual({ kind: "error" });
@@ -73,13 +79,38 @@ describe("writes", () => {
   it("DELETEs the item, POSTs a run-out and DELETEs the latest one, each expecting 204", async () => {
     const { client, sent } = setup(204, null);
     expect(await deleteItem("p1", client)).toEqual({ kind: "ok" });
-    expect(await markRanOut("p1", client)).toEqual({ kind: "ok" });
+    expect(await markRanOut("p1", undefined, client)).toEqual({ kind: "ok" });
     expect(await undoRanOut("p1", client)).toEqual({ kind: "ok" });
     expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([
       "delete /me/finance/pantry/items/p1",
       "post /me/finance/pantry/items/p1/run-outs",
       "delete /me/finance/pantry/items/p1/run-outs/latest",
     ]);
+  });
+
+  it("sends no body for today and `{ on }` for a chosen day, and PATCHes the latest run-out", async () => {
+    const { client, sent } = setup(204, null);
+    await markRanOut("p1", undefined, client);
+    await markRanOut("p1", "2030-01-05", client);
+    expect(await changeRanOutDate("p1", "2030-01-06", client)).toEqual({ kind: "ok" });
+    expect(sent[0]!.data).toBeUndefined();
+    expect(JSON.parse(String(sent[1]!.data))).toEqual({ on: "2030-01-05" });
+    expect(`${sent[2]!.method} ${sent[2]!.url}`).toBe("patch /me/finance/pantry/items/p1/run-outs/latest");
+    expect(JSON.parse(String(sent[2]!.data))).toEqual({ on: "2030-01-06" });
+  });
+
+  it("returns a 400's day code, refuses a 400 without fields, and reads a 409 not_ran_out", async () => {
+    const writes = [(c: Parameters<typeof deleteItem>[1]) => markRanOut("p1", "2030-01-05", c), (c: Parameters<typeof deleteItem>[1]) => changeRanOutDate("p1", "2030-01-05", c)];
+    for (const write of writes) {
+      for (const code of ["invalid", "future", "before_purchase"]) {
+        expect(await write(setup(400, { fields: { on: code } }).client)).toEqual({ kind: "fields", fields: { on: code } });
+      }
+      expect(await write(setup(400, { error: "bad" }).client)).toEqual({ kind: "error" });
+      expect(await write(setup(409, { error: "not_ran_out" }).client)).toEqual({ kind: "not-ran-out" });
+      expect(await write(setup(409, { error: "other" }).client)).toEqual({ kind: "error" });
+      expect(await write(setup(404, {}).client)).toEqual({ kind: "not-found" });
+      expect(await write(setup(204, null, true).client)).toEqual({ kind: "error" });
+    }
   });
 
   it("counts a 409 not_ran_out on undo as done", async () => {
@@ -145,16 +176,24 @@ describe("matchLine", () => {
 
 describe("the Pantry read's price and duration", () => {
   it("passes lastPriceCents and avgDurationDays through when the API sends them", async () => {
-    const rich = { ...ITEM, lastPriceCents: 2790, avgDurationDays: 22 };
+    const rich = { ...ITEM, lastPriceCents: 2790, avgDurationDays: 22, durationAmountMilli: 500 };
     expect(await getPantry(setup(200, { items: [rich] }).client)).toEqual([rich]);
   });
 
   it.each([["lastPriceCents", "27,90"], ["lastPriceCents", 27.9], ["avgDurationDays", null], ["avgDurationDays", "22"]])("refuses a row with a bad %s (%j)", async (field, value) => {
-    await expect(getPantry(setup(200, { items: [{ ...ITEM, [field]: value }] }).client)).rejects.toThrow();
+    await expect(getPantry(setup(200, { items: [{ ...ITEM, avgDurationDays: 22, durationAmountMilli: 500, [field]: value }] }).client)).rejects.toThrow();
+  });
+
+  it.each([["durationAmountMilli", "500"], ["durationAmountMilli", 2.5], ["durationAmountMilli", 0]])("refuses a row with a bad %s (%j)", async (field, value) => {
+    await expect(getPantry(setup(200, { items: [{ ...ITEM, avgDurationDays: 22, durationAmountMilli: 500, [field]: value }] }).client)).rejects.toThrow();
+  });
+
+  it.each([[{ avgDurationDays: 22 }], [{ durationAmountMilli: 500 }]])("refuses a row with only one of the duration's two fields (%j)", async (half) => {
+    await expect(getPantry(setup(200, { items: [{ ...ITEM, ...half }] }).client)).rejects.toThrow();
   });
 });
 
-const PRICE = { issuedOn: "2030-01-02", unitPriceCents: 2790, storeName: "Bom Preço" };
+const PRICE = { issuedOn: "2030-01-02", unitPriceCents: 2790, storeName: "Bom Preço", receiptId: "r1", n: 2, unit: "KG", amountMilli: 5000, totalCents: 2790 };
 const DETAIL = { item: ITEM, avgDurationDays: 22, prices: [PRICE, { ...PRICE, issuedOn: "2029-12-01", unitPriceCents: 2400 }] };
 
 describe("getItem", () => {
@@ -167,6 +206,11 @@ describe("getItem", () => {
   it("reads a missing average as null, and no purchases as an empty list", async () => {
     const { avgDurationDays: _, ...bare } = DETAIL;
     expect(await getItem("p1", setup(200, { ...bare, prices: [] }).client)).toEqual({ kind: "ok", detail: { item: ITEM, avgDurationDays: null, prices: [] } });
+  });
+
+  it("reads a purchase missing its weight: amountMilli null is kept, not dropped", async () => {
+    const detail = { ...DETAIL, prices: [{ ...PRICE, amountMilli: null }] };
+    expect(await getItem("p1", setup(200, detail).client)).toEqual({ kind: "ok", detail });
   });
 
   it("answers not-found for 404 and throws for any other failure", async () => {
@@ -183,8 +227,14 @@ describe("getItem", () => {
 
   it.each([
     ["issuedOn", 20300102], ["unitPriceCents", "27,90"], ["unitPriceCents", 1.5], ["storeName", null],
+    ["receiptId", 5], ["n", 0], ["n", 1.5], ["unit", null], ["amountMilli", 0], ["amountMilli", 1.5], ["amountMilli", "500"], ["totalCents", "1"], ["totalCents", 1.5],
   ])("refuses a price with a bad %s", async (field, value) => {
     await expect(getItem("p1", setup(200, { ...DETAIL, prices: [{ ...PRICE, [field]: value }] }).client)).rejects.toThrow();
+  });
+
+  it.each(["receiptId", "n", "unit", "amountMilli", "totalCents"])("refuses a price with no %s, null for the amount included in the key", async (field) => {
+    const { [field]: _, ...bare } = PRICE as Record<string, unknown>;
+    await expect(getItem("p1", setup(200, { ...DETAIL, prices: [bare] }).client)).rejects.toThrow();
   });
 });
 
@@ -288,5 +338,26 @@ describe("editListItem", () => {
     expect(await editListItem("p1", { removed: true }, setup(404, {}).client)).toEqual({ kind: "not-found" });
     expect(await editListItem("p1", { removed: true }, setup(500, {}).client)).toEqual({ kind: "error" });
     expect(await editListItem("p1", { removed: true }, setup(204, "", true).client)).toEqual({ kind: "error" });
+  });
+});
+
+describe("correctAmount", () => {
+  it("PUTs the amount to the encoded line and answers ok on 204", async () => {
+    const { client, sent } = setup(204, {});
+    expect(await correctAmount("r/1", 3, 450, client)).toEqual({ kind: "ok" });
+    expect(sent[0]!.method).toBe("put");
+    expect(sent[0]!.url).toBe("/me/finance/pantry/receipts/r%2F1/lines/3/amount");
+    expect(JSON.parse(sent[0]!.data)).toEqual({ amountMilli: 450 });
+  });
+
+  it.each([["invalid"], ["not_matched"]])("hands back a 400's %s field code", async (code) => {
+    expect(await correctAmount("r1", 1, 0, setup(400, { fields: { amountMilli: code } }).client)).toEqual({ kind: "fields", fields: { amountMilli: code } });
+  });
+
+  it("answers not-found for 404 and error for anything else, a network failure included", async () => {
+    expect(await correctAmount("r1", 1, 5, setup(404, {}).client)).toEqual({ kind: "not-found" });
+    expect(await correctAmount("r1", 1, 5, setup(500, {}).client)).toEqual({ kind: "error" });
+    expect(await correctAmount("r1", 1, 5, setup(400, {}).client)).toEqual({ kind: "error" });
+    expect(await correctAmount("r1", 1, 5, setup(204, {}, true).client)).toEqual({ kind: "error" });
   });
 });

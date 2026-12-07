@@ -1,6 +1,7 @@
 import { Amount, CategoryTag, formatAmount } from "@homeowner/bedrock/finance";
 import { Link } from "react-router";
 import { useHideValues, useHiddenProps } from "../../../shared/HideValues";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { spendingKey, tagOf } from "../logic/categories";
 import { changePercent, type previousMonth } from "../logic/change";
@@ -8,6 +9,9 @@ import { limitText } from "../logic/limit";
 import type { CategoryRow } from "../logic/rows";
 import { ChangeBadge } from "./ChangeBadge";
 import { LimitBar } from "./LimitBar";
+
+// Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
+const DESKTOP = "(min-width: 1024px)";
 
 /**
  * One row per Spending Category, the same three lines on every width: its tag as a link to the drill-down and the
@@ -17,6 +21,8 @@ import { LimitBar } from "./LimitBar";
 export function CategoryRows({ rows, search, previous }: { rows: CategoryRow[]; search: string; previous: ReturnType<typeof previousMonth> }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
+  // The desktop artboard keeps a decrease neutral in the rows (green is the header total's).
+  const desktop = useMediaQuery(DESKTOP);
   const { hidden: isHidden } = useHideValues();
   const money = (cents: number) => formatAmount(cents, { locale });
   return (
@@ -38,7 +44,7 @@ export function CategoryRows({ rows, search, previous }: { rows: CategoryRow[]; 
             {limit !== undefined && <LimitBar bare label={t("categories.limit.label", { name })} spent={spentCents} limit={limit} />}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <span className="caption min-w-0 text-text-muted">{caption}</span>
-              {change != null && <span className="shrink-0"><ChangeBadge percent={change} /></span>}
+              {change != null && <span className="shrink-0"><ChangeBadge percent={change} praise={!desktop} /></span>}
             </div>
           </li>
         );

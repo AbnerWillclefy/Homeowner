@@ -65,28 +65,29 @@ Layout the screen tickets check:
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["ready","empty","loading","error"],"default":"ready"},"limit":{"editor":"enum","options":["ok","over","none"],"default":"ok"},"$preview":{"width":1440,"height":900}}'>
 const COPY = {
-  'pt-BR': { title: 'Lista de compras', subOf: '{a} itens · {b} marcados', pantry: 'Despensa', check: 'Marcar', qtyOf: 'Quantidade de', less: 'Menos', more: 'Mais', remove: 'Remover', total: 'Total previsto', left: 'Sobra no limite de mercado', over: 'Passou do limite de mercado em {v}. Dá para comprar mesmo assim.', noLimit: 'Sem limite de mercado.', setLimit: 'Definir', noPrice: 'sem preço ainda', each: '{v} cada', addItem: 'Novo item', addPh: 'Ex.: sal', add: 'Incluir', loading: 'Carregando a lista', error: 'Não deu para carregar a lista.', retry: 'Tentar', emptyTitle: 'Lista vazia', emptyText: 'O que acabar na despensa entra aqui sozinho.', itemsHead: 'Itens', summaryHead: 'Resumo', nav: 'Principal', tabHome: 'Visão geral', tabTx: 'Transações', tabPlan: 'Planejamento', tabMore: 'Mais' },
-  en: { title: 'Shopping list', subOf: '{a} items · {b} checked', pantry: 'Pantry', check: 'Check', qtyOf: 'Quantity of', less: 'Less', more: 'More', remove: 'Remove', total: 'Expected total', left: 'Left of groceries limit', over: 'Over the groceries limit by {v}. You can still buy.', noLimit: 'No groceries limit.', setLimit: 'Set', noPrice: 'no price yet', each: '{v} each', addItem: 'New item', addPh: 'E.g. salt', add: 'Add', loading: 'Loading the list', error: "Couldn't load the list.", retry: 'Retry', emptyTitle: 'List is empty', emptyText: 'What runs out in the pantry lands here by itself.', itemsHead: 'Items', summaryHead: 'Summary', nav: 'Main', tabHome: 'Overview', tabTx: 'Transactions', tabPlan: 'Planning', tabMore: 'More' },
+  'pt-BR': { title: 'Lista de compras', subOf: '{a} itens · {b} marcados', pantry: 'Despensa', check: 'Marcar', qtyOf: 'Quantidade de', less: 'Menos', more: 'Mais', remove: 'Remover', total: 'Total previsto', left: 'Sobra no limite de mercado', over: 'Passou do limite de mercado em {v}. Dá para comprar mesmo assim.', noLimit: 'Sem limite de mercado.', setLimit: 'Definir', noPrice: 'sem preço ainda', each: '{v} cada', un: 'un', addItem: 'Novo item', addPh: 'Ex.: sal', add: 'Incluir', loading: 'Carregando a lista', error: 'Não deu para carregar a lista.', retry: 'Tentar', emptyTitle: 'Lista vazia', emptyText: 'O que acabar na despensa entra aqui sozinho.', itemsHead: 'Itens', summaryHead: 'Resumo', nav: 'Principal', tabHome: 'Visão geral', tabTx: 'Transações', tabPlan: 'Planejamento', tabMore: 'Mais' },
+  en: { title: 'Shopping list', subOf: '{a} items · {b} checked', pantry: 'Pantry', check: 'Check', qtyOf: 'Quantity of', less: 'Less', more: 'More', remove: 'Remove', total: 'Expected total', left: 'Left of groceries limit', over: 'Over the groceries limit by {v}. You can still buy.', noLimit: 'No groceries limit.', setLimit: 'Set', noPrice: 'no price yet', each: '{v} each', un: 'pcs', addItem: 'New item', addPh: 'E.g. salt', add: 'Add', loading: 'Loading the list', error: "Couldn't load the list.", retry: 'Retry', emptyTitle: 'List is empty', emptyText: 'What runs out in the pantry lands here by itself.', itemsHead: 'Items', summaryHead: 'Summary', nav: 'Main', tabHome: 'Overview', tabTx: 'Transactions', tabPlan: 'Planning', tabMore: 'More' },
 };
-// Sample list. kg quantities carry three decimals; cents are the price of the whole line.
+// Sample list, as revenue-fake-api.mjs serves it. Weight shows in g under 1 kg and in kg from 1 kg up, stepping by 100 g; count shows in un, stepping by 1.
 const ITEMS = [
   { name: 'Arroz', unit: 2790, q: 1, step: 1, checked: true },
   { name: 'Feijão', unit: 819, q: 2, step: 1, checked: false },
-  { name: 'Queijo minas', unit: 6490, q: 0.45, step: 0.001, kg: true, checked: false },
+  { name: 'Queijo minas', unit: 6490, q: 0.45, step: 0.1, kg: true, checked: false },
   { name: 'Café', unit: 1890, q: 1, step: 1, checked: false },
   { name: 'Sal', unit: null, q: 1, step: 1, checked: false },
-  { name: 'Peito de frango', unit: 2190, q: 1.234, step: 0.001, kg: true, checked: false },
+  { name: 'Peito de frango', unit: 2190, q: 1.234, step: 0.1, kg: true, checked: false },
 ];
 const brl = (c) => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shape = (t, locale, view, limit) => {
-  const num = (v, d) => v.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const amount = (i) => !i.kg ? i.q + ' ' + t.un : i.q < 1 ? Math.round(i.q * 1000) + ' g' : i.q.toLocaleString(locale, { maximumFractionDigits: 3 }) + ' kg';
+  const unitPrice = (i) => i.unit == null ? t.noPrice : i.kg ? brl(i.unit) + '/kg' : t.each.replace('{v}', brl(i.unit));
   const rows = ITEMS.map((i) => {
     const cents = i.unit == null ? null : Math.round(i.unit * i.q);
     return {
       name: i.name, checked: String(i.checked), isChecked: i.checked, atMin: i.q <= i.step,
       deco: i.checked ? 'line-through' : 'none', color: i.checked ? 'var(--text-muted)' : 'var(--text)',
-      qty: i.kg ? num(i.q, 3) + ' kg' : String(i.q),
-      meta: i.unit == null ? t.noPrice : t.each.replace('{v}', brl(i.unit) + (i.kg ? '/kg' : '')),
+      qty: amount(i),
+      meta: unitPrice(i),
       price: cents == null ? '—' : brl(cents),
     };
   });

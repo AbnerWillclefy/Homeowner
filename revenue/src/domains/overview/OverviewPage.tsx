@@ -17,6 +17,7 @@ import { GoalsCard } from "./components/GoalsCard";
 import { HeroCard } from "./components/HeroCard";
 import { NetWorthCard } from "./components/NetWorthCard";
 import { ResultCard } from "./components/ResultCard";
+import { SpendingShare } from "./components/SpendingShare";
 import { SpendingCard } from "./components/SpendingCard";
 import { useCommitments, useHistory } from "./hooks/useOverviewData";
 import { formatDay, monthName } from "./logic/month";
@@ -64,7 +65,7 @@ export function OverviewPage() {
         data.transactions.length === 0 ? (
           <EmptyState icon={Inbox} title={t("overview.empty.title")} message={t("overview.empty.message")} />
         ) : (
-          <SpendingCard spending={data} month={month} />
+          desktop ? <SpendingCard spending={data} month={month} /> : <SpendingShare spending={data} />
         )
       }
     </Block>
@@ -104,7 +105,7 @@ export function OverviewPage() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           {hero}
           {billsAlert}
           <SegmentedControl

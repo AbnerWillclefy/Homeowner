@@ -10,22 +10,56 @@ import { artboardPath, compareBoxes, heightFailures, leftoversIn, overflowOf, MA
 const prefix = "https://example.test/";
 const images = {
   Mobile: [
-    { route: "/goals", app: `${prefix}auto-revenue-goals-mobile-app.png`, design: `${prefix}auto-revenue-goals-mobile-design.png` },
-    { route: "/plan", app: `${prefix}auto-revenue-plan-desktop-app.png`, design: null },
+    { route: "/goals", after: `${prefix}auto-revenue-goals-mobile-app.png`, design: `${prefix}auto-revenue-goals-mobile-design.png` },
+    { route: "/plan", after: `${prefix}auto-revenue-plan-desktop-app.png`, design: null },
   ],
   Desktop: [],
 };
 
-test("pairs the app and the design, and says 'no artboard' for a missing side", () => {
+test("pairs the after and the artboard, and says 'no artboard' for a missing side", () => {
   const { Mobile } = pairsMarkdown(images);
   assert.equal(Mobile.length, 1);
-  const [both, none] = Mobile[0].split("<tr><td colspan");
-  assert.match(both + none, /<th>App<\/th><th>Design<\/th>/);
-  assert.match(Mobile[0], /alt="\/goals Mobile app"/);
+  assert.match(Mobile[0], /<th>After<\/th><th>Artboard<\/th><\/tr>/);
+  assert.doesNotMatch(Mobile[0], /<th>Before<\/th>|<th>App<\/th>/);
+  assert.match(Mobile[0], /alt="\/goals Mobile after"/);
   assert.match(Mobile[0], /alt="\/goals Mobile design"/);
   const plan = Mobile[0].slice(Mobile[0].indexOf("/plan"));
   assert.match(plan, /<img src="[^"]*plan-desktop-app\.png"[^>]*><\/td><td>no artboard<\/td>/);
   assert.equal(Mobile[0].match(/no artboard/g).length, 1);
+});
+
+const withBefore = [
+  { route: "/goals", caption: "empty list", before: `${prefix}auto-b.png`, after: `${prefix}auto-a.png`, design: `${prefix}auto-d.png` },
+  { route: "/plan", before: null, after: `${prefix}auto-a2.png`, design: `${prefix}auto-d2.png` },
+  { route: "/more", before: null, note: "was not routed", after: `${prefix}auto-a3.png`, design: null },
+];
+
+test("three columns, a caption row naming the state, and a note for a screen with no Before", () => {
+  const [line] = pairsMarkdown({ Mobile: withBefore }).Mobile;
+  assert.match(line, /<th>Before<\/th><th>After<\/th><th>Artboard<\/th>/);
+  assert.match(line, /<tr><td colspan="3"><code>\/goals<\/code> empty list<\/td><\/tr><tr><td><img src="[^"]*b\.png" alt="\/goals Mobile before"><\/td><td><img[^>]*a\.png" alt="\/goals Mobile after"><\/td><td><img[^>]*d\.png" alt="\/goals Mobile design"><\/td><\/tr>/);
+  assert.match(line, /<td>new screen<\/td><td><img[^>]*a2\.png/);
+  assert.match(line, /<td>was not routed<\/td>/);
+  assert.equal(line.match(/<td>no artboard<\/td>/g).length, 1);
+});
+
+test("no row with an artboard field drops that column", () => {
+  const [line] = pairsMarkdown({ Mobile: withBefore.slice(0, 2).map(({ design, ...r }) => r) }).Mobile;
+  assert.match(line, /<th>Before<\/th><th>After<\/th><\/tr>/);
+  assert.doesNotMatch(line, /Artboard|design/);
+  assert.match(line, /colspan="2"/);
+});
+
+test("the measure row spans every column", () => {
+  const [line] = pairsMarkdown({ Mobile: [{ ...withBefore[0], measure }] }).Mobile;
+  assert.match(line, /<tr><td colspan="3"><details>/);
+});
+
+test("shooting again with a Before column replaces the table", () => {
+  const md = pairsMarkdown({ Mobile: withBefore });
+  const once = withScreenshots("Closes #1\n\n### Mobile\n", prefix, md);
+  assert.equal(withScreenshots(once, prefix, md), once);
+  assert.equal(once.match(/<table>/g).length, 1);
 });
 
 test("a heading with no routes gets no lines", () => {
@@ -46,6 +80,8 @@ test("routes support.js to the stand-in, bedrock to the design system, the rest 
   const bedrock = artboardPath(dir, "/ds/bedrock/tokens.css");
   assert.equal(bedrock, resolve(fileURLToPath(new URL("../../docs/design/bedrock/tokens.css", import.meta.url))));
   assert.equal(artboardPath(dir, "/Goals.dc.html"), join(dir, "Goals.dc.html"));
+  assert.equal(artboardPath(dir, "/ds/bedrock/tokens.css", "/tmp/main/bedrock"), resolve("/tmp/main/bedrock/tokens.css"));
+  assert.match(artboardPath(dir, "/support.js", "/tmp/main/bedrock"), /dc-runtime\.js$/);
 });
 
 test("refuses a path that leaves the directory", () => {
@@ -216,4 +252,10 @@ test("shooting again with differences replaces the whole pair instead of piling 
   assert.match(once, /<details>/);
   assert.equal(withScreenshots(once, prefix, md), once);
   assert.equal(once.match(/<details>/g).length, 2);
+});
+
+test("the note for rows left out names each state by its caption", () => {
+  const rows = ["Empty", "Full"].map((caption) => ({ route: "/goals", caption, after: `${prefix}a.png` }));
+  const [line] = pairsMarkdown({ Mobile: rows }, 1).Mobile;
+  assert.match(line, /1 more state not shown: \/goals Full/);
 });

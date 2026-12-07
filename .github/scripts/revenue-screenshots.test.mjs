@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answer, TODAY } from "./revenue-fake-api.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTBOARDS, changedScreens, FIXED_TIME, TIMEZONE } from "./revenue-screenshots.mjs";
+import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, rowOf, TIMEZONE, widths } from "./revenue-screenshots.mjs";
 
 const MONTH = TODAY.slice(0, 7);
 const read = (path, today) => answer("GET", new URL(`http://api${path}`), today);
@@ -187,4 +187,28 @@ test("every route of the app has an artboard entry, and every named file exists"
   const files = Object.values(ARTBOARDS).flatMap((sides) => Object.values(sides)).filter(Boolean);
   assert.ok(files.length >= 29, `found only ${files.length} artboard files`);
   for (const file of files) assert.ok(existsSync(new URL(`../../docs/design/revenue/${file}`, import.meta.url)), `${file} does not exist`);
+});
+
+test("a route is new when main's artboard map lacks it, or main has no map", () => {
+  assert.equal(isNewRoute("/goals", { "/goals": {} }), false);
+  assert.equal(isNewRoute("/goals", { "/plan": {} }), true);
+  assert.equal(isNewRoute("/goals", null), true);
+});
+
+test("the caption names the width in pixels", () => {
+  assert.deepEqual(["Mobile", "Desktop"].map((h) => captionOf(widths.find((w) => w.heading === h).viewport)), ["375px", "1440px"]);
+});
+
+test("a route's row: Before shot, new screen, state not on main, and no main at all", () => {
+  const at = { route: "/goals", base: "auto-revenue-goals-mobile", prefix: "p/", viewport: { width: 375, height: 844 }, artboard: "A.dc.html", measure: "m" };
+  assert.deepEqual(rowOf({ ...at, before: "auto-revenue-goals-mobile-before.png" }), {
+    route: "/goals", caption: "375px", before: "p/auto-revenue-goals-mobile-before.png", note: undefined, after: "p/auto-revenue-goals-mobile-after.png", design: "p/auto-revenue-goals-mobile-design.png", measure: "m",
+  });
+  const none = rowOf({ ...at, artboard: undefined, before: null, note: "state not on main" });
+  assert.equal(none.before, null);
+  assert.equal(none.note, "state not on main");
+  assert.equal(none.after, "p/auto-revenue-goals-mobile-app.png");
+  assert.equal(none.design, null);
+  assert.equal(rowOf({ ...at, before: null, note: "new screen" }).note, "new screen");
+  assert.equal(rowOf(at).before, undefined);
 });

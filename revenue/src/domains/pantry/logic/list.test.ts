@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShoppingList } from "../api";
-import { overBy, pruneChecked, quantityLabel, stepFor, unpricedCount, withQuantity, withoutItem } from "./list";
+import { countUnitKey, overBy, pruneChecked, quantityLabel, stepFor, unpricedCount, withQuantity, withoutItem } from "./list";
 
 const row = (over: Partial<ShoppingList["items"][number]> = {}): ShoppingList["items"][number] => ({
   itemId: "p1", name: "Arroz", preferredBrand: null, fixed: false, quantityMilli: 1000, unit: "UN", ...over,
@@ -30,10 +30,26 @@ describe("stepFor", () => {
 });
 
 describe("quantityLabel", () => {
-  it("shows a count plain and a weight with three decimals and its unit", () => {
-    expect(quantityLabel(2000, "UN", "pt-BR")).toBe("2");
-    expect(quantityLabel(450, "KG", "pt-BR")).toBe("0,450 kg");
-    expect(quantityLabel(1234, "KG", "en-US")).toBe("1.234 kg");
+  it.each([
+    ["under a kilo, in grams", 450, "KG", "pt-BR", "450 g"],
+    ["a whole kilo", 1000, "KG", "pt-BR", "1 kg"],
+    ["over a kilo", 1500, "KG", "pt-BR", "1,5 kg"],
+    ["a kilo in English", 1500, "KG", "en-US", "1.5 kg"],
+    ["a count", 2000, "UN", "pt-BR", "2 un"],
+    ["a fractional count", 2500, "UN", "pt-BR", "2,5 un"],
+  ])("%s", (_name, milli, unit, locale, expected) => {
+    expect(quantityLabel(milli, unit, locale)).toBe(expected);
+  });
+
+  it("names a count in the unit it is given", () => {
+    expect(quantityLabel(2000, "UN", "en", "pcs")).toBe("2 pcs");
+  });
+});
+
+describe("countUnitKey", () => {
+  it("is singular for exactly one unit", () => {
+    expect(countUnitKey(1000)).toBe("pantry.unit.count.one");
+    expect(countUnitKey(2000)).toBe("pantry.unit.count.many");
   });
 });
 

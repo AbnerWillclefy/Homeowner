@@ -2,6 +2,8 @@
 export interface PluggyOptions {
   connectToken: string;
   includeSandbox: boolean;
+  /** The Pluggy item to reconnect: opens the widget in update mode. */
+  updateItem?: string;
   onSuccess(data: { item: { id: string } }): void | Promise<void>;
   onError(error: unknown): void;
   onClose(): void;

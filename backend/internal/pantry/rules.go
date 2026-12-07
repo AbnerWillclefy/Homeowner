@@ -5,6 +5,7 @@ package pantry
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -146,44 +147,48 @@ func ValidateDraft(d llmalloc.ReceiptDraft, today time.Time) (llmalloc.ReceiptDr
 	return d, bad
 }
 
-// ListInput is one item as the list builder reads it: its last purchase (nil
-// when never bought) and the User's edit of the list, if any.
+// ListInput is one item as the list builder reads it: the amount and cost of
+// its latest purchase that has an amount (nil when none does) and the User's
+// edit of the list, if any.
 type ListInput struct {
-	ItemID, Name       string
-	PreferredBrand     *string
-	Fixed              bool
-	State              string
-	Unit               string // the last purchase's unit; "" for an item never bought
-	LastQuantityMilli  *int64
-	LastUnitPriceCents *int64
-	EditQuantityMilli  *int64
-	Removed            bool
+	ItemID, Name   string
+	PreferredBrand *string
+	Fixed          bool
+	State          string
+	Unit           string // the item's list unit: "KG" for weight, "UN" for count and for no kind
+	// LastAmountMilli is that purchase's amount in the item's kind (grams, or
+	// thousandths of a unit), and LastTotalCents what its line cost.
+	LastAmountMilli, LastTotalCents *int64
+	EditQuantityMilli               *int64
+	Removed                         bool
 }
 
 const oneUnitMilli = 1000
 
 // BuildList keeps the items that ran out or are fixed, unless an edit removed
-// them. Quantity is the edit's, else the last bought, else one unit. The total
-// sums quantity times unit price (thousandths, rounded half up once per row)
-// over priced rows only.
+// them. Quantity is the edit's, else the latest amount, else one unit, in the
+// item's list unit. A row is priced only from a purchase with an amount: its
+// line total scaled to the quantity, and per kg or unit, each rounded half up
+// once. The total sums the rows' prices.
 func BuildList(in []ListInput) (rows []ListRow, totalCents int64) {
 	rows = []ListRow{}
 	for _, it := range in {
 		if it.Removed || (it.State != RanOut && !it.Fixed) {
 			continue
 		}
-		r := ListRow{ItemID: it.ItemID, Name: it.Name, PreferredBrand: it.PreferredBrand, Fixed: it.Fixed, QuantityMilli: oneUnitMilli, Unit: "UN", UnitPriceCents: it.LastUnitPriceCents}
+		r := ListRow{ItemID: it.ItemID, Name: it.Name, PreferredBrand: it.PreferredBrand, Fixed: it.Fixed, QuantityMilli: oneUnitMilli, Unit: "UN"}
 		if it.Unit != "" {
 			r.Unit = it.Unit
 		}
 		switch {
 		case it.EditQuantityMilli != nil:
 			r.QuantityMilli = *it.EditQuantityMilli
-		case it.LastQuantityMilli != nil:
-			r.QuantityMilli = *it.LastQuantityMilli
+		case it.LastAmountMilli != nil:
+			r.QuantityMilli = *it.LastAmountMilli
 		}
-		if r.UnitPriceCents != nil {
-			r.PriceCents = new((r.QuantityMilli**r.UnitPriceCents + 500) / 1000)
+		if amount, total := it.LastAmountMilli, it.LastTotalCents; amount != nil && total != nil && *amount > 0 {
+			r.UnitPriceCents = new((*total*1000 + *amount/2) / *amount)
+			r.PriceCents = new((*total*r.QuantityMilli + *amount/2) / *amount)
 			totalCents += *r.PriceCents
 		}
 		rows = append(rows, r)
@@ -191,25 +196,98 @@ func BuildList(in []ListInput) (rows []ListRow, totalCents int64) {
 	return rows, totalCents
 }
 
-// AvgDuration is the mean number of days, rounded half up, from a purchase to
-// the run-out that ended it: each run-out pairs with the latest purchase
-// strictly before it, and one with none is dropped. Absent with no pair.
-func AvgDuration(purchases, runOuts []time.Time) *int {
-	var sum, n int
-	for _, ro := range runOuts {
-		var start *time.Time
-		for i := range purchases {
-			if purchases[i].Before(ro) && (start == nil || purchases[i].After(*start)) {
-				start = &purchases[i]
-			}
-		}
-		if start != nil {
-			sum += int(ro.Sub(*start).Hours() / 24)
-			n++
-		}
+// The unit kinds of an item: how its amounts are counted.
+const (
+	Weight = "weight" // in grams
+	Count  = "count"  // in thousandths of a unit
+)
+
+// KindOf is the kind a receipt unit reads as: Weight for KG (any case, spaces
+// around), else Count. A photo draft can say "kg".
+// shortcut: L, ML, G, PCT and CX read as count; upgrade when Users buy by volume.
+func KindOf(unit string) string {
+	if strings.EqualFold(strings.TrimSpace(unit), "KG") {
+		return Weight
 	}
-	if n == 0 {
+	return Count
+}
+
+// AmountOf is the amount of one purchase in the item's kind (grams for Weight,
+// thousandths of a unit for Count), or nil when missing: the first that applies
+// of the User's correction (when made in this kind), the line's quantity (when
+// its unit reads as this kind), the quantity converted by the product's weight
+// per unit in grams, else missing. An item with no kind has no amounts.
+// Conversions use integers and round half up.
+func AmountOf(kind string, quantityMilli int64, unit string, correctionMilli *int64, correctionKind *string, gramsPerUnit *int64) *int64 {
+	if kind != Weight && kind != Count {
 		return nil
 	}
-	return new((2*sum + n) / (2 * n))
+	var amount int64
+	switch {
+	case correctionMilli != nil && correctionKind != nil && *correctionKind == kind:
+		amount = *correctionMilli
+	case KindOf(unit) == kind:
+		amount = quantityMilli
+	case gramsPerUnit == nil:
+		return nil
+	case kind == Weight: // a count line: units x grams
+		amount = (quantityMilli**gramsPerUnit + 500) / 1000
+	default: // a KG line: grams / grams per unit
+		amount = (quantityMilli*1000 + *gramsPerUnit/2) / *gramsPerUnit
+	}
+	if amount <= 0 {
+		return nil
+	}
+	return &amount
+}
+
+// Bought is one purchase of an item: its date and its amount, nil when missing.
+type Bought struct {
+	On          time.Time
+	AmountMilli *int64
+}
+
+// Duration is how many days the amount of the latest purchase that has one
+// lasts, and that amount. A cycle runs from the first purchase after the
+// previous run-out to the next run-out and holds every purchase in between,
+// so a purchase on a run-out's day starts the next cycle. A cycle with no
+// purchase, or with any purchase missing its amount, is left out, and the
+// purchases after the last run-out never count. The result is the counted
+// cycles' total days over their total amount, times the latest amount, rounded
+// half up; nil and nil when no cycle counts. purchases run newest first.
+func Duration(purchases []Bought, runOuts []time.Time) (days *int, amountMilli *int64) {
+	var latest *int64
+	for _, p := range purchases {
+		if p.AmountMilli != nil {
+			latest = p.AmountMilli
+			break
+		}
+	}
+	ros := slices.SortedFunc(slices.Values(runOuts), func(a, b time.Time) int { return a.Compare(b) })
+	var totalDays, total int64
+	for k, ro := range ros {
+		var first *time.Time
+		var sum int64
+		whole := true
+		for _, p := range purchases {
+			if p.On.Before(ro) && (k == 0 || !p.On.Before(ros[k-1])) {
+				if first == nil || p.On.Before(*first) {
+					first = &p.On
+				}
+				if p.AmountMilli == nil {
+					whole = false
+				} else {
+					sum += *p.AmountMilli
+				}
+			}
+		}
+		if first != nil && whole {
+			totalDays += int64(ro.Sub(*first).Hours() / 24)
+			total += sum
+		}
+	}
+	if total == 0 || latest == nil {
+		return nil, nil
+	}
+	return new(int((2*totalDays**latest + total) / (2 * total))), latest
 }

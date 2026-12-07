@@ -76,11 +76,15 @@ func (h *HTTP) Auth(ctx context.Context, clientID, clientSecret string) (string,
 }
 
 // CreateConnectToken implements Client.
-func (h *HTTP) CreateConnectToken(ctx context.Context, apiKey string) (string, error) {
+func (h *HTTP) CreateConnectToken(ctx context.Context, apiKey, itemID string) (string, error) {
 	var out struct {
 		AccessToken string `json:"accessToken"`
 	}
-	err := h.do(ctx, "connect token", http.MethodPost, "/connect_token", apiKey, map[string]string{}, &out)
+	body := map[string]string{}
+	if itemID != "" {
+		body["itemId"] = itemID
+	}
+	err := h.do(ctx, "connect token", http.MethodPost, "/connect_token", apiKey, body, &out)
 	return out.AccessToken, err
 }
 

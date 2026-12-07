@@ -111,6 +111,10 @@ run_case "Revenue's sign-in code is high" \
   "$(files "$(file revenue/src/auth/cognito.ts modified)")" "$(complete_body high)" \
   "floor=high"
 
+run_case "the sign-in code shared by Revenue and admin is high" \
+  "$(files "$(file shared/auth/client.ts modified)")" "$(complete_body high)" \
+  "floor=high"
+
 run_case "Revenue's sign-in tests stay below the protected paths: still high" \
   "$(files "$(file revenue/src/auth/cognito.test.ts modified)")" "$(complete_body high)" \
   "floor=high"

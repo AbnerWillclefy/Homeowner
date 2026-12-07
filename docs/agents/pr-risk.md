@@ -18,7 +18,7 @@ When unsure between two tiers, pick the higher one. A pull request labelled `nee
 
 Some changes are risky whatever the description says, so the changed paths set a floor the tier cannot go under. The exact list is `floor_for` in `.github/scripts/pr-risk.sh`, the one place the rules live; each `pr-risk` run prints the floor it found and why. In short:
 
-- **high**: CI and the pipeline (`.github/`, `.claude/`), the agents' instructions (any `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`), Terraform (`infra/`), operations scripts, sign-in, accounts and invites, the API's authentication middleware and CORS policy, a non-SQL file in `backend/migrations/`, and a migration that edits an old one or drops, renames or rewrites data. Test files there count too.
+- **high**: CI and the pipeline (`.github/`, `.claude/`), the agents' instructions (any `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`), Terraform (`infra/`), operations scripts, sign-in (`web/src/domains/auth/`, `revenue/src/auth/`, `shared/auth/`), accounts and invites, the API's authentication middleware and CORS policy, a non-SQL file in `backend/migrations/`, and a migration that edits an old one or drops, renames or rewrites data. Test files there count too.
 - **medium**: a new migration, the allocator and its referee (ADR 0004), how the API starts or is wired, dependencies, and the service worker.
 - Anything else has no floor. A renamed file counts under its old and new paths, and a migration GitHub returns no diff for counts as high.
 
@@ -42,6 +42,8 @@ The check then labels the pull request `risk:low`, `risk:medium` or `risk:high`.
 ## How a merge happens
 
 `merge-by-risk.yml` runs when CI, Claude's review, the review fix or the `pr-risk` check finishes (the last one also runs on the maintainer's reviews), and each run checks every open agent pull request. It runs from `main`, so a pull request cannot change the rules that merge it, and it reads the tier again from scratch. It merges with the agents' token, so the push to `main` starts **Deploy staging**, and with `--match-head-commit`, so a push after the checks stops the merge. If Slack is set up, it posts each merge.
+
+`review-addressed` is taken off while `ui-screenshots` fails on the head (`ui-screenshots-fix.yml`), so an agent pull request waits for the fix.
 
 To run it by hand: Actions, **Merge by risk**, Run workflow, optionally with a pull request number.
 

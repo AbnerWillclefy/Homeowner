@@ -55,11 +55,11 @@ func TestListHoldsRanOutAndFixedItemsOnly(t *testing.T) {
 		t.Fatalf("list = %s", r.Raw)
 	}
 	l1, l3 := lines(rec)[0], lines(rec)[2]
-	// Quantity and price default to the last bought; the 1,496 kg weighed line prices to the rounded cent.
-	if got[1]["quantityMilli"] != l1["quantityMilli"] || got[1]["unitPriceCents"] != l1["unitPriceCents"] || got[1]["unit"] != l1["unit"] {
+	// Quantity and price default to the last bought, in the item's unit (a "KG9" line reads as count); the line prices to the rounded cent.
+	if got[1]["quantityMilli"] != l1["quantityMilli"] || got[1]["unitPriceCents"] != l1["unitPriceCents"] || got[1]["unit"] != "UN" {
 		t.Errorf("margarina = %v, line = %v", got[1], l1)
 	}
-	if got[0]["quantityMilli"] != float64(1496) || got[0]["unitPriceCents"] != float64(5990) || got[0]["priceCents"] != float64(8961) || got[0]["unit"] != "KG9" {
+	if got[0]["quantityMilli"] != float64(1496) || got[0]["unitPriceCents"] != float64(5990) || got[0]["priceCents"] != float64(8961) || got[0]["unit"] != "UN" {
 		t.Errorf("cafe = %v, line = %v", got[0], l3)
 	}
 	// Added by hand: one unit, no price, UN.
@@ -259,16 +259,20 @@ func TestPriceHistoryAndAverageDuration(t *testing.T) {
 	}
 	first := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
 	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": cafe}), http.StatusOK)
-	// The second trip is dated later, at another store and price.
+	// The second trip is dated later, at another store and price; a run-out
+	// on its day is refused, so the run-out comes first.
 	second := post(t, ana, nfcetest.OtherKey, http.StatusCreated).Body["id"].(string)
+	app.Clock.Set(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)) // a run-out 10 days after the first purchase
+	runOut(t, ana, cafe)
 	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipts SET issued_on = '2026-11-28', store_name = 'ASSAI' WHERE id = $1`, second); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET unit_price_cents = 777 WHERE receipt_id = $1 AND line_no = 1`, second); err != nil {
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET unit_price_cents = 777, quantity_milli = 2000 WHERE receipt_id = $1 AND line_no = 1`, second); err != nil {
 		t.Fatal(err)
 	}
-	app.Clock.Set(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)) // a run-out 10 days after the first purchase
-	runOut(t, ana, cafe)
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET quantity_milli = 1000 WHERE receipt_id = $1 AND line_no = 1`, first); err != nil {
+		t.Fatal(err)
+	}
 
 	r := ana.Get("/me/finance/pantry/items/" + cafe)
 	apitest.ExpectStatus(t, r, http.StatusOK)
@@ -280,13 +284,17 @@ func TestPriceHistoryAndAverageDuration(t *testing.T) {
 	if newest["issuedOn"] != "2026-11-28" || newest["unitPriceCents"] != float64(777) || newest["storeName"] != "ASSAI" || oldest["issuedOn"] != "2026-11-18" || oldest["storeName"] != "ATACADAO S.A." {
 		t.Errorf("prices = %v", prices)
 	}
-	if r.Body["avgDurationDays"] != float64(10) || r.Body["item"].(map[string]any)["id"] != cafe {
+	// The first cycle is 1 UN over 10 days; the latest purchase is 2 UN, so 2 UN last 20 days.
+	if r.Body["avgDurationDays"] != float64(20) || r.Body["item"].(map[string]any)["id"] != cafe {
 		t.Errorf("detail = %s", r.Raw)
+	}
+	if newest["amountMilli"] != float64(2000) || oldest["amountMilli"] != float64(1000) || newest["unit"] != "PTE8" || newest["receiptId"] != second || newest["n"] != float64(1) || newest["totalCents"] == nil {
+		t.Errorf("purchase fields = %v", prices)
 	}
 
 	// GET pantry carries the latest price and the average too.
 	got := items(t, ana)[0]
-	if got["lastPriceCents"] != float64(777) || got["avgDurationDays"] != float64(10) {
+	if got["lastPriceCents"] != float64(777) || got["avgDurationDays"] != float64(20) || got["durationAmountMilli"] != float64(2000) || got["unitKind"] != "count" {
 		t.Errorf("pantry item = %v", got)
 	}
 
@@ -309,5 +317,117 @@ func TestPantryReadAndListUseAFixedNumberOfQueries(t *testing.T) {
 	}
 	if many := app.QueriesFor(func() { shoppingList(t, ana); items(t, ana) }); many != few {
 		t.Errorf("queries = %d with six items, %d with one", many, few)
+	}
+}
+
+func TestChangingTheKindClearsTheListEditsQuantityButNotItsRemoval(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC))
+	a := add(t, ana, map[string]any{"name": "Açúcar"})
+	b := add(t, ana, map[string]any{"name": "Biscoito"})
+	for _, id := range []string{a, b} {
+		runOut(t, ana, id)
+		apitest.ExpectStatus(t, ana.Put(listPath+"/"+id, map[string]any{"quantityMilli": 3000}), http.StatusNoContent)
+	}
+	apitest.ExpectStatus(t, ana.Put(listPath+"/"+b, map[string]any{"removed": true}), http.StatusNoContent)
+
+	// The same kind changes nothing; null and anything else is refused.
+	if r := patch(ana, a, map[string]any{"unitKind": "count"}); r.Status != http.StatusOK || r.Body["unitKind"] != "count" {
+		t.Fatalf("first set = %s", r.Raw)
+	}
+	apitest.ExpectStatus(t, ana.Put(listPath+"/"+a, map[string]any{"quantityMilli": 3000}), http.StatusNoContent)
+	apitest.ExpectStatus(t, patch(ana, a, map[string]any{"unitKind": "count"}), http.StatusOK)
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_list_edits WHERE item_id = $1 AND quantity_milli = 3000`, a); n != 1 {
+		t.Errorf("a repeated kind cleared the quantity")
+	}
+	for name, body := range map[string]any{"null": map[string]any{"unitKind": nil}, "unknown": map[string]any{"unitKind": "volume"}, "number": map[string]any{"unitKind": 1}, "empty": map[string]any{"unitKind": ""}} {
+		if r := patch(ana, a, body); r.Status != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400", name, r.Status)
+		}
+	}
+
+	// A change clears the quantity, in the same call, and keeps removed.
+	apitest.ExpectStatus(t, patch(ana, a, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	apitest.ExpectStatus(t, patch(ana, b, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_list_edits WHERE quantity_milli IS NULL AND item_id IN ($1, $2)`, a, b); n != 2 {
+		t.Errorf("cleared edits = %d, want 2", n)
+	}
+	if n := count(t, app, `SELECT count(*) FROM finance_pantry_list_edits WHERE removed AND item_id = $1`, b); n != 1 {
+		t.Error("the change brought back a removed item")
+	}
+	if got := rowsOf(shoppingList(t, ana)); len(got) != 1 || got[0]["itemId"] != a || got[0]["quantityMilli"] == float64(3000) {
+		t.Errorf("list = %v", got)
+	}
+}
+
+func TestTheListShowsAWeightItemInKgAndACorrectionMovesIt(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC))
+	id := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	queijo := add(t, ana, map[string]any{"name": "Queijo"})
+	apitest.ExpectStatus(t, patch(ana, queijo, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	// A count line of 1 UN with 500 g per unit.
+	apitest.ExpectStatus(t, putLine(ana, id, 1, map[string]any{"itemId": queijo, "gramsPerUnit": 500}), http.StatusOK)
+	runOut(t, ana, queijo)
+	var qty, cents int64
+	if err := app.DB.QueryRow(t.Context(), `SELECT quantity_milli, total_cents FROM finance_pantry_receipt_lines WHERE receipt_id = $1 AND line_no = 1`, id).Scan(&qty, &cents); err != nil {
+		t.Fatal(err)
+	}
+	if qty != 1000 {
+		t.Fatalf("line quantity = %d", qty)
+	}
+
+	got := rowsOf(shoppingList(t, ana))
+	if len(got) != 1 || got[0]["unit"] != "KG" || got[0]["quantityMilli"] != float64(500) || got[0]["priceCents"] != float64(cents) || got[0]["unitPriceCents"] != float64((cents*1000+250)/500) {
+		t.Fatalf("list = %v, line total %d", got, cents)
+	}
+	// It was really 250 g: the list asks for 250 and prices that share of the line.
+	apitest.ExpectStatus(t, putAmount(ana, id, 1, map[string]any{"amountMilli": 250}), http.StatusNoContent)
+	got = rowsOf(shoppingList(t, ana))
+	if got[0]["quantityMilli"] != float64(250) || got[0]["unit"] != "KG" || got[0]["priceCents"] != float64(cents) || got[0]["unitPriceCents"] != float64((cents*1000+125)/250) {
+		t.Errorf("corrected = %v", got)
+	}
+	// The User's own quantity still wins, priced from the same line.
+	apitest.ExpectStatus(t, ana.Put(listPath+"/"+queijo, map[string]any{"quantityMilli": 500}), http.StatusNoContent)
+	got = rowsOf(shoppingList(t, ana))
+	if got[0]["quantityMilli"] != float64(500) || got[0]["priceCents"] != float64(cents*2) {
+		t.Errorf("edited = %v", got)
+	}
+}
+
+func TestTheListUsesTheLatestPurchaseThatHasAnAmount(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := startReceipts(t)
+	app.Clock.Set(time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	first := post(t, ana, nfcetest.Key, http.StatusCreated).Body["id"].(string)
+	second := post(t, ana, nfcetest.OtherKey, http.StatusCreated).Body["id"].(string)
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipts SET issued_on = '2026-11-25' WHERE id = $1`, second); err != nil {
+		t.Fatal(err)
+	}
+	queijo := add(t, ana, map[string]any{"name": "Queijo"})
+	apitest.ExpectStatus(t, patch(ana, queijo, map[string]any{"unitKind": "weight"}), http.StatusOK)
+	// Both are count lines with no grams per unit: only the older one is corrected.
+	apitest.ExpectStatus(t, putLine(ana, first, 1, map[string]any{"itemId": queijo}), http.StatusOK)
+	apitest.ExpectStatus(t, putAmount(ana, first, 1, map[string]any{"amountMilli": 700}), http.StatusNoContent)
+	apitest.ExpectStatus(t, putLine(ana, second, 1, map[string]any{"itemId": queijo}), http.StatusOK)
+	runOut(t, ana, queijo)
+
+	if p := pricesOf(t, ana, queijo); len(p) != 2 || p[0]["amountMilli"] != nil || p[1]["amountMilli"] != float64(700) {
+		t.Fatalf("prices = %v", p)
+	}
+	got := rowsOf(shoppingList(t, ana))
+	if len(got) != 1 || got[0]["quantityMilli"] != float64(700) || got[0]["unit"] != "KG" || got[0]["priceCents"] == nil {
+		t.Fatalf("list = %v", got)
+	}
+
+	// Every purchase missing its amount: one unit, no price.
+	if _, err := app.DB.Exec(t.Context(), `UPDATE finance_pantry_receipt_lines SET amount_milli = NULL, amount_kind = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	got = rowsOf(shoppingList(t, ana))
+	if len(got) != 1 || got[0]["quantityMilli"] != float64(1000) || got[0]["unit"] != "KG" || got[0]["priceCents"] != nil || got[0]["unitPriceCents"] != nil {
+		t.Errorf("list = %v", got)
 	}
 }

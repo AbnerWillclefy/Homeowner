@@ -1,5 +1,5 @@
 import type { SaveResult, SubscriptionJSON, VapidKeyResult } from "../api/api";
-import { base64UrlToBytes, bytesEqual } from "./vapidKey";
+import { base64UrlToBytes, bytesEqual } from "@homeowner/bedrock";
 
 /** @internal used only by tests or e2e/ */
 export interface PushSubscriptionLike {

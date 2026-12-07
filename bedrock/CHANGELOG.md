@@ -4,6 +4,14 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Finance: `ListRow` bleeds 8px past its list on each side (−8px margin, 8px padding), like `.br-listrow`, so its hover reaches past the content. On a row with an `action` the wrapper bleeds and the button lines up with the list's edge. The end column stacks with a 4px gap. The container needs at least 8px of inline padding (#1047).
+
+- Core: `PageHeader` takes `back` (a control before the title in the same row; `shrink-0` is the caller's), for a phone's back link (#862).
+
+- Finance: new `Swatch` (an 8px colour dot, by tone or Spending Category) and `ShareBar` (a 12px bar of category shares with a required `label`), drawn from the Revenue artboards (#862).
+
+- Core: exports `EnvironmentBadge`, `base64UrlToBytes`, `bytesEqual`, `readPlatformEnv`, `isIOS`, `reminderAvailability` and the type `ReminderAvailability`; `web/` and `revenue/` dropped their identical copies (#1016).
+
 - Core: `DescriptionList` labels wrap (`min-w-0 break-words`) instead of truncating, so a long pt-BR label such as "Saldo no fim do mês" keeps its words; the values stay on one line.
 
 - Tests: `tokens.test.ts` also checks `border-strong` (3:1) and `danger` (4.5:1) on `surface-raised`, the pairs `web/`'s own contrast test held before `web/` dropped its tokens for Bedrock's (#897). Bedrock's tokens are now the only ones the PWA loads.

@@ -8,11 +8,16 @@ export interface Filter {
   uncategorised: boolean;
   /** What the User typed in the search field. */
   query: string;
+  /** Only this Source's rows, from `?source=`; null for all. */
+  sourceId: string | null;
+  /** Only rows posted from this day (`YYYY-MM-DD`) and before `to`, from `?from=` and `?to=`; null for no bound. */
+  from: string | null;
+  to: string | null;
 }
 
-export const NO_FILTER: Filter = { type: "all", category: "all", uncategorised: false, query: "" };
+export const NO_FILTER: Filter = { type: "all", category: "all", uncategorised: false, query: "", sourceId: null, from: null, to: null };
 
-export const isFiltered = (f: Filter) => f.type !== "all" || f.category !== "all" || f.uncategorised || f.query.trim() !== "";
+export const isFiltered = (f: Filter) => f.type !== "all" || f.category !== "all" || f.uncategorised || f.query.trim() !== "" || f.sourceId !== null || f.from !== null || f.to !== null;
 
 /** Lower case with no accents, so "cafe" finds "Café". */
 const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -30,9 +35,12 @@ export function matchesQuery(tx: Transaction, query: string): boolean {
 }
 
 /** Client-side, over the month's rows. An Expense with no category yet counts as Other, as in Finances. */
-export function filterRows(rows: Transaction[], { type, category, uncategorised, query }: Filter): Transaction[] {
+export function filterRows(rows: Transaction[], { type, category, uncategorised, query, sourceId, from, to }: Filter): Transaction[] {
   return rows.filter(
     (tx) =>
+      (sourceId === null || tx.sourceId === sourceId) &&
+      (from === null || tx.postedOn >= from) &&
+      (to === null || tx.postedOn < to) &&
       (type === "all" || tx.type === type) &&
       (category === "all" || (tx.type === "expense" && (tx.spendingCategory ?? "other") === category)) &&
       (!uncategorised || isUncategorised(tx)) &&

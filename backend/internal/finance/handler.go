@@ -693,7 +693,7 @@ func (h *Handler) ConnectToken(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	token, err := h.pluggy.CreateConnectToken(r.Context(), apiKey)
+	token, err := h.pluggy.CreateConnectToken(r.Context(), apiKey, "")
 	if err != nil {
 		h.pluggyFailed(w, "create connect token", err)
 		return
@@ -701,8 +701,53 @@ func (h *Handler) ConnectToken(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, ConnectTokenResponse{ConnectToken: token, IncludeSandbox: h.env != "production"})
 }
 
+// ItemConnectToken answers POST /me/finance/items/{id}/connect-token: a token
+// that opens Pluggy Connect in update mode on one of the User's Items, to
+// reconnect it. A malformed id and another User's Item answer 404 before
+// Pluggy is asked anything.
+func (h *Handler) ItemConnectToken(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !chores.ValidID(id) {
+		httpx.WriteError(w, http.StatusNotFound, "not found")
+		return
+	}
+	pluggyID, found, err := h.store.ItemPluggyID(r.Context(), identity.CurrentUser(r.Context()).ID, id)
+	if err != nil {
+		httpx.InternalError(w, h.log, "finance: item pluggy id", err)
+		return
+	}
+	if !found {
+		httpx.WriteError(w, http.StatusNotFound, "not found")
+		return
+	}
+	apiKey, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	token, err := h.pluggy.CreateConnectToken(r.Context(), apiKey, pluggyID)
+	if err != nil {
+		h.pluggyFailed(w, "create connect token", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, ConnectTokenResponse{ConnectToken: token, IncludeSandbox: h.env != "production", UpdateItem: pluggyID})
+}
+
+// DeleteItem answers DELETE /me/finance/items/{id}: the bank connection and
+// everything imported through it, for good. It never calls Pluggy, so it works
+// with the credentials deleted. A malformed id and another User's Item answer 404.
+func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !chores.ValidID(id) {
+		httpx.WriteError(w, http.StatusNotFound, "not found")
+		return
+	}
+	found, err := h.store.DeleteItem(r.Context(), identity.CurrentUser(r.Context()).ID, id)
+	h.answer(w, found, err, "delete item", func() { w.WriteHeader(http.StatusNoContent) })
+}
+
 // ConnectItem answers POST /me/finance/items: it registers an Item the User
-// authorised and stores one Source per account. Repeating it adds nothing.
+// authorised and stores one Source per account. Repeating it adds no rows but
+// restarts the Item's import.
 func (h *Handler) ConnectItem(w http.ResponseWriter, r *http.Request) {
 	var req ConnectItemRequest
 	if !httpx.DecodeBody(w, r, &req, maxBodyBytes, true) {

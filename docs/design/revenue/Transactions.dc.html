@@ -73,9 +73,9 @@
 <aside class="rv-panel" role="dialog" aria-label="Detalhe da transação">
 <div class="br-sheet__head"><div class="rv-stack" style="gap: 0"><span class="br-sheet__title">{{sel.title}}</span><span class="br-muted">{{sel.account}} · {{sel.when}}</span></div><button class="br-iconbtn br-iconbtn--sm" aria-label="Fechar" onClick="{{close}}"><i class="ri ri-x" aria-hidden="true"></i></button></div>
 <span class="br-amount br-amount--lg {{sel.amountClass}}"><span class="br-amount__value">{{sel.amount}}</span></span>
-<div class="br-field"><span class="br-field__label">Tipo</span>
-<div class="br-seg br-seg--block" role="group" aria-label="Tipo"><button aria-pressed="true">Gasto</button><button aria-pressed="false">Transferência</button><button aria-pressed="false">Economia</button></div>
-<span class="br-field__hint">Transferência e Economia ficam fora dos gastos do mês.</span></div>
+<label class="br-field"><span class="br-field__label">Tipo</span>
+<span class="br-input"><span class="br-cat__icon br-cat__icon--sm" style="background: var(--surface-sunken); color: var(--text-muted)"><i class="ri ri-sm {{sel.typeIcon}}" aria-hidden="true"></i></span><span style="flex: 1">{{sel.type}}</span><i class="ri ri-chevron-down" aria-hidden="true"></i></span>
+<span class="br-field__hint">Transferência e Economia ficam fora dos gastos do mês.</span></label>
 <label class="br-field"><span class="br-field__label">Categoria</span>
 <span class="br-input"><span class="br-cat__icon br-cat__icon--sm" style="background: var(--{{sel.tone}}-soft); color: var(--{{sel.tone}})"><i class="ri ri-sm {{sel.icon}}" aria-hidden="true"></i></span><span style="flex: 1">{{sel.category}}</span><i class="ri ri-chevron-down" aria-hidden="true"></i></span></label>
 <button class="br-switch" role="switch" aria-checked="true" style="all: unset; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer"><span>Usar nas próximas compras de {{sel.title}}</span><span class="br-switch__track"></span></button>
@@ -84,6 +84,7 @@
 <div class="rv-between"><span class="br-muted">Conta</span><span>{{sel.account}}</span></div>
 <div class="rv-between"><span class="br-muted">Data</span><span>{{sel.when}}</span></div>
 <div class="rv-between"><span class="br-muted">Descrição no banco</span><span>{{sel.raw}}</span></div>
+<div class="rv-between"><span class="br-muted">Nota</span><span class="rv-between" style="gap: 8px; min-width: 0"><span style="overflow-wrap: anywhere">{{sel.note}}</span><button class="br-iconbtn br-iconbtn--sm" aria-label="Editar nota"><i class="ri ri-sm ri-pencil" aria-hidden="true"></i></button></span></div>
 </div>
 <span class="br-muted" style="margin-top: auto">Mudanças aqui valem na hora. Um aviso com Desfazer aparece embaixo.</span>
 </aside>
@@ -96,7 +97,7 @@ class Component extends DCLogic {
   renderVals() {
     const data = [
       { day: 'Hoje · 11 nov', rows: [
-        { id: 1, title: 'Pão de Açúcar', meta: 'Compra no crédito', category: 'Mercado', tone: 'cat-groceries', icon: 'ri-cart', account: 'Nubank crédito', amount: 'R$ 187,32', kind: 'out', raw: 'PAO DE ACUCAR 1293', when: '11/11, 18:42' },
+        { id: 1, title: 'Pão de Açúcar', note: 'Compras da semana', meta: 'Compra no crédito', category: 'Mercado', tone: 'cat-groceries', icon: 'ri-cart', account: 'Nubank crédito', amount: 'R$ 187,32', kind: 'out', raw: 'PAO DE ACUCAR 1293', when: '11/11, 18:42' },
         { id: 2, title: 'Uber', meta: 'Viagem', category: 'Transporte', tone: 'cat-transport', icon: 'ri-car', account: 'Nubank crédito', amount: 'R$ 23,40', kind: 'out', raw: 'UBER *TRIP', when: '11/11, 08:15' } ] },
       { day: 'Ontem · 10 nov', rows: [
         { id: 3, title: 'iFood', meta: 'Pedido', category: 'Restaurantes', tone: 'cat-eating-out', icon: 'ri-utensils', account: 'Nubank crédito', amount: 'R$ 64,90', kind: 'out', raw: 'IFD*IFOOD', when: '10/11, 20:31' },
@@ -128,7 +129,7 @@ class Component extends DCLogic {
       showOut: () => this.setState({ kind: 'out' }),
       showIn: () => this.setState({ kind: 'in' }),
       open: this.state.selected !== null,
-      sel: { ...found, amountClass: found.kind === 'in' ? 'br-amount--in' : '' },
+      sel: { ...found, amountClass: found.kind === 'in' ? 'br-amount--in' : '', type: { in: 'Entrada', out: 'Gasto', save: 'Economia' }[found.kind], typeIcon: { in: 'ri-in', out: 'ri-receipt', save: 'ri-shield' }[found.kind], note: found.note || '—' },
       close: () => this.setState({ selected: null }),
     };
   }

@@ -1,5 +1,6 @@
 import { Banner, Button, Input, Sheet } from "@homeowner/bedrock";
 import { MoneyInput } from "@homeowner/bedrock/finance";
+import { Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { Bill, BillInput } from "../api";
@@ -10,7 +11,16 @@ import { billFieldErrorKey, billInputOf } from "../logic/billForm";
  * Adds a Bill, or edits `bill`. Field problems show beside their fields, from our own checks and from the API's 400
  * `fields`; a failed save stays open to try again. `initial` prefills a new Bill, for example from a suggestion.
  */
-export function BillFormSheet({ bill, initial, save, onClose }: { bill: Bill | null; initial?: BillInput; save(input: BillInput): Promise<SaveOutcome>; onClose(): void }) {
+export function BillFormSheet({ bill, initial, busy, save, onDelete, onClose }: {
+  bill: Bill | null;
+  initial?: BillInput;
+  /** A write on this Bill is pending (its paid mark or its delete): the Sheet's buttons wait. */
+  busy: boolean;
+  save(input: BillInput): Promise<SaveOutcome>;
+  /** Only an existing Bill can be deleted; this is the phone's way, as its rows have no menu. */
+  onDelete(bill: Bill): void;
+  onClose(): void;
+}) {
   const { t, locale } = useI18n();
   const formId = useId();
   const start = bill ?? initial;
@@ -45,9 +55,16 @@ export function BillFormSheet({ bill, initial, save, onClose }: { bill: Bill | n
       title={t(bill ? "bills.form.editTitle" : "bills.form.addTitle")}
       closeLabel={t("app.close")}
       footer={
-        <Button type="submit" form={formId} loading={saving}>
-          {t("bills.form.save")}
-        </Button>
+        <>
+          {bill && (
+            <Button variant="danger" icon={Trash2} disabled={saving || busy} onClick={() => onDelete(bill)}>
+              {t("bills.form.delete")}
+            </Button>
+          )}
+          <Button type="submit" form={formId} loading={saving} disabled={busy}>
+            {t("bills.form.save")}
+          </Button>
+        </>
       }
     >
       <form id={formId} onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">

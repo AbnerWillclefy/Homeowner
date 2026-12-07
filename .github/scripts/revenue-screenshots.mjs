@@ -1,16 +1,23 @@
 // Screenshots the Revenue screens a pull request changes, in pt-BR and dark theme at phone and desktop width,
-// against revenue-fake-api.mjs, and prints the description with them under "### Mobile" and "### Desktop".
+// against revenue-fake-api.mjs, and prints the description with them under "### Mobile" and "### Desktop":
+// Before (main's build, answered by the same fake), After and the artboard, with the changed elements outlined in red
+// on Before and After (element-diff.mjs). A route main has no artboard for is new: After and Artboard only. A route
+// main fails to open says "state not on main". A visual difference never fails the check.
 // Usage: CHANGED=<files> BODY=<description> BASE_URL=<Revenue preview> API_URL=<the build's VITE_API_URL>
-//        PLAYWRIGHT_DIR=<dir with playwright> node revenue-screenshots.mjs <out dir> <image url prefix>
+//        PLAYWRIGHT_DIR=<dir with playwright> [BEFORE_URL=<main's preview> BEFORE_DIR=<main's checkout>]
+//        node revenue-screenshots.mjs <out dir> <image url prefix>
+// Without BEFORE_URL and BEFORE_DIR it shoots After and Artboard only.
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { compareBoxes, measureBoxes, measureOverflow, overflowOf, pairsMarkdown, roleSelectors, shootArtboard } from "./artboards.mjs";
+import { diffElements, measureElements } from "./element-diff.mjs";
+import { compareBoxes, outline, PHONE_CSS, measureBoxes, measureOverflow, overflowOf, pairsMarkdown, roleSelectors, shootArtboard } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
+import { DESCRIPTION_LIMIT, MARGIN } from "./web-screenshots.mjs";
 import { answer, TODAY } from "./revenue-fake-api.mjs";
 
-const widths = [
+export const widths = [
   { heading: "Mobile", viewport: { width: 375, height: 844 } },
   { heading: "Desktop", viewport: { width: 1440, height: 900 } },
 ];
@@ -19,9 +26,6 @@ export const TIMEZONE = "America/Sao_Paulo";
 export const FIXED_TIME = `${TODAY}T12:00:00-03:00`;
 
 const ARTBOARD_DIR = fileURLToPath(new URL("../../docs/design/revenue/", import.meta.url));
-
-// The phone artboards are a fixed 390 x 844 frame with an inner scroller. Opened at 375px that would cut 15px and everything below the fold, so the frame grows to the page (the files are not edited).
-const PHONE_CSS = ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}";
 
 const dc = (mobile, desktop) => ({ Mobile: mobile && `${mobile}.dc.html`, Desktop: desktop && `${desktop}.dc.html` });
 /** The artboard file of each route and width, null when the design has none (docs/design/revenue/README.md). Every route of the app has an entry. */
@@ -52,6 +56,25 @@ const EXTRA_ROUTES = { pantry: ["/pantry/list"] };
 // /goals: its Aporte row ends at 387px; the ticket that reworks the Goals screen removes this entry.
 const OVERFLOW_EXEMPT = new Set(["/goals"]);
 
+/** True when main has no screen for `route`: it is missing from main's ARTBOARDS (null when main has no such map). Decided before main is opened, because its preview answers any path with index.html. */
+export const isNewRoute = (route, mainArtboards) => !mainArtboards || !(route in mainArtboards);
+
+/** The caption of a route's row: the width the heading names. Revenue has one state per route. */
+export const captionOf = (viewport) => `${viewport.width}px`;
+
+/** The row of one route and width. `before` is the Before image name, `undefined` when main is not built, `null` when there is none (`note` says why). */
+export function rowOf({ route, base, prefix, viewport, before, note, artboard, measure }) {
+  return {
+    route,
+    caption: captionOf(viewport),
+    before: before ? `${prefix}${before}` : before,
+    note,
+    after: `${prefix}${base}-${before ? "after" : "app"}.png`,
+    design: artboard ? `${prefix}${base}-design.png` : null,
+    measure,
+  };
+}
+
 /** The routes whose domain folder changed (named after the route, see src/app/screens.tsx) and the extra ones of that folder; the Overview when only shared code did. A change to the app frame shoots the tab screens too. */
 export function changedScreens(changedFiles) {
   const frame = changedFiles.some((f) => f.startsWith("revenue/src/app/"));
@@ -61,34 +84,55 @@ export function changedScreens(changedFiles) {
   return all.length ? all : ["/"];
 }
 
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+
+/** A context of one set of options for After and Before, so a difference is the code's. Its API calls are answered by the fake; the ones it has no answer for go to `unanswered`. */
+async function newContext(browser, viewport, apiUrl, unanswered) {
+  const context = await browser.newContext({
+    locale: "pt-BR", timezoneId: TIMEZONE, colorScheme: "dark", viewport, reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  // Frozen on the context, so the app and any page opened in it show November 2026 on whatever day this runs; timers still run.
+  await context.clock.setFixedTime(FIXED_TIME);
+  // Signed in with a token that never needs refreshing, so Cognito is never called.
+  await context.addInitScript(() => {
+    localStorage.setItem("revenue.session", JSON.stringify({ idToken: "fake", refreshToken: "fake", expiresAt: 4102444800000 }));
+    localStorage.setItem("revenue.theme", "dark");
+    localStorage.setItem("revenue.locale", "pt-BR");
+  });
+  await context.route(`${apiUrl}/**`, (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const found = answer(request.method(), new URL(request.url()), TODAY);
+    if (found === null) unanswered.add(`${request.method()} ${new URL(request.url()).pathname}`);
+    return route.fulfill({ status: found?.status ?? 404, headers: cors, json: found?.body ?? {} });
+  });
+  return context;
+}
+
 async function main([outDir, prefix]) {
   const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR, "noop.js"))("playwright");
   const routes = changedScreens(process.env.CHANGED.split("\n").filter(Boolean));
   const apiUrl = process.env.API_URL;
   const unmocked = new Set();
+  // Main's app may call something the pull request's fake no longer serves: logged, never an error.
+  const mainUnmocked = new Set();
+  const { BEFORE_URL, BEFORE_DIR } = process.env;
+  // A missing file on main (a pull request that adds the script's first version) means every route is new.
+  const mainArtboards = BEFORE_URL && BEFORE_DIR
+    ? await import(pathToFileURL(join(BEFORE_DIR, ".github/scripts/revenue-screenshots.mjs")).href).then((m) => m.ARTBOARDS, () => null)
+    : null;
   const overflowing = [];
   const browser = await chromium.launch();
   const images = {};
   for (const { heading, viewport } of widths) {
-    const context = await browser.newContext({
-      locale: "pt-BR", timezoneId: TIMEZONE, colorScheme: "dark", viewport, reducedMotion: "reduce", serviceWorkers: "block",
-    });
-    // Frozen on the context, so the app and any page opened in it show November 2026 on whatever day this runs; timers still run.
-    await context.clock.setFixedTime(FIXED_TIME);
-    // Signed in with a token that never needs refreshing, so Cognito is never called.
-    await context.addInitScript(() => {
-      localStorage.setItem("revenue.session", JSON.stringify({ idToken: "fake", refreshToken: "fake", expiresAt: 4102444800000 }));
-      localStorage.setItem("revenue.theme", "dark");
-      localStorage.setItem("revenue.locale", "pt-BR");
-    });
-    await context.route(`${apiUrl}/**`, (route) => {
-      const request = route.request();
-      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-      const found = answer(request.method(), new URL(request.url()), TODAY);
-      if (found === null) unmocked.add(`${request.method()} ${new URL(request.url()).pathname}`);
-      return route.fulfill({ status: found?.status ?? 404, headers: cors, json: found?.body ?? {} });
-    });
+    const context = await newContext(browser, viewport, apiUrl, unmocked);
     const page = await context.newPage();
+    const beforeContext = BEFORE_URL ? await newContext(browser, viewport, apiUrl, mainUnmocked) : null;
+    const beforePage = await beforeContext?.newPage();
+    // Bounded, so a route main cannot open is reported instead of using up the job's time.
+    beforePage?.setDefaultTimeout(10_000);
+    let beforeError = null;
+    beforePage?.on("pageerror", (error) => (beforeError = error));
     images[heading] = [];
     for (const route of routes) {
       await page.goto(`${process.env.BASE_URL}${route}`, { waitUntil: "networkidle" });
@@ -110,23 +154,52 @@ async function main([outDir, prefix]) {
       if (artboard) {
         // A second page of the same context, so the context's settings reach the artboard too.
         const designPage = await context.newPage();
-        await shootArtboard(designPage, ARTBOARD_DIR, artboard, viewport, join(outDir, `${base}-design.png`), heading === "Mobile" ? PHONE_CSS : "");
+        await shootArtboard(designPage, ARTBOARD_DIR, artboard, viewport, join(outDir, `${base}-design.png`), heading === "Mobile" ? PHONE_CSS.revenue : "");
         const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
         await designPage.close();
         // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (design-pairs.sh).
         writeFileSync(join(outDir, `${base}-measure.json`), JSON.stringify({ app: appBoxes, design: designBoxes }));
         measure = compareBoxes(appBoxes, designBoxes);
       }
-      images[heading].push({ route, app: `${prefix}${base}-app.png`, design: artboard ? `${prefix}${base}-design.png` : null, measure });
+      // Before and After with the changed elements outlined. Last, after every check of the clean page above.
+      let before;
+      let note;
+      if (BEFORE_URL) {
+        before = null;
+        if (isNewRoute(route, mainArtboards)) note = "new screen";
+        else {
+          try {
+            beforeError = null;
+            await beforePage.goto(`${BEFORE_URL}${route}`, { waitUntil: "networkidle" });
+            await beforePage.evaluate(() => document.fonts.ready);
+            if (beforeError) throw beforeError;
+            for (const p of [beforePage, page]) await p.setViewportSize({ ...viewport, height: await p.evaluate(() => document.documentElement.scrollHeight) });
+            const diff = diffElements(await beforePage.evaluate(measureElements), await page.evaluate(measureElements));
+            await outline(beforePage, [...diff.changed.map((c) => c.before), ...diff.removed]);
+            await outline(page, [...diff.changed.map((c) => c.after), ...diff.added]);
+            await beforePage.screenshot({ path: join(outDir, `${base}-before.png`) });
+            await page.screenshot({ path: join(outDir, `${base}-after.png`) });
+            before = `${base}-before.png`;
+          } catch (error) {
+            note = "state not on main";
+            console.error(`${route} at ${viewport.width}px: ${note}: ${error.message}`);
+          } finally {
+            for (const p of [beforePage, page]) await p.setViewportSize(viewport).catch(() => {});
+          }
+        }
+      }
+      images[heading].push(rowOf({ route, base, prefix, viewport, before, note, artboard, measure }));
     }
+    await beforeContext?.close();
     await context.close();
   }
   await browser.close();
+  for (const request of mainUnmocked) console.error(`main made a request no fake answers: ${request}`);
   if (unmocked.size) throw new Error(`No fake answer in .github/scripts/revenue-fake-api.mjs for:\n${[...unmocked].join("\n")}`);
   if (overflowing.length) throw new Error(`Horizontal overflow at ${widths[0].viewport.width}px:\n${overflowing.join("\n")}`);
-  process.stdout.write(withScreenshots(process.env.BODY, prefix, pairsMarkdown(images)));
+  // GitHub caps a description at 65,536 characters: what is left once the old tables are out, less a margin, shared by both headings.
+  const room = (DESCRIPTION_LIMIT - withScreenshots(process.env.BODY, prefix, { Mobile: [], Desktop: [] }).length - MARGIN) / widths.length;
+  process.stdout.write(withScreenshots(process.env.BODY, prefix, pairsMarkdown(images, room)));
 }
-
-const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

@@ -30,7 +30,14 @@ go test -race ./...
 Tests use `TEST_DATABASE_URL` (default
 `postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable`). They
 fail loudly if Postgres is unreachable. Each API test gets its own database
-cloned from a migrated template.
+cloned from a migrated template. The harness pins the test databases and the
+test process to UTC, so the host time zone does not matter.
+
+A native Postgres on port 5432 (for example Homebrew's) takes `127.0.0.1:5432`
+before Docker's published port, so `localhost` reaches it instead of Compose's
+`db`. Either stop it (`brew services stop postgresql@16`), or publish Compose's
+`db` on another port (`DB_PORT=5433 docker compose up -d db`) and set
+`TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/postgres?sslmode=disable`.
 
 ### Migrations
 
@@ -148,7 +155,11 @@ CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run buil
 ### Design pairs
 
 A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
-theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as an App / Design table under `### pt-BR`.
+theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as a Before (main) / After / Artboard table with the changed elements outlined in red under `### pt-BR`.
+Each row has a caption with the fake-data world and the state. Before is main's build opened by this pull request's capture, fakes and openers;
+an artboard main's `screens.ts` lacks is a new screen (After and Artboard only), and a state main cannot open says "state not on main". Rows past the
+description's size limit are left out and named in "N more states not shown". A visual difference never fails the check
+([architecture](architecture/web.md#design-check)).
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. A screen at 390px that scrolls sideways fails the check
 and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
@@ -165,9 +176,30 @@ PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
 
 The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
 
+Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only. For the Before column, build main in a worktree,
+serve it on port 4174 as the check does, and point the capture at it (an absolute path; `-before.png` and outlined `-after.png` join the PNGs):
+
+```sh
+git fetch origin main
+git worktree add --detach /tmp/homeowner-main origin/main
+(cd /tmp/homeowner-main && npm ci && npm run build:e2e -w web)
+(cd /tmp/homeowner-main/web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
+PAIRS_BEFORE_URL=http://127.0.0.1:4174 PAIRS_BEFORE_DIR=/tmp/homeowner-main PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
+git worktree remove --force /tmp/homeowner-main   # when done (stop the preview first)
+```
+
 Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a design selector with the `data-slot` Bedrock sets, the x, width,
 height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows,
 the measure file has the rest). The check never fails on a difference; it fails only if the measurement itself throws. See ADR 0030.
+
+### Artboard-only pull requests
+
+A pull request that changes only `docs/design/homeowner/` or `docs/design/revenue/` artboards (no `web/`, `revenue/` or `bedrock/` UI file) gets
+`.github/scripts/artboard-screenshots.mjs`: Before (main's copy, served from a worktree of `HEAD^1`) and After of each changed artboard under `### pt-BR`,
+in pt-BR and dark mode at the artboard's `$preview` size, with the changed elements outlined in red. Each artboard is shot in its default state, then once per
+other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
+(`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
+An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
 
 ### Spacing grid
 
@@ -246,7 +278,7 @@ npm run build               # typecheck, then a production build
 ```
 
 CI (`admin-typecheck.yml`) runs `npm ci`, typecheck, tests and build when a pull
-request changes `admin/` (or anything under `.github/workflows/` or `.github/scripts/`), and is skipped otherwise.
+request changes `admin/`, `shared/` (or anything under `.github/workflows/` or `.github/scripts/`), and is skipped otherwise.
 
 ### Configuration
 
@@ -289,7 +321,7 @@ For the gate to open locally, set `FINANCE_ALLOWLIST` (your email) and
 `FINANCE_ENCRYPTION_KEY` in the root `.env`; Compose passes both to the API and
 allows `http://localhost:5175` in `CORS_ALLOWED_ORIGINS`. CI (`revenue-check.yml`)
 runs `npm ci`, typecheck, tests and build when a pull request changes `revenue/`,
-`bedrock/`, the root package files, or anything under `.github/workflows/` or
+`shared/`, `bedrock/`, the root package files, or anything under `.github/workflows/` or
 `.github/scripts/`, and is skipped otherwise.
 
 ### Configuration

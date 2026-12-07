@@ -1,13 +1,12 @@
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthResult } from "../auth/cognito";
-import { createSessionStore, type Session } from "../auth/session";
-import { createApiClient, NotSignedIn, RefreshUnavailable } from "./client";
+import { createApiClient, createSessionStore, NotSignedIn, RefreshUnavailable, type Session } from "./client";
 
 const NOW = 1_000_000;
 
 function setup(options: { statuses: number[]; refresh?: AuthResult; session?: Session | null }) {
-  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
   if (options.session !== null) {
     store.save(options.session ?? { idToken: "old", refreshToken: "r", expiresAt: NOW + 3_600_000 });
   }

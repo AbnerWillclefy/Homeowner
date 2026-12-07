@@ -1,5 +1,6 @@
 import { Badge, Card, ProgressBar } from "@homeowner/bedrock";
 import { Amount, formatAmount } from "@homeowner/bedrock/finance";
+import { Shield } from "lucide-react";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { Savings } from "../../goals/api";
@@ -43,7 +44,10 @@ export function GoalsCard({ savings }: { savings: Savings }) {
             return (
               <li key={r.id} className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="body-strong [overflow-wrap:anywhere]">{r.name}</span>
+                  <span className="body-strong inline-flex items-center gap-2 [overflow-wrap:anywhere]">
+                    {r.id === "reserve" && <span aria-hidden data-testid="reserve-shield" className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand"><Shield className="size-4" /></span>}
+                    {r.name}
+                  </span>
                   <Badge tone="positive">{percent}%</Badge>
                 </div>
                 <ProgressBar

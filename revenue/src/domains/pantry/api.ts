@@ -1,11 +1,14 @@
 import type { AxiosInstance } from "axios";
 import { apiClient } from "../../api/client";
-import { send, writeResult, type FieldCodes, type WriteResult } from "../../api/write";
+import { fieldsOf, send, writeResult, type FieldCodes, type WriteResult } from "../../api/write";
 import { readList } from "../bills/api";
 
 export type { FieldCodes, WriteResult } from "../../api/write";
 
 export type PantryState = "in_stock" | "ran_out";
+
+/** How an item's amounts are counted: grams or units. Null until a purchase or the User sets it. */
+export type UnitKind = "weight" | "count";
 
 /** One Pantry item, as `GET /me/finance/pantry` lists it. */
 export interface PantryItem {
@@ -19,8 +22,12 @@ export interface PantryItem {
   ranOutOn: string | null;
   /** The newest purchase's unit price; absent for an item never bought. */
   lastPriceCents?: number;
-  /** Days from a purchase to its run-out, averaged; absent until one cycle is complete. */
+  /** `null` for an item never bought with none set; the API always sends the key. */
+  unitKind: UnitKind | null;
+  /** Days that `durationAmountMilli` of the item lasts, averaged over its complete cycles; absent until one is complete. */
   avgDurationDays?: number;
+  /** The reference amount `avgDurationDays` is for: grams for weight, thousandths of a unit for count. Present exactly when `avgDurationDays` is. */
+  durationAmountMilli?: number;
 }
 
 /** One purchase of an item, as `GET pantry/items/{id}` lists it (newest first). */
@@ -29,10 +36,21 @@ export interface ItemPrice {
   issuedOn: string;
   unitPriceCents: number;
   storeName: string;
+  /** The receipt the purchase came from; with `n` it names the line `correctAmount` fixes. */
+  receiptId: string;
+  /** The line's 1-based position on that receipt. */
+  n: number;
+  /** The line's receipt unit, `KG` or `UN`. */
+  unit: string;
+  /** In the item's amount unit (grams for weight, thousandths of a unit for count); `null` is a purchase missing its weight, which the duration leaves out. */
+  amountMilli: number | null;
+  /** What the line cost, not per unit. */
+  totalCents: number;
 }
 
 export interface ItemDetail {
   item: PantryItem;
+  /** The item's own `avgDurationDays`, or null until a cycle is complete. */
   avgDurationDays: number | null;
   prices: ItemPrice[];
 }
@@ -42,6 +60,7 @@ export interface PantryPatch {
   name?: string;
   preferredBrand?: string | null;
   fixed?: boolean;
+  unitKind?: UnitKind;
 }
 
 /** A save: the item went through, one of its fields was refused (a 409 `name_taken` is `{ name: "taken" }`), or it failed. */
@@ -59,20 +78,27 @@ function parseItem(v: unknown): PantryItem | null {
   if (state !== "in_stock" && state !== "ran_out") return null;
   if (preferredBrand !== undefined && preferredBrand !== null && typeof preferredBrand !== "string") return null;
   if (ranOutOn !== undefined && ranOutOn !== null && typeof ranOutOn !== "string") return null;
-  const { lastPriceCents, avgDurationDays } = v;
+  const { lastPriceCents, avgDurationDays, durationAmountMilli, unitKind } = v;
+  if (unitKind !== "weight" && unitKind !== "count" && unitKind !== null) return null;
   if (lastPriceCents !== undefined && !isInt(lastPriceCents)) return null;
   if (avgDurationDays !== undefined && !isInt(avgDurationDays)) return null;
+  if (durationAmountMilli !== undefined && (!isInt(durationAmountMilli) || durationAmountMilli < 1)) return null;
+  if ((avgDurationDays === undefined) !== (durationAmountMilli === undefined)) return null;
   return {
-    id, name, preferredBrand: preferredBrand ?? null, fixed, state, ranOutOn: ranOutOn ?? null,
+    id, name, preferredBrand: preferredBrand ?? null, fixed, state, ranOutOn: ranOutOn ?? null, unitKind,
     ...(lastPriceCents === undefined ? {} : { lastPriceCents }),
-    ...(avgDurationDays === undefined ? {} : { avgDurationDays }),
+    ...(avgDurationDays === undefined ? {} : { avgDurationDays, durationAmountMilli }),
   };
 }
 
 function parsePrice(v: unknown): ItemPrice | null {
   if (!isRecord(v)) return null;
-  const { issuedOn, unitPriceCents, storeName } = v;
-  return typeof issuedOn === "string" && isInt(unitPriceCents) && typeof storeName === "string" ? { issuedOn, unitPriceCents, storeName } : null;
+  const { issuedOn, unitPriceCents, storeName, receiptId, n, unit, amountMilli, totalCents } = v;
+  if (typeof issuedOn !== "string" || !isInt(unitPriceCents) || typeof storeName !== "string") return null;
+  if (typeof receiptId !== "string" || !isInt(n) || n < 1 || typeof unit !== "string" || !isInt(totalCents)) return null;
+  // The key is required: null means "missing a weight", and an absent key would be a malformed body.
+  if (amountMilli !== null && (!isInt(amountMilli) || amountMilli < 1)) return null;
+  return { issuedOn, unitPriceCents, storeName, receiptId, n, unit, amountMilli, totalCents };
 }
 
 /** An item read: its detail, or a 404 (deleted on another device). Anything else throws, so a query shows its error state. */
@@ -114,9 +140,25 @@ export const updateItem = (id: string, patch: PantryPatch, client: AxiosInstance
 export const deleteItem = async (id: string, client: AxiosInstance = apiClient): Promise<WriteResult> =>
   writeResult(await send(client, "DELETE", itemUrl(id), 204), 204);
 
-/** `POST .../run-outs`: the item ran out today. Repeating it is harmless. */
-export const markRanOut = async (id: string, client: AxiosInstance = apiClient): Promise<WriteResult> =>
-  writeResult(await send(client, "POST", `${itemUrl(id)}/run-outs`, 204), 204);
+/** A run-out write: `fields` is a 400's `{ on: invalid | future | before_purchase }`; `not-ran-out` is a 409 (the item went back in stock). */
+export type RanOutResult = WriteResult | { kind: "fields"; fields: FieldCodes } | { kind: "not-ran-out" };
+
+async function ranOutWrite(client: AxiosInstance, method: string, url: string, body?: unknown): Promise<RanOutResult> {
+  const response = await send(client, method, url, 204, body);
+  if (response?.status === 400) {
+    const fields = fieldsOf(response);
+    if (fields) return { kind: "fields", fields };
+  }
+  return conflict(response, "not_ran_out") ? { kind: "not-ran-out" } : writeResult(response, 204);
+}
+
+/** `POST .../run-outs`: the item ran out on `on` (`YYYY-MM-DD`), or today when no day is given, which sends no body. Repeating it is harmless. */
+export const markRanOut = (id: string, on?: string, client: AxiosInstance = apiClient): Promise<RanOutResult> =>
+  ranOutWrite(client, "POST", `${itemUrl(id)}/run-outs`, on === undefined ? undefined : { on });
+
+/** `PATCH .../run-outs/latest`: moves the current run-out to `on`. */
+export const changeRanOutDate = (id: string, on: string, client: AxiosInstance = apiClient): Promise<RanOutResult> =>
+  ranOutWrite(client, "PATCH", `${itemUrl(id)}/run-outs/latest`, { on });
 
 /** `DELETE .../run-outs/latest`. A 409 `not_ran_out` means it is already back in stock, which is what was asked. */
 export const undoRanOut = async (id: string, client: AxiosInstance = apiClient): Promise<WriteResult> => {
@@ -159,8 +201,8 @@ export type AddReceiptResult =
   | { kind: "unavailable" }
   | { kind: "error" };
 
-/** How one line is matched: to an item, to a new item, or "not a pantry item". */
-export type MatchChoice = { itemId: string } | { newItem: { name: string; brand: string | null } } | { ignore: true };
+/** How one line is matched: to an item (with the weight of one unit when the line's unit differs from the item's kind), to a new item, or "not a pantry item". */
+export type MatchChoice = { itemId: string; gramsPerUnit?: number } | { newItem: { name: string; brand: string | null } } | { ignore: true };
 
 /** A match: the receipt as it is now, a refused name (409 `name_taken` is `{ name: "taken" }`), a receipt or line that is gone, or a failure. */
 export type MatchResult = { kind: "ok"; receipt: Receipt } | { kind: "fields"; fields: FieldCodes } | { kind: "not-found" } | { kind: "error" };
@@ -207,6 +249,16 @@ export async function matchLine(receiptId: string, n: number, choice: MatchChoic
   if (response?.status === 404) return { kind: "not-found" };
   const receipt = response?.status === 200 ? parseReceipt(response.data) : null;
   return receipt ? { kind: "ok", receipt } : { kind: "error" };
+}
+
+/** A correction: saved, the amount refused (400 `amountMilli`: `invalid`, or `not_matched` when the line was unmatched elsewhere), the line is gone, or it failed. */
+export type CorrectAmountResult = WriteResult | { kind: "fields"; fields: FieldCodes };
+
+/** `PUT /me/finance/pantry/receipts/{id}/lines/{n}/amount`: a new `amountMilli` for a matched line, in the item's amount unit. The price stays as read. */
+export async function correctAmount(receiptId: string, n: number, amountMilli: number, client: AxiosInstance = apiClient): Promise<CorrectAmountResult> {
+  const response = await send(client, "PUT", `/me/finance/pantry/receipts/${encodeURIComponent(receiptId)}/lines/${n}/amount`, 204, { amountMilli });
+  const fields = response?.status === 400 ? fieldsOf(response) : null;
+  return fields ? { kind: "fields", fields } : writeResult(response, 204);
 }
 
 /** One line of a draft read from a photo, before the User has checked it. */
@@ -295,7 +347,7 @@ export interface ShoppingListItem {
   quantityMilli: number;
   /** `UN` or `KG`. */
   unit: string;
-  /** Absent for an item never bought; so is `priceCents`, the whole line. */
+  /** Per kg or per unit; absent, like `priceCents` (the whole line), when no purchase has an amount. */
   unitPriceCents?: number;
   priceCents?: number;
 }

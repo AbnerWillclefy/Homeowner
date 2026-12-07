@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { signIn as cognitoSignIn, type CognitoFailure } from "./cognito";
-import { browserSession, type SessionStore } from "./session";
+import { browserSession, type SessionStore } from "../api/client";
 
 export interface Auth {
   signedIn: boolean;

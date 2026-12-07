@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./app/App";
-import { EnvironmentBadge } from "./app/EnvironmentBadge";
+import { EnvironmentBadge } from "@homeowner/bedrock";
 import { InstallBanner } from "./app/InstallBanner";
 import { AuthProvider } from "./auth/AuthContext";
 import { I18nProvider } from "./shared/i18n/I18nProvider";

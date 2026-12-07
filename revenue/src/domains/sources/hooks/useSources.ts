@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { createConnectToken, getSources, putSourceName, registerItem } from "../api";
+import { createConnectToken, createReconnectToken, getSources, putSourceName, registerItem, removeItem } from "../api";
 import { connectBanks, type ConnectProblem } from "../logic/connectFlow";
 import { openPluggyConnect } from "../logic/pluggyConnect";
 
@@ -12,19 +12,19 @@ export function useSources() {
   return { data: query.data, loading: query.isPending, failed: query.isError && !query.data, reload: () => void query.refetch() };
 }
 
-/** Pluggy Connect from a button: the new status replaces the list, and every other finance read is marked stale. */
+/** Pluggy Connect from a button, or with an Item id to reconnect that bank: the new status replaces the list, and every other finance read is marked stale. */
 export function useConnectBanks() {
   const client = useQueryClient();
   const [connecting, setConnecting] = useState(false);
   const [problem, setProblem] = useState<ConnectProblem | null>(null);
   const [closed, setClosed] = useState(false);
 
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (itemId?: string) => {
     setConnecting(true);
     setProblem(null);
     setClosed(false);
     await connectBanks(
-      { createToken: createConnectToken, open: openPluggyConnect, register: registerItem },
+      { createToken: itemId ? () => createReconnectToken(itemId) : createConnectToken, open: openPluggyConnect, register: registerItem },
       {
         connected: (status) => {
           client.setQueryData(KEY, status);
@@ -51,4 +51,17 @@ export function useSaveSourceName() {
     },
   });
   return (id: string, name: string | null) => mutateAsync({ id, name });
+}
+
+/** Removes a whole bank connection, then reads every finance list again (its Sources, Transactions and balances are gone). A 404 is already gone, so the same. */
+export function useRemoveItem() {
+  const client = useQueryClient();
+  const { mutateAsync, isPending, isError, reset } = useMutation({
+    mutationFn: async (id: string) => {
+      const result = await removeItem(id);
+      if (result.kind === "error") throw new Error("remove failed");
+      await client.invalidateQueries({ queryKey: ["finance"] });
+    },
+  });
+  return { remove: (id: string) => mutateAsync(id).then(() => true, () => false), pending: isPending, failed: isError, reset };
 }

@@ -42,6 +42,7 @@ const runtimeKeys = [
   { key: "categories.caption.over", reason: "built in categories/components/CategoryRows.tsx" },
   { key: "spending.", reason: "spendingKey(id) builds it from the category id" },
   { key: "netWorth.note.", reason: "built in net-worth/NetWorthPage.tsx" },
+  { key: "netWorth.changeIn.", reason: "built in net-worth/NetWorthPage.tsx" },
   { key: "netWorth.range.30d", reason: "built in net-worth/NetWorthPage.tsx" },
   { key: "netWorth.range.90d", reason: "built in net-worth/NetWorthPage.tsx" },
   { key: "netWorth.range.1y", reason: "built in net-worth/NetWorthPage.tsx" },

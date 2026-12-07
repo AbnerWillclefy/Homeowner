@@ -59,6 +59,9 @@ type Groceries interface {
 	GroceriesLeft(ctx context.Context, userID, month string) (*int64, error)
 }
 
+// maxGramsPerUnit caps the weight of one unit at 100 kg.
+const maxGramsPerUnit = 100_000
+
 // maxQuantityMilli caps a list quantity at 1 000 units.
 const maxQuantityMilli = 1_000_000
 
@@ -85,16 +88,22 @@ func NewHandler(store *Store, groceries Groceries, client nfce.Client, photos ll
 }
 
 // fail answers a store error: 404 for a missing or foreign item, 409 for a
-// taken name or an undo while in stock, else a bare 500. The log carries the
+// taken name, an undo while in stock, 400 for a run-out day the latest
+// purchase refuses, else a bare 500. The log carries the
 // Postgres code, never its text, which can quote a row.
 func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
+	var bad outOfRange
 	switch {
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not found")
 	case errors.Is(err, errNameTaken):
 		httpx.WriteError(w, http.StatusConflict, "name_taken")
+	case errors.Is(err, errNotMatched):
+		badAmount(w, "not_matched")
 	case errors.Is(err, errNotRanOut):
 		httpx.WriteError(w, http.StatusConflict, "not_ran_out")
+	case errors.As(err, &bad):
+		h.badDate(w, string(bad))
 	default:
 		httpx.InternalError(w, h.log, what, errors.New(safeErr(err)))
 	}
@@ -201,8 +210,15 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			ok = ok && bok
 		}
 	}
+	if req.UnitKind != nil { // present: weight or count; null is refused, it cannot unset a kind
+		var k *string
+		if json.Unmarshal(req.UnitKind, &k) != nil || k == nil || (*k != Weight && *k != Count) {
+			ok = false
+		}
+		p.UnitKind = k
+	}
 	// An explicit null name decodes to nil too, so it counts as absent here.
-	if !ok || (p.Name == nil && !p.BrandSet && p.Fixed == nil) {
+	if !ok || (p.Name == nil && !p.BrandSet && p.Fixed == nil && p.UnitKind == nil) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid item")
 		return
 	}
@@ -227,17 +243,83 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// RunOut answers POST /me/finance/pantry/items/{id}/run-outs with today in São Paulo.
+// runOutDay reads the run-out day from the body: today in São Paulo when the
+// body is empty, {} or {"on": null}, else "on" checked against today. A bad
+// body or day is answered here and ok is false; the lower bound is the store's.
+func (h *Handler) runOutDay(w http.ResponseWriter, r *http.Request, required bool) (day time.Time, ok bool) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			httpx.WriteError(w, http.StatusRequestEntityTooLarge, "request body too large")
+		} else {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid JSON body")
+		}
+		return day, false
+	}
+	var req runOutRequest
+	if len(bytes.TrimSpace(raw)) > 0 || required {
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		if !httpx.DecodeBody(w, r, &req, maxBodyBytes, true) {
+			return day, false
+		}
+	}
+	if req.On == nil {
+		if required {
+			h.badDate(w, "invalid")
+			return day, false
+		}
+		return h.today(), true
+	}
+	day, err = time.Parse(time.DateOnly, *req.On)
+	switch {
+	case err != nil:
+		h.badDate(w, "invalid")
+	case day.After(h.today()):
+		h.badDate(w, "future")
+	default:
+		return day, true
+	}
+	return day, false
+}
+
+func (h *Handler) badDate(w http.ResponseWriter, code string) {
+	httpx.WriteJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_date", "fields": map[string]string{"on": code}})
+}
+
+// RunOut answers POST /me/finance/pantry/items/{id}/run-outs. The optional
+// body {"on": "YYYY-MM-DD"} is the day it ran out, from the day after the
+// item's latest purchase up to today in São Paulo; without it, today.
 func (h *Handler) RunOut(w http.ResponseWriter, r *http.Request) {
 	id := itemID(w, r)
 	if id == "" {
 		return
 	}
-	now := h.clk.Now()
-	y, m, d := now.In(saoPaulo).Date()
-	day := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
-	if err := h.store.RunOut(r.Context(), identity.CurrentUser(r.Context()).ID, id, day, now); err != nil {
+	day, ok := h.runOutDay(w, r, false)
+	if !ok {
+		return
+	}
+	if err := h.store.RunOut(r.Context(), identity.CurrentUser(r.Context()).ID, id, day, h.clk.Now()); err != nil {
 		h.fail(w, "pantry: run out", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ChangeRunOut answers PATCH /me/finance/pantry/items/{id}/run-outs/latest: the
+// body {"on": "YYYY-MM-DD"} is the new day of the current run-out, within the
+// bounds RunOut takes.
+func (h *Handler) ChangeRunOut(w http.ResponseWriter, r *http.Request) {
+	id := itemID(w, r)
+	if id == "" {
+		return
+	}
+	day, ok := h.runOutDay(w, r, true)
+	if !ok {
+		return
+	}
+	if err := h.store.ChangeRunOut(r.Context(), identity.CurrentUser(r.Context()).ID, id, day); err != nil {
+		h.fail(w, "pantry: change run out", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -452,6 +534,12 @@ func (h *Handler) MatchLine(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if g := req.GramsPerUnit; g != nil {
+		m.GramsPerUnit = g
+		if *g < 1 || *g > maxGramsPerUnit || m.Ignore || m.NewItem {
+			chosen = 0
+		}
+	}
 	if chosen != 1 || (req.Ignore != nil && !*req.Ignore) || (m.NewItem && !validName(m.NewName)) || (req.ItemID != nil && !uuidRe.MatchString(m.ItemID)) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid match")
 		return
@@ -462,6 +550,38 @@ func (h *Handler) MatchLine(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, rec)
+}
+
+func badAmount(w http.ResponseWriter, code string) {
+	httpx.WriteJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_amount", "fields": map[string]string{"amountMilli": code}})
+}
+
+// CorrectAmount answers PUT /me/finance/pantry/receipts/{id}/lines/{n}/amount
+// with {"amountMilli": 1..maxMilli}: the real amount of a matched line, in its
+// item's kind. The body replaces the earlier correction, so repeating it is safe.
+func (h *Handler) CorrectAmount(w http.ResponseWriter, r *http.Request) {
+	id := itemID(w, r)
+	n, nerr := strconv.ParseInt(r.PathValue("n"), 10, 32)
+	if id == "" {
+		return
+	}
+	if nerr != nil || n < 1 {
+		httpx.WriteError(w, http.StatusNotFound, "not found")
+		return
+	}
+	// Decoded here, not by DecodeBody, so a wrong type or an extra key is a field error too.
+	var req amountRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&req) != nil || req.AmountMilli == nil || *req.AmountMilli < 1 || *req.AmountMilli > maxMilli {
+		badAmount(w, "invalid")
+		return
+	}
+	if err := h.store.CorrectAmount(r.Context(), identity.CurrentUser(r.Context()).ID, id, int(n), *req.AmountMilli); err != nil {
+		h.fail(w, "pantry: correct amount", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ShoppingList answers GET /me/finance/pantry/list.
@@ -518,7 +638,8 @@ func (h *Handler) Detail(w http.ResponseWriter, r *http.Request) {
 	}
 	out := ItemDetail{Item: f.Item, AvgDurationDays: f.AvgDurationDays, Prices: make([]Price, len(f.purchases))}
 	for i, p := range f.purchases {
-		out.Prices[i] = Price{IssuedOn: p.issuedOn.Format(time.DateOnly), UnitPriceCents: p.unitPriceCents, StoreName: p.storeName}
+		out.Prices[i] = Price{IssuedOn: p.issuedOn.Format(time.DateOnly), UnitPriceCents: p.unitPriceCents, StoreName: p.storeName,
+			ReceiptID: p.receiptID, N: p.lineNo, Unit: p.unit, AmountMilli: p.amountMilli, TotalCents: p.totalCents}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }

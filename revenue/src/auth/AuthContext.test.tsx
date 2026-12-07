@@ -3,9 +3,9 @@ import { act, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth, type Auth } from "./AuthContext";
 import { signIn as cognitoSignIn } from "./cognito";
-import { createSessionStore, type StorageLike } from "./session";
+import { createSessionStore, type StorageLike } from "../api/client";
 
-vi.mock("./cognito", () => ({ signIn: vi.fn() }));
+vi.mock("./cognito", () => ({ signIn: vi.fn(), refreshSession: vi.fn() }));
 const cognito = vi.mocked(cognitoSignIn);
 
 function setup() {
@@ -15,7 +15,7 @@ function setup() {
     setItem: (k, v) => void data.set(k, v),
     removeItem: (k) => void data.delete(k),
   };
-  const session = createSessionStore(storage);
+  const session = createSessionStore(storage, "test.session");
   const queryClient = new QueryClient();
   const seen: { auth?: Auth } = {};
   function Probe() {

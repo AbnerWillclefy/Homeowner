@@ -48,6 +48,7 @@ commit web/src/a.tsx;              expect "web source runs web only" "$base" "$(
 commit docs/design/homeowner/X.dc.html; expect "a Homeowner artboard runs web only" "$base" "$(keys web)"
 commit docs/design/revenue/X.dc.html; expect "a Revenue artboard runs nothing" "$base" "$(keys)"
 commit admin/x;                    expect "admin only" "$base" "$(keys admin)"
+commit shared/auth/x.ts;           expect "shared code runs admin and revenue" "$base" "$(keys admin revenue)"
 commit infra/x.tf;                 expect "infra only" "$base" "$(keys infra)"
 commit docs/x.md;                  expect "docs run nothing" "$base" "$(keys)"
 commit revenue/x web/src/a.tsx;    expect "two areas together" "$base" "$(keys web revenue)"

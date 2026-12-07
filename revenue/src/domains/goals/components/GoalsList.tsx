@@ -2,6 +2,7 @@ import { Badge, Banner, Card, Menu, ProgressBar } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { ArrowDown, ArrowUp, Pencil, Target, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { SavingsGoal } from "../api";
@@ -20,6 +21,9 @@ interface Props {
   onDelete(goal: SavingsGoal): void;
 }
 
+// Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
+const DESKTOP = "(min-width: 1024px)";
+
 type Direction = "up" | "down";
 
 /**
@@ -31,6 +35,7 @@ export function GoalsList({ goals, where, reorder, onEdit, onDelete }: Props) {
   const { t, locale } = useI18n();
   const money = useMoney();
   const hide = useHiddenProps();
+  const desktop = useMediaQuery(DESKTOP);
   const [announcement, setAnnouncement] = useState("");
   const [notice, setNotice] = useState<"failed" | "changed" | null>(null);
   const cards = useRef(new Map<string, HTMLElement>());
@@ -76,7 +81,7 @@ export function GoalsList({ goals, where, reorder, onEdit, onDelete }: Props) {
         const percent = progressPercent(goal.savedCents, goal.targetCents);
         const badge =
           goal.targetMonth && when.kind !== "reached" ? (
-            <Badge tone={goal.late ? "warning" : "positive"}>{t(goal.late ? "goals.card.afterDate" : "goals.card.onTime")}</Badge>
+            <Badge tone={goal.late ? (desktop ? "danger" : "warning") : "positive"}>{t(goal.late ? "goals.card.late" : "goals.card.onTime")}</Badge>
           ) : null;
         return (
           <Card
@@ -89,7 +94,7 @@ export function GoalsList({ goals, where, reorder, onEdit, onDelete }: Props) {
           >
             <div className="flex items-start justify-between gap-2">
               <h2 className="body-strong flex min-w-0 items-center gap-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full" style={{ background: tone.soft, color: tone.color }}>
+                <span className="grid size-6 desktop:size-8 shrink-0 place-items-center rounded-sm desktop:rounded-md" style={{ background: tone.soft, color: tone.color }}>
                   <Target className="size-4" aria-hidden />
                 </span>
                 <span className="[overflow-wrap:anywhere]">{goal.name}</span>

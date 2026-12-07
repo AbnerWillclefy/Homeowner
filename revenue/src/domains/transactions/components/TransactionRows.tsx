@@ -1,11 +1,12 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@homeowner/bedrock";
-import { CategoryIcon, CategoryTag } from "@homeowner/bedrock/finance";
+import { CategoryTag } from "@homeowner/bedrock/finance";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
 import type { Transaction } from "../api";
 import { spendingKey, tagOf } from "../logic/categories";
 import { groupByDay } from "../logic/totals";
 import { Money } from "./Money";
+import { RowIcon } from "./TypeIcon";
 
 interface RowsProps {
   rows: Transaction[];
@@ -55,7 +56,7 @@ export function TransactionsTable({ rows, caption, onEdit }: RowsProps) {
             <TableRow key={tx.id}>
               <TableCell>
                 <div className="flex items-center gap-3">
-                  {tx.type === "expense" && <CategoryIcon category={tagOf(tx.spendingCategory)} />}
+                  <RowIcon tx={tx} />
                   <div className="min-w-0">
                     <button type="button" aria-haspopup="dialog" onClick={() => onEdit(tx)} className={rowButton}>
                       {tx.description}
@@ -98,7 +99,7 @@ export function TransactionsList({ rows, caption, onEdit }: RowsProps) {
                     onClick={() => onEdit(tx)}
                     className="grid min-h-control-lg w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-md py-2 text-left text-text outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
-                    <span className="flex">{tx.type === "expense" && <CategoryIcon category={tagOf(tx.spendingCategory)} />}</span>
+                    <span className="flex"><RowIcon tx={tx} /></span>
                     <span className="flex min-w-0 flex-col">
                       <span className="body-strong [overflow-wrap:anywhere]">{tx.description}</span>
                       {tx.note && <span className="caption text-text-muted [overflow-wrap:anywhere]">{tx.note}</span>}

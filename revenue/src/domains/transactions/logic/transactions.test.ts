@@ -1,41 +1,57 @@
 import { describe, expect, it } from "vitest";
 import type { Transaction } from "../api";
 import { tagOf } from "./categories";
-import { editFor, noteTooLong } from "./edit";
+import { applyEdit, noteEdit, noteTooLong, typeEdit, undoFor } from "./edit";
 import { filterRows, isFiltered, matchesQuery, NO_FILTER } from "./filter";
 import { groupByDay, sourceCount, totalsOf } from "./totals";
 
 const tx = (over: Partial<Transaction> = {}): Transaction => ({
-  id: "t", postedOn: "2030-01-05", countsOn: "2030-01-05", description: "x", sourceName: "Nu", amountCents: -100,
+  id: "t", postedOn: "2030-01-05", countsOn: "2030-01-05", description: "x", sourceId: "s1", sourceName: "Nu", amountCents: -100,
   type: "expense", spendingCategory: "groceries", installment: null, note: null, ...over,
 });
 
-describe("editFor", () => {
-  it("is null when nothing changed", () => {
-    expect(editFor(tx(), "expense", "groceries", "")).toBeNull();
-  });
-  it("sends the category alone when only it changed", () => {
-    expect(editFor(tx(), "expense", "pets", "")).toEqual({ spendingCategory: "pets" });
-  });
-  it("sends the type, and no category, for a non-expense", () => {
-    expect(editFor(tx(), "saving", "pets", "")).toEqual({ type: "saving" });
-  });
+describe("typeEdit", () => {
+  it("is null when the type is the row's", () => expect(typeEdit(tx(), "expense")).toBeNull());
+  it("sends the type alone for a non-expense", () => expect(typeEdit(tx(), "saving")).toEqual({ type: "saving" }));
   it("sends a category with the type when becoming an expense", () => {
-    expect(editFor(tx({ type: "income", spendingCategory: null }), "expense", "other", "")).toEqual({ type: "expense", spendingCategory: "other" });
+    expect(typeEdit(tx({ type: "income", spendingCategory: null }), "expense")).toEqual({ type: "expense", spendingCategory: "other" });
   });
 });
 
-describe("editFor with a Note", () => {
-  it("sends a changed Note, trimmed", () => expect(editFor(tx(), "expense", "groceries", "  Fone ")).toEqual({ note: "Fone" }));
+describe("noteEdit", () => {
+  it("sends a changed Note, trimmed", () => expect(noteEdit(tx(), "  Fone ")).toEqual({ note: "Fone" }));
   it("turns a pasted tab into a space, so the server never sees a control character", () =>
-    expect(editFor(tx(), "expense", "groceries", "Fone\tBluetooth")).toEqual({ note: "Fone Bluetooth" }));
-  it("sends \"\" to clear it", () => expect(editFor(tx({ note: "Fone" }), "expense", "groceries", "")).toEqual({ note: "" }));
+    expect(noteEdit(tx(), "Fone\tBluetooth")).toEqual({ note: "Fone Bluetooth" }));
+  it("sends \"\" to clear it", () => expect(noteEdit(tx({ note: "Fone" }), "")).toEqual({ note: "" }));
   it("sends nothing when only whitespace changed", () => {
-    expect(editFor(tx({ note: "Fone" }), "expense", "groceries", " Fone  ")).toBeNull();
-    expect(editFor(tx(), "expense", "groceries", "   ")).toBeNull();
+    expect(noteEdit(tx({ note: "Fone" }), " Fone  ")).toBeNull();
+    expect(noteEdit(tx(), "   ")).toBeNull();
   });
-  it("sends a Note-only edit on a non-Expense, with no category", () =>
-    expect(editFor(tx({ type: "income", spendingCategory: null }), "income", "other", "Bônus")).toEqual({ note: "Bônus" }));
+});
+
+describe("undoFor", () => {
+  const before = tx({ spendingCategory: "groceries" });
+  it("puts the type and the old category back after Expense to Transfer", () => {
+    const after = applyEdit(before, { type: "transfer" });
+    expect(undoFor(before, after)).toEqual({ type: "expense", spendingCategory: "groceries" });
+  });
+  it("puts the old category back after a category change, and nothing else", () => {
+    const after = applyEdit(before, { spendingCategory: "pets" });
+    expect(undoFor(before, after)).toEqual({ spendingCategory: "groceries" });
+  });
+  it("puts only the type back after Transfer to Expense, an Expense's category being all the API takes with one", () => {
+    const transfer = tx({ type: "transfer", spendingCategory: null });
+    expect(undoFor(transfer, applyEdit(transfer, { type: "expense", spendingCategory: "other" }))).toEqual({ type: "transfer" });
+  });
+  it("sends other for an Expense that had no category", () => {
+    const none = tx({ spendingCategory: null });
+    expect(undoFor(none, applyEdit(none, { spendingCategory: "pets" }))).toEqual({ spendingCategory: "other" });
+  });
+  it("puts a Note back, or clears one that was new", () => {
+    const noted = tx({ note: "Fone" });
+    expect(undoFor(noted, applyEdit(noted, { note: "Outro" }))).toEqual({ note: "Fone" });
+    expect(undoFor(before, applyEdit(before, { note: "Novo" }))).toEqual({ note: "" });
+  });
 });
 
 describe("noteTooLong", () => {
@@ -50,6 +66,15 @@ describe("filterRows", () => {
   const rows = [tx({ id: "a" }), tx({ id: "b", spendingCategory: "pets" }), tx({ id: "c", type: "income", spendingCategory: null }), tx({ id: "d", spendingCategory: null })];
   const ids = (r: Transaction[]) => r.map((t) => t.id);
   it("keeps everything with no filter", () => expect(ids(filterRows(rows, NO_FILTER))).toEqual(["a", "b", "c", "d"]));
+  it("filters by Source and by posted day in [from, to)", () => {
+    const dated = [tx({ id: "a", postedOn: "2030-01-01" }), tx({ id: "b", postedOn: "2030-01-09" }), tx({ id: "c", postedOn: "2030-01-10" }), tx({ id: "d", postedOn: "2030-01-05", sourceId: "s2" })];
+    expect(ids(filterRows(dated, { ...NO_FILTER, sourceId: "s1" }))).toEqual(["a", "b", "c"]);
+    expect(ids(filterRows(dated, { ...NO_FILTER, from: "2030-01-02", to: "2030-01-10" }))).toEqual(["b", "d"]);
+    expect(ids(filterRows(dated, { ...NO_FILTER, from: "2030-01-09" }))).toEqual(["b", "c"]);
+  });
+  it("counts a Source or a range as a filter", () => {
+    for (const f of [{ sourceId: "s1" }, { from: "2030-01-01" }, { to: "2030-01-01" }]) expect(isFiltered({ ...NO_FILTER, ...f })).toBe(true);
+  });
   it("filters by type", () => expect(ids(filterRows(rows, { ...NO_FILTER, type: "income" }))).toEqual(["c"]));
   it("filters by category, an uncategorised expense being Other", () => {
     expect(ids(filterRows(rows, { ...NO_FILTER, category: "pets" }))).toEqual(["b"]);

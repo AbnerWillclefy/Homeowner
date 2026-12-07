@@ -33,6 +33,17 @@ describe("connectBanks", () => {
     expect(t.outcome.closed).not.toHaveBeenCalled();
   });
 
+  it("passes the Pluggy item to update through to the widget, and leaves it out for a new connection", async () => {
+    const update = setup({ token: { kind: "ok", connectToken: "tok", includeSandbox: false, updateItem: "pl-1" } });
+    await update.run;
+    expect(update.options().updateItem).toBe("pl-1");
+    await update.options().onSuccess({ item: { id: "pl-1" } });
+    expect(update.register).toHaveBeenCalledWith("pl-1");
+    const fresh = setup();
+    await fresh.run;
+    expect("updateItem" in fresh.options()).toBe(false);
+  });
+
   it("calls a close with nothing connected 'closed', not a problem", async () => {
     const t = setup();
     await t.run;

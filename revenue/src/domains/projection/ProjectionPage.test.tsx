@@ -40,6 +40,11 @@ const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: 
 const width = (desktop: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
 const open = (options: Parameters<typeof renderApp>[1] = {}) => renderApp(<ProjectionPage />, { path: "/projection", locale: "en", ...options });
 
+const hiddenPage = () => {
+  localStorage.setItem("revenue.hideValues", "1");
+  return renderApp(<HideValuesProvider><ProjectionPage /></HideValuesProvider>, { path: "/projection", locale: "en" });
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-10T15:00:00Z") });
   localStorage.clear();
@@ -147,10 +152,30 @@ describe("the series switch", () => {
     expect(view.container.querySelectorAll("span.bg-danger.outline-text")).toHaveLength(1);
   });
 
+  it("warns on the short month, naming what is missing and what could cover it", async () => {
+    vi.mocked(api.getCommitments).mockResolvedValue({ ...OVER, months: OVER.months.map((m, i) => (i === 2 ? { ...m, paceEndBalanceCents: -90000, endBalanceCents: -50000, otherBills: [...m.otherBills, { id: "ipva", name: "IPVA", cents: 358220, paid: false }] } : i === 1 ? { ...m, leftoverCents: 60000 } : m)) });
+    open();
+    await loaded();
+    await userEvent.click(bars()[2]!);
+    const banner = within(screen.getByRole("region", { name: "March 2030" })).getByRole("status");
+    expect(banner.textContent).toBe("Coming in March 2030: IPVA R$3,582.20. Short by R$500.00: take it from February 2030's leftover or lower the saving.");
+  });
+
+  it("masks the Banner's amounts", async () => {
+    vi.mocked(api.getCommitments).mockResolvedValue(OVER);
+    hiddenPage();
+    await loaded();
+    await userEvent.click(bars()[2]!);
+    const banner = within(screen.getByRole("region", { name: "March 2030" })).getByRole("status");
+    expect(banner.textContent).toContain("Short by hidden value");
+    expect(banner.textContent).not.toMatch(/R\$/);
+  });
+
   it("says nothing of shortage when no month is under zero", async () => {
     open();
     await loaded();
     expect(screen.queryByText("Short")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
 
@@ -167,6 +192,31 @@ describe("the chosen month", () => {
       "Leftover by plan R$1,201.00", "+ Card bills due later R$1,400.00", "+ Carried in from earlier months R$7,409.00", "Month-end balance R$10,010.00",
     ]);
     expect(card.textContent).toContain("From leftover to balance");
+  });
+
+  it("lists each category over its plan at the pace, and what the others under it give back, adding up to the pace Leftover", async () => {
+    // Plan Leftover 1,201: less 500 over the plan, plus 600 and 400 under it, is 1,701 (the API's pace Leftover).
+    vi.mocked(api.getCommitments).mockResolvedValue(withJanuary({ paceLeftoverCents: 170100, planned: [
+      { category: "eating_out", cents: 100000, paceCents: 40000, limited: true },
+      { category: "transport", cents: 50000, paceCents: 10000, limited: true },
+      { category: "groceries", cents: 30000, paceCents: 80000, limited: true },
+    ] }));
+    open();
+    const card = await detail("January 2030");
+    expect(card.querySelectorAll("dl")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));
+    const [, gaps] = card.querySelectorAll("dl");
+    expect([...gaps!.children].map(line)).toEqual([
+      "Leftover by plan R$1,201.00", "− Groceries over plan R$500.00", "+ Under plan in other categories R$1,000.00", "Leftover at current pace R$1,701.00",
+    ]);
+  });
+
+  it("has no category rows when none is over its plan", async () => {
+    vi.mocked(api.getCommitments).mockResolvedValue(withJanuary({ planned: [{ category: "groceries", cents: 80000, paceCents: 30000, limited: true }] }));
+    open();
+    const card = await detail("January 2030");
+    await userEvent.click(screen.getByRole("radio", { name: "At current pace" }));
+    expect(card.textContent).not.toContain("over plan");
   });
 
   it("chains the pace's own figures when the pace is chosen", async () => {
@@ -244,6 +294,15 @@ describe("the chosen month", () => {
   });
 });
 
+describe("the months heading", () => {
+  it.each([true, false])("is a heading on both widths (desktop %s)", async (desktop) => {
+    width(desktop);
+    open();
+    await loaded();
+    expect(screen.getByRole("heading", { name: "Coming months" })).toBeTruthy();
+  });
+});
+
 describe("limits far from usual", () => {
   it.each([true, false])("lists each far category with both figures, largest gap first, and leaves out the near one (desktop %s)", async (desktop) => {
     width(desktop);
@@ -311,10 +370,6 @@ describe("income", () => {
 });
 
 describe("hide values", () => {
-  const hiddenPage = () => {
-    localStorage.setItem("revenue.hideValues", "1");
-    return renderApp(<HideValuesProvider><ProjectionPage /></HideValuesProvider>, { path: "/projection", locale: "en" });
-  };
 
   it.each([true, false])("masks the table or list, the bars, the chain, the limits and the subtitle (desktop %s)", async (desktop) => {
     width(desktop);
@@ -348,8 +403,18 @@ describe("installment plans in progress", () => {
     open();
     const section = await screen.findByRole("region", { name: "Installments in progress" });
     expect(section.textContent).toContain("Geladeira");
-    expect(section.textContent).toContain("R$300.00/month");
+    expect(section.textContent).toContain("R$300.00");
     expect(section.textContent).toContain("next 2 of 4 · last in March 2030");
+    expect(section.querySelector("[data-slot=list-row] svg")).not.toBeNull();
+    expect(within(section).queryByRole("progressbar")).toBeNull();
+    expect(within(section).getByRole("heading", { name: "Installments in progress" })).toBeTruthy();
+  });
+
+  it("masks a plan's amount", async () => {
+    vi.mocked(api.getCommitments).mockResolvedValue(PLANS);
+    hiddenPage();
+    const section = await screen.findByRole("region", { name: "Installments in progress" });
+    expect(section.textContent).not.toMatch(/\d+\.\d\d/);
   });
 
   it("shows none without plans", async () => {

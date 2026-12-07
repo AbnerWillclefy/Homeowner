@@ -27,6 +27,8 @@ test("the rows come out as one pt-BR table, labelled by route and artboard, with
   assert.match(md["pt-BR"][0], /<code>\/ · CheckIn<\/code>[\s\S]*<code>\/ · Main<\/code>/);
   assert.match(md["pt-BR"][0], /src="https:\/\/example\.test\/auto-web-main-mobile-design\.png"/);
   assert.doesNotMatch(md["pt-BR"][0], /no artboard/);
+  assert.match(md["pt-BR"][0], /<th>After<\/th><th>Artboard<\/th>/);
+  assert.doesNotMatch(md["pt-BR"][0], /<th>App<\/th>/);
 });
 
 test("a Revenue table already in the description survives the web table, and an old web table is replaced", () => {
@@ -58,4 +60,28 @@ test("a serious or critical axe violation fails with the screen and the rule; mo
 test("an exempt screen passes while it has a serious violation, and is told to leave the list when it has none", () => {
   assert.deepEqual(axeFailures([row("Chores", "/chores", { axe: [v("serious")], axeExempt: true })]), []);
   assert.deepEqual(axeFailures([row("Chores", "/chores", { axe: [v("minor")], axeExempt: true })]), ["remove Chores from AXE_EXEMPT"]);
+});
+
+test("before, after, note and caption reach the row, with the URL prefix on the file names", () => {
+  const { rows } = rowsFrom([row("Main", "/", { before: "b.png", after: "a.png", caption: "default" }), row("Chores", "/chores", { before: null, note: "state not on main", after: "c.png", caption: "data=no-chores" })], prefix);
+  assert.deepEqual(rows.map((r) => [r.before, r.after, r.note, r.caption]), [
+    [null, `${prefix}c.png`, "state not on main", "data=no-chores"],
+    [`${prefix}b.png`, `${prefix}a.png`, undefined, "default"],
+  ]);
+  const [table] = pairsMarkdown({ "pt-BR": rows })["pt-BR"];
+  assert.match(table, /<th>Before<\/th><th>After<\/th><th>Artboard<\/th>/);
+  assert.match(table, /state not on main/);
+  assert.match(table, /data=no-chores/);
+});
+
+test("a budget that fits two of five rows lists two and says 3 more; a large one lists all with no note", () => {
+  const { rows } = rowsFrom(["A", "B", "C", "D", "E"].map((n) => row(n, `/${n.toLowerCase()}`, { before: "b.png", after: "a.png", caption: "default" })), prefix);
+  const one = pairsMarkdown({ "pt-BR": rows.slice(0, 1) })["pt-BR"][0].length;
+  const [two] = pairsMarkdown({ "pt-BR": rows }, one * 2 + 100)["pt-BR"];
+  assert.equal(two.split("<img").length - 1, 2 * 3);
+  assert.match(two, /<p>3 more states not shown: \/c · C default, \/d · D default, \/e · E default<\/p>$/);
+  assert.ok(!two.includes("\n"));
+  const [all] = pairsMarkdown({ "pt-BR": rows }, 1e6)["pt-BR"];
+  assert.equal(all.split("<img").length - 1, 5 * 3);
+  assert.doesNotMatch(all, /more state/);
 });

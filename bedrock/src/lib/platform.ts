@@ -28,7 +28,7 @@ export function isIOS(env: PlatformEnv): boolean {
   return env.platform === "MacIntel" && env.maxTouchPoints > 1;
 }
 
-/** True when launched from the Home Screen icon rather than a browser tab. */
+/** True when launched from the Home Screen icon rather than a browser tab. Exported for its test. */
 export function isStandalone(env: PlatformEnv): boolean {
   return env.displayModeStandalone || env.standaloneFlag === true;
 }

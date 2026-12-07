@@ -9,3 +9,5 @@ export { AlertCard } from "./alert-card";
 export { PaceChart, type PaceChartProps } from "./pace-chart";
 export { DonutChart, type DonutChartProps } from "./donut-chart";
 export { BarChart, type BarChartProps } from "./bar-chart";
+export { Swatch, type SwatchColor } from "./swatch";
+export { ShareBar, type ShareBarSegment } from "./share-bar";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
 import { browserRemindersDeps } from "../logic/browserDeps";
-import { isIOS, readPlatformEnv, reminderAvailability, type ReminderAvailability } from "../logic/platform";
+import { isIOS, readPlatformEnv, reminderAvailability, type ReminderAvailability } from "@homeowner/bedrock";
 import type { RemindersProblem } from "../logic/problemText";
 import { launchSyncGate, LAUNCH_SYNC_FALLBACK_MS, type LaunchSyncGate } from "../logic/launchSyncGate";
 import { enableReminders, syncOnLaunch } from "../logic/reminders";

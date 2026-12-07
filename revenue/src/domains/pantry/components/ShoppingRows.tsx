@@ -1,11 +1,11 @@
 import { Button, Checkbox, Dialog, Stepper } from "@homeowner/bedrock";
 import { Amount, formatAmount } from "@homeowner/bedrock/finance";
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { ShoppingListItem } from "../api";
-import { quantityLabel, stepFor } from "../logic/list";
+import { countUnitKey, quantityLabel, stepFor } from "../logic/list";
 
 interface RowsProps {
   rows: ShoppingListItem[];
@@ -51,8 +51,8 @@ export function RemoveButton({ item, busy, onRemove, label }: { item: ShoppingLi
 }
 
 /**
- * One row per line. Desktop: check, name, quantity stepper, price and remove. Phone: check, name with "quantity × price",
- * the line price and a button for the quantity Sheet, so a row stays one line. A ticked row stays in place, struck through, so it can be unticked.
+ * One row per line. Desktop: check, name, quantity stepper, price and remove. Phone: check, name with "quantity · price",
+ * and the line price; the name opens the quantity Sheet, so a row stays one line. A ticked row stays in place, struck through, so it can be unticked.
  */
 export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, onQuantity, onRemove }: RowsProps) {
   const { t, locale } = useI18n();
@@ -66,8 +66,9 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
         const { step, min } = stepFor(item.unit);
         const kg = item.unit === "KG";
         const unitPrice = item.unitPriceCents === undefined ? t("list.noPrice") : kg ? `${money(item.unitPriceCents)}/kg` : money(item.unitPriceCents);
-        const meta = [item.unitPriceCents === undefined || kg ? unitPrice : t("list.each", { price: unitPrice }), item.preferredBrand].filter(Boolean).join(" · ");
-        const phoneMeta = `${quantityLabel(item.quantityMilli, item.unit, locale)} × ${unitPrice}`;
+        const priceText = item.unitPriceCents === undefined || kg ? unitPrice : t("list.each", { price: unitPrice });
+        const meta = [priceText, item.preferredBrand].filter(Boolean).join(" · ");
+        const phoneMeta = `${quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))} · ${priceText}`;
         const price =
           item.priceCents === undefined ? (
             <span aria-hidden="true" className="value-sm text-text-muted">—</span>
@@ -91,7 +92,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
               step={step / 1000}
               min={min / 1000}
               max={1000}
-              format={() => quantityLabel(item.quantityMilli, item.unit, locale)}
+              format={() => quantityLabel(item.quantityMilli, item.unit, locale, t(countUnitKey(item.quantityMilli)))}
               disabled={busy.has(item.itemId)}
               onValueChange={(v) => onQuantity(item.itemId, Math.round(v * 1000))}
             />
@@ -99,17 +100,22 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
             <RemoveButton item={item} busy={busy.has(item.itemId)} onRemove={onRemove} />
           </li>
         ) : (
-          <li key={item.itemId} data-item={item.itemId} className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 py-1">
+          <li key={item.itemId} data-item={item.itemId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 py-1">
             {/* Pulls the checkbox's 48px hit area to the card's edge, as the artboard's `.rv-phone .br-listrow > .br-checkbox` does. */}
             <span className="-ml-2">{check}</span>
-            <div className="flex min-w-0 flex-col py-2">
+            {/* The name and its "quantity · price" are the button that opens the quantity Sheet, as the artboard has no pencil. */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={t("list.editQty", { name: item.name })}
+              disabled={busy.has(item.itemId)}
+              onClick={() => onEdit(item.itemId)}
+              className="flex min-h-12 min-w-0 cursor-pointer flex-col justify-center rounded-sm py-2 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+            >
               {name}
               <span className="caption truncate text-text-muted">{phoneMeta}</span>
-            </div>
+            </button>
             {price}
-            <Button variant="ghost" size="sm" icon={Pencil} disabled={busy.has(item.itemId)} onClick={() => onEdit(item.itemId)} className="size-control-lg rounded-full px-0">
-              <span className="sr-only">{t("list.editQty", { name: item.name })}</span>
-            </Button>
           </li>
         );
       })}

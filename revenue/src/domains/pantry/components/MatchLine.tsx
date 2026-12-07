@@ -6,10 +6,10 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
-import { getPantry, type MatchChoice } from "../api";
+import { getPantry, type MatchChoice, type PantryItem } from "../api";
 import { pantryKey } from "../hooks/usePantry";
 import type { MatchOutcome } from "../hooks/useAddReceipt";
-import { currentLine, quantityText, type Step } from "../logic/addReceipt";
+import { currentLine, gramsPerUnitOf, needsWeight, quantityText, type Step } from "../logic/addReceipt";
 import { pantryFieldErrorKey } from "../logic/fieldError";
 import { itemFormOf } from "../logic/pantry";
 
@@ -31,6 +31,10 @@ export function MatchLine({ step, match, onBusy }: { step: Matching; match(recei
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The item picked for a line whose unit differs from its kind: nothing is written until its weight is given or skipped.
+  const [weighing, setWeighing] = useState<PantryItem | null>(null);
+  const [grams, setGrams] = useState("");
+  const [gramsError, setGramsError] = useState(false);
   const formId = useId();
 
   // The next line starts clean.
@@ -41,6 +45,9 @@ export function MatchLine({ step, match, onBusy }: { step: Matching; match(recei
     setBrand("");
     setErrors({});
     setFailed(false);
+    setWeighing(null);
+    setGrams("");
+    setGramsError(false);
   }, [line?.n]);
   useEffect(() => {
     onBusy(saving);
@@ -69,6 +76,19 @@ export function MatchLine({ step, match, onBusy }: { step: Matching; match(recei
     const outcome = await choose({ newItem: { name: checked.name, brand: checked.brand } });
     if (outcome.kind === "fields") setErrors(outcome.fields);
   }
+  const pick = (item: PantryItem) => (needsWeight(item, line!) ? setWeighing(item) : void choose({ itemId: item.id }));
+  async function weigh(event: FormEvent) {
+    event.preventDefault();
+    if (saving || !weighing) return;
+    const gramsPerUnit = gramsPerUnitOf(grams);
+    setGramsError(gramsPerUnit === null);
+    if (gramsPerUnit !== null) await choose({ itemId: weighing.id, gramsPerUnit });
+  }
+  const back = () => {
+    setWeighing(null);
+    setGrams("");
+    setGramsError(false);
+  };
   const fieldError = (field: string) => (errors[field] ? t(pantryFieldErrorKey(field, errors[field])) : undefined);
 
   return (
@@ -92,7 +112,25 @@ export function MatchLine({ step, match, onBusy }: { step: Matching; match(recei
 
       {failed && <Banner tone="danger">{t("receipt.matchFailed")}</Banner>}
 
-      {creating ? (
+      {weighing ? (
+        <form id={formId} onSubmit={(e) => void weigh(e)} noValidate className="flex flex-col gap-4">
+          <p className="section-title">{t("receipt.weight.title")}</p>
+          <Input
+            label={t("receipt.weight.label")}
+            hint={t("receipt.weight.hint")}
+            error={gramsError ? t("receipt.weight.invalid") : undefined}
+            value={grams}
+            onChange={(e) => setGrams(e.target.value)}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="500"
+            disabled={saving}
+          />
+          <Button type="submit" loading={saving}>{t("receipt.weight.save")}</Button>
+          <Button variant="ghost" disabled={saving} onClick={() => void choose({ itemId: weighing.id })}>{t("receipt.weight.skip")}</Button>
+          <Button variant="ghost" disabled={saving} onClick={back}>{t("receipt.back")}</Button>
+        </form>
+      ) : creating ? (
         <form id={formId} onSubmit={(e) => void create(e)} noValidate className="flex flex-col gap-4">
           <Input label={t("receipt.newName")} value={name} onChange={(e) => setName(e.target.value)} error={fieldError("name")} autoComplete="off" disabled={saving} />
           <Input label={t("receipt.newBrand")} hint={t("pantry.form.brandHint")} value={brand} onChange={(e) => setBrand(e.target.value)} error={fieldError("preferredBrand")} autoComplete="off" disabled={saving} />
@@ -113,7 +151,7 @@ export function MatchLine({ step, match, onBusy }: { step: Matching; match(recei
                     type="button"
                     disabled={saving}
                     aria-label={t("receipt.pickAlt", { name: item.preferredBrand ? `${item.name}, ${item.preferredBrand}` : item.name })}
-                    onClick={() => void choose({ itemId: item.id })}
+                    onClick={() => pick(item)}
                     className="flex min-h-12 w-full items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-surface-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="min-w-0">

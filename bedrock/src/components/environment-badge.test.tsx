@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { EnvironmentBadge } from "./EnvironmentBadge";
+import { EnvironmentBadge } from "./environment-badge";
 
 describe("EnvironmentBadge", () => {
   it("names a staging build", () => {

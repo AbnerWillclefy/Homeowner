@@ -1,5 +1,5 @@
 import type { MessageKey } from "../../../shared/i18n";
-import type { ReminderAvailability } from "./platform";
+import type { ReminderAvailability } from "@homeowner/bedrock";
 
 type Reminders = { kind: "off" | "working" | "on" | "problem" };
 

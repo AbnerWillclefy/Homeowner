@@ -5,6 +5,8 @@ import { fieldsOf, saveRow, send, writeResult, type FieldCodes, type SaveResult,
 /** One bank account or card. `balanceCents` and `balanceOn` are both absent for a card, for a non-BRL account (the API reads no balance for it) and for a bank account never synced. */
 export interface Source {
   id: string;
+  /** The bank connection it belongs to (`BankItem.id`); Sources with the same one share a login. */
+  itemId: string;
   /** The display name, or the bank's when none is set. */
   name: string;
   bankName: string;
@@ -40,7 +42,7 @@ export interface SourcesStatus {
 
 export type FailureKind = "not-signed-in" | "offline" | "error" | "rejected" | "item-refused" | "no-credentials" | "unavailable";
 type Failure = { kind: FailureKind };
-export type ConnectTokenResult = { kind: "ok"; connectToken: string; includeSandbox: boolean } | Failure;
+export type ConnectTokenResult = { kind: "ok"; connectToken: string; includeSandbox: boolean; /** Set only by a reconnect: the Pluggy item the widget opens in update mode. */ updateItem?: string } | Failure;
 export type StatusResult = { kind: "ok"; status: SourcesStatus } | Failure;
 export type NameResult = { kind: "ok" } | { kind: "fields"; fields: FieldCodes } | Failure;
 
@@ -63,13 +65,13 @@ export function parseStatus(body: unknown): SourcesStatus | null {
   }
   const sources: Source[] = [];
   for (const s of body.sources) {
-    if (!isRecord(s) || typeof s.id !== "string" || typeof s.name !== "string" || typeof s.kind !== "string" || typeof s.currency !== "string") return null;
+    if (!isRecord(s) || typeof s.id !== "string" || typeof s.itemId !== "string" || typeof s.name !== "string" || typeof s.kind !== "string" || typeof s.currency !== "string") return null;
     const { closeDay = null, dueDay = null, balanceCents, balanceOn, creditLimitCents } = s;
     if (creditLimitCents !== undefined && !Number.isInteger(creditLimitCents)) return null;
     if (!day(closeDay) || !day(dueDay) || (balanceCents === undefined) !== (balanceOn === undefined)) return null;
     if (balanceCents !== undefined && (!Number.isInteger(balanceCents) || typeof balanceOn !== "string")) return null;
     sources.push({
-      id: s.id, name: s.name, bankName: typeof s.bankName === "string" ? s.bankName : s.name, kind: s.kind, currency: s.currency,
+      id: s.id, itemId: s.itemId, name: s.name, bankName: typeof s.bankName === "string" ? s.bankName : s.name, kind: s.kind, currency: s.currency,
       closeDay, dueDay,
       ...(balanceCents !== undefined && { balanceCents: balanceCents as number, balanceOn: balanceOn as string }),
       ...(creditLimitCents !== undefined && { creditLimitCents: creditLimitCents as number }),
@@ -111,6 +113,21 @@ export async function createConnectToken(): Promise<ConnectTokenResult> {
   if ("kind" in result) return result;
   const { connectToken, includeSandbox } = isRecord(result.response.data) ? result.response.data : {};
   return typeof connectToken === "string" && connectToken !== "" && typeof includeSandbox === "boolean" ? { kind: "ok", connectToken, includeSandbox } : { kind: "error" };
+}
+
+/** `POST /me/finance/items/{id}/connect-token`: the same answers as the plain one, plus `updateItem`, which the widget needs to reconnect that Item. 404 is not the User's Item. */
+export async function createReconnectToken(itemId: string): Promise<ConnectTokenResult> {
+  const result = await call("POST", `/me/finance/items/${encodeURIComponent(itemId)}/connect-token`, 200);
+  if ("kind" in result) return result;
+  const { connectToken, includeSandbox, updateItem } = isRecord(result.response.data) ? result.response.data : {};
+  return typeof connectToken === "string" && connectToken !== "" && typeof includeSandbox === "boolean" && typeof updateItem === "string" && updateItem !== ""
+    ? { kind: "ok", connectToken, includeSandbox, updateItem }
+    : { kind: "error" };
+}
+
+/** `DELETE /me/finance/items/{id}`: the whole bank connection and everything it imported; Pluggy is not called. 404 means it is already gone. */
+export async function removeItem(itemId: string): Promise<WriteResult> {
+  return writeResult(await send(apiClient, "DELETE", `/me/finance/items/${encodeURIComponent(itemId)}`, 204), 204);
 }
 
 /** `POST /me/finance/items`: registers the Item the widget made; the answer is the status again. 422 means Pluggy could not log in, or the Item has no supported account. */

@@ -1,10 +1,14 @@
 name: ui-screenshots
 
 # A pull request that changes the UI shows it in its description, under headings this check fills in itself:
-# the web app's screens in pt-BR and dark theme next to their artboards under "### pt-BR" (web/e2e/pairs, against the
-# e2e fakes), Revenue's under "### Mobile" and "### Desktop" (against .github/scripts/revenue-fake-api.mjs), and a
-# Bedrock-only change under "### pt-BR" and "### English" (from the showcase). The implement runner has no browser,
+# the web app's screens in pt-BR and dark theme under "### pt-BR" as Before (main, built in a second worktree), After
+# and the artboard, with the changed elements outlined in red (web/e2e/pairs, against the e2e fakes), Revenue's under "### Mobile" and "### Desktop"
+# the same way (against .github/scripts/revenue-fake-api.mjs, main served on 4176), and a
+# Bedrock-only change under "### pt-BR" and "### English" (from the showcase), and a change to only Homeowner or Revenue
+# artboards under "### pt-BR" as Before (main's copy) and After of each state its props declare. The implement runner has no browser,
 # so agent pull requests arrived without them.
+# When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
+# names below by prefix: rename a step only together with .github/scripts/ui-screenshots-fix.sh.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -21,26 +25,32 @@ jobs:
   ui-screenshots:
     name: ui-screenshots
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      API_URL: http://127.0.0.1:8099
     steps:
       - name: Find the UI change
         id: find
         run: |
-          ui_files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' \
+          changed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | "\(.status)\t\(.filename)"')
+          ui_files=$(cut -f2 <<<"$changed" \
             | grep -E '^web/(src|public)/|^web/index\.html$|^bedrock/(src|showcase)/|^revenue/(src|public)/|^revenue/index\.html$' \
             | grep -vE '\.test\.tsx?$|^web/src/sw|^revenue/src/sw' || true)
-          { echo "files<<EOF"; echo "$ui_files"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-          [[ -z "$ui_files" ]] && exit 0
+          # Artboards stay out of `files`: the spacing step checks `files` against the 8px class rule. A removed one has no After.
+          artboards=$(awk -F'\t' '$1 != "removed" { print $2 }' <<<"$changed" | grep -E '^docs/design/(homeowner|revenue)/[^/]+\.dc\.html$' || true)
+          { echo "files<<EOF"; echo "$ui_files"; echo "EOF"; echo "artboards<<EOF"; echo "$artboards"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          [[ -z "$ui_files$artboards" ]] && exit 0
           # Each app the change touches is shot; a Bedrock change a web or Revenue pull request carries shows in their shots.
           apps=() headings=()
           if grep -q '^revenue/' <<<"$ui_files"; then apps+=(revenue); headings+=(Mobile Desktop); fi
           if grep -q '^web/' <<<"$ui_files"; then apps+=(web); headings+=(pt-BR); fi
-          if (( ${#apps[@]} == 0 )); then apps=(bedrock); headings=(pt-BR English); fi
+          # An app change shows the new artboard in its Artboard column, so artboards get their own shots only when no UI file changed.
+          if [[ -z "$ui_files" ]]; then apps=(artboards); headings=(pt-BR)
+          elif (( ${#apps[@]} == 0 )); then apps=(bedrock); headings=(pt-BR English); fi
           echo "apps=${apps[*]}" >> "$GITHUB_OUTPUT"
 
           body=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .body)
@@ -67,6 +77,8 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.find.outputs.shoot
+        with:
+          fetch-depth: 2 # the pull request's merge commit: HEAD^1 is main, for the Before shots
       - uses: actions/setup-node@v4
         if: steps.find.outputs.shoot
         with:
@@ -74,16 +86,42 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Screenshot the changed Bedrock sections, Revenue screens or web screens
+      # Its own step: a broken main build is not the engineer's to fix (ui-screenshots-fix.sh sends it to needs-human).
+      - name: Build main for the Before shots
+        if: steps.find.outputs.shoot && (contains(steps.find.outputs.apps, 'web') || contains(steps.find.outputs.apps, 'revenue') || steps.find.outputs.apps == 'artboards')
+        env:
+          APPS: ${{ steps.find.outputs.apps }}
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/main" HEAD^1
+          # Artboards are static files: nothing to install or build for them.
+          [[ "$APPS" == artboards ]] && exit 0
+          cd "$RUNNER_TEMP/main"
+          npm ci
+          if [[ " $APPS " == *" web "* ]]; then
+            npm run build:e2e -w web
+            (cd web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
+            for _ in $(seq 30); do curl -sf http://127.0.0.1:4174 >/dev/null && break; sleep 1; done
+            curl -sf http://127.0.0.1:4174 >/dev/null
+          fi
+          if [[ " $APPS " == *" revenue "* ]]; then
+            # The same values as the pull request's build, so the same fake API answers both.
+            . "$GITHUB_WORKSPACE/.github/scripts/revenue-build-env.sh"
+            npm run build -w @homeowner/revenue
+            (cd revenue && npx vite preview --port 4176 --strictPort &)
+            for _ in $(seq 30); do curl -sf http://localhost:4176 >/dev/null && break; sleep 1; done
+            curl -sf http://localhost:4176 >/dev/null
+          fi
+
+      - name: Screenshot the changed artboards, Bedrock sections, Revenue screens or web screens
         if: steps.find.outputs.shoot
         env:
           APPS: ${{ steps.find.outputs.apps }}
           CHANGED: ${{ steps.find.outputs.files }}
+          ARTBOARDS: ${{ steps.find.outputs.artboards }}
           BASE_URL: http://localhost:4175
-          API_URL: http://127.0.0.1:8099
           PLAYWRIGHT_DIR: ${{ runner.temp }}/pw/node_modules
         run: |
-          npm ci
+          [[ "$APPS" == artboards ]] || npm ci
           case " $APPS " in *" revenue "*) revenue=true ;; *) revenue=false ;; esac
           case " $APPS " in *" web "*) web=true ;; *) web=false ;; esac
 
@@ -98,12 +136,22 @@ jobs:
           # Read the description just before writing it: an edit made during the shots must survive.
           body() { gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .body; }
 
+          # The same Playwright as web-e2e; no --with-deps, see web-e2e.yml.
+          install_playwright() {
+            version=$(jq -r '.packages["node_modules/@playwright/test"].version // .packages["web/node_modules/@playwright/test"].version' package-lock.json)
+            npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version"
+            "$PLAYWRIGHT_DIR/.bin/playwright" install chromium
+          }
+
+          if [[ "$APPS" == artboards ]]; then
+            install_playwright
+            BODY=$(body)
+            BODY="$BODY" BEFORE_DIR="$RUNNER_TEMP/main" node .github/scripts/artboard-screenshots.mjs "$shots" "$prefix" > "$RUNNER_TEMP/body.md"
+          fi
+
           if [[ "$revenue" == true || "$APPS" == bedrock ]]; then
             if $revenue; then
-              # Public dummy values: the fake answers every API call, and the stored session never asks Cognito.
-              VITE_API_URL="$API_URL" VITE_COGNITO_REGION=us-east-1 VITE_COGNITO_CLIENT_ID=screenshots \
-                VITE_PASSWORD_POLICY='{"minimum_length":10,"require_lowercase":true,"require_uppercase":true,"require_numbers":true,"require_symbols":false}' \
-                npm run build -w @homeowner/revenue
+              (. .github/scripts/revenue-build-env.sh && npm run build -w @homeowner/revenue)
               app=revenue
             else
               npm run build:showcase -w @homeowner/bedrock
@@ -111,15 +159,13 @@ jobs:
             fi
             (cd "$app" && npx vite preview --port 4175 --strictPort &)
 
-            # The same Playwright as web-e2e; no --with-deps, see web-e2e.yml.
-            version=$(jq -r '.packages["node_modules/@playwright/test"].version // .packages["web/node_modules/@playwright/test"].version' package-lock.json)
-            npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version"
-            "$PLAYWRIGHT_DIR/.bin/playwright" install chromium
+            install_playwright
 
             for _ in $(seq 30); do curl -sf "$BASE_URL" >/dev/null && break; sleep 1; done
             # Its own line, so a failed read stops the step instead of writing an empty description.
             BODY=$(body)
-            BODY="$BODY" node ".github/scripts/$app-screenshots.mjs" "$shots" "$prefix" > "$RUNNER_TEMP/body.md"
+            before_url=""; $revenue && before_url=http://localhost:4176
+            BODY="$BODY" BEFORE_URL="$before_url" BEFORE_DIR="$RUNNER_TEMP/main" node ".github/scripts/$app-screenshots.mjs" "$shots" "$prefix" > "$RUNNER_TEMP/body.md"
           fi
 
           if $web; then
@@ -127,7 +173,7 @@ jobs:
             npm run build:e2e -w web
             npx -w web playwright install chromium
             rm -rf web/pairs-results
-            PAIRS_OUT="$shots" PAIRS_RESULTS="$PWD/web/pairs-results" npx -w web playwright test -c playwright.pairs.config.ts
+            PAIRS_BEFORE_URL=http://127.0.0.1:4174 PAIRS_BEFORE_DIR="$RUNNER_TEMP/main" PAIRS_OUT="$shots" PAIRS_RESULTS="$PWD/web/pairs-results" npx -w web playwright test -c playwright.pairs.config.ts
             # After a Revenue run the description to extend is the one it just wrote. shortcut: on a Revenue and web
             # change, an edit made during the web capture is overwritten; rare, and editing again fixes it.
             if $revenue; then BODY=$(cat "$RUNNER_TEMP/body.md"); else
@@ -144,9 +190,10 @@ jobs:
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -F "body=@$RUNNER_TEMP/body.md" >/dev/null
 
       - name: Check the description has the screenshots it needs
-        if: steps.find.outputs.files != ''
+        if: steps.find.outputs.files != '' || steps.find.outputs.artboards != ''
         env:
           UI_FILES: ${{ steps.find.outputs.files }}
+          ARTBOARDS: ${{ steps.find.outputs.artboards }}
         run: |
           body=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .body)
           # Prints the text under a "### <name>" heading, up to the next heading.
@@ -158,12 +205,14 @@ jobs:
           headings=()
           grep -q '^revenue/' <<<"$UI_FILES" && headings+=(Mobile Desktop)
           grep -q '^web/' <<<"$UI_FILES" && headings+=(pt-BR)
-          (( ${#headings[@]} )) || headings+=(pt-BR English)
+          if (( ${#headings[@]} )); then :
+          elif [[ -z "$UI_FILES" ]]; then headings+=(pt-BR)
+          else headings+=(pt-BR English); fi
           missing=()
           for h in "${headings[@]}"; do has_image "$(section "$h")" || missing+=("$h"); done
           if (( ${#missing[@]} )); then
             echo "::error::This pull request changes the UI:"
-            echo "$UI_FILES"
+            echo "${UI_FILES:-$ARTBOARDS}"
             echo "::error::Add a screenshot under each heading in the description: ${missing[*]}"
             exit 1
           fi

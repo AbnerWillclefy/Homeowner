@@ -28,6 +28,7 @@ export async function connectBanks(deps: Deps, outcome: Outcome): Promise<void> 
     await deps.open({
       connectToken: token.connectToken,
       includeSandbox: token.includeSandbox,
+      ...(token.updateItem && { updateItem: token.updateItem }),
       onSuccess: async ({ item }) => {
         succeeded = true;
         const registered = await deps.register(item.id);

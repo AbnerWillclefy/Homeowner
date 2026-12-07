@@ -4,7 +4,7 @@ import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 
 type Props = Omit<ComponentProps<"div">, "title" | "children" | "hidden"> & {
-  /** A BankMark or another phrasing-content icon. */
+  /** A BankLogo or another phrasing-content icon. */
   leading?: ReactNode;
   title: string;
   subtitle?: string;
@@ -16,7 +16,7 @@ type Props = Omit<ComponentProps<"div">, "title" | "children" | "hidden"> & {
 };
 
 // shortcut: mirrors ListRow's private layout for rows with no amount; upgrade by making ListRow's cents optional.
-const grid = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-2 text-left text-text";
+const grid = "-mx-2 grid w-[calc(100%+var(--space-16))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-2 py-2 text-left text-text";
 const interactive =
   "min-h-control-lg cursor-pointer rounded-md outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 

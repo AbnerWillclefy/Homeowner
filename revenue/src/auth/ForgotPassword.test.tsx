@@ -5,7 +5,7 @@ import { renderApp } from "../testing";
 import { confirmForgotPassword, forgotPassword } from "./cognito";
 import { ForgotPassword } from "./ForgotPassword";
 
-vi.mock("./cognito", () => ({ forgotPassword: vi.fn(), confirmForgotPassword: vi.fn() }));
+vi.mock("./cognito", () => ({ forgotPassword: vi.fn(), confirmForgotPassword: vi.fn(), refreshSession: vi.fn() }));
 const send = vi.mocked(forgotPassword);
 const confirm = vi.mocked(confirmForgotPassword);
 

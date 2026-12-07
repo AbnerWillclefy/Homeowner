@@ -114,11 +114,16 @@ The Pantry is in Revenue, so these words come from `revenue/src/shared/i18n/cata
 | GLOSSARY.md term | pt-BR | pt-BR words to avoid | Note |
 |---|---|---|---|
 | Pantry | despensa ("Despensa" as the screen's name) | estoque, inventário, geladeira | The in-stock group is "Na despensa"; a deleted item "sai da despensa". |
-| Pantry item | item (plural "itens") | produto, mercadoria | "Novo item", "Editar item", "Excluir este item?". Its brand is "Marca preferida". |
-| Fixed item | sempre comprar ("Sempre comprar" as the checkbox, "sempre comprar" as the row badge) | item fixo, favorito, recorrente | Described by what it does, not named as a noun. |
-| Ran out | acabou (plural "acabaram") | esgotado, em falta, sem estoque | The button is "Acabou", the group "Acabaram", the row "acabou há {count} dias". Not "esgotado": that is the Drained Check-in level. |
+| Pantry item | item (plural "itens") | produto, mercadoria | "Novo item", "Renomear", "Editar item", "Excluir este item?". Its brand is "Marca preferida". |
+| Fixed item | sempre comprar ("Sempre comprar" as the checkbox, "sempre comprar" in the row's meta line) | item fixo, favorito, recorrente | Described by what it does, not named as a noun. |
+| Ran out | acabou (plural "acabaram") | esgotado, em falta, sem estoque | The button is "Acabou", the group "Acabaram", the row "acabou há {count} dias". Not "esgotado": that is the Drained Check-in level. A chosen day reads "Acabou em {dia}", and its button "Foi outro dia". |
 | Shopping list | lista de compras | lista de mercado, carrinho | The groceries Spending limit beside it is "limite de mercado" ("Sobra no limite de mercado"). |
 | Receipt | nota (short for "nota fiscal") | cupom, recibo, fatura | "Adicionar nota", "Ler QR da nota", "Nota já adicionada". The same word as a Transaction's Note; the two never share a screen, but the native speaker should confirm the overlap is acceptable. "Mercado" names the store ("receipt.store"). |
 | Access key | chave de acesso | código, número da nota | "Chave de acesso ou link", "Colar a chave"; "44 números, abaixo do QR". |
+| Unit kind | medir por ("Medir por" as the label, "Peso" and "Unidade" as the two choices) | tipo de unidade, tipo de medida | Whether an item's amounts are counted in grams or in units. The hint is "Ao mudar, compras em outra unidade ficam sem peso." |
+| Weight per unit | peso de 1 unidade ("Quanto pesa 1 unidade?", "Peso de 1 un (g)") | peso unitário, gramatura | Asked once for a product when a receipt line's unit differs from the item's kind; "Pular" leaves it blank and the purchase shows without weight. "un" is the short unit. |
+| Duration line | "{quantidade} dura ~{n} dias" ("500 g duram ~12 dias", "1 kg dura ~1 dia"), under the label "Duração" | dura em média, vida útil | The verb agrees with the amount as shown; the figure is the Amount of the latest purchase that has one and the days it lasts at the item's Cycle rate, and nothing shows until a Cycle counts. |
+| Purchase missing its weight | sem peso ("Sem peso" as the warning badge) | sem quantidade, sem volume | A history purchase whose amount is unknown: it is left out of the duration until corrected, and its row has "Corrigir" like every other. |
+| Amount | quantidade ("Corrigir quantidade", "Quantidade (g)", "Quantidade (un)", shown as "500 g", "1,5 kg", "2 un") | volume, peso (for a count), gramatura | What a purchase brought, in the item's unit; the Shopping list's quantities read the same way. Correcting it never changes the price. |
 
 Apple and Android labels must match what the device shows in pt-BR. They are not yet verified on a pt-BR device.

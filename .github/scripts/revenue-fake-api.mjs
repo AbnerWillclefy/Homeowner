@@ -22,13 +22,15 @@ const ROWS = [
   ["Notebook Dell", -45_000, "expense", "shopping", "Nubank Ultravioleta", 4, { number: 3, total: 10 }],
   ["Passagem LATAM", -50_000, "expense", "leisure", "Nubank Ultravioleta", 4, { number: 2, total: 6 }],
   ["Amazon", -28_990, "expense", "shopping", "Itaú Click", 3],
+  // The one expense no rule could categorise: the Categories artboards' "Sem categoria" card (the artboard dates it the 19th, after TODAY, so the fake uses the 3rd).
+  ["PIX Pagamento 8841", -4_500, "expense", null, "Itaú", 3],
 ];
 
 const SOURCES = [
-  { id: "s1", name: "Nubank Ultravioleta", bankName: "Nubank", kind: "credit_card", currency: "BRL", closeDay: 3, dueDay: 10, creditLimitCents: 1_200_000 },
-  { id: "s3", name: "Itaú Click", bankName: "Itaú", kind: "credit_card", currency: "BRL", closeDay: 28, dueDay: 6, creditLimitCents: 600_000 },
-  { id: "s2", name: "Nubank", bankName: "Nubank", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
-  { id: "s4", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
+  { itemId: "i1", id: "s1", name: "Nubank Ultravioleta", bankName: "Nubank", kind: "credit_card", currency: "BRL", closeDay: 3, dueDay: 10, creditLimitCents: 1_200_000 },
+  { itemId: "i2", id: "s3", name: "Itaú Click", bankName: "Itaú", kind: "credit_card", currency: "BRL", closeDay: 28, dueDay: 6, creditLimitCents: 600_000 },
+  { itemId: "i1", id: "s2", name: "Nubank", bankName: "Nubank", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
+  { itemId: "i2", id: "s4", name: "Itaú", bankName: "Itaú", kind: "checking", currency: "BRL", closeDay: null, dueDay: null },
 ];
 const BALANCES = { s2: 624_018, s4: 193_240 };
 const ITEMS = [
@@ -52,7 +54,9 @@ const hoursBeforeMidday = (today, hours) => new Date(Date.parse(`${today}T12:00:
 /** The artboard's November in any month, same days of the month (all on or before TODAY's). */
 function transactions(month) {
   const rows = ROWS.map(([description, amountCents, type, spendingCategory, sourceName, day, installment = null], i) => ({
-    id: `t${i + 1}`, sourceId: SOURCE_ID[sourceName], postedOn: `${month}-${pad(day)}`, countsOn: `${month}-${pad(day)}`, description, sourceName, amountCents, currency: "BRL", type, spendingCategory,
+    id: `t${i + 1}`, sourceId: SOURCE_ID[sourceName], postedOn: `${month}-${pad(day)}`, countsOn: `${month}-${pad(day)}`, description, sourceName, amountCents, currency: "BRL", type, spendingCategory: spendingCategory ?? (type === "expense" ? "other" : null),
+    // The API files an expense no rule could categorise under "other", marked "fallback"; the Categories screen's "Sem categoria" card reads the mark.
+    categorySetBy: type !== "expense" ? null : spendingCategory ? "auto" : "fallback",
     installment, note: null,
   }));
   return {
@@ -149,18 +153,18 @@ function bills(month, today) {
 
 const daysAgo = (today, days) => new Date(Date.parse(`${today}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 
-/** Three items that ran out and four in stock, one always bought and one never bought: both states, both marks. */
+/** Three items that ran out and four in stock, one always bought and one never bought: both states, both marks. Rice is the artboards' weight item (5 kg last ~22 days); an item with a duration also has its reference amount, in grams for weight and thousandths for count. */
 function pantry(today) {
-  const item = (id, name, over = {}) => ({ id, name, preferredBrand: null, fixed: false, state: "in_stock", ...over });
+  const item = (id, name, over = {}) => ({ id, name, preferredBrand: null, fixed: false, state: "in_stock", unitKind: "weight", ...over });
   return {
     items: [
-      item("p1", "Leite", { state: "ran_out", ranOutOn: daysAgo(today, 2) }),
+      item("p1", "Leite", { unitKind: "count", state: "ran_out", ranOutOn: daysAgo(today, 2) }),
       item("p2", "Café", { state: "ran_out", ranOutOn: daysAgo(today, 5) }),
       item("p3", "Sabão em pó", { state: "ran_out", ranOutOn: daysAgo(today, 9) }),
-      item("p4", "Arroz", { preferredBrand: "Tio João", fixed: true, avgDurationDays: 22 }),
-      item("p5", "Feijão", { avgDurationDays: 18 }),
-      item("p6", "Azeite"),
-      item("p7", "Queijo minas", { avgDurationDays: 9 }),
+      item("p4", "Arroz", { preferredBrand: "Tio João", fixed: true, avgDurationDays: 22, durationAmountMilli: 5000 }),
+      item("p5", "Feijão", { avgDurationDays: 18, durationAmountMilli: 1000 }),
+      item("p6", "Azeite", { unitKind: null }),
+      item("p7", "Queijo minas", { avgDurationDays: 9, durationAmountMilli: 500 }),
     ],
   };
 }
@@ -183,15 +187,19 @@ function shoppingList() {
   return { items, expectedTotalCents: items.reduce((sum, i) => sum + (i.priceCents ?? 0), 0), groceriesLeftCents: 15_849 };
 }
 
-/** One item's detail: six purchases at two stores, newest first, from R$ 24 to R$ 27,90. Prices are per unit. */
+/** One item's detail: MobilePantryItem's four purchases at two stores, newest first. A weight item buys 5 or 10 kg (grams), a count item 1 or 2 units (thousandths); a line total is what the artboard shows. `unitPriceCents` is per unit (the line total over the units bought), so the chart runs from R$ 24 to R$ 27,90 as the artboard's does. */
 function pantryItem(id, today) {
   const row = pantry(today).items.find((i) => i.id === id);
   if (!row) return null;
-  const buys = [[9, 2790, "Mercado Bom Preço"], [40, 2490, "Atacadão"], [68, 2650, "Mercado Bom Preço"], [95, 2400, "Atacadão"], [130, 2590, "Mercado Bom Preço"], [160, 2790, "Mercado Bom Preço"]];
+  const weight = row.unitKind !== "count";
+  const buys = [[9, 2790, "Mercado Bom Preço", 5, 1], [40, 4980, "Atacadão", 10, 2], [68, 2650, "Mercado Bom Preço", 5, 1], [95, 2400, "Atacadão", 5, 1]];
   return {
     item: { ...row, lastPriceCents: 2790 },
     avgDurationDays: row.avgDurationDays ?? null,
-    prices: buys.map(([days, unitPriceCents, storeName]) => ({ issuedOn: daysAgo(today, days), unitPriceCents, storeName })),
+    prices: buys.map(([days, totalCents, storeName, kg, units], i) => ({
+      issuedOn: daysAgo(today, days), unitPriceCents: Math.round(totalCents / units), storeName,
+      receiptId: `r${i + 1}`, n: 1, unit: weight ? "KG" : "UN", amountMilli: weight ? kg * 1000 : units * 1000, totalCents,
+    })),
   };
 }
 
@@ -302,6 +310,8 @@ export function answer(method, url, today = TODAY) {
   if (route === "GET /me/finance/pantry") return { status: 200, body: pantry(today) };
   if (route === "GET /me/finance/pantry/list") return { status: 200, body: shoppingList() };
   if (/^PUT \/me\/finance\/pantry\/list\/[^/]+$/.test(route)) return { status: 204, body: {} };
+  if (/^PUT \/me\/finance\/pantry\/receipts\/[^/]+\/lines\/\d+\/amount$/.test(route)) return { status: 204, body: {} };
+  if (/^POST \/me\/finance\/pantry\/items\/[^/]+\/run-outs$/.test(route) || /^PATCH \/me\/finance\/pantry\/items\/[^/]+\/run-outs\/latest$/.test(route)) return { status: 204, body: {} };
   const itemRead = /^GET \/me\/finance\/pantry\/items\/([^/]+)$/.exec(route);
   if (itemRead) {
     const body = pantryItem(decodeURIComponent(itemRead[1]), today);

@@ -230,11 +230,27 @@ A Pantry item the User always buys, so it is on every Shopping list whether or n
 _Avoid_: Staple, Favourite, Recurring item
 
 **Ran out**:
-The state of a Pantry item the User marked as finished ("Acabou") after its latest purchase. It is never stored: it holds while the latest run-out is later than the latest purchase, so a purchase on a later day puts the item back in stock, and a run-out on the purchase day does not count. There is no "running low". From the run-outs and purchases the app derives how many days an item usually lasts.
+The state of a Pantry item the User marked as finished ("Acabou") after its latest purchase. It is never stored: it holds while the latest run-out is later than the latest purchase, so a purchase on a later day puts the item back in stock, and a run-out on the purchase day does not count. There is no "running low". The run-out is today unless the User picks another day ("Foi outro dia"), and the current one can be re-dated; either day falls after the latest purchase and no later than today.
 _Avoid_: Out of stock, Empty, Finished, Running low
 
+**Unit kind**:
+How a Pantry item's Amounts are counted: weight (in grams) or count (in units). The first receipt line matched to the item suggests it (`KG` is weight, any other unit count), and the User can change it ("Medir por"). Changing it leaves earlier purchases in the other unit missing their Amount unless a Weight per unit converts them.
+_Avoid_: Unit type, Measure
+
+**Amount**:
+What one purchase of a Pantry item brought, in its Unit kind. It is worked out on every read, never stored: the User's correction if made in the current kind, else the receipt line's quantity when its unit fits the kind, else that quantity converted by the product's Weight per unit, else it is missing ("Sem peso"). Correcting an Amount never changes the price.
+_Avoid_: Volume, Size
+
+**Weight per unit**:
+The grams one unit of a product weighs, given by the User when a receipt line's unit does not fit the item's Unit kind. It is remembered for the product (the receipt line's description), so it converts that product's later and earlier purchases alike.
+_Avoid_: Unit weight, Grammage
+
+**Cycle**:
+One stretch of a Pantry item's use: from the first purchase after a run-out to the next run-out, holding every purchase in between; a purchase on a run-out's day starts the next cycle. A cycle with no purchase, or with a purchase missing its Amount, is left out. The item's duration is the counted cycles' total days over their total Amount, shown for the Amount of its latest purchase that has one ("500 g duram ~12 dias"); with no counted cycle there is none ([ADR 0033](docs/adr/0033-a-pantry-items-duration-is-days-per-amount-over-whole-cycles.md)).
+_Avoid_: Period, Average duration
+
 **Shopping list**:
-The next shopping trip's list, built by the app: every Pantry item that Ran out and every Fixed item, with a quantity (the User's, else the last bought, else one unit), the last price paid and the expected total. The User can change a quantity or remove an item until it is next bought. Ticking items off in the store stays on that device.
+The next shopping trip's list, built by the app: every Pantry item that Ran out and every Fixed item, with a quantity in the item's Unit kind (the User's, else the Amount of the latest purchase that has one, else one unit), a price scaled from that purchase's line total and the expected total over the priced rows. The User can change a quantity or remove an item until it is next bought. Ticking items off in the store stays on that device.
 _Avoid_: Grocery list, Cart, Order
 
 **Receipt**:

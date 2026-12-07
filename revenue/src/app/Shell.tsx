@@ -1,5 +1,5 @@
 import { BottomBar, Button, Sidebar, SidebarBrand, type NavItem } from "@homeowner/bedrock";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, RefreshCw } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useOpenBills } from "../domains/bills/hooks/useOpenBills";
 import { useUpdatedNote } from "../domains/sources/hooks/useUpdatedNote";
@@ -49,6 +49,7 @@ function Frame() {
   const under: Record<string, Screen[]> = { [PLAN.path]: PLAN_ROWS, [MORE.path]: MORE_ROWS.flat() };
   const tab = (s: Screen): NavItem => ({
     ...item(s),
+    icon: s.tabIcon ?? s.icon,
     // The Sidebar keeps "Visão geral"; the first tab is "Início".
     label: t(s === OVERVIEW ? "nav.home" : s.label),
     current: s.path === pathname || !!under[s.path]?.some((r) => pathname.startsWith(`${r.path}/`) || r.path === pathname),
@@ -68,7 +69,14 @@ function Frame() {
           <Sidebar
             label={t("nav.label")}
             brand={<SidebarBrand name={t("app.name")} />}
-            note={updated}
+            note={
+              updated && (
+                <span className="flex items-center gap-2">
+                  <RefreshCw aria-hidden className="size-3" />
+                  {updated}
+                </span>
+              )
+            }
             groups={NAV_GROUPS.map((g) => ({ label: t(g.label), items: g.screens.map(item) }))}
             footer={NAV_FOOTER.map(item)}
             onNavigate={(href) => void navigate(href)}

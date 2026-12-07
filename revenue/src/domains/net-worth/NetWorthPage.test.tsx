@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,11 +27,22 @@ const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: 
 const full = (n: number) => Array.from({ length: n }, (_, i) => ({ day: `2030-01-${String(i + 1).padStart(2, "0")}`, cents: 1000 + i }));
 
 const SAVINGS = { investments: [{ name: "Tesouro Selic" }, { name: "CDB Azul" }] } as unknown as goalsApi.Savings;
-const src = (name: string, kind: string) => ({ id: name, name, bankName: name, kind, currency: "BRL", closeDay: null, dueDay: null });
+const src = (name: string, kind: string) => ({ id: name, itemId: "i1", name, bankName: name, kind, currency: "BRL", closeDay: null, dueDay: null });
 const SOURCES: sourcesApi.SourcesStatus = { sources: [src("Itaú", "checking"), src("Nubank", "checking"), src("Nubank Card", "credit_card")], items: [], importing: false, lastSyncedAt: null };
 
 const open = (options: Parameters<typeof renderApp>[1] = {}) =>
   renderApp(<HideValuesProvider><NetWorthPage /></HideValuesProvider>, { path: "/net-worth", locale: "en", ...options });
+
+/** Runs `fn` with the desktop media query matching, as the phone is what jsdom gives by default. */
+async function onDesktop(fn: () => Promise<void>) {
+  const mm = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: q.includes("1024"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  try {
+    await fn();
+  } finally {
+    window.matchMedia = mm;
+  }
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -54,7 +65,7 @@ describe("the screen", () => {
     open();
     expect(await screen.findAllByText("R$10,000.00")).toHaveLength(2); // the hero and the sum line
     const how = screen.getByRole("region", { name: "How the number is made" });
-    const lines = within(how).getAllByText(/R\$/).map((n) => n.textContent);
+    const lines = within(how).getAllByText(/^R\$/).map((n) => n.textContent);
     expect(lines).toEqual(["R$6,000.00", "R$5,000.00", "R$1,000.00", "R$10,000.00"]);
     expect(6_000_00 + 5_000_00 - 1_000_00).toBe(DATA.today!.totalCents);
     const from = screen.getByRole("region", { name: "Where it comes from" });
@@ -111,15 +122,28 @@ describe("the screen", () => {
   it("reads the series change next to the chart with its basis, not as the change of the total", async () => {
     vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: full(30).map((p, i) => ({ ...p, cents: i === 0 ? 1_050_000 : i === 29 ? 1_100_000 : p.cents })) });
     open();
-    const change = await screen.findByText("+R$500.00 · +4.8%");
-    expect(change.parentElement!.textContent).toContain("Balances + investments, without card bills");
-    expect(screen.getByText("Last 30 days")).toBeTruthy();
+    await screen.findByText(/^\+R\$500\.00 · \+4\.8%/);
+    expect(screen.queryByText("Last 30 days")).toBeNull();
+    cleanup();
+    await onDesktop(async () => {
+      open();
+      await screen.findByText(/^\+R\$500\.00 · \+4\.8%/);
+      expect(screen.getByText("Last 30 days")).toBeTruthy();
+    });
   });
 
   it("shows no percent when the first point is zero", async () => {
     vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: [{ day: "2030-01-09", cents: 0 }, { day: "2030-01-10", cents: 50_000 }] });
     open();
-    expect(await screen.findByText("+R$500.00")).toBeTruthy();
+    expect(await screen.findByText("+R$500.00 in 30 days")).toBeTruthy();
+  });
+
+  it("on the phone draws no change badge when values are hidden and the first point is zero", async () => {
+    localStorage.setItem(HIDE_VALUES_STORAGE_KEY, "1");
+    vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: [{ day: "2030-01-09", cents: 0 }, { day: "2030-01-10", cents: 50_000 }] });
+    open();
+    await screen.findByRole("region", { name: "Where it comes from" });
+    expect(screen.queryByText(/in 30 days$/)).toBeNull();
   });
 
   it("hides every amount, the chart's too, while values are hidden", async () => {
@@ -134,7 +158,61 @@ describe("the screen", () => {
   it("labels the line as balances plus Investments without card bills, and says what the gap to the headline is", async () => {
     open();
     expect((await screen.findByRole("img", { name: /Balances \+ investments, without card bills/ })).getAttribute("aria-label")).toContain("R$11,000.00");
-    expect(screen.getByText(/last point.*card bills.*R\$1,000\.00/i)).toBeTruthy();
+    expect(screen.getByText(/does not subtract the open card bills.*ends R\$1,000\.00 higher/i)).toBeTruthy();
+  });
+
+  it.each([
+    ["a fall in the accounts", { monthChange: { balancesCents: -20_000, investmentsCents: 50_000, totalCents: 30_000 } }, "-R$200.00 this month", "bg-surface-hover"],
+    ["a rise in the accounts", {}, "+R$200.00 this month", "bg-positive-soft"],
+    ["a falling series", { series: [{ day: "2030-01-09", cents: 1_100_000 }, { day: "2030-01-10", cents: 1_050_000 }] }, "-R$500.00", "bg-surface-hover"],
+  ])("never uses the warning tone: %s", async (_name, patch, text, tone) => {
+    vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, ...patch });
+    open();
+    await screen.findByRole("region", { name: "Where it comes from" });
+    const badge = screen.getAllByText((c, el) => el!.tagName === "SPAN" && c.includes(text) && el!.className.includes("rounded-full"))[0]!;
+    expect(badge.className).toContain(tone);
+    expect(badge.className).not.toContain("warning");
+  });
+
+  it("draws one dot at the end of the line", async () => {
+    const { container } = open();
+    await screen.findByRole("img", { name: /Balances/ });
+    expect(container.querySelectorAll(".net-worth-end-dot")).toHaveLength(1);
+  });
+
+  it("on the phone, puts the gap note in the card that explains the number, and on desktop the exclusions and the history start", async () => {
+    const { unmount } = open();
+    const how = await screen.findByRole("region", { name: "How the number is made" });
+    expect(within(how).getByText(/ends R\$1,000\.00 higher/)).toBeTruthy();
+    expect(within(how).queryByText(/Future instalments/)).toBeNull();
+    unmount();
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("1024"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      open();
+      const desk = await screen.findByRole("region", { name: "How the number is made" });
+      expect(within(desk).getByText(/Future instalments are left out.*history starts on Jan 9/)).toBeTruthy();
+      expect(within(desk).queryByText(/ends R\$/)).toBeNull();
+      cleanup();
+      vi.mocked(api.getNetWorth).mockResolvedValue({ ...DATA, series: full(30) });
+      open();
+      const fullDesk = await screen.findByRole("region", { name: "How the number is made" });
+      expect(within(fullDesk).getByText(/Future instalments are left out/)).toBeTruthy();
+      expect(within(fullDesk).queryByText(/history starts on/)).toBeNull();
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+
+  it("puts the period in the change badge on the phone only", async () => {
+    const { unmount } = open();
+    expect(await screen.findByText(/ in 30 days$/)).toBeTruthy();
+    unmount();
+    await onDesktop(async () => {
+      open();
+      await screen.findByRole("img", { name: /Balances/ });
+      expect(screen.queryByText(/ in 30 days$/)).toBeNull();
+    });
   });
 
   it("holds the series in a table", async () => {
@@ -171,9 +249,11 @@ describe("the screen", () => {
   });
 
   it("with a series shorter than the range, draws the points it has and notes the start", async () => {
-    open();
-    expect(await screen.findByText(/history starts at your first sync/i)).toBeTruthy();
-    expect(screen.getByRole("img", { name: /Balances/ })).toBeTruthy();
+    await onDesktop(async () => {
+      open();
+      expect(await screen.findByText(/history starts at your first sync/i)).toBeTruthy();
+      expect(screen.getByRole("img", { name: /Balances/ })).toBeTruthy();
+    });
   });
 
   it("with a full series, shows no start note", async () => {
@@ -202,7 +282,7 @@ describe("the screen", () => {
 
   it("speaks pt-BR", async () => {
     open({ locale: "pt-BR" });
-    expect(await screen.findByText("Saldos + investimentos, sem faturas")).toBeTruthy();
+    expect(await screen.findByText("Patrimônio hoje")).toBeTruthy();
   });
 });
 

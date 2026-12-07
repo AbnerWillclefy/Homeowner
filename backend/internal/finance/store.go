@@ -111,6 +111,8 @@ type NewSource struct {
 // Calling it again changes no row count: the Item keeps its row (its status and name are refreshed) and each
 // Source is refreshed in place, except a card's bill days, which Pluggy fills
 // only while the card has none, and a card's credit limit, kept when Pluggy sends none.
+// A repeat also restarts that Item's import, so the next syncs re-read 12
+// months; the User's other Items keep their state.
 func (s *Store) ConnectItem(ctx context.Context, userID, pluggyItemID string, now time.Time, item pluggy.Item, sources []NewSource) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -121,9 +123,15 @@ func (s *Store) ConnectItem(ctx context.Context, userID, pluggyItemID string, no
 	// DO UPDATE with the same value, so RETURNING gives the id on a repeat too.
 	err = tx.QueryRow(ctx, `
 		INSERT INTO finance_items (user_id, pluggy_item_id, connected_at, status, execution_status, connector_name) VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (user_id, pluggy_item_id) DO UPDATE SET status = EXCLUDED.status, execution_status = EXCLUDED.execution_status, connector_name = EXCLUDED.connector_name
+		ON CONFLICT (user_id, pluggy_item_id) DO UPDATE SET status = EXCLUDED.status, execution_status = EXCLUDED.execution_status, connector_name = EXCLUDED.connector_name,
+			import_complete = false
 		RETURNING id`, userID, pluggyItemID, now, item.Status, item.ExecutionStatus, item.ConnectorName).Scan(&itemID)
 	if err != nil {
+		return err
+	}
+	// By item_id, not the accounts sent: a Source the bank no longer lists still restarts.
+	// shortcut: a sync finishing over a reconnect undoes the restart; re-check it like recipientsChanged if a User reports missing rows after reconnecting.
+	if _, err = tx.Exec(ctx, `UPDATE finance_sources SET import_cursor = NULL WHERE item_id = $1`, itemID); err != nil {
 		return err
 	}
 	for _, src := range sources {
@@ -151,10 +159,28 @@ func (s *Store) SetItemStatus(ctx context.Context, itemID string, item pluggy.It
 	return err
 }
 
+// DeleteItem deletes one of the User's Items; the foreign keys remove its
+// Sources, Transactions, card bills, balances and Pluggy Investments. found is
+// false for another User's Item and an unknown one. The Item at Pluggy is untouched.
+func (s *Store) DeleteItem(ctx context.Context, userID, itemID string) (found bool, err error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM finance_items WHERE id = $1 AND user_id = $2`, itemID, userID)
+	return tag.RowsAffected() == 1, err
+}
+
+// ItemPluggyID is the Pluggy item id of one of the User's Items; found is
+// false for another User's Item and an unknown one.
+func (s *Store) ItemPluggyID(ctx context.Context, userID, itemID string) (pluggyID string, found bool, err error) {
+	err = s.db.QueryRow(ctx, `SELECT pluggy_item_id FROM finance_items WHERE id = $1 AND user_id = $2`, itemID, userID).Scan(&pluggyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return pluggyID, err == nil, err
+}
+
 // Overview reads the whole status body: Sources, import state and credentials flag.
 func (s *Store) Overview(ctx context.Context, userID string) (StatusResponse, error) {
 	out := StatusResponse{Sources: []SourceResponse{}, Items: []ItemResponse{}}
-	rows, err := s.db.Query(ctx, `SELECT s.id, COALESCE(s.display_name, s.name) AS shown, s.name, s.kind, s.currency, s.bill_close_day, s.bill_due_day,
+	rows, err := s.db.Query(ctx, `SELECT s.id, s.item_id, COALESCE(s.display_name, s.name) AS shown, s.name, s.kind, s.currency, s.bill_close_day, s.bill_due_day,
 			b.balance_cents, to_char(b.day, 'YYYY-MM-DD'), s.credit_limit_cents
 		FROM finance_sources s
 		LEFT JOIN LATERAL (SELECT day, balance_cents FROM finance_source_balances WHERE source_id = s.id ORDER BY day DESC LIMIT 1) b ON true
@@ -165,7 +191,7 @@ func (s *Store) Overview(ctx context.Context, userID string) (StatusResponse, er
 	defer rows.Close()
 	for rows.Next() {
 		var src SourceResponse
-		if err := rows.Scan(&src.ID, &src.Name, &src.BankName, &src.Kind, &src.Currency, &src.CloseDay, &src.DueDay, &src.BalanceCents, &src.BalanceOn, &src.CreditLimitCents); err != nil {
+		if err := rows.Scan(&src.ID, &src.ItemID, &src.Name, &src.BankName, &src.Kind, &src.Currency, &src.CloseDay, &src.DueDay, &src.BalanceCents, &src.BalanceOn, &src.CreditLimitCents); err != nil {
 			return out, err
 		}
 		out.Sources = append(out.Sources, src)
