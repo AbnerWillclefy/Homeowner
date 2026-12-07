@@ -1,8 +1,8 @@
 name: ui-screenshots
 
 # A pull request that changes the UI shows it in its description, under headings this check fills in itself:
-# the web app's screens in pt-BR and dark theme next to their artboards under "### pt-BR" (web/e2e/pairs, against the
-# e2e fakes), Revenue's under "### Mobile" and "### Desktop" (against .github/scripts/revenue-fake-api.mjs), and a
+# the web app's screens in pt-BR and dark theme under "### pt-BR" as Before (main, built in a second worktree), After
+# and the artboard, with the changed elements outlined in red (web/e2e/pairs, against the e2e fakes), Revenue's under "### Mobile" and "### Desktop" (against .github/scripts/revenue-fake-api.mjs), and a
 # Bedrock-only change under "### pt-BR" and "### English" (from the showcase). The implement runner has no browser,
 # so agent pull requests arrived without them.
 # When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
@@ -23,7 +23,7 @@ jobs:
   ui-screenshots:
     name: ui-screenshots
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
@@ -69,12 +69,26 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.find.outputs.shoot
+        with:
+          fetch-depth: 2 # the pull request's merge commit: HEAD^1 is main, for the Before shots
       - uses: actions/setup-node@v4
         if: steps.find.outputs.shoot
         with:
           node-version-file: bedrock/.nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
+
+      # Its own step: a broken main build is not the engineer's to fix (ui-screenshots-fix.sh sends it to needs-human).
+      - name: Build main for the Before shots
+        if: steps.find.outputs.shoot && contains(steps.find.outputs.apps, 'web')
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/main" HEAD^1
+          cd "$RUNNER_TEMP/main"
+          npm ci
+          npm run build:e2e -w web
+          (cd web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:4174 >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:4174 >/dev/null
 
       - name: Screenshot the changed Bedrock sections, Revenue screens or web screens
         if: steps.find.outputs.shoot
@@ -129,7 +143,7 @@ jobs:
             npm run build:e2e -w web
             npx -w web playwright install chromium
             rm -rf web/pairs-results
-            PAIRS_OUT="$shots" PAIRS_RESULTS="$PWD/web/pairs-results" npx -w web playwright test -c playwright.pairs.config.ts
+            PAIRS_BEFORE_URL=http://127.0.0.1:4174 PAIRS_BEFORE_DIR="$RUNNER_TEMP/main" PAIRS_OUT="$shots" PAIRS_RESULTS="$PWD/web/pairs-results" npx -w web playwright test -c playwright.pairs.config.ts
             # After a Revenue run the description to extend is the one it just wrote. shortcut: on a Revenue and web
             # change, an edit made during the web capture is overwritten; rare, and editing again fixes it.
             if $revenue; then BODY=$(cat "$RUNNER_TEMP/body.md"); else

@@ -155,7 +155,7 @@ CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run buil
 ### Design pairs
 
 A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
-theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as an After / Artboard table under `### pt-BR`.
+theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as a Before (main) / After / Artboard table with the changed elements outlined in red under `### pt-BR`.
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. A screen at 390px that scrolls sideways fails the check
 and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).

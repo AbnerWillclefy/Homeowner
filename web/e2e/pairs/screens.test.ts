@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OPENERS } from "./openers";
-import { AXE_EXEMPT, changedArtboards, MAX_AXE_EXEMPT, MAX_EXEMPT, OVERFLOW_EXEMPT, SCREENS, STATES } from "./screens";
+import { AXE_EXEMPT, captionOf, changedArtboards, MAX_AXE_EXEMPT, MAX_EXEMPT, OVERFLOW_EXEMPT, SCREENS, STATES, type Screen } from "./screens";
 
 const ARTBOARD_DIR = new URL("../../../docs/design/homeowner/", import.meta.url);
 const DOMAINS_DIR = new URL("../../src/domains/", import.meta.url);
@@ -98,5 +98,19 @@ describe("the axe exemptions", () => {
   it("only shrink: at most the recorded count, and each names an artboard", () => {
     expect(AXE_EXEMPT.size).toBeLessThanOrEqual(MAX_AXE_EXEMPT);
     for (const name of AXE_EXEMPT) expect(Object.keys(SCREENS)).toContain(name);
+  });
+});
+
+describe("captionOf", () => {
+  it("names the data and the state, and leaves the defaults out", () => {
+    expect(captionOf(SCREENS["HistoryEmpty"] as Screen)).toBe("data=no-history · state=home-history");
+    expect(captionOf(SCREENS["Main"] as Screen)).toBe("default");
+    expect(captionOf(SCREENS["TaskSheet"] as Screen)).toBe("state=task");
+    expect(captionOf({ path: "/", domains: [], data: "default" })).toBe("default");
+  });
+
+  it("gives every screen a caption", () => {
+    expect(screens.length).toBeGreaterThan(0);
+    for (const s of screens) expect(captionOf(s), s.name).not.toBe("");
   });
 });
