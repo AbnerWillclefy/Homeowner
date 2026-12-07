@@ -1,4 +1,4 @@
-import { Card } from "@homeowner/bedrock";
+import { Card, List } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -20,7 +20,7 @@ export function AccountsCard({ sources, desktop }: { sources: Source[]; desktop:
         <h2 id="sources-accounts" className="card-label text-text-muted">{t("sources.group.accounts")}</h2>
         {known.length > 0 && <Amount cents={known.reduce((a, b) => a + b, 0)} size="sm" locale={locale} {...hidden} />}
       </div>
-      <ul className="divide-y divide-border">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {lines.map(({ source, balance }) => (
           <li key={source.id}>
             <RenameSource
@@ -43,7 +43,7 @@ export function AccountsCard({ sources, desktop }: { sources: Source[]; desktop:
             />
           </li>
         ))}
-      </ul>
+      </List>
     </Card>
   );
 }

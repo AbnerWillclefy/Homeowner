@@ -1,4 +1,4 @@
-import { Badge, Button, Card } from "@homeowner/bedrock";
+import { Badge, Button, Card, List } from "@homeowner/bedrock";
 import { Check, TriangleAlert } from "lucide-react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { BankItem, Source } from "../api";
@@ -20,7 +20,7 @@ export function BanksCard({ items, sources, reconnect, desktop }: Props) {
   return (
     <Card variant={desktop ? "default" : "compact"} role="group" aria-labelledby="sources-banks">
       <h2 id="sources-banks" className="card-label text-text-muted">{t("sources.banks.title")}</h2>
-      <ul className="divide-y divide-border">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {items.map((item) => {
           const name = item.bankName ?? t("sources.banks.unnamed");
           return (
@@ -39,7 +39,7 @@ export function BanksCard({ items, sources, reconnect, desktop }: Props) {
             </li>
           );
         })}
-      </ul>
+      </List>
       {reconnect && items.filter((i) => i.status === "reconnect").map((item) => (
         <div key={item.id} className="flex flex-col gap-2">
           <span className="caption text-text-muted">{t("sources.banks.reconnectNote", { bank: item.bankName ?? t("plan.sources.aBank") })}</span>
