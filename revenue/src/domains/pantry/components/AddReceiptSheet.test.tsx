@@ -20,8 +20,8 @@ vi.mock("../logic/downsize", () => ({ decodeFile: vi.fn(async () => ({ width: 1,
 
 const { default: jsQR } = await import("jsqr");
 
-const item = (id: string, name: string, brand: string | null = null): PantryItem => ({ id, name, preferredBrand: brand, fixed: false, state: "in_stock", ranOutOn: null });
-const RICE = item("p1", "Arroz", "Tio João");
+const item = (id: string, name: string, brand: string | null = null, unitKind: PantryItem["unitKind"] = "count"): PantryItem => ({ id, name, preferredBrand: brand, fixed: false, state: "in_stock", ranOutOn: null, unitKind });
+const RICE = item("p1", "Arroz", "Tio João", "weight");
 const COFFEE = item("p2", "Café");
 const line = (n: number, over: Partial<ReceiptLine> = {}): ReceiptLine => ({ n, description: `PRODUTO ${n}`, quantityMilli: 1000, unit: "UN", unitPriceCents: 2790, totalCents: 2790, itemId: null, ignored: false, ...over });
 const receipt = (lines: ReceiptLine[]): Receipt => ({ id: "r1", storeName: "Bom Preço", issuedOn: "2030-01-02", totalCents: 5580, readBy: "sefaz", lines });
@@ -172,6 +172,97 @@ describe("matching a line", () => {
     expect(screen.getByText("2 of 2")).toBeTruthy();
   });
 
+  describe("the weight of one unit", () => {
+    // PRODUTO 2 is a UN line; Arroz is counted by weight, Café by unit, Sal has no kind yet.
+    const MATCHED = receipt([line(1, { itemId: "p9" }), line(2, { itemId: "p1" }), line(3)]);
+    beforeEach(() => pantry.mockResolvedValue([RICE, COFFEE, item("p3", "Sal", null, null)]));
+    const pickRice = async () => {
+      await onMatching();
+      match.mockResolvedValue({ kind: "ok", receipt: MATCHED });
+      await userEvent.click(screen.getByRole("button", { name: "Choose Arroz, Tio João" }));
+    };
+
+    it("asks for the weight of one unit, without writing, when the line's unit differs from the item's kind", async () => {
+      await pickRice();
+      expect(await screen.findByText("How much does 1 unit weigh?")).toBeTruthy();
+      expect(match).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "New item" })).toBeNull();
+    });
+
+    it("sends the weight with the match", async () => {
+      await pickRice();
+      await userEvent.type(await screen.findByRole("textbox", { name: "Weight of 1 pc (g)" }), "500");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(match).toHaveBeenCalledWith("r1", 2, { itemId: "p1", gramsPerUnit: 500 });
+      expect(await screen.findByText("PRODUTO 3")).toBeTruthy();
+    });
+
+    it("sends the match with no weight on Skip", async () => {
+      await pickRice();
+      await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+      expect(match).toHaveBeenCalledWith("r1", 2, { itemId: "p1" });
+    });
+
+    it("goes back to the pick list from Back, without writing", async () => {
+      await pickRice();
+      await userEvent.click(await screen.findByRole("button", { name: "Back" }));
+      expect(screen.getByRole("button", { name: "New item" })).toBeTruthy();
+      expect(match).not.toHaveBeenCalled();
+    });
+
+    it.each([["0"], ["100001"], [""], ["2,5"]])("refuses %j with a field error and sends nothing", async (typed) => {
+      await pickRice();
+      const field = await screen.findByRole("textbox", { name: "Weight of 1 pc (g)" });
+      if (typed) await userEvent.type(field, typed);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("Use a whole number from 1 to 100,000.")).toBeTruthy();
+      expect(match).not.toHaveBeenCalled();
+    });
+
+    it("accepts the 100 000 limit", async () => {
+      await pickRice();
+      await userEvent.type(await screen.findByRole("textbox", { name: "Weight of 1 pc (g)" }), "100000");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(match).toHaveBeenCalledWith("r1", 2, { itemId: "p1", gramsPerUnit: 100_000 });
+    });
+
+    it("writes at once for an item of the same kind or with no kind", async () => {
+      await onMatching();
+      match.mockResolvedValue({ kind: "ok", receipt: receipt([line(1, { itemId: "p9" }), line(2, { itemId: "p2" }), line(3)]) });
+      await userEvent.click(screen.getByRole("button", { name: "Choose Café" }));
+      expect(match).toHaveBeenLastCalledWith("r1", 2, { itemId: "p2" });
+      await screen.findByText("PRODUTO 3");
+      await userEvent.click(screen.getByRole("button", { name: "Choose Sal" }));
+      expect(match).toHaveBeenLastCalledWith("r1", 3, { itemId: "p3" });
+      expect(screen.queryByText("How much does 1 unit weigh?")).toBeNull();
+    });
+
+    it("asks a count item for the weight of a KG line, and starts the next line without the step", async () => {
+      await onMatching(receipt([line(1, { itemId: "p9" }), line(2, { unit: "KG" }), line(3)]));
+      await userEvent.click(screen.getByRole("button", { name: "Choose Café" }));
+      expect(await screen.findByText("How much does 1 unit weigh?")).toBeTruthy();
+      expect(match).not.toHaveBeenCalled();
+    });
+
+    it("never asks for a new item", async () => {
+      await onMatching();
+      match.mockResolvedValue({ kind: "ok", receipt: MATCHED });
+      await userEvent.click(screen.getByRole("button", { name: "New item" }));
+      await userEvent.type(screen.getByRole("textbox", { name: "Item name" }), "Sal");
+      await userEvent.click(screen.getByRole("button", { name: "Create and use" }));
+      expect(match).toHaveBeenCalledWith("r1", 2, { newItem: { name: "Sal", brand: null } });
+      expect(screen.queryByText("How much does 1 unit weigh?")).toBeNull();
+    });
+
+    it("starts the next line on the pick list, not the weight step", async () => {
+      await pickRice();
+      await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+      await screen.findByText("PRODUTO 3");
+      expect(screen.queryByText("How much does 1 unit weigh?")).toBeNull();
+      expect(screen.getByRole("button", { name: "New item" })).toBeTruthy();
+    });
+  });
+
   it("creates a new item with a name and brand", async () => {
     await onMatching();
     match.mockResolvedValue({ kind: "ok", receipt: receipt([line(1, { itemId: "p9" }), line(2, { itemId: "n1" }), line(3)]) });
@@ -211,9 +302,9 @@ describe("matching a line", () => {
     await userEvent.click(screen.getByRole("button", { name: "Not a pantry item" }));
     expect(match).toHaveBeenCalledWith("r1", 2, { ignore: true });
     await screen.findByText("PRODUTO 3");
-    match.mockResolvedValueOnce({ kind: "ok", receipt: receipt([line(1, { itemId: "p9" }), line(2, { ignored: true }), line(3, { itemId: "p1" })]) });
-    await userEvent.click(screen.getByRole("button", { name: "Choose Arroz, Tio João" }));
-    expect(match).toHaveBeenLastCalledWith("r1", 3, { itemId: "p1" });
+    match.mockResolvedValueOnce({ kind: "ok", receipt: receipt([line(1, { itemId: "p9" }), line(2, { ignored: true }), line(3, { itemId: "p2" })]) });
+    await userEvent.click(screen.getByRole("button", { name: "Choose Café" }));
+    expect(match).toHaveBeenLastCalledWith("r1", 3, { itemId: "p2" });
     expect(await screen.findByText("All recognised")).toBeTruthy();
     expect(screen.getByText("2 items updated.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));

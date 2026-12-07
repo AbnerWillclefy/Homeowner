@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AddReceiptResult, Receipt, ReceiptDraft, ReceiptLine } from "../api";
-import { currentLine, quantityText, reduce, START, type Step } from "./addReceipt";
+import type { AddReceiptResult, PantryItem, Receipt, ReceiptDraft, ReceiptLine } from "../api";
+import { currentLine, gramsPerUnitOf, needsWeight, quantityText, reduce, START, type Step } from "./addReceipt";
 
 const line = (n: number, over: Partial<ReceiptLine> = {}): ReceiptLine => ({ n, description: `L${n}`, quantityMilli: 1000, unit: "UN", unitPriceCents: 100, totalCents: 100, itemId: null, ignored: false, ...over });
 const receipt = (lines: ReceiptLine[]): Receipt => ({ id: "r1", storeName: "Bom Preço", issuedOn: "2030-01-02", totalCents: 300, readBy: "sefaz", lines });
@@ -105,5 +105,25 @@ describe("the photo steps", () => {
     const done = receipt([line(1, { itemId: "p1" })]);
     expect(reduce(onDraft({ saving: true }), { type: "drafted", result: { kind: "duplicate", receipt: done } })).toEqual({ kind: "done", updated: 1, already: true });
     expect(reduce(START, { type: "drafted", result: { kind: "created", receipt: r } })).toEqual(START);
+  });
+});
+
+describe("needsWeight", () => {
+  const item = (unitKind: PantryItem["unitKind"]): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, unitKind });
+  it.each([
+    ["weight", "UN", true], ["weight", "PCT", true], ["weight", "KG", false], ["weight", " kg ", false],
+    ["count", "KG", true], ["count", "UN", false], ["count", "L", false],
+    [null, "UN", false], [null, "KG", false],
+  ] as const)("an item of kind %s picked for a %s line: %s", (kind, unit, asks) => {
+    expect(needsWeight(item(kind), line(1, { unit }))).toBe(asks);
+  });
+});
+
+describe("gramsPerUnitOf", () => {
+  it.each([["500", 500], [" 1 ", 1], ["100000", 100_000]])("accepts %j", (text, grams) => {
+    expect(gramsPerUnitOf(text)).toBe(grams);
+  });
+  it.each([[""], ["  "], ["0"], ["100001"], ["-5"], ["2,5"], ["2.5"], ["abc"], ["1e3"]])("refuses %j", (text) => {
+    expect(gramsPerUnitOf(text)).toBeNull();
   });
 });
