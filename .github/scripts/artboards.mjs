@@ -218,7 +218,7 @@ export function compareBoxes(app, design, threshold = 4) {
 /** Most rows of one pair's table: GitHub caps a description at 65,536 characters, and a drifted frame can differ everywhere. The measure file keeps them all. */
 export const MAX_TABLE_ROWS = 20;
 
-/** The differences of a pair as one table row of `columns` cells, on the pair's own line. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name". `measure` is compareBoxes' answer; "" without any. */
+/** The differences of a pair as one table row of `columns` cells, on the pair's own line. `measure` is compareBoxes' answer; "" without any. */
 function measureRow({ diffs, small }, columns) {
   if (!diffs.length && !small) return "";
   const n = diffs.length;
