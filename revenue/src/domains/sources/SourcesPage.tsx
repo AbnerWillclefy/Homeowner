@@ -83,7 +83,7 @@ export function SourcesPage() {
       {!desktop && (data?.items ?? []).filter((i) => i.status === "reconnect").map((item) => {
         const bank = item.bankName ?? t("sources.banks.unnamed");
         return (
-          <div key={item.id} className="flex flex-col gap-3">
+          <div key={item.id} className="flex flex-col gap-4">
             <Banner tone="warning">{t("sources.banks.reconnectNote", { bank: item.bankName ?? t("plan.sources.aBank") })}</Banner>
             <Button variant="secondary" size="lg" icon={RefreshCw} loading={connecting} className="w-full desktop:w-auto desktop:self-start" onClick={() => void connect(item.id)}>
               {t("sources.reconnect", { bank })}

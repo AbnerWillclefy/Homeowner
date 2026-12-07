@@ -73,7 +73,6 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
             cents={bill.expectedCents}
             end={<BillStatus state={state} />}
             locale={locale}
-            className="max-desktop:py-2.5"
             action={today === null ? undefined : action(bill, state)}
             {...hidden}
           >
