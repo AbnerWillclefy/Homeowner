@@ -2,7 +2,8 @@ name: ui-screenshots
 
 # A pull request that changes the UI shows it in its description, under headings this check fills in itself:
 # the web app's screens in pt-BR and dark theme under "### pt-BR" as Before (main, built in a second worktree), After
-# and the artboard, with the changed elements outlined in red (web/e2e/pairs, against the e2e fakes), Revenue's under "### Mobile" and "### Desktop" (against .github/scripts/revenue-fake-api.mjs), and a
+# and the artboard, with the changed elements outlined in red (web/e2e/pairs, against the e2e fakes), Revenue's under "### Mobile" and "### Desktop"
+# the same way (against .github/scripts/revenue-fake-api.mjs, main served on 4176), and a
 # Bedrock-only change under "### pt-BR" and "### English" (from the showcase). The implement runner has no browser,
 # so agent pull requests arrived without them.
 # When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
@@ -29,6 +30,7 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      API_URL: http://127.0.0.1:8099
     steps:
       - name: Find the UI change
         id: find
@@ -80,15 +82,27 @@ jobs:
 
       # Its own step: a broken main build is not the engineer's to fix (ui-screenshots-fix.sh sends it to needs-human).
       - name: Build main for the Before shots
-        if: steps.find.outputs.shoot && contains(steps.find.outputs.apps, 'web')
+        if: steps.find.outputs.shoot && (contains(steps.find.outputs.apps, 'web') || contains(steps.find.outputs.apps, 'revenue'))
+        env:
+          APPS: ${{ steps.find.outputs.apps }}
         run: |
           git worktree add -q --detach "$RUNNER_TEMP/main" HEAD^1
           cd "$RUNNER_TEMP/main"
           npm ci
-          npm run build:e2e -w web
-          (cd web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
-          for _ in $(seq 30); do curl -sf http://127.0.0.1:4174 >/dev/null && break; sleep 1; done
-          curl -sf http://127.0.0.1:4174 >/dev/null
+          if [[ " $APPS " == *" web "* ]]; then
+            npm run build:e2e -w web
+            (cd web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
+            for _ in $(seq 30); do curl -sf http://127.0.0.1:4174 >/dev/null && break; sleep 1; done
+            curl -sf http://127.0.0.1:4174 >/dev/null
+          fi
+          if [[ " $APPS " == *" revenue "* ]]; then
+            # The same values as the pull request's build, so the same fake API answers both.
+            . "$GITHUB_WORKSPACE/.github/scripts/revenue-build-env.sh"
+            npm run build -w @homeowner/revenue
+            (cd revenue && npx vite preview --port 4176 --strictPort &)
+            for _ in $(seq 30); do curl -sf http://localhost:4176 >/dev/null && break; sleep 1; done
+            curl -sf http://localhost:4176 >/dev/null
+          fi
 
       - name: Screenshot the changed Bedrock sections, Revenue screens or web screens
         if: steps.find.outputs.shoot
@@ -96,7 +110,6 @@ jobs:
           APPS: ${{ steps.find.outputs.apps }}
           CHANGED: ${{ steps.find.outputs.files }}
           BASE_URL: http://localhost:4175
-          API_URL: http://127.0.0.1:8099
           PLAYWRIGHT_DIR: ${{ runner.temp }}/pw/node_modules
         run: |
           npm ci
@@ -116,10 +129,7 @@ jobs:
 
           if [[ "$revenue" == true || "$APPS" == bedrock ]]; then
             if $revenue; then
-              # Public dummy values: the fake answers every API call, and the stored session never asks Cognito.
-              VITE_API_URL="$API_URL" VITE_COGNITO_REGION=us-east-1 VITE_COGNITO_CLIENT_ID=screenshots \
-                VITE_PASSWORD_POLICY='{"minimum_length":10,"require_lowercase":true,"require_uppercase":true,"require_numbers":true,"require_symbols":false}' \
-                npm run build -w @homeowner/revenue
+              (. .github/scripts/revenue-build-env.sh && npm run build -w @homeowner/revenue)
               app=revenue
             else
               npm run build:showcase -w @homeowner/bedrock
@@ -135,7 +145,8 @@ jobs:
             for _ in $(seq 30); do curl -sf "$BASE_URL" >/dev/null && break; sleep 1; done
             # Its own line, so a failed read stops the step instead of writing an empty description.
             BODY=$(body)
-            BODY="$BODY" node ".github/scripts/$app-screenshots.mjs" "$shots" "$prefix" > "$RUNNER_TEMP/body.md"
+            before_url=""; $revenue && before_url=http://localhost:4176
+            BODY="$BODY" BEFORE_URL="$before_url" BEFORE_DIR="$RUNNER_TEMP/main" node ".github/scripts/$app-screenshots.mjs" "$shots" "$prefix" > "$RUNNER_TEMP/body.md"
           fi
 
           if $web; then

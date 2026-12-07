@@ -8,8 +8,8 @@ import { pathToFileURL } from "node:url";
 import { pairsMarkdown } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 
-const DESCRIPTION_LIMIT = 65536;
-const MARGIN = 2000;
+export const DESCRIPTION_LIMIT = 65536;
+export const MARGIN = 2000;
 
 /** The rows of the table, in artboard order (each with its measured differences, which never fail the check), and the overflow messages that are not exempt. `results` are the capture's rows. */
 export function rowsFrom(results, prefix) {
