@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ItemDetail } from "../api";
+import type { ItemDetail, ItemPrice } from "../api";
 import { saoPauloDay } from "../../../shared/month/month";
 import { chartPoints, daysCopy, detailView, lastsKey, lowestPoint, ranOutBounds, ranOutDayError } from "./itemDetail";
 
 const ITEM = { id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "in_stock", ranOutOn: null, unitKind: "weight" } as const;
-const price = (issuedOn: string, unitPriceCents: number, storeName = "Bom Preço") => ({ issuedOn, unitPriceCents, storeName });
+const price = (issuedOn: string, unitPriceCents: number, storeName = "Bom Preço"): ItemPrice => ({ issuedOn, unitPriceCents, storeName, receiptId: "r1", n: 1, unit: "KG", amountMilli: 5000, totalCents: unitPriceCents });
 const detail = (over: Partial<ItemDetail>): ItemDetail => ({ item: ITEM, avgDurationDays: null, prices: [], ...over });
 
 describe("chartPoints", () => {

@@ -3,15 +3,21 @@ import { formatAmount, StatCard } from "@homeowner/bedrock/finance";
 import { Clock, PackageX, Pencil, Receipt, RefreshCw, Repeat, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay, saoPauloDay } from "../../../shared/month/month";
 import type { PantryItem, UnitKind } from "../api";
+import { useCorrectAmount } from "../hooks/useCorrectAmount";
 import { useItem } from "../hooks/useItem";
 import type { RanOutOutcome, SaveOutcome } from "../hooks/usePantry";
 import { amountLabel } from "../logic/amount";
 import { daysCopy, detailView, lastsKey, ranOutBounds, type PricePoint } from "../logic/itemDetail";
+import { PurchaseRows } from "./PurchaseRows";
 import { RanOutDateForm } from "./RanOutDateForm";
+
+// Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
+const DESKTOP = "(min-width: 1024px)";
 
 interface Props {
   item: PantryItem;
@@ -34,6 +40,7 @@ interface Props {
 /**
  * What an item costs and how fast it goes: how long its usual amount lasts, last price with store and date, and the price history.
  * The head comes from the Pantry row, so it shows at once; the rest is read when the Sheet opens.
+ * The purchases follow the chart, each with its amount and "Corrigir" (the amount, never the price), in a Sheet on the phone and inline on desktop.
  * A forecast has no data behind it yet, so its place holds static copy. It also holds the item's actions: "Acabou"
  * (in stock only) with "Foi outro dia", or the run-out's day with "Alterar", then "Medir por" (once it has a purchase and a kind), "Renomear" and "Excluir" under rules; all wait while a write on the item is pending.
  */
@@ -47,6 +54,10 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
   useEffect(() => {
     if (gone) onGone();
   }, [gone, onGone]);
+
+  const desktop = useMediaQuery(DESKTOP);
+  const correct = useCorrectAmount();
+  const [fixing, setFixing] = useState<{ receiptId: string; n: number } | null>(null);
 
   const [dateOpen, setDateOpen] = useState(false);
   // After the form closes focus goes back to its opener; a write that moves the item swaps the opener, so wait for that.
@@ -152,6 +163,16 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
             </div>
             <h3 className="body-strong">{t("pantry.item.history")}</h3>
             {chart(view)}
+            <h3 className="body-strong">{t("pantry.history.title")}</h3>
+            <PurchaseRows
+              prices={read?.kind === "ok" ? read.detail.prices : []}
+              unitKind={unitKind}
+              busy={busy}
+              desktop={desktop}
+              fixing={fixing}
+              onFix={(p) => setFixing(p && { receiptId: p.receiptId, n: p.n })}
+              submit={(p, milli) => correct(p.receiptId, p.n, milli)}
+            />
           </>
         )}
         <Banner icon={Clock}>

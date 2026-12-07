@@ -187,15 +187,19 @@ function shoppingList() {
   return { items, expectedTotalCents: items.reduce((sum, i) => sum + (i.priceCents ?? 0), 0), groceriesLeftCents: 15_849 };
 }
 
-/** One item's detail: six purchases at two stores, newest first, from R$ 24 to R$ 27,90. Prices are per unit. */
+/** One item's detail: MobilePantryItem's four purchases at two stores, newest first. A weight item buys 5 or 10 kg (grams), a count item 1 or 2 units (thousandths); a line total is what the artboard shows. `unitPriceCents` is the line total, so the chart runs from R$ 24 to R$ 27,90 as the artboard's does. */
 function pantryItem(id, today) {
   const row = pantry(today).items.find((i) => i.id === id);
   if (!row) return null;
-  const buys = [[9, 2790, "Mercado Bom Preço"], [40, 2490, "Atacadão"], [68, 2650, "Mercado Bom Preço"], [95, 2400, "Atacadão"], [130, 2590, "Mercado Bom Preço"], [160, 2790, "Mercado Bom Preço"]];
+  const weight = row.unitKind !== "count";
+  const buys = [[9, 2790, "Mercado Bom Preço", 5, 1], [40, 4980, "Atacadão", 10, 2], [68, 2650, "Mercado Bom Preço", 5, 1], [95, 2400, "Atacadão", 5, 1]];
   return {
     item: { ...row, lastPriceCents: 2790 },
     avgDurationDays: row.avgDurationDays ?? null,
-    prices: buys.map(([days, unitPriceCents, storeName]) => ({ issuedOn: daysAgo(today, days), unitPriceCents, storeName })),
+    prices: buys.map(([days, totalCents, storeName, kg, units], i) => ({
+      issuedOn: daysAgo(today, days), unitPriceCents: totalCents, storeName,
+      receiptId: `r${i + 1}`, n: 1, unit: weight ? "KG" : "UN", amountMilli: weight ? kg * 1000 : units * 1000, totalCents,
+    })),
   };
 }
 
@@ -306,6 +310,7 @@ export function answer(method, url, today = TODAY) {
   if (route === "GET /me/finance/pantry") return { status: 200, body: pantry(today) };
   if (route === "GET /me/finance/pantry/list") return { status: 200, body: shoppingList() };
   if (/^PUT \/me\/finance\/pantry\/list\/[^/]+$/.test(route)) return { status: 204, body: {} };
+  if (/^PUT \/me\/finance\/pantry\/receipts\/[^/]+\/lines\/\d+\/amount$/.test(route)) return { status: 204, body: {} };
   if (/^POST \/me\/finance\/pantry\/items\/[^/]+\/run-outs$/.test(route) || /^PATCH \/me\/finance\/pantry\/items\/[^/]+\/run-outs\/latest$/.test(route)) return { status: 204, body: {} };
   const itemRead = /^GET \/me\/finance\/pantry\/items\/([^/]+)$/.exec(route);
   if (itemRead) {

@@ -5,21 +5,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HIDE_VALUES_STORAGE_KEY, HideValuesProvider } from "../../../shared/HideValues";
 import { renderApp } from "../../../testing";
 import * as api from "../api";
-import type { ItemDetail, PantryItem } from "../api";
+import type { ItemDetail, ItemPrice, PantryItem } from "../api";
 import { PantryPage } from "../PantryPage";
 
 Element.prototype.hasPointerCapture ??= () => false;
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
-vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), getPantry: vi.fn(), getItem: vi.fn(), markRanOut: vi.fn(), changeRanOutDate: vi.fn(), undoRanOut: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn() }));
+vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), getPantry: vi.fn(), getItem: vi.fn(), markRanOut: vi.fn(), changeRanOutDate: vi.fn(), undoRanOut: vi.fn(), correctAmount: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn() }));
 vi.mock("../../bills/api", async (original) => ({ ...(await original<typeof import("../../bills/api")>()), getBills: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../sources/api", async (original) => ({ ...(await original<typeof import("../../sources/api")>()), getSources: vi.fn().mockResolvedValue({ sources: [], items: [], importing: false, lastSyncedAt: null }) }));
 
 const RICE: PantryItem = { id: "p1", name: "Arroz", preferredBrand: "Tio João", fixed: true, state: "in_stock", ranOutOn: null, unitKind: "weight" };
 const BEANS: PantryItem = { ...RICE, id: "p2", name: "Feijão", preferredBrand: null, fixed: false };
-const price = (issuedOn: string, unitPriceCents: number, storeName: string) => ({ issuedOn, unitPriceCents, storeName });
+// A line total is twice the unit price here, so no total repeats a price the card and the chart show.
+const price = (issuedOn: string, unitPriceCents: number, storeName: string, amountMilli: number | null): ItemPrice =>
+  ({ issuedOn, unitPriceCents, storeName, receiptId: `r${issuedOn}`, n: 2, unit: "KG", amountMilli, totalCents: unitPriceCents * 2 });
 // Newest first, as the API sends them.
-const PRICES = [price("2030-01-02", 2790, "Bom Preço"), price("2029-12-01", 2400, "Atacadão"), price("2029-10-15", 2650, "Bom Preço")];
+const PRICES = [price("2030-01-02", 2790, "Bom Preço", 500), price("2029-12-01", 2400, "Atacadão", 1500), price("2029-10-15", 2650, "Bom Preço", 5000)];
 const COUNTED: PantryItem = { ...RICE, avgDurationDays: 22, durationAmountMilli: 500 };
 const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({ item: COUNTED, avgDurationDays: 22, prices: PRICES, ...over });
 const serve = (d: ItemDetail) => vi.mocked(api.getItem).mockResolvedValue({ kind: "ok", detail: d });
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.mocked(api.undoRanOut).mockReset();
   vi.mocked(api.updateItem).mockReset();
   vi.mocked(api.deleteItem).mockReset().mockResolvedValue({ kind: "ok" });
+  vi.mocked(api.correctAmount).mockReset().mockResolvedValue({ kind: "ok" });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -54,7 +57,7 @@ describe("an item with purchases", () => {
     expect(await within(sheet).findByText("500 g last ~22 days")).toBeTruthy();
     expect(within(sheet).getByText("Last price")).toBeTruthy();
     expect(within(sheet).getAllByText(/R\$\s?27[,.]90/)).toHaveLength(2); // the card and the chart's alternative
-    expect(within(sheet).getByText("Bom Preço · Jan 2")).toBeTruthy();
+    expect(within(sheet).getAllByText("Bom Preço · Jan 2")).toHaveLength(2); // the card's hint and the purchase row
     expect(within(sheet).getByRole("img").getAttribute("aria-label")).toMatch(/Price of Arroz: last .*27.*lowest .*24/);
     expect(within(sheet).getByText(/Lowest price .*24.* on Dec 1/)).toBeTruthy();
     expect(api.getItem).toHaveBeenCalledWith("p1");
@@ -333,7 +336,7 @@ describe("closing", () => {
 
 describe("the run-out day", () => {
   // The shared PRICES are in 2030, ahead of the real clock, so these use purchases in 2020.
-  const PAST = [price("2020-01-02", 2790, "Bom Preço"), price("2019-12-01", 2400, "Atacadão")];
+  const PAST = [price("2020-01-02", 2790, "Bom Preço", 500), price("2019-12-01", 2400, "Atacadão", 500)];
   const dateField = (sheet: HTMLElement) => within(sheet).getByLabelText("Date it ran out") as HTMLInputElement;
   const ranOut = { ...RICE, state: "ran_out" as const, ranOutOn: "2020-01-08" };
 
@@ -376,7 +379,7 @@ describe("the run-out day", () => {
 
   it("offers no other day for an item bought today", async () => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-    serve(detail({ prices: [price(today, 100, "Bom Preço")] }));
+    serve(detail({ prices: [price(today, 100, "Bom Preço", 500)] }));
     const { sheet } = await openRice();
     await within(sheet).findByText("Last price");
     expect(within(sheet).getByRole("button", { name: "Ran out" })).toBeTruthy();
@@ -470,5 +473,189 @@ describe("the run-out day", () => {
     await userEvent.click(await within(sheet).findByRole("button", { name: "Foi outro dia" }));
     expect(within(sheet).getByLabelText("Data em que acabou")).toBeTruthy();
     expect(within(sheet).getByText(/^Entre 3 de jan.* e hoje$/i)).toBeTruthy();
+  });
+});
+
+describe("the purchases", () => {
+  const rowOf = (sheet: HTMLElement, where: string) => within(within(sheet).getByRole("list", { name: "Purchases" })).getByText(where).closest("li")!;
+  const fix = (sheet: HTMLElement, where: string) => within(rowOf(sheet, where)).getByRole("button", { name: /^Correct the amount of/ });
+
+  it("lists each purchase newest first with its store, date, amount and line total", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    const list = await within(sheet).findByRole("list", { name: "Purchases" });
+    const rows = within(list).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatch(/Bom Preço · Jan 2.*500 g.*55[,.]80/);
+    expect(rows[1]).toMatch(/Atacadão · Dec 1.*1[,.]5 kg.*48[,.]00/);
+    expect(rows[2]).toMatch(/Bom Preço · Oct 15.*5 kg.*53[,.]00/);
+  });
+
+  it("counts a unit item's purchases in units, in pt-BR", async () => {
+    serve(detail({ item: { ...COUNTED, unitKind: "count" }, prices: [price("2030-01-02", 2790, "Bom Preço", 2000), price("2029-12-01", 2400, "Atacadão", 1000)] }));
+    const { sheet } = await openRice("pt-BR");
+    expect(await within(sheet).findByText("2 un")).toBeTruthy();
+    expect(within(sheet).getByText("1 un")).toBeTruthy();
+    expect(within(sheet).getAllByRole("button", { name: /^Corrigir a quantidade de/ })).toHaveLength(2);
+  });
+
+  it("marks a purchase with no amount, and every purchase has Correct", async () => {
+    serve(detail({ prices: [price("2030-01-02", 2790, "Bom Preço", null), ...PRICES.slice(1)] }));
+    const { sheet } = await openRice();
+    await within(sheet).findByRole("list", { name: "Purchases" });
+    const missing = rowOf(sheet, "Bom Preço · Jan 2");
+    expect(within(missing).getByText("No weight")).toBeTruthy();
+    expect(within(missing).queryByText(/\d (g|kg)/)).toBeNull();
+    expect(within(sheet).queryAllByText("No weight")).toHaveLength(1);
+    expect(within(sheet).getAllByRole("button", { name: /^Correct the amount of/ })).toHaveLength(3);
+  });
+
+  it("says Sem peso and Corrigir in pt-BR", async () => {
+    serve(detail({ prices: [price("2030-01-02", 2790, "Bom Preço", null)] }));
+    const { sheet } = await openRice("pt-BR");
+    expect(await within(sheet).findByText("Sem peso")).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: /^Corrigir a quantidade de Bom Preço · / })).toBeTruthy();
+  });
+
+  it("offers no control on the price", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    await within(sheet).findByRole("list", { name: "Purchases" });
+    expect(within(sheet).queryByRole("textbox", { name: /price/i })).toBeNull();
+    expect(within(rowOf(sheet, "Atacadão · Dec 1")).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("opens a Sheet with the grams filled in and sends grams for a weight item", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    const field = form.getByRole("textbox", { name: "Amount (g)" });
+    expect(field).toHaveProperty("value", "1500");
+    await userEvent.clear(field);
+    await userEvent.type(field, "450");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.correctAmount).toHaveBeenCalledWith("r2029-12-01", 2, 450));
+  });
+
+  it("sends units times 1000 for a count item, starting from the rounded whole unit", async () => {
+    serve(detail({ item: { ...COUNTED, unitKind: "count" }, prices: [price("2030-01-02", 2790, "Bom Preço", 2400)] }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: /^Correct the amount of/ }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    const field = form.getByRole("textbox", { name: "Amount (pcs)" });
+    expect(field).toHaveProperty("value", "2");
+    await userEvent.clear(field);
+    await userEvent.type(field, "3");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.correctAmount).toHaveBeenCalledWith("r2030-01-02", 2, 3000));
+  });
+
+  it("starts empty for a purchase with no amount", async () => {
+    serve(detail({ prices: [price("2030-01-02", 2790, "Bom Preço", null)] }));
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: /^Correct the amount of/ }));
+    expect(within(await screen.findByRole("dialog", { name: "Correct amount" })).getByRole("textbox", { name: "Amount (g)" })).toHaveProperty("value", "");
+  });
+
+  it.each([["0"], ["1,5"], ["abc"], [""], ["1000000001"]])("refuses %j before writing", async (typed) => {
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    const field = form.getByRole("textbox", { name: "Amount (g)" });
+    await userEvent.clear(field);
+    if (typed) await userEvent.type(field, typed);
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    expect(await form.findByText(typed === "1000000001" ? "That value is too big." : "Use a whole number, 1 or more.")).toBeTruthy();
+    expect(api.correctAmount).not.toHaveBeenCalled();
+  });
+
+  it("closes after the write, reads the item and the Pantry again, and returns focus to Correct", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    const opener = await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" });
+    const reads = { item: vi.mocked(api.getItem).mock.calls.length, pantry: vi.mocked(api.getPantry).mock.calls.length };
+    await userEvent.click(opener);
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Correct amount" })).toBeNull());
+    expect(vi.mocked(api.getItem).mock.calls.length).toBeGreaterThan(reads.item);
+    expect(vi.mocked(api.getPantry).mock.calls.length).toBeGreaterThan(reads.pantry);
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("stays open, shows the failure inside and keeps the typed value when the write fails", async () => {
+    vi.mocked(api.correctAmount).mockResolvedValue({ kind: "error" });
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    const field = form.getByRole("textbox", { name: "Amount (g)" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "450");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    expect(await form.findByText("Couldn't save. Try again.")).toBeTruthy();
+    expect(field).toHaveProperty("value", "450");
+  });
+
+  it("shows a refused amount's field error and reads the item again", async () => {
+    vi.mocked(api.correctAmount).mockResolvedValue({ kind: "fields", fields: { amountMilli: "not_matched" } });
+    serve(detail());
+    const { sheet } = await openRice();
+    const reads = vi.mocked(api.getItem).mock.calls.length;
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    expect(await form.findByText("This purchase is no longer this item's.")).toBeTruthy();
+    await waitFor(() => expect(vi.mocked(api.getItem).mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it("starts the form over for another purchase", async () => {
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(await screen.findByRole("dialog", { name: "Correct amount" }));
+    await userEvent.type(form.getByRole("textbox", { name: "Amount (g)" }), "9");
+    await userEvent.click(form.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Correct amount" })).toBeNull());
+    await within(sheet).findByRole("list", { name: "Purchases" });
+    await userEvent.click(fix(sheet, "Bom Preço · Jan 2"));
+    expect(within(await screen.findByRole("dialog", { name: "Correct amount" })).getByRole("textbox", { name: "Amount (g)" })).toHaveProperty("value", "500");
+  });
+
+  it("opens the form inline under its row on desktop, with Cancel", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    serve(detail());
+    const { sheet } = await openRice();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Correct the amount of Atacadão · Dec 1" }));
+    const form = within(rowOf(sheet, "Atacadão · Dec 1")).getByRole("form", { name: "Correct amount" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(within(form).getByRole("textbox", { name: "Amount (g)" })).toHaveProperty("value", "1500");
+    await userEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(within(sheet).queryByRole("form")).toBeNull();
+    expect(api.correctAmount).not.toHaveBeenCalled();
+  });
+
+  it("hides the line totals when values are hidden", async () => {
+    localStorage.setItem(HIDE_VALUES_STORAGE_KEY, "1");
+    serve(detail());
+    const { sheet } = await openRice();
+    const list = await within(sheet).findByRole("list", { name: "Purchases" });
+    expect(list.textContent).not.toMatch(/55[,.]80|48[,.]00|53[,.]00/);
+    expect(list.textContent).toContain("500 g");
+  });
+
+  it("disables Correct while the item's write is pending", async () => {
+    serve(detail());
+    vi.mocked(api.undoRanOut).mockReturnValue(new Promise(() => {}));
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as ran out: Arroz" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Arroz" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    const buttons = await sheet.findAllByRole("button", { name: /^Correct the amount of/ });
+    expect(buttons).toHaveLength(3);
+    for (const b of buttons) expect(b).toHaveProperty("disabled", true);
   });
 });
