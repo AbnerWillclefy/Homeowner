@@ -155,6 +155,8 @@ for (const name of names) {
           let beforeHeld: { release(): void } | null = null;
           try {
             const beforePage = await beforeContext.newPage();
+            // Bounded, so a state main cannot open throws into the catch below instead of using up the test's 60s.
+            beforePage.setDefaultTimeout(10_000);
             await router.install(beforePage, BEFORE_URL);
             const beforeApi = createFakeApi({ baseUrl: apiBaseUrl, state: { ...initialState(), ...structuredClone(pairsHome(data, entry.stored)) } });
             router.add(beforeApi);
