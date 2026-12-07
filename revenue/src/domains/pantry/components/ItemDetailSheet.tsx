@@ -133,7 +133,7 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
                   {view.avgDays !== null && view.amountMilli !== null && view.unitKind !== null ? (
                     <p className="section-title">
                       {t(lastsKey(view.amountMilli, view.unitKind, locale), {
-                        amount: amountLabel(view.amountMilli, view.unitKind, locale, t("pantry.unit.count")),
+                        amount: amountLabel(view.amountMilli, view.unitKind, locale, t(lastsKey(view.amountMilli, view.unitKind, locale) === "pantry.item.lasts.one" ? "pantry.unit.count.one" : "pantry.unit.count.many")),
                         days: t(daysCopy(view.avgDays).key, { count: view.avgDays }),
                       })}
                     </p>

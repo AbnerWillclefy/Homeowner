@@ -74,7 +74,7 @@ describe("an item with purchases", () => {
     ["pt-BR", 1000, "count", 1, "1 un dura ~1 dia"],
     ["en", 1000, "weight", 3, "1 kg lasts ~3 days"],
     ["en", 2000, "count", 12, "2 pcs last ~12 days"],
-    ["en", 1000, "count", 1, "1 pcs lasts ~1 day"],
+    ["en", 1000, "count", 1, "1 pc lasts ~1 day"],
   ] as const)("shows how long the usual amount lasts, in %s: %i %s, %i days", async (locale, amount, kind, days, text) => {
     serve(detail({ avgDurationDays: days, item: { ...COUNTED, unitKind: kind, avgDurationDays: days, durationAmountMilli: amount } }));
     const { sheet } = await openRice(locale);
