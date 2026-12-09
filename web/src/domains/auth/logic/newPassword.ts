@@ -1,5 +1,5 @@
 import type { Translate } from "../../../shared/i18n";
-import { describeRules, evaluate, type PasswordPolicy } from "./passwordPolicy";
+import { describeRules, evaluate, type PasswordPolicy } from "../../../../../shared/auth/passwordPolicy";
 import { ruleSentence } from "./ruleText";
 
 /**

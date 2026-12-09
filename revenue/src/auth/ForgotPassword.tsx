@@ -5,12 +5,12 @@ import { config } from "../config";
 import { CenteredCard } from "../shared/CenteredCard";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import type { MessageKey } from "../shared/i18n/catalogs";
-import { confirmForgotPassword, forgotPassword, type StepResult } from "./cognito";
-import { evaluate } from "./passwordPolicy";
+import { confirmForgotPassword, forgotPassword, type CognitoResult } from "./cognito";
+import { evaluate } from "../../../shared/auth/passwordPolicy";
 
 type Step = { name: "email" } | { name: "code"; email: string } | { name: "done" };
 
-const ERROR_KINDS = ["code-mismatch", "code-expired", "invalid-password", "rate-limited", "network"];
+const ERROR_KINDS = ["wrong-code", "expired-code", "invalid-password", "rate-limited", "network"];
 const errorKey = (kind: string) => `forgot.error.${ERROR_KINDS.includes(kind) ? kind : "error"}` as MessageKey;
 
 export function ForgotPassword({ onBack }: { onBack: () => void }) {
@@ -20,7 +20,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [password, setPassword] = useState("");
 
-  async function run(action: () => Promise<StepResult>, onOk: () => void) {
+  async function run(action: () => Promise<CognitoResult>, onOk: () => void) {
     setPending(true);
     setFailure(null);
     const result = await action();

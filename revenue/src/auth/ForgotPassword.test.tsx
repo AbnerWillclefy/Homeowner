@@ -40,7 +40,7 @@ describe("ForgotPassword", () => {
 
   it("shows the mismatch message, and Request another code clears it and returns to email", async () => {
     await toCodeStep();
-    confirm.mockResolvedValue({ kind: "code-mismatch" });
+    confirm.mockResolvedValue({ kind: "wrong-code" });
     await submitCode();
     expect(await screen.findByText("That code is wrong. Check your email and try again.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /new code/i }));

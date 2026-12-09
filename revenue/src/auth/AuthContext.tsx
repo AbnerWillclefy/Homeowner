@@ -34,7 +34,6 @@ export function AuthProvider({ children, session = browserSession }: { children:
       async signIn(email, password) {
         const result = await cognitoSignIn(email, password);
         if (result.kind !== "ok") return result;
-        if (result.tokens.refreshToken === undefined) return { kind: "error" };
         session.save({
           idToken: result.tokens.idToken,
           refreshToken: result.tokens.refreshToken,

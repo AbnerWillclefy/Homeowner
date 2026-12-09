@@ -20,7 +20,7 @@ interface Policy {
 
 /**
  * A small standalone copy of the rule, read from the same VITE_PASSWORD_POLICY JSON the build uses. It does not
- * import the app's passwordPolicy.ts: a test that reuses the app's own rule can never disagree with it.
+ * import shared/auth/passwordPolicy.ts: a test that reuses the app's own rule can never disagree with it.
  */
 function meetsPolicy(password: string, policy: Policy): boolean {
   return (

@@ -1,4 +1,4 @@
-import type { RuleResult } from "./passwordPolicy";
+import type { RuleResult } from "../../../../../shared/auth/passwordPolicy";
 
 export interface RuleChange {
   /** The rules whose state differs from before, in checklist order. */

@@ -65,11 +65,13 @@ describe("error mapping", () => {
   });
 
   it.each([
-    ["CodeMismatchException", "code-mismatch"],
-    ["ExpiredCodeException", "code-expired"],
+    ["CodeMismatchException", "wrong-code"],
+    ["ExpiredCodeException", "expired-code"],
     ["InvalidPasswordException", "invalid-password"],
     ["LimitExceededException", "rate-limited"],
-    ["UserNotFoundException", "code-mismatch"],
+    ["UserNotFoundException", "wrong-code"],
+    ["NotAuthorizedException", "wrong-code"],
+    ["UserNotConfirmedException", "wrong-code"],
   ])("confirm %s is %s", async (type, kind) => {
     refused(type);
     expect(await confirmForgotPassword("a@x.com", "1", "p")).toEqual({ kind });

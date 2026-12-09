@@ -4,7 +4,7 @@ import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { createTranslate } from "../../../shared/i18n/translate";
 import type { Translate } from "../../../shared/i18n";
 import { weakPasswordMessage } from "./newPassword";
-import { parsePolicy } from "./passwordPolicy";
+import { parsePolicy } from "../../../../../shared/auth/passwordPolicy";
 
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR });
 const en: Translate = (key, params) => translate("en-US", key, params);

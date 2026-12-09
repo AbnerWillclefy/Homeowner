@@ -5,7 +5,7 @@ import type { Translate } from "../../../shared/i18n";
 import { createTranslate } from "../../../shared/i18n/translate";
 import type { CognitoFailure } from "../api/cognito";
 import { failureField, failureKey, failureMessage, fieldMessage, formMessage } from "./failureText";
-import { parsePolicy } from "./passwordPolicy";
+import { parsePolicy } from "../../../../../shared/auth/passwordPolicy";
 
 const kinds: CognitoFailure["kind"][] = [
   "already-registered",

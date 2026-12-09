@@ -7,7 +7,7 @@ import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import type { CognitoFailure, CognitoResult } from "../api/cognito";
 import { createSignUpSubmitter } from "../logic/authSubmit";
 import { fieldMessage, formMessage } from "../logic/failureText";
-import { evaluate } from "../logic/passwordPolicy";
+import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { ruleChange, type RuleChange } from "../logic/ruleAnnouncement";
 import { announcementText } from "../logic/ruleText";
 import { BackRow } from "./BackRow";
