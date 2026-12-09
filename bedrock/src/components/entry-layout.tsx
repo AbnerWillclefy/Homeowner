@@ -41,7 +41,7 @@ export function EntryLayout({ illustration, title, subtitle, children, footer, s
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col items-center justify-center px-4 pb-8 desktop:px-8 desktop:py-12">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-8 desktop:px-8 desktop:py-12">
         <div className="flex w-full max-w-100 flex-col gap-6">
           <div
             key={stepKey}
@@ -52,7 +52,7 @@ export function EntryLayout({ illustration, title, subtitle, children, footer, s
           </div>
           {footer && <footer className="flex flex-col items-center gap-4 text-center text-text-muted">{footer}</footer>}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
