@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ptBR } from "../../src/shared/i18n/catalogs/pt-BR";
+import { CONFIRMATION_CODE } from "../mocks/cognito";
 import type { State } from "./screens";
 
 // Each opener takes the loaded screen to its state, by role and by the pt-BR catalog's own words, so a reworded
@@ -159,14 +160,12 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await opened(page);
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
-  // The artboard is step 2 with the rule error: ask for the code, type it and a weak password, and save.
+  // The artboard is step 2 mid-typing: the code in, a password meeting some rules on the checklist, no error yet.
   "forgot-code": async (page) => {
     await page.getByLabel(ptBR["signIn.emailLabel"]).fill("ana@example.test");
     await button(page, ptBR["forgot.send"]).click();
     await page.getByLabel(ptBR["confirm.codeLabel"]).fill("193027");
     await page.getByLabel(ptBR["forgot.newPasswordLabel"], { exact: true }).fill("casa");
-    await button(page, ptBR["forgot.submit"]).click();
-    await page.getByRole("alert").filter({ hasText: ptBR["forgot.weakPassword"].replace("{rules}", "") }).waitFor();
   },
   "catalog-questions": questions,
   "catalog-review": async (page) => {
@@ -174,6 +173,15 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await dialog(page).getByRole("button", { name: ptBR["catalog.questions.submit"], exact: true }).click();
     await dialog(page).getByRole("heading", { name: ptBR["catalog.review.heading"] }).waitFor();
     await opened(page);
+  },
+  // The Cognito fake knows only users that signed up, so go through the form: sign up, then confirm with the fake's code.
+  "confirm-done": async (page) => {
+    await page.getByLabel(ptBR["signUp.emailLabel"]).fill("ana@example.test");
+    await page.getByLabel(ptBR["signUp.passwordLabel"], { exact: true }).fill("Casalimpa7x1");
+    await button(page, ptBR["signUp.submit"]).click();
+    await page.getByLabel(ptBR["confirm.codeLabel"]).fill(CONFIRMATION_CODE);
+    await button(page, ptBR["confirm.submit"]).click();
+    await page.getByRole("heading", { level: 1, name: ptBR["confirm.done.heading"] }).waitFor();
   },
   "confirm-email": async (page) => {
     await page.evaluate(() => {

@@ -2,15 +2,14 @@ import { describe, expect, it } from "vitest";
 import { enUS } from "./en-US";
 
 // Characterisation: the en-US wording of the sign-up, confirm, sign-in and
-// signed-in screens, as the Entrada artboards (#950) word them.
+// signed-in screens, as the Entrada artboards (#950, #1075) word them.
 const expected: Record<string, string> = {
-  "signUp.heading": "Create account",
+  "signUp.heading": "Let's share the house",
   "signUp.emailLabel": "Email",
   "signUp.passwordLabel": "Password",
   "signUp.submit": "Create account",
 
-  "signIn.heading": "Sign in",
-  "signIn.confirmedNotice": "Your email is confirmed. Sign in to start.",
+  "signIn.heading": "Good to see you again",
   "signIn.emailLabel": "Email",
   "signIn.passwordLabel": "Password",
   "signIn.submit": "Sign in",
@@ -18,7 +17,7 @@ const expected: Record<string, string> = {
   "signIn.newHereAction": "Create account",
 
   "confirm.heading": "Check your email",
-  "confirm.intro": "We sent a 6-digit code to {email}.",
+  "confirm.intro": "We sent a 6-digit code to {email}. Cannot find it? Check your spam.",
   "confirm.codeLabel": "Code",
   "confirm.submit": "Confirm",
   "confirm.resend": "Send another code",

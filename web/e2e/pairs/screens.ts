@@ -35,7 +35,8 @@ export const STATES = [
   "edit-completion-pair", // the same for a two-person entry, with one of the two unchecked and the wrong-count error
   "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
-  "forgot-code", // the second step of Forgot password, with the rule error on the new password
+  "confirm-done", // Account created: sign up through the form, then confirm the code
+  "forgot-code", // the second step of Forgot password, a new password half typed against the rules
   "me-baseline", // the Baseline Sheet, from its row on Me
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
@@ -117,7 +118,7 @@ export const SCREENS: Record<string, Entry> = {
   SignIn: at("/signin", ["auth"], { data: "signed-out" }),
   SignUp: at("/signup", ["auth"], { data: "signed-out" }),
   Confirm: at("/signup", ["auth"], { data: "signed-out", state: "confirm-email" }),
-  SignUpDone: none("New in #1075: the step after the code is confirmed; #1080 builds it."),
+  SignUpDone: at("/signup", ["auth"], { data: "signed-out", state: "confirm-done" }),
   ForgotPasswordEmail: at("/forgot-password", ["auth"], { data: "signed-out" }),
   ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out", state: "forgot-code" }),
   OnboardHome: onboard("home", ["home"]),
