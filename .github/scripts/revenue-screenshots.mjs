@@ -3,7 +3,7 @@
 // Before (main's build, answered by the same fake), After and the artboard, with the changed elements outlined in red
 // on Before and After (element-diff.mjs). A route main has no artboard for is new: After and Artboard only. A route
 // main fails to open says "state not on main". A visual difference never fails the check.
-// Revenue's signed-out screens (sign-in, forgot password, no-access, sign-up, confirm) have no URL, so STATES names a pseudo-route
+// Revenue's signed-out screens (sign-in, forgot password, no-access, sign-up, confirm, account created) have no URL, so STATES names a pseudo-route
 // for each, with whether a session is seeded and the clicks that reach it; every other route is shot signed in.
 // Usage: CHANGED=<files> BODY=<description> BASE_URL=<Revenue preview> API_URL=<the build's VITE_API_URL>
 //        PLAYWRIGHT_DIR=<dir with playwright> [BEFORE_URL=<main's preview> BEFORE_DIR=<main's checkout>]
@@ -49,13 +49,14 @@ export const ARTBOARDS = {
   "/plan": dc("MobilePlan", null),
   "/more": dc("MobileMore", null),
   "/onboarding": dc(null, "Onboarding"),
-  // Signed-out states, not URLs (STATES). The artboard names are filled in once Revenue's entry artboards exist.
-  "/sign-in": dc(null, null),
-  "/forgot-password": dc(null, null),
-  "/forgot-password/code": dc(null, null),
-  "/sign-up": dc(null, null),
-  "/confirm": dc(null, null),
-  "/no-access": dc(null, null),
+  // Signed-out states, not URLs (STATES).
+  "/sign-in": dc("MobileSignIn", "SignIn"),
+  "/forgot-password": dc("MobileForgotPasswordEmail", "ForgotPasswordEmail"),
+  "/forgot-password/code": dc("MobileForgotPassword", "ForgotPassword"),
+  "/sign-up": dc("MobileSignUp", "SignUp"),
+  "/confirm": dc("MobileConfirm", "Confirm"),
+  "/sign-up/done": dc("MobileSignUpDone", "SignUpDone"),
+  "/no-access": dc("MobileNoAccess", "NoAccess"),
 };
 
 /** The pt-BR text of a catalog key, read from the source so a reworded label does not break an opener. Each build is opened with its own catalog (`catalog`): main's labels differ from the pull request's when it rewords one. */
@@ -80,21 +81,30 @@ const submitWith = async (page, fields, name) => {
 const EMAIL = "ana@example.com";
 /** Waits for a field of the step an opener reaches: a click does not reset `networkidle`, so a load state would return before the step renders. */
 const field = (page, label) => page.getByLabel(label, { exact: true }).waitFor();
+/** The first of `keys` the catalog has: a label that was renamed still opens main's screen. */
+const anyOf = (text, ...keys) => { for (const key of keys) try { return text(key); } catch { /* try the next */ } throw new Error(`No pt-BR text for ${keys.join(" or ")}`); };
 const toForgot = async (page, text) => { await press(page, text("signIn.forgot")); await field(page, text("forgot.email")); };
-// shortcut: the sign-up and confirm openers cannot run until Revenue has a sign-up screen (no catalog keys yet), so they are written from the ticket's sketch and not exercised; the sign-up ticket fixes them against the real screen.
-const toSignUp = (page) => press(page, "Criar conta");
+const PASSWORD = "Senha-Forte-123";
+const toSignUp = async (page, text) => { await press(page, text("signIn.createAccount")); await field(page, text("signUp.email")); };
 const toConfirm = async (page, text) => {
-  await toSignUp(page);
-  await submitWith(page, [[text("signIn.email"), EMAIL], [text("signIn.password"), "Senha-Forte-123"]], "Criar conta");
+  await toSignUp(page, text);
+  await submitWith(page, [[text("signUp.email"), EMAIL], [text("signUp.password"), PASSWORD], [text("auth.confirmPassword"), PASSWORD]], text("signUp.submit"));
+  await field(page, text("auth.code"));
+};
+const toDone = async (page, text) => {
+  await toConfirm(page, text);
+  await submitWith(page, [[text("auth.code"), "123456"]], text("confirm.submit"));
+  await page.getByRole("button", { name: text("signUpDone.submit"), exact: true }).waitFor();
 };
 
 /** The screens with no URL of their own: whether a session is seeded, how to reach each from `/`, and an API path that answers 403 (the Gate's no-access). */
 export const STATES = {
   "/sign-in": { signedIn: false },
   "/forgot-password": { signedIn: false, open: toForgot },
-  "/forgot-password/code": { signedIn: false, open: async (page, text) => { await toForgot(page, text); await submitWith(page, [[text("forgot.email"), EMAIL]], text("forgot.send")); await field(page, text("forgot.code")); } },
+  "/forgot-password/code": { signedIn: false, open: async (page, text) => { await toForgot(page, text); await submitWith(page, [[text("forgot.email"), EMAIL]], text("forgot.send")); await field(page, anyOf(text, "auth.code", "forgot.code")); } },
   "/sign-up": { signedIn: false, open: toSignUp },
   "/confirm": { signedIn: false, open: toConfirm },
+  "/sign-up/done": { signedIn: false, open: toDone },
   "/no-access": { signedIn: true, forbid: "/me/finance" },
 };
 /** The signed-out states a change under `revenue/src/auth/` or to the card they sit in redraws. */
@@ -163,11 +173,13 @@ async function newContext(browser, viewport, apiUrl, unanswered, signedIn) {
   // Frozen on the context, so the app and any page opened in it show November 2026 on whatever day this runs; timers still run.
   await context.clock.setFixedTime(FIXED_TIME);
   // Signed in with a token that never needs refreshing, so a signed-in route never calls Cognito.
-  await context.addInitScript((seed) => {
-    if (seed) localStorage.setItem("revenue.session", JSON.stringify({ idToken: "fake", refreshToken: "fake", expiresAt: 4102444800000 }));
+  // The token carries the artboards' email, which no-access shows as "Conectado como".
+  const idToken = `h.${Buffer.from(JSON.stringify({ email: "ana@exemplo.com" })).toString("base64url")}.s`;
+  await context.addInitScript(({ seed, idToken }) => {
+    if (seed) localStorage.setItem("revenue.session", JSON.stringify({ idToken, refreshToken: "fake", expiresAt: 4102444800000 }));
     localStorage.setItem("revenue.theme", "dark");
     localStorage.setItem("revenue.locale", "pt-BR");
-  }, signedIn);
+  }, { seed: signedIn, idToken });
   await context.route("https://cognito-idp.*.amazonaws.com/**", (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });

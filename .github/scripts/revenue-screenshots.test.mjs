@@ -214,7 +214,7 @@ test("a route's row: Before shot, new screen, state not on main, and no main at 
   assert.equal(rowOf(at).before, undefined);
 });
 
-const SIGNED_OUT = ["/sign-in", "/forgot-password", "/forgot-password/code", "/sign-up", "/confirm"];
+const SIGNED_OUT = ["/sign-in", "/forgot-password", "/forgot-password/code", "/sign-up", "/confirm", "/sign-up/done"];
 
 test("a change under auth/ shoots the signed-out states and not the Overview; a domain change shoots none", () => {
   assert.deepEqual(changedScreens(["revenue/src/auth/SignIn.tsx"]), SIGNED_OUT);
@@ -238,7 +238,8 @@ test("every state has an artboard entry, is new on a main without it, and only n
 
 test("the openers read their labels from the pt-BR catalog", () => {
   assert.equal(ptBR("signIn.forgot"), "Esqueci a senha");
-  assert.equal(ptBR("forgot.send"), "Enviar código");
+  assert.equal(ptBR("forgot.send"), "Mandar código");
+  assert.equal(ptBR("signIn.createAccount"), "Criar conta");
   assert.throws(() => ptBR("signIn.nope"));
 });
 
@@ -265,7 +266,7 @@ const stubPage = (count) => {
     goto: async (url) => calls.push(["goto", url]),
     route: async (url, handler) => { calls.push(["route", url]); page.handler = handler; },
     unroute: async (url) => calls.push(["unroute", url]),
-    getByRole: () => ({ count: async () => count, click: async () => calls.push(["click"]) }),
+    getByRole: () => ({ count: async () => count, click: async () => calls.push(["click"]), waitFor: async () => calls.push(["waitFor"]) }),
     getByLabel: (label) => ({ fill: async () => calls.push(["fill", label]), waitFor: async () => calls.push(["waitFor", label]) }),
   };
   return page;
@@ -305,5 +306,19 @@ test("an opener presses the label of the catalog it is given", async () => {
 test("the code-step opener waits for the code field after sending", async () => {
   const page = stubPage(1);
   await openRoute(page, "http://app", "/forgot-password/code", "http://api");
-  assert.deepEqual(page.calls.at(-1), ["waitFor", ptBR("forgot.code")]);
+  assert.deepEqual(page.calls.at(-1), ["waitFor", ptBR("auth.code")]);
+});
+
+test("the sign-up openers fill the real screens' fields and wait for the step they reach", async () => {
+  const signUp = stubPage(1);
+  await openRoute(signUp, "http://app", "/sign-up", "http://api");
+  assert.deepEqual(signUp.calls.at(-1), ["waitFor", ptBR("signUp.email")]);
+  const confirm = stubPage(1);
+  await openRoute(confirm, "http://app", "/confirm", "http://api");
+  assert.deepEqual(confirm.calls.filter(([k]) => k === "fill").map(([, label]) => label), [ptBR("signUp.email"), ptBR("signUp.password"), ptBR("auth.confirmPassword")]);
+  assert.deepEqual(confirm.calls.at(-1), ["waitFor", ptBR("auth.code")]);
+  const done = stubPage(1);
+  await openRoute(done, "http://app", "/sign-up/done", "http://api");
+  assert.deepEqual(done.calls.filter(([k]) => k === "fill").at(-1), ["fill", ptBR("auth.code")]);
+  assert.deepEqual(done.calls.at(-1), ["waitFor"]);
 });
