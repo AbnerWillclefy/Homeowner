@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { EntryIllustration } from "./EntryIllustration";
 
-/** The frame of every signed-out screen and no-access, as the page's `<main>`: Bedrock's entry layout with Revenue's illustration (and the step's `pin`) and an optional back control. No language or theme control, as on the artboards: those come from the stored choice or the device, and Settings changes them. */
+/** The frame of every signed-out screen and no-access, as the page's `<main>`: Bedrock's entry layout with Revenue's illustration (and the step's `pin`) and an optional back control. Sign-in and sign-up add the language and theme, folded, in their own footer (`EntrySettings`). */
 export function EntryPage({
   title,
   subtitle,

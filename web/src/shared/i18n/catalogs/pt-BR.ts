@@ -683,6 +683,7 @@ export const ptBR: Messages = {
   "signIn.newHere": "Primeira vez aqui?",
   "signIn.newHereAction": "Criar conta",
   "auth.back": "Voltar",
+  "auth.settings": "Configurações",
   "auth.trust": "Seus dados ficam só com você.",
 
   // Confirmar e-mail

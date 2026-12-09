@@ -179,7 +179,7 @@ flowchart TD
 
 ### Settings
 
-`src/domains/settings/components/Settings.tsx` exports `AppearanceRow`, Me's "Aparência e idioma" row (a `SheetRow` with a `RowTile`, its caption the current choice and language, such as "Sistema · Português"). Its Sheet holds two block `SegmentedControl`s: appearance (System, Light, Dark; the choice, never the applied value) and language (each named in itself, from `languageNames.ts`). A pick calls `setChoice` or `setLocale` at once through `useUndoable`, with no request, and its Toast offers Desfazer, which writes the old choice back. The signed-out screens (`AuthLayout`) and onboarding have no control: the language comes from what is stored or the device, and the theme from what is stored, else the system (dark when it states no preference).
+`src/domains/settings/components/Settings.tsx` exports `AppearanceRow`, Me's "Aparência e idioma" row (a `SheetRow` with a `RowTile`, its caption the current choice and language, such as "Sistema · Português"). Its Sheet holds two block `SegmentedControl`s: appearance (System, Light, Dark; the choice, never the applied value) and language (each named in itself, from `languageNames.ts`). A pick calls `setChoice` or `setLocale` at once through `useUndoable`, with no request, and its Toast offers Desfazer, which writes the old choice back. Sign-in and sign-up fold the same two controls under a closed "Configurações" (`domains/auth/components/EntrySettings.tsx`, a native `<details>`), applied at once without the undo toast; the other signed-out screens and onboarding have none. Until a pick, the language comes from what is stored or the device, and the theme from what is stored, else the system (dark when it states no preference).
 
 ### Me rows
 

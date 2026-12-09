@@ -9,6 +9,7 @@ import type { CognitoFailure, SignInResult } from "../api/cognito";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createSignInSubmitter } from "../logic/authSubmit";
 import { EntryFoot } from "./EntryFoot";
+import { EntrySettings } from "./EntrySettings";
 import { EntryIllustration } from "./EntryIllustration";
 import { EntryTrust } from "./EntryTrust";
 import { PasswordField } from "./PasswordField";
@@ -65,11 +66,14 @@ export function SignIn({
       title={t("signIn.heading")}
       subtitle={t("signIn.hint")}
       footer={
-        <EntryFoot
-          text={t("signIn.newHere")}
-          action={t("signIn.newHereAction")}
-          onClick={onNeedsSignUp}
-        />
+        <>
+          <EntryFoot
+            text={t("signIn.newHere")}
+            action={t("signIn.newHereAction")}
+            onClick={onNeedsSignUp}
+          />
+          <EntrySettings />
+        </>
       }
     >
       <form onSubmit={submit} className="flex flex-col gap-6">

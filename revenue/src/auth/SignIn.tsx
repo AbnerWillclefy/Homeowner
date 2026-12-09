@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { useAuth } from "./AuthContext";
 import { EntryLink, EntryPage } from "./EntryPage";
+import { EntrySettings } from "./EntrySettings";
 import type { CognitoFailure } from "./cognito";
 
 export function SignIn({
@@ -48,10 +49,13 @@ export function SignIn({
       stepKey="sign-in"
       hero="tall"
       footer={
-        <p className="body m-0">
-          {t("signIn.newHere")}{" "}
-          <EntryLink onClick={onSignUp}>{t("signIn.createAccount")}</EntryLink>
-        </p>
+        <>
+          <p className="body m-0">
+            {t("signIn.newHere")}{" "}
+            <EntryLink onClick={onSignUp}>{t("signIn.createAccount")}</EntryLink>
+          </p>
+          <EntrySettings />
+        </>
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
