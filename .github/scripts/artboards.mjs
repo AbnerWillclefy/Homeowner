@@ -10,8 +10,8 @@ const BEDROCK = here("../../docs/design/bedrock");
 
 /** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. */
 export const PHONE_CSS = {
-  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}",
-  revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}",
+  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
+  revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
 };
 
 /** The file on disk behind a URL path of the artboard origin, or null for a path outside the allowed directories. `bedrock` is where `ds/bedrock/` is read from. */
