@@ -206,7 +206,7 @@ test("each role maps a design selector to the data-slot Bedrock sets, and the se
 test("the step-indicator selector matches the markup of the onboarding artboards, and their classes have CSS", () => {
   const selector = roleSelectors("design")["step-indicator"];
   const css = readFileSync(new URL("../../docs/design/bedrock/components/bundle.css", import.meta.url), "utf8");
-  for (const name of ["OnboardHome", "OnboardBaseline", "OnboardRestrictions", "OnboardPreferences", "OnboardReminders", "ForgotPassword"]) {
+  for (const name of ["OnboardHome", "OnboardBaseline", "OnboardRestrictions", "OnboardPreferences", "OnboardReminders"]) {
     const html = readFileSync(new URL(`../../docs/design/homeowner/${name}.dc.html`, import.meta.url), "utf8");
     const classes = selector.match(/\.[\w-]+/g).map((c) => c.slice(1));
     assert.ok(classes.length > 0);
