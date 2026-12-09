@@ -18,6 +18,11 @@ describe("SignIn", () => {
     expect(container.querySelector("a")).toBeNull();
   });
 
+  it("has no language or theme control, as the artboards draw none", () => {
+    renderApp(<SignIn {...noop} />, { signedIn: false });
+    for (const label of ["Português", "English", "Sistema", "Claro", "Escuro"]) expect(screen.queryByText(label)).toBeNull();
+  });
+
   it("opens sign-up and forgot password from their buttons", async () => {
     const onSignUp = vi.fn();
     const onForgot = vi.fn();

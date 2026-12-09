@@ -11,7 +11,7 @@ type EntryLayoutProps = {
   subtitle?: ReactNode;
   /** The form. */
   children: ReactNode;
-  /** After the form: the links, and the app's `Preferences`. Headings in it start at `h2`. */
+  /** After the form: the links. Headings in it start at `h2`. */
   footer?: ReactNode;
   /** Names the step on show. A new value remounts the panel, which runs the step transition, and moves focus to the new heading. */
   stepKey?: string;

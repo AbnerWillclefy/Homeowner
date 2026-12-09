@@ -3,10 +3,9 @@ import { ArrowLeft, type LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { useI18n } from "../shared/i18n/I18nProvider";
-import { Preferences } from "../shared/Preferences";
 import { EntryIllustration } from "./EntryIllustration";
 
-/** The frame of every signed-out screen and no-access, as the page's `<main>`: Bedrock's entry layout with Revenue's illustration (and the step's `pin`), `Preferences` in the footer and an optional back control. */
+/** The frame of every signed-out screen and no-access, as the page's `<main>`: Bedrock's entry layout with Revenue's illustration (and the step's `pin`) and an optional back control. No language or theme control, as on the artboards: those come from the stored choice or the device, and Settings changes them. */
 export function EntryPage({
   title,
   subtitle,
@@ -43,15 +42,16 @@ export function EntryPage({
         stepKey={stepKey}
         celebrate={celebrate}
         footer={
-          <>
-            {footer}
-            {onBack && (
-              <Button variant="ghost" icon={ArrowLeft} onClick={onBack}>
-                {t("auth.back")}
-              </Button>
-            )}
-            <Preferences />
-          </>
+          (footer || onBack) && (
+            <>
+              {footer}
+              {onBack && (
+                <Button variant="ghost" icon={ArrowLeft} onClick={onBack}>
+                  {t("auth.back")}
+                </Button>
+              )}
+            </>
+          )
         }
       >
         {children}
