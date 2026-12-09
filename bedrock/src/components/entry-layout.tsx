@@ -30,7 +30,7 @@ export function EntryLayout({ illustration, title, subtitle, children, footer, s
   return (
     // min-h-dvh, not a fixed height: the soft keyboard and large text scroll the page.
     <div data-slot="entry-layout" className="flex min-h-dvh flex-col gap-4 bg-bg text-text desktop:flex-row desktop:p-4">
-      <div className="relative flex h-56 shrink-0 items-center justify-center overflow-hidden rounded-b-3xl bg-hero p-6 max-[480px]:landscape:h-32 desktop:h-auto desktop:flex-1 desktop:rounded-3xl desktop:p-12 [&>svg]:max-h-full [&>svg]:w-auto">
+      <div className="relative flex h-56 shrink-0 items-center justify-center overflow-hidden rounded-b-3xl bg-hero p-6 max-desktop:landscape:h-32 desktop:h-auto desktop:flex-1 desktop:rounded-3xl desktop:p-12 [&>svg]:max-h-full [&>svg]:w-auto">
         {illustration}
         {celebrate && (
           <span

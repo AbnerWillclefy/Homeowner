@@ -146,15 +146,19 @@ describe("tokens.css", () => {
       expect([t["entry-accent"], t["entry-accent-soft"], t["on-entry-accent"]]).toEqual([t.brand, t["brand-soft"], t["on-brand"]]);
     });
 
-    // The override of the showcase (.entry-blue): primitives of the spec, no hex.
-    it.each([
-      ["dark", "blue-74", "neutral-5"],
-      ["light", "blue-41", "neutral-100"],
-    ] as const)("an overridden accent passes AA in %s", (name, accent, on) => {
+    // The override of the showcase (.entry-blue), read from showcase.css so a failing colour there fails here.
+    const showcase = readFileSync("showcase/showcase.css", "utf8");
+    const dark = block(".entry-blue", showcase);
+    const overrides = { dark, light: { ...dark, ...block('[data-theme="light"] .entry-blue', showcase) } };
+    it.each(["dark", "light"] as const)("an overridden accent passes AA in %s", (name) => {
       const t = themes[name];
-      expect(contrastRatio(primitives[accent]!, t.surface!)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(primitives[on]!, primitives[accent]!)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(primitives[accent]!, t["brand-soft"]!)).toBeGreaterThanOrEqual(4.5);
+      const hex = (token: string) => {
+        const ref = overrides[name][token]!.match(/^var\(--([a-z0-9-]+)\)$/)![1]!;
+        return primitives[ref] ?? t[ref]!;
+      };
+      expect(contrastRatio(hex("entry-accent"), t.surface!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hex("on-entry-accent"), hex("entry-accent"))).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hex("entry-accent"), hex("entry-accent-soft"))).toBeGreaterThanOrEqual(4.5);
     });
   });
 });
