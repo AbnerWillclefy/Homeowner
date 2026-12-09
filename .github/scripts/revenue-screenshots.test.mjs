@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answer, TODAY } from "./revenue-fake-api.mjs";
+import { answer, cognitoAnswer, TODAY } from "./revenue-fake-api.mjs";
+import { diffElements } from "./element-diff.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, rowOf, TIMEZONE, widths } from "./revenue-screenshots.mjs";
+import { ARTBOARDS, forbid403, captionOf, changedScreens, FIXED_TIME, isNewRoute, Missing, openRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
 
 const MONTH = TODAY.slice(0, 7);
 const read = (path, today) => answer("GET", new URL(`http://api${path}`), today);
@@ -211,4 +212,98 @@ test("a route's row: Before shot, new screen, state not on main, and no main at 
   assert.equal(none.design, null);
   assert.equal(rowOf({ ...at, before: null, note: "new screen" }).note, "new screen");
   assert.equal(rowOf(at).before, undefined);
+});
+
+const SIGNED_OUT = ["/sign-in", "/forgot-password", "/forgot-password/code", "/sign-up", "/confirm"];
+
+test("a change under auth/ shoots the signed-out states and not the Overview; a domain change shoots none", () => {
+  assert.deepEqual(changedScreens(["revenue/src/auth/SignIn.tsx"]), SIGNED_OUT);
+  assert.deepEqual(changedScreens(["revenue/src/shared/CenteredCard.tsx"]), [...SIGNED_OUT, "/no-access"]);
+  assert.deepEqual(changedScreens(["revenue/src/domains/bills/api.ts"]), ["/bills"]);
+});
+
+test("a change to the Gate shoots no-access besides the frame routes", () => {
+  assert.deepEqual(changedScreens(["revenue/src/app/Gate.tsx"]), ["/", "/plan", "/more", "/no-access"]);
+});
+
+test("every state has an artboard entry, is new on a main without it, and only no-access is seeded", () => {
+  assert.deepEqual(Object.keys(STATES), [...SIGNED_OUT, "/no-access"]);
+  for (const key of Object.keys(STATES)) {
+    assert.ok(key in ARTBOARDS, key);
+    assert.equal(isNewRoute(key, { "/": {} }), true);
+  }
+  assert.deepEqual(Object.keys(STATES).filter((k) => STATES[k].signedIn), ["/no-access"]);
+  assert.equal(STATES["/no-access"].forbid, "/me/finance");
+});
+
+test("the openers read their labels from the pt-BR catalog", () => {
+  assert.equal(ptBR("signIn.forgot"), "Esqueci a senha");
+  assert.equal(ptBR("forgot.send"), "Enviar código");
+  assert.throws(() => ptBR("signIn.nope"));
+});
+
+test("the Cognito fake answers by target and nothing else", () => {
+  assert.ok(cognitoAnswer("AWSCognitoIdentityProviderService.ForgotPassword").body.CodeDeliveryDetails);
+  assert.equal(cognitoAnswer("SignUp").body.UserConfirmed, false);
+  assert.equal(cognitoAnswer("ConfirmForgotPassword").status, 200);
+  assert.equal(cognitoAnswer("AWSCognitoIdentityProviderService.InitiateAuth"), null);
+});
+
+test("a signed-out state with one changed element reports that element as changed", () => {
+  const box = (key, text, height) => ({ key, text, x: 20, top: 0, width: 335, height, gap: 16 });
+  const before = [box("h1", "Entrar", 32), box("p", "Use o mesmo login", 40)];
+  const after = [box("h1", "Acessar", 32), box("p", "Use o mesmo login", 40)];
+  const diff = diffElements(before, after);
+  assert.deepEqual(diff.changed.map((c) => c.after.text), ["Acessar"]);
+  assert.equal(diffElements(before, before).changed.length, 0);
+});
+
+const stubPage = (count) => {
+  const calls = [];
+  const page = {
+    calls,
+    goto: async (url) => calls.push(["goto", url]),
+    route: async (url, handler) => { calls.push(["route", url]); page.handler = handler; },
+    unroute: async (url) => calls.push(["unroute", url]),
+    getByRole: () => ({ count: async () => count, click: async () => calls.push(["click"]) }),
+    getByLabel: (label) => ({ fill: async () => calls.push(["fill", label]), waitFor: async () => calls.push(["waitFor", label]) }),
+  };
+  return page;
+};
+
+test("an opener whose first control is missing rejects with Missing", async () => {
+  await assert.rejects(openRoute(stubPage(0), "http://app", "/sign-up", "http://api"), Missing);
+});
+
+test("the no-access state forbids the API path and undoes it afterwards", async () => {
+  const page = stubPage(1);
+  const restore = await openRoute(page, "http://app", "/no-access", "http://api");
+  assert.deepEqual(page.calls, [["route", "http://api/me/finance"], ["goto", "http://app/"]]);
+  await restore();
+  assert.deepEqual(page.calls.at(-1), ["unroute", "http://api/me/finance"]);
+});
+
+test("the 403 goes to the real request and the CORS preflight falls through", async () => {
+  const sent = [];
+  const stub = (method) => ({ request: () => ({ method: () => method }), fulfill: async (o) => sent.push(["fulfill", o.status]), fallback: async () => sent.push(["fallback"]) });
+  await forbid403(stub("GET"));
+  await forbid403(stub("OPTIONS"));
+  assert.deepEqual(sent, [["fulfill", 403], ["fallback"]]);
+  const page = stubPage(1);
+  await openRoute(page, "http://app", "/no-access", "http://api");
+  assert.equal(page.handler, forbid403);
+});
+
+test("an opener presses the label of the catalog it is given", async () => {
+  const names = [];
+  const page = { getByRole: (_, { name }) => ({ count: async () => 1, click: async () => names.push(name) }), getByLabel: () => ({ waitFor: async () => {} }), goto: async () => {} };
+  await openRoute(page, "http://app", "/forgot-password", "http://api", (key) => `main:${key}`);
+  assert.deepEqual(names, ["main:signIn.forgot"]);
+  assert.equal(ptBR("signIn.forgot", '  "signIn.forgot": "Outro",'), "Outro");
+});
+
+test("the code-step opener waits for the code field after sending", async () => {
+  const page = stubPage(1);
+  await openRoute(page, "http://app", "/forgot-password/code", "http://api");
+  assert.deepEqual(page.calls.at(-1), ["waitFor", ptBR("forgot.code")]);
 });
