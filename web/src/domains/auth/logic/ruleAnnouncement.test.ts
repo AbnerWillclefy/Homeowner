@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ruleChange } from "./ruleAnnouncement";
-import { evaluate, parsePolicy, type PasswordPolicy } from "./passwordPolicy";
+import { evaluate, parsePolicy, type PasswordPolicy } from "../../../../../shared/auth/passwordPolicy";
 
 const base = {
   minimum_length: 10,

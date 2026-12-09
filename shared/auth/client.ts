@@ -1,4 +1,5 @@
 import axios, { type AxiosAdapter, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
+import type { RefreshResult } from "./cognito";
 import type { Session, SessionStore } from "./session";
 
 /** Refresh a token that has less than this left, so a request does not race the expiry. */
@@ -20,14 +21,10 @@ export class RefreshUnavailable extends Error {
   }
 }
 
-/** What the client reads of an app's Cognito refresh. Each app's `AuthResult` fits it; a new failure kind there fails `tsc` in the app's wiring until it is added here. */
-export type RefreshResult =
-  | { kind: "ok"; tokens: { idToken: string; refreshToken?: string; expiresInSeconds: number } }
-  | { kind: "not-confirmed" | "not-authorized" | "rate-limited" | "code-mismatch" | "code-expired" | "invalid-password" | "network" | "error" };
-
 export interface ApiClientDeps {
   baseUrl: string;
   session: SessionStore;
+  /** An app's Cognito refresh. The PWA and Revenue pass the shared `createCognito` one; admin's own result fits the type, and a new failure kind there fails `tsc` in its wiring until it is added to the shared union. */
   refresh(refreshToken: string): Promise<RefreshResult>;
   now(): number;
   adapter?: AxiosAdapter | "fetch";

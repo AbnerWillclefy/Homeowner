@@ -151,6 +151,7 @@ npm run preview -w web      # serve the build to test the manifest and install
 ```
 
 CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run build` and `npm run check:bundle` on every pull request.
+The Cognito client and the password policy live in `shared/auth/`, shared with Revenue, so a change under `shared/` runs the web checks and redeploys the PWA too; their tests run from `web/` (`web/src/domains/auth/api/cognito.test.ts`, `web/src/domains/auth/logic/passwordPolicy.test.ts`).
 
 ### Design pairs
 

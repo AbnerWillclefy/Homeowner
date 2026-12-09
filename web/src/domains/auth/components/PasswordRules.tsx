@@ -1,5 +1,5 @@
 import { Check, Circle } from "lucide-react";
-import type { RuleResult } from "../logic/passwordPolicy";
+import type { RuleResult } from "../../../../../shared/auth/passwordPolicy";
 import { ruleLabel, ruleStatus } from "../logic/ruleText";
 import { useI18n } from "../../../shared/i18n";
 
