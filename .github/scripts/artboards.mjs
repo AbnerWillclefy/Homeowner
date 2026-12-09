@@ -188,7 +188,7 @@ export function measureBoxes(selectors) {
     Object.entries(selectors).map(([role, selector]) => {
       let previous = null;
       const boxes = [...document.querySelectorAll(selector)]
-        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => el.checkVisibility() && el.getClientRects().length > 0)
         .map((el) => {
           const r = el.getBoundingClientRect();
           const box = { x: round(r.left), width: round(r.width), height: round(r.height), gap: previous === null ? null : round(r.top - previous) };
