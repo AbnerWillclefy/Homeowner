@@ -99,7 +99,7 @@ export const STATES = {
 const SIGNED_OUT = Object.keys(STATES).filter((k) => !STATES[k].signedIn);
 
 /** Opens `route` on `page`: its URL, or `/` and the clicks of its state. Returns the function that undoes the 403 override, if any. */
-async function openRoute(page, baseUrl, route, apiUrl) {
+export async function openRoute(page, baseUrl, route, apiUrl) {
   const state = STATES[route];
   const forbidden = state?.forbid && `${apiUrl}${state.forbid}`;
   // A page route wins over the context's fake; it is removed after the shot so the next state sees the normal fake.
@@ -136,14 +136,16 @@ export function rowOf({ route, base, prefix, viewport, before, note, artboard, m
   };
 }
 
-/** The routes whose domain folder changed (named after the route, see src/app/screens.tsx) and the extra ones of that folder; the Overview when only shared code did. A change to the app frame shoots the tab screens too, one to `auth/` the signed-out states, one to the Gate `/no-access`. */
+/** The routes whose domain folder changed (named after the route, see src/app/screens.tsx) and the extra ones of that folder; the Overview when only shared code did. A change to the app frame shoots the tab screens too, one to `auth/` the signed-out states, one to the Gate or the card `/no-access`. */
 export function changedScreens(changedFiles) {
   const frame = changedFiles.some((f) => f.startsWith("revenue/src/app/"));
   const domains = new Set(changedFiles.map((f) => f.match(/^revenue\/src\/domains\/([^/]+)\//)?.[1]).filter(Boolean));
   const routes = [...domains].sort().flatMap((d) => [d === "overview" ? "/" : `/${d}`, ...(EXTRA_ROUTES[d] ?? [])]);
   const all = frame ? [...new Set(["/", "/plan", "/more", ...routes])] : routes;
-  const auth = changedFiles.some((f) => f.startsWith("revenue/src/auth/") || f === "revenue/src/shared/CenteredCard.tsx");
-  const extra = [...(auth ? SIGNED_OUT : []), ...(changedFiles.includes("revenue/src/app/Gate.tsx") ? ["/no-access"] : [])];
+  const card = changedFiles.includes("revenue/src/shared/CenteredCard.tsx");
+  const auth = card || changedFiles.some((f) => f.startsWith("revenue/src/auth/"));
+  // The Gate's no-access screen is drawn inside the card too.
+  const extra = [...(auth ? SIGNED_OUT : []), ...(card || changedFiles.includes("revenue/src/app/Gate.tsx") ? ["/no-access"] : [])];
   return all.length || extra.length ? [...all, ...extra] : ["/"];
 }
 

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { answer, cognitoAnswer, TODAY } from "./revenue-fake-api.mjs";
 import { diffElements } from "./element-diff.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
+import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, Missing, openRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
 
 const MONTH = TODAY.slice(0, 7);
 const read = (path, today) => answer("GET", new URL(`http://api${path}`), today);
@@ -218,7 +218,7 @@ const SIGNED_OUT = ["/sign-in", "/forgot-password", "/forgot-password/code", "/s
 
 test("a change under auth/ shoots the signed-out states and not the Overview; a domain change shoots none", () => {
   assert.deepEqual(changedScreens(["revenue/src/auth/SignIn.tsx"]), SIGNED_OUT);
-  assert.deepEqual(changedScreens(["revenue/src/shared/CenteredCard.tsx"]), SIGNED_OUT);
+  assert.deepEqual(changedScreens(["revenue/src/shared/CenteredCard.tsx"]), [...SIGNED_OUT, "/no-access"]);
   assert.deepEqual(changedScreens(["revenue/src/domains/bills/api.ts"]), ["/bills"]);
 });
 
@@ -256,4 +256,28 @@ test("a signed-out state with one changed element reports that element as change
   const diff = diffElements(before, after);
   assert.deepEqual(diff.changed.map((c) => c.after.text), ["Acessar"]);
   assert.equal(diffElements(before, before).changed.length, 0);
+});
+
+const stubPage = (count) => {
+  const calls = [];
+  return {
+    calls,
+    goto: async (url) => calls.push(["goto", url]),
+    waitForLoadState: async () => {},
+    route: async (url) => calls.push(["route", url]),
+    unroute: async (url) => calls.push(["unroute", url]),
+    getByRole: () => ({ count: async () => count, click: async () => calls.push(["click"]) }),
+  };
+};
+
+test("an opener whose first control is missing rejects with Missing", async () => {
+  await assert.rejects(openRoute(stubPage(0), "http://app", "/sign-up", "http://api"), Missing);
+});
+
+test("the no-access state forbids the API path and undoes it afterwards", async () => {
+  const page = stubPage(1);
+  const restore = await openRoute(page, "http://app", "/no-access", "http://api");
+  assert.deepEqual(page.calls, [["route", "http://api/me/finance"], ["goto", "http://app/"]]);
+  await restore();
+  assert.deepEqual(page.calls.at(-1), ["unroute", "http://api/me/finance"]);
 });
