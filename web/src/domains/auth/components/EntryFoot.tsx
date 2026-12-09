@@ -14,7 +14,7 @@ export function EntryFoot({ text, action, onClick }: Props) {
       <button
         type="button"
         onClick={onClick}
-        className="touch-target cursor-pointer border-0 bg-transparent p-0 font-semibold text-entry-accent underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="touch-target cursor-pointer border-0 bg-transparent p-0 font-semibold text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {action}
       </button>
