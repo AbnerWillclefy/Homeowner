@@ -14,7 +14,7 @@ These pages describe the system **as built**. Anything the spec calls for that d
 6. [The React PWA](web.md): its modules, end-to-end tests and design check, localization, UI layer and data layer (query keys and cache writes).
 7. [The admin dashboard](admin.md): the maintainer's app per environment, its deploy, the super-admin guard and the `/admin/` routes.
 8. [Bedrock](bedrock.md): the shared design system package, its Core, Finance and Home layers, the `data-slot` contract, the token flow, the showcase and its checks.
-9. [Revenue](revenue.md): the finance app on Bedrock, how it is built and deployed, sign-in and the `GET /me/finance` gate, Onboarding, language and theme, install and notifications (Bill reminders), its frame, its screens and the endpoints each calls, and the Pantry.
+9. [Revenue](revenue.md): the finance app on Bedrock, how it is built and deployed, sign-up, sign-in and the `GET /me/finance` gate, Onboarding, language and theme, install and notifications (Bill reminders), its frame, its screens and the endpoints each calls, and the Pantry.
 
 ## Legend
 
