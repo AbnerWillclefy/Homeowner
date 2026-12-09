@@ -73,6 +73,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
 
   return (
     <EntryLayout
+      hero="short"
       illustration={
         <EntryIllustration
           back={{ label: t("auth.back"), onClick: onHaveLogin }}

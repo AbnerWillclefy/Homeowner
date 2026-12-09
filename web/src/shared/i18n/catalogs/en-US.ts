@@ -694,8 +694,6 @@ export const enUS = {
   // Forgot password
   "forgot.heading": "Forgot your password?",
   "forgot.intro": "It happens. We will send you a code to make a new one.",
-  "forgot.step.email": "Email",
-  "forgot.step.code": "New password",
   "forgot.progress": "Step {step} of {total}",
   "forgot.send": "Send code",
   "forgot.sent": "Enter the code we sent to {email}.",

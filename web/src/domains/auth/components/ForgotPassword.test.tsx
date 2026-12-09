@@ -20,6 +20,7 @@ describe("ForgotPassword", () => {
     );
     expect(container().querySelectorAll("h1")).toHaveLength(1);
     expect(document.activeElement).toBe(heading());
+    expect(container().textContent).toContain("Step 1 of 2");
     const first = heading()!.textContent;
 
     const email = container().querySelector<HTMLInputElement>(
@@ -38,6 +39,7 @@ describe("ForgotPassword", () => {
     expect(container().querySelectorAll("h1")).toHaveLength(1);
     expect(heading()!.textContent).not.toBe(first);
     expect(document.activeElement).toBe(heading());
+    expect(container().textContent).toContain("Step 2 of 2");
   });
 
   it("announces a rule change on the code step once typing pauses", async () => {

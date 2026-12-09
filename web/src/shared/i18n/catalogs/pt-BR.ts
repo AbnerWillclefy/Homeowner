@@ -702,8 +702,6 @@ export const ptBR: Messages = {
   // Esqueci a senha
   "forgot.heading": "Esqueceu a senha?",
   "forgot.intro": "Acontece. Mandamos um código para você criar outra.",
-  "forgot.step.email": "E-mail",
-  "forgot.step.code": "Nova senha",
   "forgot.progress": "Passo {step} de {total}",
   "forgot.send": "Mandar código",
   "forgot.sent": "Digite o código que mandamos para {email}.",
