@@ -304,9 +304,9 @@ loudly. Each environment is its own build, and its own origin, so a session
 The app that holds Finances is in `revenue/` (Vite, React, TypeScript; Node 22
 from `revenue/.nvmrc`), built on Bedrock ([ADR 0023](adr/0023-move-finances-into-a-second-installable-app-named-revenue.md)).
 It is a member of the root npm workspace, so run its commands from the
-repository root. It has the same sign-in as the PWA (sign-in and forgot password,
-no sign-up), then asks `GET /me/finance`: a User on the finance allowlist reaches
-the app, anyone else sees "Sem acesso" / "No access".
+repository root. It has the same sign-in and sign-up as the PWA (sign-in, sign-up
+with the emailed code, and forgot password; [ADR 0034](adr/0034-revenue-offers-sign-up-into-the-shared-pool-amends-0023.md)), then asks `GET /me/finance`: a User on the finance allowlist reaches
+the app, anyone else sees "Seu acesso ainda não foi liberado" / "Your access is not granted yet".
 
 ```sh
 docker compose up -d                          # the API, at localhost:8080

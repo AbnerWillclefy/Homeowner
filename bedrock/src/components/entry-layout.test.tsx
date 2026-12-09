@@ -50,3 +50,29 @@ it("shows the finished-step badge only when celebrating", () => {
   rerender(ui("a", "Entrar", true));
   expect(document.querySelector("[class*=zoom-in]")).not.toBeNull();
 });
+
+it("draws the overline above the h1 only when given", () => {
+  const { rerender } = render(ui("a"));
+  expect(screen.queryByText("Passo 1 de 2")).toBeNull();
+  rerender(
+    <EntryLayout illustration={null} title="Entrar" overline="Passo 1 de 2">
+      <button>Enviar</button>
+    </EntryLayout>,
+  );
+  const overline = screen.getByText("Passo 1 de 2");
+  expect(overline.compareDocumentPosition(screen.getByRole("heading")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("sizes the phone hero by `hero`, medium by default", () => {
+  const hero = () => document.querySelector('[data-slot="entry-layout"] > div')!.classList;
+  const { rerender } = render(ui("a"));
+  expect(hero().contains("h-80")).toBe(true);
+  for (const [size, cls] of [["tall", "h-92"], ["short", "h-48"]] as const) {
+    rerender(
+      <EntryLayout illustration={null} title="Entrar" hero={size}>
+        <button>Enviar</button>
+      </EntryLayout>,
+    );
+    expect(hero().contains(cls)).toBe(true);
+  }
+});
