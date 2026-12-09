@@ -76,6 +76,9 @@ describe("App", () => {
     expect(await h1("Check your email")).toBeTruthy();
     expect(screen.getByText(/ana@exemplo.com/)).toBeTruthy();
     expect(sent("ResendConfirmationCode")).toEqual([expect.objectContaining({ Username: "ana@exemplo.com" })]);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await h1("Good to see you again")).toBeTruthy();
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("ana@exemplo.com");
   });
 
   it("shows no access to a freshly signed-in User the API refuses with 403", async () => {

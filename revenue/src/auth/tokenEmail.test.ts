@@ -16,5 +16,6 @@ describe("initialsOfEmail", () => {
     ["joao_p@exemplo.com", "JP"],
     ["ana@exemplo.com", "AN"],
     ["a@exemplo.com", "A"],
+    ["_ana@exemplo.com", "AN"],
   ])("gives %s → %s", (email, initials) => expect(initialsOfEmail(email)).toBe(initials));
 });

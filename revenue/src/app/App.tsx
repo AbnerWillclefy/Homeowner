@@ -14,7 +14,7 @@ import { resendCode } from "../auth/cognito";
 import { Shell } from "./Shell";
 
 /** The signed-out screens, with the email carried between them. */
-type Screen = { name: "sign-in" | "sign-up" | "forgot"; email?: string } | { name: "confirm" | "done"; email: string };
+type Screen = { name: "sign-in" | "sign-up" | "forgot"; email?: string } | { name: "done"; email: string } | { name: "confirm"; email: string; from: "sign-in" | "sign-up" };
 
 /**
  * Signed out: sign-in, sign-up, confirm, done or forgot password. Signed in: the Gate, then the shell with the screens.
@@ -27,9 +27,9 @@ export function App() {
     const signIn = (email?: string) => setScreen({ name: "sign-in", email });
     switch (screen.name) {
       case "sign-up":
-        return <SignUp onConfirm={(email) => setScreen({ name: "confirm", email })} onSignIn={() => signIn()} />;
+        return <SignUp onConfirm={(email) => setScreen({ name: "confirm", email, from: "sign-up" })} onSignIn={() => signIn()} />;
       case "confirm":
-        return <Confirm email={screen.email} onConfirmed={() => setScreen({ name: "done", email: screen.email })} onBack={() => setScreen({ name: "sign-up" })} />;
+        return <Confirm email={screen.email} onConfirmed={() => setScreen({ name: "done", email: screen.email })} onBack={() => (screen.from === "sign-in" ? signIn(screen.email) : setScreen({ name: "sign-up" }))} />;
       case "done":
         return <SignUpDone onSignIn={() => signIn(screen.email)} />;
       case "forgot":
@@ -45,7 +45,7 @@ export function App() {
             onNeedsConfirm={(email) => {
               // Cognito sends no code on a refused sign-in, and Confirm says one was just sent.
               void resendCode(email);
-              setScreen({ name: "confirm", email });
+              setScreen({ name: "confirm", email, from: "sign-in" });
             }}
           />
         );
