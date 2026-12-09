@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fluxo de entrada</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="entry.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="en-root en-flow en-flow--{{layout}}" data-theme="{{theme}}" style="--hero-h: {{heroH}}; --art-h: {{artH}}; --art-w: {{artW}}; --art-top: {{artTop}}">
+<div class="en-hero"><svg viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true">
+<g class="f-cloud"><circle cx="30" cy="92" r="34"></circle><circle cx="84" cy="70" r="46"></circle><circle cx="136" cy="94" r="30"></circle><rect x="-10" y="92" width="170" height="32" rx="16"></rect></g>
+<g class="f-cloud"><circle cx="370" cy="128" r="28"></circle><circle cx="418" cy="104" r="42"></circle><circle cx="466" cy="126" r="30"></circle><rect x="340" y="126" width="160" height="30" rx="15"></rect></g>
+<path class="s-arc" d="M-20 318Q240.0 220 500 318" fill="none" stroke-width="1.5"></path>
+<path class="f-on" d="M60 181Q60 190 69 190Q60 190 60 199Q60 190 51 190Q60 190 60 181z"></path><path class="f-on" d="M410 213Q410 220 417 220Q410 220 410 227Q410 220 403 220Q410 220 410 213z"></path><path class="f-on" d="M360 62Q360 72 370 72Q360 72 360 82Q360 72 350 72Q360 72 360 62z"></path><path class="f-on" d="M110 294Q110 300 116 300Q110 300 110 306Q110 300 104 300Q110 300 110 294z"></path><path class="f-on" d="M440 322Q440 330 448 330Q440 330 440 338Q440 330 432 330Q440 330 440 322z"></path><path class="f-on" d="M150.0 155Q150.0 160 155.0 160Q150.0 160 150.0 165Q150.0 160 145.0 160Q150.0 160 150.0 155z"></path>
+</svg>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true"><rect class="f-gold en-confetti" style="animation-delay:0.00s" x="86.39999999999999" y="60" width="8" height="12" rx="2" transform="rotate(20 90.39999999999999 66)"></rect><rect class="f-pink en-confetti" style="animation-delay:0.15s" x="144.0" y="120" width="8" height="12" rx="2" transform="rotate(-30 148.0 126)"></rect><rect class="f-teal en-confetti" style="animation-delay:0.30s" x="345.59999999999997" y="70" width="8" height="12" rx="2" transform="rotate(40 349.59999999999997 76)"></rect><rect class="f-lav en-confetti" style="animation-delay:0.45s" x="393.59999999999997" y="150" width="8" height="12" rx="2" transform="rotate(-15 397.59999999999997 156)"></rect><rect class="f-teal en-confetti" style="animation-delay:0.60s" x="57.599999999999994" y="200" width="8" height="12" rx="2" transform="rotate(60 61.599999999999994 206)"></rect><rect class="f-gold en-confetti" style="animation-delay:0.75s" x="422.4" y="240" width="8" height="12" rx="2" transform="rotate(10 426.4 246)"></rect><rect class="f-pink en-confetti" style="animation-delay:0.90s" x="288.0" y="40" width="8" height="12" rx="2" transform="rotate(-50 292.0 46)"></rect><rect class="f-lav en-confetti" style="animation-delay:1.05s" x="192.0" y="30" width="8" height="12" rx="2" transform="rotate(30 196.0 36)"></rect></svg></sc-if>
+<span class="en-word">{{appName}}</span><sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}"><button type="button" class="en-back" aria-label="Voltar" onClick="{{back}}"><i class="ri ri-arrow-left ri-20" aria-hidden="true"></i></button></sc-if>
+<div class="en-subject"><sc-if value="{{home}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 240 200" style="width: 100%; height: 100%; display: block" aria-hidden="true">
+<ellipse class="f-shadow" cx="120" cy="184" rx="100" ry="10"></ellipse>
+<rect class="f-hero" x="148" y="44" width="18" height="40" rx="3"></rect>
+<rect class="f-on" x="56" y="96" width="128" height="88"></rect>
+<rect class="f-onm" x="56" y="96" width="128" height="8"></rect>
+<path class="f-brand" d="M36 104 120 34 204 104 192 112 120 52 48 112z"></path>
+<path class="f-line" d="M120 34 204 104 192 112 120 52z"></path>
+<path class="f-hero" d="M104 184v-34a16 16 0 0 1 32 0v34z"></path>
+<circle class="f-line" cx="129" cy="166" r="2.5"></circle>
+<rect class="f-gold" x="68" y="118" width="26" height="26" rx="4"></rect>
+<rect class="f-gold" x="146" y="118" width="26" height="26" rx="4"></rect>
+<path class="s-on" d="M81 118v26M68 131h26M159 118v26M146 131h26" stroke-width="3"></path>
+<circle class="f-brand" cx="198" cy="172" r="14"></circle><circle class="f-line" cx="206" cy="166" r="7"></circle>
+<circle class="f-brand" cx="44" cy="176" r="10"></circle>
+<path class="f-onm" d="M30 50l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM214 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"></path>
+<circle class="f-onm" cx="190" cy="66" r="3"></circle><circle class="f-onm" cx="58" cy="28" r="2.5"></circle>
+</svg></sc-if><sc-if value="{{rev}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 240 200" style="width: 100%; height: 100%; display: block" aria-hidden="true">
+<ellipse class="f-shadow" cx="120" cy="184" rx="100" ry="10"></ellipse>
+<rect class="f-gold2" x="72" y="164" width="76" height="14" rx="2"></rect><ellipse class="f-gold2" cx="110" cy="178" rx="38" ry="8"></ellipse><ellipse class="f-gold" cx="110" cy="164" rx="38" ry="8"></ellipse>
+<rect class="f-gold2" x="72" y="148" width="76" height="14" rx="2"></rect><ellipse class="f-gold" cx="110" cy="148" rx="38" ry="8"></ellipse>
+<rect class="f-gold2" x="72" y="132" width="76" height="14" rx="2"></rect><ellipse class="f-gold" cx="110" cy="132" rx="38" ry="8"></ellipse>
+<rect class="f-gold2" x="72" y="116" width="76" height="14" rx="2"></rect><ellipse class="f-gold" cx="110" cy="116" rx="38" ry="8"></ellipse>
+<ellipse class="f-gold2" cx="110" cy="116" rx="22" ry="4"></ellipse>
+<rect class="f-gold2" x="150" y="166" width="56" height="12" rx="2"></rect><ellipse class="f-gold2" cx="178" cy="178" rx="28" ry="6"></ellipse><ellipse class="f-gold" cx="178" cy="166" rx="28" ry="6"></ellipse>
+<path class="s-brand" d="M110 116c0-22 2-38 4-56" stroke-width="5" fill="none" stroke-linecap="round"></path>
+<path class="f-brand" d="M111 88C84 88 70 70 72 52c20-2 38 12 39 36z"></path>
+<path class="f-line" d="M113 72c6-24 30-36 52-30-2 22-26 36-52 30z"></path>
+<path class="f-brand" d="M114 62c-6-14-2-26 6-32 8 10 6 24-6 32z"></path>
+<path class="f-onm" d="M44 70l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM196 96l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"></path>
+<circle class="f-onm" cx="186" cy="34" r="3"></circle><circle class="f-onm" cx="54" cy="128" r="2.5"></circle>
+</svg></sc-if>
+<sc-if value="{{badge}}" hint-placeholder-val="{{ false }}"><span class="en-pin {{badgeCls}}" aria-hidden="true"><i class="ri {{badgeIcon}}"></i></span></sc-if></div></div>
+<div class="en-panel"><div class="en-panel__inner"><sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}"><button type="button" class="en-back" aria-label="Voltar" onClick="{{back}}"><i class="ri ri-arrow-left ri-20" aria-hidden="true"></i></button></sc-if>
+<sc-if value="{{is_in}}" hint-placeholder-val="{{ true }}"><form class="en-form en-step" onSubmit="{{stop}}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-fields"><label class="en-field"><span class="en-label">E-mail</span><span class="br-input"><i class="ri ri-mail" aria-hidden="true"></i><input type="email" autocomplete="email" value="ana@exemplo.com"></span></label>
+<div class="en-field"><span class="en-labelrow"><label class="en-label" for="si-pw">Senha</label><button type="button" class="br-link" style="font-size: 12px; line-height: 16px" onClick="{{goForgot}}">Esqueci a senha</button></span><span class="br-input"><i class="ri ri-lock" aria-hidden="true"></i><input id="si-pw" type="{{pwType}}" autocomplete="current-password" value="Casa-limpa7"><button type="button" class="en-eye" aria-label="{{eyeLabel}}" onClick="{{toggleEye}}"><i class="ri {{eyeIcon}}" aria-hidden="true"></i></button></span></div></div>
+<button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{signInGo}}">Entrar</button>
+<p class="en-trust"><i class="ri ri-lock" aria-hidden="true" style="width: 12px; height: 12px"></i>Seus dados ficam só com você.</p><p class="en-foot">Novo por aqui? <button type="button" class="br-link" onClick="{{goUp}}">Criar conta</button></p></form></sc-if>
+<sc-if value="{{is_up}}" hint-placeholder-val="{{ false }}"><form class="en-form en-step" onSubmit="{{stop}}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-fields"><label class="en-field"><span class="en-label">E-mail</span><span class="br-input"><i class="ri ri-mail" aria-hidden="true"></i><input type="email" autocomplete="email" value="ana@exemplo.com"></span></label>
+<div class="en-field"><label class="en-label" for="su-pw">Senha</label><span class="br-input"><i class="ri ri-lock" aria-hidden="true"></i><input id="su-pw" type="{{pwType}}" autocomplete="new-password" value="{{pw}}" onInput="{{typePw}}" aria-describedby="su-rules"><button type="button" class="en-eye" aria-label="{{eyeLabel}}" onClick="{{toggleEye}}"><i class="ri {{eyeIcon}}" aria-hidden="true"></i></button></span>
+<ul id="su-rules" class="en-rules"><sc-for list="{{rules}}" as="r" hint-placeholder-count="5"><li class="en-rule {{r.cls}}"><i class="ri {{r.icon}}" aria-hidden="true" style="width: 12px; height: 12px"></i>{{r.name}}</li></sc-for></ul></div>
+<div class="en-field"><label class="en-label" for="su-pw2">Confirmar senha</label><span class="br-input {{pw2Cls}}"><i class="ri ri-lock" aria-hidden="true"></i><input id="su-pw2" type="{{pwType}}" autocomplete="new-password" value="{{pw2}}" onInput="{{typePw2}}" aria-describedby="su-match"></span>
+<span id="su-match" class="en-status {{matchCls}}" aria-live="polite"><i class="ri {{matchIcon}}" aria-hidden="true" style="width: 12px; height: 12px"></i>{{matchText}}</span></div></div>
+<button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goCode}}">Criar conta</button>
+<p class="en-trust"><i class="ri ri-lock" aria-hidden="true" style="width: 12px; height: 12px"></i>Seus dados ficam só com você.</p><p class="en-foot">Já tem conta? <button type="button" class="br-link" onClick="{{goIn}}">Entrar</button></p></form></sc-if>
+<sc-if value="{{is_code}}" hint-placeholder-val="{{ false }}"><form class="en-form en-step" onSubmit="{{stop}}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-field"><label class="en-label" for="cf-code">Código</label>
+<span class="en-code"><sc-for list="{{boxes}}" as="b" hint-placeholder-count="6"><span class="{{b.cls}}">{{b.d}}</span></sc-for><input id="cf-code" class="en-code__input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onInput="{{typeCode}}"></span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goDone}}">Confirmar</button>
+<button type="button" class="br-btn br-btn--ghost br-btn--lg br-btn--block">Mandar outro código</button></div></form></sc-if>
+<sc-if value="{{is_done}}" hint-placeholder-val="{{ false }}"><div class="en-form en-step"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<ul class="en-checks"><sc-for list="{{doneList}}" as="d" hint-placeholder-count="3"><li><i class="ri ri-check" aria-hidden="true"></i>{{d}}</li></sc-for></ul>
+<button type="button" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goIn}}">{{doneCta}}</button></div></sc-if>
+<sc-if value="{{is_f1}}" hint-placeholder-val="{{ false }}"><form class="en-form en-step" onSubmit="{{stop}}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-fields"><label class="en-field"><span class="en-label">E-mail</span><span class="br-input"><i class="ri ri-mail" aria-hidden="true"></i><input type="email" autocomplete="email" value="ana@exemplo.com"></span></label></div>
+<button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goF2}}">Mandar código</button>
+<p class="en-foot">Lembrou? <button type="button" class="br-link" onClick="{{goIn}}">Entrar</button></p></form></sc-if>
+<sc-if value="{{is_f2}}" hint-placeholder-val="{{ false }}"><form class="en-form en-step" onSubmit="{{stop}}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-fields"><div class="en-field"><label class="en-label" for="fp-code">Código</label>
+<span class="en-code"><sc-for list="{{boxes}}" as="b" hint-placeholder-count="6"><span class="{{b.cls}}">{{b.d}}</span></sc-for><input id="fp-code" class="en-code__input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onInput="{{typeCode}}"></span></div>
+<div class="en-field"><label class="en-label" for="fp-pw">Nova senha</label><span class="br-input"><i class="ri ri-lock" aria-hidden="true"></i><input id="fp-pw" type="{{pwType}}" autocomplete="new-password" value="{{pw}}" onInput="{{typePw}}" aria-describedby="fp-rules"><button type="button" class="en-eye" aria-label="{{eyeLabel}}" onClick="{{toggleEye}}"><i class="ri {{eyeIcon}}" aria-hidden="true"></i></button></span>
+<ul id="fp-rules" class="en-rules"><sc-for list="{{rules}}" as="r" hint-placeholder-count="5"><li class="en-rule {{r.cls}}"><i class="ri {{r.icon}}" aria-hidden="true" style="width: 12px; height: 12px"></i>{{r.name}}</li></sc-for></ul></div>
+<div class="en-field"><label class="en-label" for="fp-pw2">Confirmar senha</label><span class="br-input {{pw2Cls}}"><i class="ri ri-lock" aria-hidden="true"></i><input id="fp-pw2" type="{{pwType}}" autocomplete="new-password" value="{{pw2}}" onInput="{{typePw2}}" aria-describedby="fp-match"></span>
+<span id="fp-match" class="en-status {{matchCls}}" aria-live="polite"><i class="ri {{matchIcon}}" aria-hidden="true" style="width: 12px; height: 12px"></i>{{matchText}}</span></div></div>
+<button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goIn}}">Salvar nova senha</button></form></sc-if>
+<sc-if value="{{is_invite}}" hint-placeholder-val="{{ false }}"><div class="en-form en-step"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-invite"><span class="en-avatar" aria-hidden="true">AS</span><div style="display: flex; flex-direction: column; min-width: 0"><span class="en-label">Convite de Ana</span><span style="font: 600 18px/24px var(--font-sans)">Nosso lar</span><span class="en-sub" style="font-size: 12px; line-height: 16px">3 moradores · vale até 12 de dezembro</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><button type="button" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goUp}}">Criar conta e entrar no lar</button>
+<button type="button" class="br-btn br-btn--secondary br-btn--lg br-btn--block" onClick="{{goIn}}">Já tenho login</button></div>
+<p class="en-trust">O convite fica guardado enquanto você cria a conta.</p></div></sc-if>
+<sc-if value="{{is_noaccess}}" hint-placeholder-val="{{ false }}"><div class="en-form en-step"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
+<div class="en-invite"><span class="en-avatar" aria-hidden="true">AS</span><div style="display: flex; flex-direction: column; min-width: 0"><span class="en-label">Conectado como</span><span style="font: 500 14px/20px var(--font-sans)">ana@exemplo.com</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><button type="button" class="br-btn br-btn--primary br-btn--lg br-btn--block">Já liberaram, tentar de novo</button>
+<button type="button" class="br-btn br-btn--secondary br-btn--lg br-btn--block" onClick="{{goIn}}">Sair</button></div></div></sc-if>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":"enum","options":["home","revenue"],"default":"home"},"layout":{"editor":"enum","options":["phone","wide"],"default":"phone"},"start":{"editor":"enum","options":["in","up","code","done","f1","f2","invite","noaccess"],"default":"in"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { mode: null, pw: 'Casalimpa7', pw2: 'Casalimpa', show: false, code: '4821' }; }
+renderVals() {
+const rev = this.props.app === 'revenue', wide = this.props.layout === 'wide', layout = wide ? 'wide' : 'phone';
+const mode = this.state.mode ?? this.props.start ?? 'in';
+const go = (m) => () => this.setState({ mode: m, code: m === 'code' || m === 'f2' ? '' : this.state.code });
+const T = {
+  in: ['Que bom te ver de novo', rev ? 'Seu dinheiro está em boas mãos. Entre para ver o mês.' : 'A casa sentiu sua falta. Entre para ver o dia.'],
+  up: rev ? ['Seu dinheiro em ordem', 'Crie seu login. Depois, o administrador libera seu acesso.'] : ['Vamos dividir a casa', 'Cada morador tem o seu login. Leva um minutinho.'],
+  code: ['Confira seu e-mail', 'Mandamos um código de 6 dígitos para ana@exemplo.com. Não achou? Olhe no spam.'],
+  done: ['Conta criada!', rev ? 'Tudo pronto. Agora é só entrar.' : 'Tudo pronto. Agora é montar o seu lar.'],
+  f1: ['Esqueceu a senha?', 'Acontece. Mandamos um código para você criar outra.'],
+  f2: ['Crie uma senha nova', 'Digite o código que mandamos para ana@exemplo.com.'],
+  invite: ['Ana te chamou para o lar', 'Lá, os afazeres são divididos pela energia de cada um. Você só assume o que aceitar.'],
+  noaccess: ['Seu acesso ainda não foi liberado', 'O Revenue abre só para quem o administrador libera. Peça para liberar o seu e-mail e tente de novo.']
+}[mode];
+const step = { f1: 'Passo 1 de 2', f2: 'Passo 2 de 2' }[mode] ?? '';
+const B = { code: ['ri-mail', ''], done: ['ri-check', 'en-pin--done'], f1: ['ri-key', ''], f2: ['ri-key', ''], invite: ['ri-heart', ''], noaccess: ['ri-lock', ''] }[mode];
+const prev = { up: 'in', code: 'up', f1: 'in', f2: 'f1' }[mode];
+const heroH = { in: 376, up: 200, code: 320, done: 376, f1: 320, f2: 200, invite: 320, noaccess: 320 }[mode];
+const artH = Math.round(heroH * 0.5);
+const { pw, pw2, show, code } = this.state;
+const R = [['8 caracteres ou mais', pw.length >= 8], ['Uma letra minúscula', /[a-z]/.test(pw)], ['Uma letra maiúscula', /[A-Z]/.test(pw)], ['Um número', /[0-9]/.test(pw)], ['Um símbolo', /[^A-Za-z0-9]/.test(pw)]];
+const match = pw2 === '' ? 'empty' : pw2 === pw ? 'ok' : 'bad';
+const flags = {}; ['in', 'up', 'code', 'done', 'f1', 'f2', 'invite', 'noaccess'].forEach((k) => { flags['is_' + k] = mode === k; });
+return {
+  ...flags, layout, theme: this.props.theme ?? 'dark', home: !rev, rev, appName: rev ? 'Revenue' : 'Homeowner', done: mode === 'done',
+  heroH: heroH + 'px', artH: artH + 'px', artW: Math.round(artH * 1.2) + 'px', artTop: (heroH < 300 ? 58 : 54) + '%',
+  title: T[0], sub: T[1], stepLabel: step,
+  badge: !!B, badgeIcon: B ? B[0] : '', badgeCls: B ? B[1] : '', canBack: !!prev, back: go(prev),
+  pw, pw2, pwType: show ? 'text' : 'password', eyeIcon: show ? 'ri-eye-off' : 'ri-eye', eyeLabel: show ? 'Esconder senha' : 'Mostrar senha',
+  rules: R.map(([name, ok]) => ({ name, cls: ok ? 'en-rule--ok' : '', icon: ok ? 'ri-check' : 'ri-circle' })),
+  matchCls: { empty: '', ok: 'en-status--ok', bad: 'en-status--bad' }[match],
+  matchIcon: { empty: 'ri-lock', ok: 'ri-check', bad: 'ri-alert' }[match],
+  matchText: { empty: 'Digite a mesma senha de novo.', ok: 'As senhas conferem.', bad: 'As senhas não conferem.' }[match],
+  pw2Cls: match === 'bad' ? 'br-input--invalid' : '',
+  code, boxes: [0, 1, 2, 3, 4, 5].map((i) => ({ d: code[i] ?? '', cls: 'en-code__box' + (i === Math.min(code.length, 5) ? ' en-code__box--active' : '') })),
+  doneList: rev ? ['E-mail confirmado', 'Senha guardada com segurança', 'Falta só o administrador liberar o acesso'] : ['E-mail confirmado', 'Senha guardada com segurança', 'Próximo passo: criar ou entrar num lar'],
+  doneCta: rev ? 'Entrar' : 'Começar',
+  stop: (e) => e.preventDefault(),
+  goIn: go('in'), goUp: go('up'), goCode: go('code'), goDone: go('done'), goForgot: go('f1'), goF2: go('f2'), signInGo: rev ? go('noaccess') : () => {},
+  toggleEye: () => this.setState({ show: !show }),
+  typePw: (e) => this.setState({ pw: e.target.value }), typePw2: (e) => this.setState({ pw2: e.target.value }),
+  typeCode: (e) => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) })
+};
+}
+}
+</script>
+</body>
+</html>

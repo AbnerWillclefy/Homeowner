@@ -8,6 +8,7 @@ Classes map to the code like this:
 
 - `br-*` are Bedrock components (`docs/design/bedrock/components/`, built in `bedrock/src/`).
 - `rv-*` are Revenue's page layout, in [`revenue.css`](revenue.css): the page frame (`rv-app`, `rv-side`, `rv-main`), the page header (`rv-head`, `rv-title`, `rv-sub`, `rv-tools`), the 12-column grid (`rv-grid` with `s3`…`s12` spans) and the side panel (`rv-panel`, `rv-scrim`).
+- `en-*` are the entry screens, drawn by [`entry.css`](entry.css) and shared with the Homeowner PWA (`docs/design/homeowner/README.md` says how `EntryFlow` maps to code). They come from the [Telas de entrada](https://claude.ai/artifact/DPB6JW96C67hPD4gzkgAWf) canvas (epic #1075), where the desktop files are named `RevenueDesk<Screen>` and the phone ones `Revenue<Screen>`.
 - `ri ri-<name>` are icons; use the Lucide icon of the same meaning.
 
 Wording in the artboards is illustrative. The i18n catalogs and `docs/glossary-pt-BR.md` own the real words: the sidebar says Lançamentos, Objetivos, Categorias de gasto and Fontes where the artboards say Transações, Metas, Categorias and Contas.
@@ -33,6 +34,14 @@ Wording in the artboards is illustrative. The i18n catalogs and `docs/glossary-p
 | Add receipt | `/pantry` (sheet) | the same sheet as an `rv-panel` | [MobileAddReceipt](MobileAddReceipt.dc.html) (steps switched by the prop `step`) |
 | Settings | `/settings` | [Settings](Settings.dc.html) | [MobileSettings](MobileSettings.dc.html) |
 | Onboarding | `/onboarding` | [Onboarding](Onboarding.dc.html) | |
+| Sign in | signed out | [SignIn](SignIn.dc.html) | [MobileSignIn](MobileSignIn.dc.html) |
+| Sign up (new, #1079) | signed out | [SignUp](SignUp.dc.html) | [MobileSignUp](MobileSignUp.dc.html) |
+| Confirm email (new, #1079) | signed out | [Confirm](Confirm.dc.html) | [MobileConfirm](MobileConfirm.dc.html) |
+| Account created (new, #1079) | signed out | [SignUpDone](SignUpDone.dc.html) | [MobileSignUpDone](MobileSignUpDone.dc.html) |
+| Forgot password, e-mail | signed out | [ForgotPasswordEmail](ForgotPasswordEmail.dc.html) | [MobileForgotPasswordEmail](MobileForgotPasswordEmail.dc.html) |
+| Forgot password, new password | signed out | [ForgotPassword](ForgotPassword.dc.html) | [MobileForgotPassword](MobileForgotPassword.dc.html) |
+| No access (the Gate's 403) | signed in, not on the allowlist | [NoAccess](NoAccess.dc.html) | [MobileNoAccess](MobileNoAccess.dc.html) |
+| Entry flow (every entry artboard renders it at one step) | | [EntryFlow](EntryFlow.dc.html) | |
 
 Every screen has a phone artboard; a new screen gets one before it is built (Bedrock, Layout and responsiveness). On the phone: the `PageHeader` takes two rows (title and icon actions, then the month at full width), the bottom bar has four tabs (Início · Lançamentos · Planejar · Mais, with Bills to pay inside Mais and its count on the Mais tab), a row has at most one action drawn as a 48px icon button, and label and value pairs use `DescriptionList` (`rv-dl` in `revenue.css`). The Projection artboards (desktop and phone) were redrawn on 02/12/2026 for the Month-end balance: one balance series at a time (by the plan or at the current pace) with its source line, the chosen month's chain beside the chart (start, income, to pay, end) with the current month's "Da sobra ao saldo" bridge, a six-column table (start, income, to pay, end by plan, end at pace), and the "Limites longe do habitual" card. The prop `received` switches the current month between the income expected and the income already received. The Overview artboards ([Main](Main.dc.html), [MobileOverview](MobileOverview.dc.html)) add the hero's "Fim do mês na conta" row, linking to the Projection.
 
