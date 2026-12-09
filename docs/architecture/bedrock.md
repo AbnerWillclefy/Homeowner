@@ -78,7 +78,7 @@ flowchart LR
 `EntryLayout` (`src/components/entry-layout.tsx`, `data-slot="entry-layout"`) is the page of every signed-out screen of the PWA and Revenue, and of Revenue's no-access screen. It takes no app strings or colours. One column on a phone (the hero block above the panel), two on desktop (side by side). Its props:
 
 - `illustration` (required): drawn on the hero block (`bg-hero`). Each app passes its own, `aria-hidden`: the PWA's house in `web/src/domains/auth/components/EntryIllustration.tsx`, Revenue's coins and sprout in `revenue/src/auth/EntryIllustration.tsx` (wrapped by Revenue's `EntryPage.tsx`). Each draws its own wordmark and an optional step icon on the hero.
-- `title` (the screen's one `<h1>`, through `PageHeader`), `subtitle`, `children` (the form) and `footer` (the links, and Revenue's `Preferences`).
+- `title` (the screen's one `<h1>`, through `PageHeader`), `subtitle`, `children` (the form) and `footer` (the links, and on sign-in and sign-up each app's folded "Configurações").
 - `stepKey`: naming the step on show. Focus goes to the `<h1>` on mount and whenever it changes, because a new step is a new screen to a screen reader; a new value also remounts the panel, which fades and slides it in behind `motion-safe:`.
 - `celebrate`: a check badge in the entry accent pops in on the hero's corner (the account-created steps).
 - `overline`: a short line in the entry accent above the title, such as "Passo 1 de 2".
