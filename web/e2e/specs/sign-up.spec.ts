@@ -23,12 +23,12 @@ test("a new User signs up, confirms the email and is sent to sign in", async ({ 
   await confirm.expectFor(page, email);
 
   await confirm.enterCode(page, CONFIRMATION_CODE);
+  await confirm.finish(page);
 
-  // Sign-up never signs the User in: the next screen is sign-in, with the address filled and a notice.
+  // Sign-up never signs the User in: after the account-created step comes sign-in, with the address filled.
   await expect(page).toHaveURL(/\/signin$/);
   await signIn.expectVisible(page);
   await signIn.expectEmail(page, email);
-  await signIn.expectConfirmedNotice(page);
 
   expect(fakeCognito.requests).toEqual([
     { action: "SignUp", username: email },

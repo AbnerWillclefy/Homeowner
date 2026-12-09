@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ptBR } from "../../src/shared/i18n/catalogs/pt-BR";
+import { CONFIRMATION_CODE } from "../mocks/cognito";
 import type { State } from "./screens";
 
 // Each opener takes the loaded screen to its state, by role and by the pt-BR catalog's own words, so a reworded
@@ -174,6 +175,15 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await dialog(page).getByRole("button", { name: ptBR["catalog.questions.submit"], exact: true }).click();
     await dialog(page).getByRole("heading", { name: ptBR["catalog.review.heading"] }).waitFor();
     await opened(page);
+  },
+  // The Cognito fake knows only users that signed up, so go through the form: sign up, then confirm with the fake's code.
+  "confirm-done": async (page) => {
+    await page.getByLabel(ptBR["signUp.emailLabel"]).fill("ana@example.test");
+    await page.getByLabel(ptBR["signUp.passwordLabel"], { exact: true }).fill("Casalimpa7x1");
+    await button(page, ptBR["signUp.submit"]).click();
+    await page.getByLabel(ptBR["confirm.codeLabel"]).fill(CONFIRMATION_CODE);
+    await button(page, ptBR["confirm.submit"]).click();
+    await page.getByRole("heading", { level: 1, name: ptBR["confirm.done.heading"] }).waitFor();
   },
   "confirm-email": async (page) => {
     await page.evaluate(() => {

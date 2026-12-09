@@ -1,20 +1,21 @@
 import { Outlet } from "react-router";
-import { PageFrame } from "./PageFrame";
+import { HealthBanner } from "./HealthBanner";
 
 /**
- * The signed-out screens: full screen, no nav, one centred column (the design's `hm-auth`): top-aligned, 16px at
- * the sides, 24px between blocks, and the foot pushed to the bottom by the screen's own `mt-auto`. Each screen
- * draws its own top, the brand mark or a back link, and its own `h1`: the screen's question. `min-h-dvh` (not a
- * fixed height) lets the page scroll at the largest text size and with the soft keyboard open. There is no
- * language or appearance control here: the language comes from the device (or what was stored) and the theme from
- * what was stored, else dark; Me › Aparência e idioma changes both after sign-in.
+ * The signed-out screens: full screen, no nav. The route frame only: each screen draws the whole page itself on
+ * Bedrock's `EntryLayout` (hero block, then the form, in two columns on desktop), so there is no padding or gap
+ * here that would double the layout's own, and the page is no `PageFrame` column. Each screen has its own `h1`,
+ * which the layout focuses on every step. There is no language or appearance control here: the language comes from
+ * the device (or what was stored) and the theme from what was stored, else dark; Me › Aparência e idioma changes
+ * both after sign-in.
  */
 export function AuthLayout() {
   return (
-    <PageFrame top={null} className="flex min-h-dvh flex-col">
-      <div className="flex flex-1 flex-col gap-6 pt-4 pb-8">
-        <Outlet />
+    <main tabIndex={-1} className="w-full focus:outline-none">
+      <div className="px-4 empty:hidden">
+        <HealthBanner />
       </div>
-    </PageFrame>
+      <Outlet />
+    </main>
   );
 }

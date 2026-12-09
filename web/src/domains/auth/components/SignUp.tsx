@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Button, Input, PageHeader } from "@homeowner/bedrock";
+import { Button, EntryLayout, Input } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
@@ -10,7 +10,9 @@ import { fieldMessage, formMessage } from "../logic/failureText";
 import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { ruleChange, type RuleChange } from "../logic/ruleAnnouncement";
 import { announcementText } from "../logic/ruleText";
-import { BackRow } from "./BackRow";
+import { EntryFoot } from "./EntryFoot";
+import { EntryIllustration } from "./EntryIllustration";
+import { EntryTrust } from "./EntryTrust";
 import { PasswordField } from "./PasswordField";
 import { PasswordRules } from "./PasswordRules";
 
@@ -58,44 +60,48 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
   }
 
   return (
-    <section aria-labelledby="signup-heading" className="mt-0 flex flex-1 flex-col gap-6">
-      <BackRow label={t("signIn.heading")} onClick={onHaveLogin} />
-        <PageHeader id="signup-heading" title={t("signUp.heading")} subtitle={t("signUp.hint")} wrapSubtitle />
-        <form
-          onSubmit={submit}
-          onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
-          className="flex flex-col gap-4"
-        >
-          <Input
-            label={t("signUp.emailLabel")}
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
-          />
-          <PasswordField
-            label={t("signUp.passwordLabel")}
-            name="password"
-            autoComplete="new-password"
-            required
-            aria-describedby="signup-password-rules"
-            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
-          />
-          <PasswordRules id="signup-password-rules" rules={rules} />
-          <div className="flex flex-col">
-            <div role="status" aria-atomic="true" className="sr-only">
-              {announcementText(t, change)}
-            </div>
-            <Button type="submit" size="lg" className="w-full" loading={busy}>
-              {t("signUp.submit")}
-            </Button>
-            <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
+    <EntryLayout
+      illustration={<EntryIllustration back={{ label: t("auth.back"), onClick: onHaveLogin }} />}
+      title={t("signUp.heading")}
+      subtitle={t("signUp.hint")}
+      footer={<EntryFoot text={t("signUp.haveLogin")} action={t("signIn.submit")} onClick={onHaveLogin} />}
+    >
+      <form
+        onSubmit={submit}
+        onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
+        className="flex flex-col gap-4"
+      >
+        <Input
+          label={t("signUp.emailLabel")}
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+        />
+        <PasswordField
+          label={t("signUp.passwordLabel")}
+          name="password"
+          autoComplete="new-password"
+          required
+          aria-describedby="signup-password-rules"
+          error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+        />
+        <PasswordRules id="signup-password-rules" rules={rules} />
+        <div className="flex flex-col">
+          <div role="status" aria-atomic="true" className="sr-only">
+            {announcementText(t, change)}
           </div>
-        </form>
-    </section>
+          <Button type="submit" size="lg" className="w-full" loading={busy}>
+            {t("signUp.submit")}
+          </Button>
+          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
+        </div>
+        <EntryTrust>{t("auth.trust")}</EntryTrust>
+      </form>
+    </EntryLayout>
   );
 }

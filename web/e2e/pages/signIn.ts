@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { expectFormError } from "./form";
 
 export const signIn = {
-  heading: (page: Page) => page.getByRole("heading", { name: "Sign in", level: 1 }),
+  heading: (page: Page) => page.getByRole("heading", { name: "Good to see you again", level: 1 }),
   email: (page: Page) => page.getByLabel("Email"),
   // exact: the show-password button is named "Show password" and would match a loose "Password".
   password: (page: Page) => page.getByLabel("Password", { exact: true }),
@@ -38,11 +38,6 @@ export const signIn = {
   },
 
   expectError: expectFormError,
-
-  /** The success notice shown after email confirmation (a toast, so assert it right after the redirect). */
-  async expectConfirmedNotice(page: Page): Promise<void> {
-    await expect(page.getByText("Your email is confirmed. Sign in to start.", { exact: true })).toBeVisible();
-  },
 
   /** The success notice shown after a password reset (a toast, so assert it right after the redirect). */
   async expectPasswordChangedNotice(page: Page): Promise<void> {

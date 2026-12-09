@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Mail } from "lucide-react";
-import { Button, PageHeader } from "@homeowner/bedrock";
+import { Check, Mail } from "lucide-react";
+import { Button, EntryLayout } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { createConfirmSubmitter, type ConfirmAction } from "../logic/authSubmit";
@@ -10,8 +10,8 @@ import { fieldMessage, formMessage } from "../logic/failureText";
 import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import { useToast } from "../../../shared/ui/useToast";
-import { BackRow } from "./BackRow";
 import { CodeField } from "./CodeField";
+import { EntryIllustration } from "./EntryIllustration";
 
 const FORM = "confirm";
 const noop = () => {};
@@ -20,8 +20,9 @@ interface Props {
   email: string;
   confirm(email: string, code: string): Promise<CognitoResult>;
   resend(email: string): Promise<CognitoResult>;
+  /** The "Começar" button of the account-created step: on to sign-in with this e-mail filled in. */
   onConfirmed(email: string): void;
-  /** The back link, "Criar conta": the way to a different e-mail. */
+  /** The back button on the hero: the way to a different e-mail. */
   onBack(): void;
 }
 
@@ -33,10 +34,12 @@ export function Confirm({ email, confirm, resend, onConfirmed, onBack }: Props) 
   // State holds the failure and a flag, never their words, so a language switch re-words them.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
   const toast = useToast();
+  // The code was accepted: the step turns into "Conta criada!", and its button does what confirming used to.
+  const [done, setDone] = useState(false);
   const [before, after] = splitAtEmail(t("confirm.intro", { email: EMAIL_MARKER }));
 
   // One guard for confirming and resending: either one in flight holds the other, and a repeat is ignored.
-  const stable = useStableHandlers({ confirm, resend, onConfirmed });
+  const stable = useStableHandlers({ confirm, resend, onConfirmed: () => setDone(true) });
   const form = useMemo(
     () =>
       createConfirmSubmitter({
@@ -59,28 +62,47 @@ export function Confirm({ email, confirm, resend, onConfirmed, onBack }: Props) 
     void form.resend(email);
   }
 
+  if (done) {
+    return (
+      <EntryLayout
+        stepKey="done"
+        celebrate
+        illustration={<EntryIllustration />}
+        title={t("confirm.done.heading")}
+        subtitle={t("confirm.done.hint")}
+      >
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {(["confirm.done.confirmed", "confirm.done.password", "confirm.done.next"] as const).map((key) => (
+            <li key={key} className="body flex items-center gap-2">
+              <Check aria-hidden="true" size={20} className="shrink-0 text-positive" />
+              {t(key)}
+            </li>
+          ))}
+        </ul>
+        <Button size="lg" className="w-full" onClick={() => onConfirmed(email)}>
+          {t("confirm.done.cta")}
+        </Button>
+      </EntryLayout>
+    );
+  }
+
   return (
-    <>
-      <BackRow label={t("signUp.heading")} onClick={onBack} />
-      <form onSubmit={submit} aria-labelledby="confirm-heading" className="flex flex-1 flex-col gap-6">
-        <span aria-hidden="true" className="grid size-14 place-items-center rounded-md bg-brand-soft text-brand">
-          <Mail size={24} />
-        </span>
-        <PageHeader
-          id="confirm-heading"
-          title={t("confirm.heading")}
-          wrapSubtitle
-          subtitle={
-            <>
-              {before}
-              <span className="[overflow-wrap:anywhere]">{email}</span>
-              {after}
-            </>
-          }
-        />
+    <EntryLayout
+      stepKey="code"
+      illustration={<EntryIllustration badge={Mail} back={{ label: t("auth.back"), onClick: onBack }} />}
+      title={t("confirm.heading")}
+      subtitle={
+        <>
+          {before}
+          <span className="[overflow-wrap:anywhere]">{email}</span>
+          {after}
+        </>
+      }
+    >
+      <form onSubmit={submit} className="flex flex-col gap-4">
         <CodeField label={t("confirm.codeLabel")} name="code" required error={fieldMessage(t, problem, "code", config.passwordPolicy)} />
         <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["code"])}</FormError>
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <Button type="submit" size="lg" className="w-full" disabled={busy} loading={running === "submit"}>
             {t("confirm.submit")}
           </Button>
@@ -89,6 +111,6 @@ export function Confirm({ email, confirm, resend, onConfirmed, onBack }: Props) 
           </Button>
         </div>
       </form>
-    </>
+    </EntryLayout>
   );
 }

@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { expectFormError } from "./form";
 
 export const signUp = {
-  heading: (page: Page) => page.getByRole("heading", { name: "Create account", level: 1 }),
+  heading: (page: Page) => page.getByRole("heading", { name: "Let's share the house", level: 1 }),
   email: (page: Page) => page.getByLabel("Email"),
   // exact: the field has a "Show password" button inside it that a loose label would also match.
   password: (page: Page) => page.getByLabel("Password", { exact: true }),

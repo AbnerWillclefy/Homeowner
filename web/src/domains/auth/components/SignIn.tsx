@@ -1,13 +1,15 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Button, Input, PageHeader } from "@homeowner/bedrock";
+import { Button, EntryLayout, Input } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
-import { Logo } from "../../../shared/ui/Logo";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import type { CognitoFailure, SignInResult } from "../api/cognito";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createSignInSubmitter } from "../logic/authSubmit";
+import { EntryFoot } from "./EntryFoot";
+import { EntryIllustration } from "./EntryIllustration";
+import { EntryTrust } from "./EntryTrust";
 import { PasswordField } from "./PasswordField";
 
 interface Props {
@@ -39,9 +41,12 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
   }
 
   return (
-    <section aria-labelledby="signin-heading" className="flex flex-1 flex-col gap-6">
-      <Logo />
-      <PageHeader id="signin-heading" title={t("signIn.heading")} subtitle={t("signIn.hint")} wrapSubtitle />
+    <EntryLayout
+      illustration={<EntryIllustration />}
+      title={t("signIn.heading")}
+      subtitle={t("signIn.hint")}
+      footer={<EntryFoot text={t("signIn.newHere")} action={t("signIn.newHereAction")} onClick={onNeedsSignUp} />}
+    >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Input
           label={t("signIn.emailLabel")}
@@ -78,13 +83,8 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
           </Button>
           <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
         </div>
+        <EntryTrust>{t("auth.trust")}</EntryTrust>
       </form>
-      <div className="mt-auto flex flex-col gap-2">
-        <p className="caption m-0 text-center text-text-muted">{t("signIn.newHere")}</p>
-        <Button variant="secondary" size="lg" className="w-full" onClick={onNeedsSignUp}>
-          {t("signIn.newHereAction")}
-        </Button>
-      </div>
-    </section>
+    </EntryLayout>
   );
 }

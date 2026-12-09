@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Mail } from "lucide-react";
-import { Banner, Button, Input, PageHeader, StepIndicator } from "@homeowner/bedrock";
+import { Key } from "lucide-react";
+import { Button, EntryLayout, Input, StepIndicator } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
@@ -10,7 +10,8 @@ import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createStepSubmitter } from "../logic/authSubmit";
 import { weakPasswordMessage } from "../logic/newPassword";
-import { BackRow } from "./BackRow";
+import { EntryFoot } from "./EntryFoot";
+import { EntryIllustration } from "./EntryIllustration";
 import { PasswordField } from "./PasswordField";
 
 const FORM = "forgot";
@@ -80,7 +81,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
     setAt({ step: "email" });
   }
 
-  const back = <BackRow label={t("signIn.heading")} onClick={onBack} />;
+  const illustration = <EntryIllustration badge={Key} back={{ label: t("auth.back"), onClick: onBack }} />;
   const progress = (step: number, name: string) => (
     <StepIndicator label={t("forgot.progress", { step, total: STEPS })} current={step} total={STEPS} name={name} />
   );
@@ -88,10 +89,14 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
   // The keys stop React reusing the email input as the code input, which would carry the typed email into it.
   if (at.step === "email") {
     return (
-      <>
-        {back}
-        <form key="email" onSubmit={submitEmail} aria-labelledby="forgot-heading" className="flex flex-1 flex-col gap-6">
-          <PageHeader id="forgot-heading" title={t("forgot.heading")} subtitle={t("forgot.intro")} wrapSubtitle />
+      <EntryLayout
+        stepKey="email"
+        illustration={illustration}
+        title={t("forgot.heading")}
+        subtitle={t("forgot.intro")}
+        footer={<EntryFoot text={t("forgot.remembered")} action={t("signIn.submit")} onClick={onBack} />}
+      >
+        <form key="email" onSubmit={submitEmail} className="flex flex-col gap-4">
           {progress(1, t("forgot.step.email"))}
           <Input
             label={t("signIn.emailLabel")}
@@ -105,13 +110,11 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
             error={fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
           <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email"])}</FormError>
-          <div className="mt-auto flex flex-col gap-2">
-            <Button type="submit" size="lg" className="w-full" loading={busy}>
-              {t("forgot.send")}
-            </Button>
-          </div>
+          <Button type="submit" size="lg" className="w-full" loading={busy}>
+            {t("forgot.send")}
+          </Button>
         </form>
-      </>
+      </EntryLayout>
     );
   }
 
@@ -122,22 +125,25 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
   const passwordError =
     (tried ? weakPasswordMessage(t, config.passwordPolicy, password) : null) ?? fieldMessage(t, problem, "password", config.passwordPolicy);
   return (
-    <>
-      {back}
+    <EntryLayout
+      stepKey="code"
+      illustration={illustration}
+      title={t("forgot.codeHeading")}
+      subtitle={
+        <>
+          {before}
+          <span className="[overflow-wrap:anywhere]">{at.email}</span>
+          {after}
+        </>
+      }
+    >
       <form
         key="code"
         onSubmit={submitCode}
         onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
-        aria-labelledby="forgot-heading"
-        className="flex flex-1 flex-col gap-6"
+        className="flex flex-col gap-4"
       >
-        <PageHeader id="forgot-heading" title={t("forgot.heading")} subtitle={t("forgot.subtitle")} wrapSubtitle />
         {progress(2, t("forgot.step.code"))}
-        <Banner icon={Mail}>
-          {before}
-          <span className="[overflow-wrap:anywhere]">{at.email}</span>
-          {after}
-        </Banner>
         <Input
           label={t("confirm.codeLabel")}
           name="code"
@@ -157,7 +163,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
           error={passwordError}
         />
         <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["code", "password"])}</FormError>
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <Button type="submit" size="lg" className="w-full" loading={busy}>
             {t("forgot.submit")}
           </Button>
@@ -168,6 +174,6 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
           )}
         </div>
       </form>
-    </>
+    </EntryLayout>
   );
 }

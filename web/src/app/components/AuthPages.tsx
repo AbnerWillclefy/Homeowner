@@ -41,7 +41,6 @@ export function SignUpPage() {
 
 export function ConfirmPage() {
   const auth = useAppAuth();
-  const toast = useToast();
   const { state } = useLocation();
   const { current, go } = useAuthNav();
   // A direct hit has no email to confirm.
@@ -51,11 +50,8 @@ export function ConfirmPage() {
       email={current.email ?? ""}
       confirm={auth.confirm}
       resend={auth.resend}
-      onConfirmed={(email) => {
-        // A toast outlives this screen, so it is still there on the sign-in screen.
-        toast.show({ messageKey: "signIn.confirmedNotice", tone: "success" });
-        go(SIGN_IN_PATH, { email });
-      }}
+      // After the account-created step's button: the screen itself says the e-mail is confirmed.
+      onConfirmed={(email) => go(SIGN_IN_PATH, { email })}
       onBack={() => go(SIGN_UP_PATH)}
     />
   );
