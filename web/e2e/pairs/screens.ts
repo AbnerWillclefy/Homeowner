@@ -36,7 +36,7 @@ export const STATES = [
   "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
   "confirm-done", // Account created: sign up through the form, then confirm the code
-  "forgot-code", // the second step of Forgot password, with the rule error on the new password
+  "forgot-code", // the second step of Forgot password, a new password half typed against the rules
   "me-baseline", // the Baseline Sheet, from its row on Me
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
