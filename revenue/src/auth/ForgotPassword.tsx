@@ -1,17 +1,17 @@
 import { Banner, Button, Input } from "@homeowner/bedrock";
-import { Check, Circle } from "lucide-react";
+import { KeyRound, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { config } from "../config";
-import { CenteredCard } from "../shared/CenteredCard";
 import { useI18n } from "../shared/i18n/I18nProvider";
-import type { MessageKey } from "../shared/i18n/catalogs";
+import { CodeField } from "./CodeField";
+import { EntryLink, EntryPage } from "./EntryPage";
+import { PasswordFields } from "./PasswordFields";
+import { meetsPolicy } from "./PasswordRules";
+import { codeDigits } from "./code";
 import { confirmForgotPassword, forgotPassword, type CognitoResult } from "./cognito";
-import { evaluate } from "../../../shared/auth/passwordPolicy";
 
 type Step = { name: "email" } | { name: "code"; email: string } | { name: "done" };
 
 const ERROR_KINDS = ["wrong-code", "expired-code", "invalid-password", "rate-limited", "network"];
-const errorKey = (kind: string) => `forgot.error.${ERROR_KINDS.includes(kind) ? kind : "error"}` as MessageKey;
 
 export function ForgotPassword({ onBack }: { onBack: () => void }) {
   const { t } = useI18n();
@@ -19,6 +19,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
 
   async function run(action: () => Promise<CognitoResult>, onOk: () => void) {
     setPending(true);
@@ -35,80 +36,74 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
     void run(() => forgotPassword(email), () => setStep({ name: "code", email }));
   }
 
-  function confirm(event: FormEvent<HTMLFormElement>) {
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (step.name !== "code") return;
-    const code = String(new FormData(event.currentTarget).get("code") ?? "").trim();
+    if (step.name !== "code" || password !== confirm) return;
+    if (!meetsPolicy(password)) return setFailure("invalid-password");
+    const code = codeDigits(String(new FormData(event.currentTarget).get("code") ?? ""));
     void run(() => confirmForgotPassword(step.email, code, password), () => setStep({ name: "done" }));
   }
 
-  const error = failure && <Banner tone="danger">{t(errorKey(failure))}</Banner>;
-  const back = (
-    <Button variant="ghost" onClick={onBack}>
-      {t("forgot.back")}
-    </Button>
-  );
+  const error = failure && <Banner tone="danger">{t(`forgot.error.${ERROR_KINDS.includes(failure) ? failure : "error"}` as "forgot.error.error")}</Banner>;
 
   if (step.name === "done") {
     return (
-      <CenteredCard title={t("forgot.title")}>
-        <Banner tone="neutral">{t("forgot.done")}</Banner>
-        <Button onClick={onBack}>{t("forgot.back")}</Button>
-      </CenteredCard>
+      <EntryPage title={t("forgot.doneTitle")} subtitle={t("forgot.done")} stepKey="done">
+        <Button size="lg" onClick={onBack}>
+          {t("forgot.back")}
+        </Button>
+      </EntryPage>
     );
   }
 
   if (step.name === "code") {
     return (
-      <CenteredCard title={t("forgot.title")}>
-        {/* Always the same words: nothing here says whether the email has a login. */}
-        <Banner tone="neutral">{t("forgot.sent")}</Banner>
-        <form key="code" onSubmit={confirm} className="flex flex-col gap-4">
+      <EntryPage
+        title={t("forgot.codeTitle")}
+        subtitle={t("forgot.codeIntro", { email: step.email })}
+        stepKey="code"
+        overline={t("forgot.step", { n: 2 })}
+        hero="short"
+        pin={KeyRound}
+        onBack={() => {
+          setFailure(null);
+          setStep({ name: "email" });
+        }}
+      >
+        <form onSubmit={save} className="flex flex-col gap-6">
           {error}
-          <Input label={t("forgot.code")} hint={t("forgot.codeHint")} name="code" inputMode="numeric" autoComplete="one-time-code" required />
-          <Input
-            label={t("forgot.newPassword")}
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <div>
-            <p className="caption text-text-muted">{t("forgot.rules")}</p>
-            <ul className="mt-1 flex flex-col gap-1">
-              {evaluate(config.passwordPolicy, password).map((rule) => (
-                <li key={rule.id} className="body flex items-center gap-2">
-                  {rule.met ? <Check className="size-4 shrink-0 text-positive" aria-hidden /> : <Circle className="size-4 shrink-0 text-text-muted" aria-hidden />}
-                  <span>{t(`forgot.rule.${rule.id}`, { count: config.passwordPolicy.minimumLength })}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="flex flex-col gap-4">
+            <CodeField label={t("auth.code")} name="code" required />
+            <PasswordFields label={t("forgot.newPassword")} password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
           </div>
           <Button type="submit" size="lg" loading={pending}>
-            {pending ? t("forgot.confirming") : t("forgot.confirm")}
+            {pending ? t("forgot.saving") : t("forgot.save")}
           </Button>
         </form>
-        <Button variant="secondary" onClick={() => { setFailure(null); setStep({ name: "email" }); }}>
-          {t("forgot.again")}
-        </Button>
-        {back}
-      </CenteredCard>
+      </EntryPage>
     );
   }
 
   return (
-    <CenteredCard title={t("forgot.title")}>
-      <p className="body text-text-muted">{t("forgot.intro")}</p>
-      <form key="email" onSubmit={sendCode} className="flex flex-col gap-4">
+    <EntryPage
+      title={t("forgot.title")}
+      subtitle={t("forgot.intro")}
+      stepKey="email"
+      overline={t("forgot.step", { n: 1 })}
+      footer={
+        <p className="body m-0">
+          {t("forgot.remembered")}{" "}
+          <EntryLink onClick={onBack}>{t("forgot.backLink")}</EntryLink>
+        </p>
+      }
+    >
+      <form onSubmit={sendCode} className="flex flex-col gap-6">
         {error}
-        <Input label={t("forgot.email")} name="email" type="email" autoComplete="username" required />
+        <Input label={t("forgot.email")} name="email" type="email" autoComplete="username" required icon={Mail} />
         <Button type="submit" size="lg" loading={pending}>
           {pending ? t("forgot.sending") : t("forgot.send")}
         </Button>
       </form>
-      {back}
-    </CenteredCard>
+    </EntryPage>
   );
 }

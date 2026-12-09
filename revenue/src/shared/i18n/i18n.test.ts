@@ -12,11 +12,13 @@ const runtimeKeys = [
   { key: "prefs.theme.light", reason: "`prefs.theme.${value}` in shared/Preferences.tsx" },
   { key: "prefs.theme.dark", reason: "`prefs.theme.${value}` in shared/Preferences.tsx" },
   { key: "signIn.error.not-authorized", reason: "`signIn.error.${message}` in auth/SignIn.tsx" },
-  { key: "signIn.error.not-confirmed", reason: "`signIn.error.${message}` in auth/SignIn.tsx" },
   { key: "signIn.error.rate-limited", reason: "`signIn.error.${message}` in auth/SignIn.tsx" },
   { key: "signIn.error.network", reason: "`signIn.error.${message}` in auth/SignIn.tsx" },
-  { key: "forgot.rule.", reason: "built from the password policy rule ids in auth/ForgotPassword.tsx" },
-  { key: "forgot.error.", reason: "`forgot.error.${kind}` in ForgotPassword errorKey" },
+  { key: "auth.rule.", reason: "built from the password policy rule ids in auth/PasswordRules.tsx" },
+  { key: "auth.match.", reason: "`auth.match.${state}` in auth/PasswordFields.tsx" },
+  { key: "forgot.error.", reason: "`forgot.error.${kind}` in auth/ForgotPassword.tsx" },
+  { key: "signUp.error.", reason: "`signUp.error.${kind}` in auth/SignUp.tsx" },
+  { key: "confirm.error.", reason: "`confirm.error.${kind}` in auth/Confirm.tsx" },
   { key: "tx.type.", reason: "`tx.type.${type}` in Toolbar, TransactionRows and EditSheet" },
   { key: "tx.count.one", reason: "`${key}.one` in TransactionsPage plural" },
   { key: "tx.count.other", reason: "`${key}.other` in TransactionsPage plural" },
@@ -93,7 +95,7 @@ describe("i18n", () => {
   });
 
   it("fills {params}", () => {
-    expect(translate("en", "forgot.rule.length", { count: 10 })).toBe("at least 10 characters");
+    expect(translate("en", "auth.rule.length", { count: 10 })).toBe("10 characters or more");
     expect(translate("pt-BR", "nav.bills")).toBe("Contas a pagar");
   });
 

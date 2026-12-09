@@ -3,8 +3,11 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Confirm } from "../auth/Confirm";
 import { ForgotPassword } from "../auth/ForgotPassword";
 import { SignIn } from "../auth/SignIn";
+import { SignUp } from "../auth/SignUp";
+import { SignUpDone } from "../auth/SignUpDone";
 import { renderApp } from "../testing";
 import { Shell } from "./Shell";
 import { ROUTES } from "./screens";
@@ -158,11 +161,23 @@ describe("accessibility", () => {
   describe.each(COMBOS)("%s %s", (theme, locale) => {
     const options = { theme, locale } as const;
     it("sign-in", async () => {
-      renderApp(<SignIn onForgot={() => {}} />, { ...options, signedIn: false });
+      renderApp(<SignIn onForgot={() => {}} onSignUp={() => {}} onNeedsConfirm={() => {}} />, { ...options, signedIn: false });
       await check();
     });
     it("forgot password", async () => {
       renderApp(<ForgotPassword onBack={() => {}} />, { ...options, signedIn: false });
+      await check();
+    });
+    it("sign-up", async () => {
+      renderApp(<SignUp onConfirm={() => {}} onSignIn={() => {}} />, { ...options, signedIn: false });
+      await check();
+    });
+    it("confirm", async () => {
+      renderApp(<Confirm email="ana@exemplo.com" onConfirmed={() => {}} onBack={() => {}} />, { ...options, signedIn: false });
+      await check();
+    });
+    it("account created", async () => {
+      renderApp(<SignUpDone onSignIn={() => {}} />, { ...options, signedIn: false });
       await check();
     });
     it.each([true, false])("shell, desktop %s", async (desktop) => {
