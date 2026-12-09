@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Key, Mail } from "lucide-react";
-import { Button, EntryLayout, Input, StepIndicator } from "@homeowner/bedrock";
+import { Button, EntryLayout, Input } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
@@ -115,20 +115,13 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
       back={{ label: t("auth.back"), onClick: onBack }}
     />
   );
-  const progress = (step: number, name: string) => (
-    <StepIndicator
-      label={t("forgot.progress", { step, total: STEPS })}
-      current={step}
-      total={STEPS}
-      name={name}
-    />
-  );
 
   // The keys stop React reusing the email input as the code input, which would carry the typed email into it.
   if (at.step === "email") {
     return (
       <EntryLayout
         stepKey="email"
+        overline={t("forgot.progress", { step: 1, total: STEPS })}
         illustration={illustration}
         title={t("forgot.heading")}
         subtitle={t("forgot.intro")}
@@ -145,7 +138,6 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
           onSubmit={submitEmail}
           className="flex flex-col gap-6"
         >
-          {progress(1, t("forgot.step.email"))}
           <Input
             label={t("signIn.emailLabel")}
             name="email"
@@ -185,6 +177,8 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
   return (
     <EntryLayout
       stepKey="code"
+      overline={t("forgot.progress", { step: 2, total: STEPS })}
+      hero="short"
       illustration={illustration}
       title={t("forgot.codeHeading")}
       subtitle={
@@ -211,7 +205,6 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
         }
         className="flex flex-col gap-6"
       >
-        {progress(2, t("forgot.step.code"))}
         <div className="flex flex-col gap-4">
           <CodeField
             label={t("confirm.codeLabel")}

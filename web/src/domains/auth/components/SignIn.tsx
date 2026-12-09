@@ -60,6 +60,7 @@ export function SignIn({
 
   return (
     <EntryLayout
+      hero="tall"
       illustration={<EntryIllustration />}
       title={t("signIn.heading")}
       subtitle={t("signIn.hint")}
