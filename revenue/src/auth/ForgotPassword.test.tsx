@@ -25,6 +25,16 @@ async function submitCode(password = "Passw0rd!xx", confirm = password) {
 }
 
 describe("ForgotPassword", () => {
+  it("counts the step above the title: Step 1 of 2 on the email, Step 2 of 2 on the code", async () => {
+    stubCognito({});
+    renderApp(<ForgotPassword onBack={() => {}} />, { locale: "en", signedIn: false });
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Email"), "a@b.c");
+    await userEvent.click(screen.getByRole("button", { name: "Send code" }));
+    expect(await screen.findByText("Step 2 of 2")).toBeTruthy();
+    expect(screen.queryByText("Step 1 of 2")).toBeNull();
+  });
+
   it("moves from email to code to done, sending the code and the new password", async () => {
     const { sent } = await toCodeStep();
     await submitCode();

@@ -1,4 +1,5 @@
 import { Banner, Button } from "@homeowner/bedrock";
+import { Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { CodeField } from "./CodeField";
@@ -34,7 +35,7 @@ export function Confirm({ email, onConfirmed, onBack }: { email: string; onConfi
   }
 
   return (
-    <EntryPage title={t("confirm.title")} subtitle={t("confirm.intro", { email })} stepKey="confirm" onBack={onBack}>
+    <EntryPage title={t("confirm.title")} subtitle={t("confirm.intro", { email })} stepKey="confirm" pin={Mail} onBack={onBack}>
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
         {failure && <Banner tone="danger">{t(`confirm.error.${ERROR_KINDS.includes(failure) ? failure : "error"}` as "confirm.error.error")}</Banner>}
         {resent && <Banner tone="positive">{t("confirm.resent")}</Banner>}

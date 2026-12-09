@@ -1,5 +1,5 @@
 import { Button } from "@homeowner/bedrock";
-import { Check } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { EntryPage } from "./EntryPage";
 
@@ -7,11 +7,11 @@ import { EntryPage } from "./EntryPage";
 export function SignUpDone({ onSignIn }: { onSignIn: () => void }) {
   const { t } = useI18n();
   return (
-    <EntryPage title={t("signUpDone.title")} subtitle={t("signUpDone.intro")} stepKey="sign-up-done" celebrate>
+    <EntryPage title={t("signUpDone.title")} subtitle={t("signUpDone.intro")} stepKey="sign-up-done" hero="tall" celebrate>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {(["signUpDone.confirmed", "signUpDone.password", "signUpDone.access"] as const).map((item) => (
           <li key={item} className="body flex items-center gap-2">
-            <Check aria-hidden className="size-4 shrink-0 text-positive" />
+            <CircleCheck aria-hidden className="size-4 shrink-0 text-positive" />
             {t(item)}
           </li>
         ))}

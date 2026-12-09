@@ -1,8 +1,9 @@
 import { Banner, Button, Input } from "@homeowner/bedrock";
+import { KeyRound, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { CodeField } from "./CodeField";
-import { EntryPage } from "./EntryPage";
+import { EntryLink, EntryPage } from "./EntryPage";
 import { PasswordFields } from "./PasswordFields";
 import { meetsPolicy } from "./PasswordRules";
 import { codeDigits } from "./code";
@@ -61,6 +62,9 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
         title={t("forgot.codeTitle")}
         subtitle={t("forgot.codeIntro", { email: step.email })}
         stepKey="code"
+        overline={t("forgot.step", { n: 2 })}
+        hero="short"
+        pin={KeyRound}
         onBack={() => {
           setFailure(null);
           setStep({ name: "email" });
@@ -85,18 +89,17 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
       title={t("forgot.title")}
       subtitle={t("forgot.intro")}
       stepKey="email"
+      overline={t("forgot.step", { n: 1 })}
       footer={
         <p className="body m-0">
           {t("forgot.remembered")}{" "}
-          <Button variant="ghost" size="sm" onClick={onBack}>
-            {t("forgot.backLink")}
-          </Button>
+          <EntryLink onClick={onBack}>{t("forgot.backLink")}</EntryLink>
         </p>
       }
     >
       <form onSubmit={sendCode} className="flex flex-col gap-6">
         {error}
-        <Input label={t("forgot.email")} name="email" type="email" autoComplete="username" required />
+        <Input label={t("forgot.email")} name="email" type="email" autoComplete="username" required icon={Mail} />
         <Button type="submit" size="lg" loading={pending}>
           {pending ? t("forgot.sending") : t("forgot.send")}
         </Button>

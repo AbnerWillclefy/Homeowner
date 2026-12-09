@@ -165,6 +165,7 @@ export const ptBR = {
   "signUpDone.submit": "Entrar",
 
   "forgot.title": "Esqueceu a senha?",
+  "forgot.step": "Passo {n} de 2",
   "forgot.intro": "Acontece. Mandamos um código para você criar outra.",
   "forgot.email": "E-mail",
   "forgot.send": "Mandar código",
@@ -1280,6 +1281,7 @@ export const en: Record<MessageKey, string> = {
   "signUpDone.submit": "Sign in",
 
   "forgot.title": "Forgot your password?",
+  "forgot.step": "Step {n} of 2",
   "forgot.intro": "It happens. We send a code so you can create another.",
   "forgot.email": "Email",
   "forgot.send": "Send code",

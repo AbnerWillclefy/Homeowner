@@ -1,9 +1,9 @@
 import { Banner, Button, Input } from "@homeowner/bedrock";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { useAuth } from "./AuthContext";
-import { EntryPage } from "./EntryPage";
+import { EntryLink, EntryPage } from "./EntryPage";
 import type { CognitoFailure } from "./cognito";
 
 export function SignIn({
@@ -46,25 +46,25 @@ export function SignIn({
       title={t("signIn.title")}
       subtitle={t("signIn.intro")}
       stepKey="sign-in"
+      hero="tall"
       footer={
         <p className="body m-0">
           {t("signIn.newHere")}{" "}
-          <Button variant="ghost" size="sm" onClick={onSignUp}>
-            {t("signIn.createAccount")}
-          </Button>
+          <EntryLink onClick={onSignUp}>{t("signIn.createAccount")}</EntryLink>
         </p>
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
         {message && <Banner tone="danger">{t(`signIn.error.${message}` as "signIn.error.error")}</Banner>}
         <div className="flex flex-col gap-4">
-          <Input label={t("signIn.email")} name="email" type="email" autoComplete="username" defaultValue={initialEmail} required />
+          <Input label={t("signIn.email")} name="email" type="email" autoComplete="username" defaultValue={initialEmail} required icon={Mail} />
           <Input
             label={t("signIn.password")}
             name="password"
             type={shown ? "text" : "password"}
             autoComplete="current-password"
             required
+            icon={Lock}
             end={
               <button
                 type="button"
@@ -77,9 +77,9 @@ export function SignIn({
               </button>
             }
             labelEnd={
-              <Button variant="ghost" size="sm" onClick={onForgot}>
+              <EntryLink small onClick={onForgot}>
                 {t("signIn.forgot")}
-              </Button>
+              </EntryLink>
             }
           />
         </div>

@@ -1,8 +1,8 @@
 import { Banner, Button, Input } from "@homeowner/bedrock";
-import { Lock } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
-import { EntryPage } from "./EntryPage";
+import { EntryLink, EntryPage } from "./EntryPage";
 import { PasswordFields } from "./PasswordFields";
 import { meetsPolicy } from "./PasswordRules";
 import { signUp } from "./cognito";
@@ -36,19 +36,18 @@ export function SignUp({ onConfirm, onSignIn }: { onConfirm: (email: string) => 
       title={t("signUp.title")}
       subtitle={t("signUp.intro")}
       stepKey="sign-up"
+      hero="short"
       footer={
         <p className="body m-0">
           {t("signUp.haveAccount")}{" "}
-          <Button variant="ghost" size="sm" onClick={onSignIn}>
-            {t("signUp.signIn")}
-          </Button>
+          <EntryLink onClick={onSignIn}>{t("signUp.signIn")}</EntryLink>
         </p>
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
         {failure && <Banner tone="danger">{t(`signUp.error.${ERROR_KINDS.includes(failure) ? failure : "error"}` as "signUp.error.error")}</Banner>}
         <div className="flex flex-col gap-4">
-          <Input label={t("signUp.email")} name="email" type="email" autoComplete="username" required />
+          <Input label={t("signUp.email")} name="email" type="email" autoComplete="username" required icon={Mail} />
           <PasswordFields label={t("signUp.password")} password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
         </div>
         <Button type="submit" size="lg" loading={pending}>

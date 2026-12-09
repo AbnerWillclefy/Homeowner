@@ -59,6 +59,7 @@ describe("Gate", () => {
     gate(async () => ({ status: 403 }), "pt-BR", "ana@exemplo.com");
     await screen.findByRole("heading", { level: 1 });
     expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
+    expect(screen.getByText("AN")).toBeTruthy();
     get.mockImplementation(async () => ({ status: 200 }));
     await userEvent.click(screen.getByRole("button", { name: "Já liberaram, tentar de novo" }));
     expect(await screen.findByText("the app")).toBeTruthy();

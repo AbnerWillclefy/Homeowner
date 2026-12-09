@@ -4,7 +4,7 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
-- Core: `EntryLayout`'s panel is a `<main>`, so a signed-out page has the landmark `CenteredCard` gave it (#1079).
+- Core: `EntryLayout` takes `overline` (a line in the accent above the title) and `hero` (`tall`, `medium` or `short`, the phone hero's height, default `medium` 320px), rounds its hero 24px (it was square: `rounded-3xl` is not on the scale), top-aligns the panel on a phone and draws no focus ring on the `<h1>` it focuses. `Input` draws `icon` together with `end` (#1079).
 
 - Core: new `EntryLayout` (`data-slot="entry-layout"`): the page of the sign-in, sign-up and confirmation screens, with an illustration slot, title, subtitle, footer, an optional `stepKey` (a step transition behind `motion-safe:`, and focus on the new `<h1>`) and `celebrate` (a check badge). New tokens `entry-accent`, `entry-accent-soft` and `on-entry-accent`, defaulting to the brand colours, for an app to override. Core also exports `contrastRatio` (#1077).
 

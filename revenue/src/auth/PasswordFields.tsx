@@ -1,5 +1,5 @@
 import { Input } from "@homeowner/bedrock";
-import { Check, Eye, EyeOff, Lock } from "lucide-react";
+import { CircleCheck, Eye, EyeOff, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { PasswordRules } from "./PasswordRules";
@@ -46,6 +46,7 @@ export function PasswordFields({
           value={password}
           onChange={(e) => onPassword(e.target.value)}
           aria-describedby={rulesId}
+          icon={Lock}
           end={toggle}
         />
         <PasswordRules id={rulesId} password={password} />
@@ -59,11 +60,12 @@ export function PasswordFields({
           required
           value={confirm}
           onChange={(e) => onConfirm(e.target.value)}
+          icon={Lock}
           error={match === "bad" ? t("auth.match.bad") : undefined}
         />
         {match !== "bad" && (
           <p aria-live="polite" className={`caption m-0 flex items-center gap-1 ${match === "ok" ? "text-positive" : "text-text-muted"}`}>
-            {match === "ok" ? <Check aria-hidden className="size-3" /> : <Lock aria-hidden className="size-3" />}
+            {match === "ok" ? <CircleCheck aria-hidden className="size-3" /> : <Lock aria-hidden className="size-3" />}
             {t(`auth.match.${match}`)}
           </p>
         )}

@@ -1,7 +1,8 @@
+import type { LucideIcon } from "lucide-react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 
-/** Revenue's hero: the app's name and a stack of coins with a sprout (the artboards' `rev` subject). Decorative, theme tokens only, no mascot. */
-export function EntryIllustration() {
+/** Revenue's hero: the app's name and a stack of coins with a sprout (the artboards' `rev` subject), and the step's `pin` beside the sprout (`.en-pin`). Decorative, theme tokens only, no mascot. */
+export function EntryIllustration({ pin: Pin }: { pin?: LucideIcon }) {
   const { t } = useI18n();
   return (
     <>
@@ -29,6 +30,11 @@ export function EntryIllustration() {
         <circle className="fill-on-hero-muted" cx="186" cy="34" r="3" />
         <circle className="fill-on-hero-muted" cx="54" cy="128" r="2.5" />
       </svg>
+      {Pin && (
+        <span aria-hidden className="absolute left-1/2 top-1/2 grid size-10 translate-x-8 -translate-y-16 place-items-center rounded-full bg-surface text-brand shadow-md">
+          <Pin className="size-5" />
+        </span>
+      )}
     </>
   );
 }
