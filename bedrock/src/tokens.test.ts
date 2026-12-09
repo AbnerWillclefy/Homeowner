@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "./lib/contrast";
 
 // Paths are relative to bedrock/, the vitest root (import.meta.url is not a file URL under jsdom).
 const css = readFileSync("src/tokens.css", "utf8");
@@ -10,22 +11,6 @@ const json = JSON.parse(readFileSync("../docs/design/bedrock/tokens.json", "utf8
 };
 const choreSpec = json.color.tokens.filter((t) => t.name.startsWith("chore-"));
 const notChore = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([n]) => !n.startsWith("chore-")));
-
-// WCAG relative luminance, kept here because Bedrock must not import an app.
-function luminance(hex: string): number {
-  const digits = hex.replace("#", "");
-  const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const channel = parseInt(full.slice(i, i + 2), 16) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-function contrastRatio(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
 
 /** The `--name: value` declarations of the block that starts with `selector`, keyed without `--`. */
 function block(selector: string, source: string = css): Record<string, string> {
@@ -39,12 +24,18 @@ function block(selector: string, source: string = css): Record<string, string> {
 
 const primitives = block(":root");
 
-/** Colours of a theme as hex, following `var(--primitive)` to its value. Skips rgba (the scrim). */
+/** Colours of a theme as hex, following `var(--x)` to a primitive or to another token of the same theme. Skips rgba (the scrim). */
 function theme(selector: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [name, value] of Object.entries(block(selector))) {
+  const raw = block(selector);
+  const resolve = (value: string, depth = 0): string | undefined => {
     const ref = value.match(/^var\(--([a-z0-9-]+)\)$/);
-    const hex = ref ? primitives[ref[1]!] : value;
+    if (!ref) return value;
+    const next = raw[ref[1]!] ?? primitives[ref[1]!];
+    return next && depth < 4 ? resolve(next, depth + 1) : undefined;
+  };
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    const hex = resolve(value);
     if (hex && /^#[0-9a-fA-F]{3,6}$/.test(hex)) out[name] = hex;
   }
   return out;
@@ -80,6 +71,11 @@ const pairs: [string, string, number][] = [
   ...cats.map((c): [string, string, number] => [c, `${c}-soft`, 3]),
   ...chores.map((c): [string, string, number] => [c, `${c}-soft`, 3]),
   ...["brand", "warning", "danger"].map((c): [string, string, number] => [c, "surface-sunken", 3]),
+  ...["entry-accent"].flatMap((c): [string, string, number][] => [
+    ["on-entry-accent", c, 4.5],
+    [c, "surface", 4.5],
+    [c, "entry-accent-soft", 4.5],
+  ]),
   ["chart-bar", "surface", 3],
   ["text", "chart-bar", 3],
 ];
@@ -143,4 +139,26 @@ describe("tokens.css", () => {
       }
     });
   }
+
+  describe("entry tokens", () => {
+    it.each(["dark", "light"] as const)("default to the brand colours in %s", (name) => {
+      const t = themes[name];
+      expect([t["entry-accent"], t["entry-accent-soft"], t["on-entry-accent"]]).toEqual([t.brand, t["brand-soft"], t["on-brand"]]);
+    });
+
+    // The override of the showcase (.entry-blue), read from showcase.css so a failing colour there fails here.
+    const showcase = readFileSync("showcase/showcase.css", "utf8");
+    const dark = block(".entry-blue", showcase);
+    const overrides = { dark, light: { ...dark, ...block('[data-theme="light"] .entry-blue', showcase) } };
+    it.each(["dark", "light"] as const)("an overridden accent passes AA in %s", (name) => {
+      const t = themes[name];
+      const hex = (token: string) => {
+        const ref = overrides[name][token]!.match(/^var\(--([a-z0-9-]+)\)$/)![1]!;
+        return primitives[ref] ?? t[ref]!;
+      };
+      expect(contrastRatio(hex("entry-accent"), t.surface!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hex("on-entry-accent"), hex("entry-accent"))).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hex("entry-accent"), hex("entry-accent-soft"))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
 });

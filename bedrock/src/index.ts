@@ -12,6 +12,7 @@ export { Stepper, Stepper as Counter, type StepperProps, type StepperProps as Co
 export { StepIndicator, type StepIndicatorProps } from "./components/step-indicator";
 export { Avatar, type AvatarProps, type AvatarSize } from "./components/avatar";
 export { ChoiceGroup, Choice, type ChoiceGroupProps, type ChoiceProps } from "./components/choice-group";
+export { EntryLayout, type EntryLayoutProps } from "./components/entry-layout";
 export { PageHeader, type PageHeaderProps } from "./components/page-header";
 export { SectionHeading, type SectionHeadingProps } from "./components/section-heading";
 export { SegmentedControl, type SegmentedControlProps } from "./components/segmented-control";
@@ -34,3 +35,4 @@ export type { NavItem } from "./components/nav-link";
 export { EnvironmentBadge } from "./components/environment-badge";
 export { base64UrlToBytes, bytesEqual } from "./lib/vapid-key";
 export { readPlatformEnv, isIOS, reminderAvailability, type ReminderAvailability } from "./lib/platform";
+export { contrastRatio } from "./lib/contrast";

@@ -115,7 +115,7 @@ and spacing, `@theme static` for radius, easing and `font-sans`, breakpoints, an
 utilities. `src/tokens.test.ts` checks that every custom property of the spec is declared, and
 that the dark, light and primitive blocks have the spec's exact values (radius, ease and
 `font-sans` excepted, as they moved to `@theme static`). After changing the spec, copy the blocks
-again.
+again. `entry-accent`, `entry-accent-soft` and `on-entry-accent` default to the brand colours; an app overrides them with a primitive in light and dark.
 
 ## CI
 
