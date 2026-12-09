@@ -3,6 +3,7 @@ import { Lock, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
 import { EntryLink, EntryPage } from "./EntryPage";
+import { EntrySettings } from "./EntrySettings";
 import { PasswordFields } from "./PasswordFields";
 import { meetsPolicy } from "./PasswordRules";
 import { signUp } from "./cognito";
@@ -38,10 +39,13 @@ export function SignUp({ onConfirm, onSignIn }: { onConfirm: (email: string) => 
       stepKey="sign-up"
       hero="short"
       footer={
-        <p className="body m-0">
-          {t("signUp.haveAccount")}{" "}
-          <EntryLink onClick={onSignIn}>{t("signUp.signIn")}</EntryLink>
-        </p>
+        <>
+          <p className="body m-0">
+            {t("signUp.haveAccount")}{" "}
+            <EntryLink onClick={onSignIn}>{t("signUp.signIn")}</EntryLink>
+          </p>
+          <EntrySettings />
+        </>
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-6">

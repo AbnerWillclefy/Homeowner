@@ -675,6 +675,7 @@ export const enUS = {
   "signIn.newHere": "First time here?",
   "signIn.newHereAction": "Create account",
   "auth.back": "Back",
+  "auth.settings": "Settings",
   "auth.trust": "Your data stays with you.",
 
   // Confirm email

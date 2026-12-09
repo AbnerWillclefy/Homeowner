@@ -100,6 +100,7 @@ export const ptBR = {
   "prefs.signOut": "Sair",
 
   "auth.back": "Voltar",
+  "auth.settings": "Configurações",
   "auth.showPassword": "Mostrar senha",
   "auth.hidePassword": "Esconder senha",
   "auth.trust": "Seus dados ficam só com você.",
@@ -1216,6 +1217,7 @@ export const en: Record<MessageKey, string> = {
   "prefs.signOut": "Sign out",
 
   "auth.back": "Back",
+  "auth.settings": "Settings",
   "auth.showPassword": "Show password",
   "auth.hidePassword": "Hide password",
   "auth.trust": "Your data stays with you.",

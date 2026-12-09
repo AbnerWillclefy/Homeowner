@@ -6,7 +6,7 @@ import { isThemeChoice, THEME_CHOICES } from "./theme/theme";
 
 const LANGUAGE_NAME = { "pt-BR": "Português", en: "English" } as const;
 
-/** Language and appearance. Shown on the sign-in screens, side by side, and in Settings as two rows: the label on the left on desktop, above a full-width control on a phone. */
+/** Language and appearance. Shown on the Gate's error card side by side, and as two rows in Settings and folded on sign-in and sign-up (`EntrySettings`): the label on the left on desktop, above a full-width control on a phone. */
 export function Preferences({ rows }: { rows?: boolean }) {
   const { t, locale, setLocale } = useI18n();
   const { choice, setChoice } = useTheme();

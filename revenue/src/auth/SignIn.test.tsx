@@ -18,6 +18,17 @@ describe("SignIn", () => {
     expect(container.querySelector("a")).toBeNull();
   });
 
+  it("folds language and theme under a closed Configurações, and switches the language from there", async () => {
+    renderApp(<SignIn {...noop} />, { signedIn: false });
+    const details = screen.getByText("Configurações").closest("details")!;
+    expect(details.open).toBe(false);
+    expect(details.contains(screen.getByRole("radio", { name: "English" }))).toBe(true);
+    await userEvent.click(screen.getByText("Configurações"));
+    expect(details.open).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: "English" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe("Que bom te ver de novo");
+  });
+
   it("opens sign-up and forgot password from their buttons", async () => {
     const onSignUp = vi.fn();
     const onForgot = vi.fn();

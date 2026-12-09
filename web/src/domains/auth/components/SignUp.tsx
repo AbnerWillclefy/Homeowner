@@ -12,6 +12,7 @@ import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { ruleChange, type RuleChange } from "../logic/ruleAnnouncement";
 import { announcementText } from "../logic/ruleText";
 import { EntryFoot } from "./EntryFoot";
+import { EntrySettings } from "./EntrySettings";
 import { EntryIllustration } from "./EntryIllustration";
 import { EntryTrust } from "./EntryTrust";
 import { PasswordField } from "./PasswordField";
@@ -82,11 +83,14 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
       title={t("signUp.heading")}
       subtitle={t("signUp.hint")}
       footer={
-        <EntryFoot
-          text={t("signUp.haveLogin")}
-          action={t("signIn.submit")}
-          onClick={onHaveLogin}
-        />
+        <>
+          <EntryFoot
+            text={t("signUp.haveLogin")}
+            action={t("signIn.submit")}
+            onClick={onHaveLogin}
+          />
+          <EntrySettings />
+        </>
       }
     >
       <form
