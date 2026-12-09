@@ -1,14 +1,12 @@
-/* Entry screens (sign-in, sign-up) on Bedrock, three directions. Icons are lucide paths as masks, painted in currentColor. */
+/* Entry screens of both apps (#1075) on Bedrock: EntryFlow's layout, form, hero and motion. Icons are lucide paths as masks, painted in currentColor. */
 .en-root { font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; position: relative; overflow: hidden; box-sizing: border-box; }
 .en-root *, .en-root *::before, .en-root *::after { box-sizing: border-box; }
 .en-root h1, .en-root p { margin: 0; }
 .en-root :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.en-phone { width: 390px; height: 844px; }
 .en-page { width: 100%; min-height: 100vh; }
 
 /* Wordmark */
 .en-word { display: inline-flex; align-items: center; gap: 8px; font: 700 18px/24px var(--font-sans); letter-spacing: -0.01em; }
-.en-word i { width: 24px; height: 24px; border-radius: 8px; background: var(--brand); display: inline-block; }
 
 /* Form */
 .en-form { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
@@ -35,14 +33,10 @@
 @keyframes en-in { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .en-step { animation: none; } }
 
-/* Hand-drawn underline under the title's last words. shortcut: the stroke is dark theme's --brand as a hex, since a data URI cannot read a variable; make it an inline SVG in code */
-.en-mark { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8c22-5 50-7 76-5 13 1 25 2 38 4' fill='none' stroke='%234cc98a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left bottom / 100% 10px no-repeat; padding-bottom: 6px; }
-
 /* Illustration paints, all theme tokens */
-.f-brand { fill: var(--brand); } .f-line { fill: var(--hero-line); } .f-hero { fill: var(--hero); } .f-soft { fill: var(--brand-soft); }
-.f-raised { fill: var(--surface-raised); } .f-surface { fill: var(--surface); } .f-bg { fill: var(--bg); } .f-on { fill: var(--on-hero); } .f-onm { fill: var(--on-hero-muted); }
-.f-gold { fill: var(--warning); } .f-gold2 { fill: var(--cat-household-bills); } .f-border { fill: var(--border); }
-.s-brand { stroke: var(--brand); } .s-raised { stroke: var(--surface-raised); }
+.f-brand { fill: var(--brand); } .f-line { fill: var(--hero-line); } .f-hero { fill: var(--hero); } .f-on { fill: var(--on-hero); } .f-onm { fill: var(--on-hero-muted); }
+.f-gold { fill: var(--warning); } .f-gold2 { fill: var(--cat-household-bills); }
+.s-brand { stroke: var(--brand); }
 
 /* Icons */
 .ri { display: inline-block; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; flex: none; }
@@ -54,36 +48,8 @@
 .ri-check { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
 .ri-circle { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E"); }
 .ri-alert { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E"); }
-
-/* Warm night: the cozy directions (D, E, F) shift the dark surfaces toward lamp-lit brown. Candidate entry tokens, all checked at AA */
-.en-warm, .en-warm [data-theme="dark"] { --bg: #16120e; --surface: #1f1a15; --surface-raised: #282119; --surface-sunken: #120f0c; --border: #3a3128; --border-strong: #807060; }
 .en-trust { display: flex; justify-content: center; align-items: center; gap: 4px; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
-.en-badge { border-radius: 50%; background: var(--surface-raised); border: 6px solid color-mix(in srgb, var(--text) 85%, var(--bg)); display: grid; place-items: center; box-shadow: var(--shadow-overlay); position: relative; }
-
-/* Cozy paints */
-.f-wall { fill: var(--cat-shopping-soft); } .f-wall2 { fill: var(--cat-household-bills-soft); } .f-glow { fill: var(--warning); opacity: .1; }
-.f-wood { fill: var(--cat-shopping); } .f-wood2 { fill: color-mix(in srgb, var(--cat-shopping) 60%, black); } .f-floor { fill: color-mix(in srgb, var(--cat-shopping) 25%, var(--bg)); }
-.f-sky { fill: var(--surface-sunken); } .f-sunken { fill: var(--surface-sunken); } .f-strong { fill: var(--border-strong); } .f-cream { fill: var(--text); } .f-glass { fill: var(--on-hero); opacity: .15; }
-.f-pink { fill: var(--cat-eating-out); } .f-pink2 { fill: color-mix(in srgb, var(--cat-eating-out) 70%, black); } .f-teal { fill: var(--cat-leisure); } .f-lav { fill: var(--cat-education); }
-.f-orange { fill: var(--cat-groceries); } .f-orange2 { fill: color-mix(in srgb, var(--cat-groceries) 75%, black); } .f-hero2 { fill: color-mix(in srgb, var(--hero) 80%, black); }
-.f-pinksoft { fill: var(--cat-eating-out-soft); } .f-goldsoft { fill: var(--cat-household-bills-soft); } .f-tealsoft { fill: var(--cat-leisure-soft); } .f-lavsoft { fill: var(--cat-education-soft); } .f-softx { fill: var(--brand-soft); } .f-orangesoft { fill: var(--cat-groceries-soft); }
-.f-sticker { fill: color-mix(in srgb, var(--text) 85%, var(--bg)); }
-.s-cord { stroke: var(--border-strong); } .s-hero { stroke: var(--hero); } .s-gold { stroke: var(--warning); } .s-gold2 { stroke: var(--cat-household-bills); } .s-lav { stroke: var(--cat-education); } .s-lav2 { stroke: color-mix(in srgb, var(--cat-education) 70%, black); }
-.s-teal { stroke: var(--cat-leisure); } .s-orange { stroke: var(--cat-groceries); } .s-onm { stroke: var(--on-hero-muted); } .s-steam { stroke: var(--on-hero-muted); opacity: .7; }
-
-/* Small, calm motion; all of it stops under reduced motion */
-.en-twinkle { animation: en-twinkle 2.4s ease-in-out infinite alternate; }
-.en-breathe { animation: en-breathe 4s ease-in-out infinite alternate; }
-.en-steam { animation: en-steam 3s ease-in-out infinite; }
-.en-sway, .en-float { transform-box: fill-box; transform-origin: 50% 100%; }
-.en-sway { animation: en-sway 4s ease-in-out infinite alternate; }
-.en-float { animation: en-float 6s ease-in-out infinite alternate; }
-@keyframes en-twinkle { to { opacity: .45; } }
-@keyframes en-breathe { to { opacity: .05; } }
-@keyframes en-steam { 0% { opacity: 0; transform: translateY(4px); } 50% { opacity: .8; } 100% { opacity: 0; transform: translateY(-6px); } }
-@keyframes en-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-@keyframes en-float { to { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .en-twinkle, .en-breathe, .en-steam, .en-sway, .en-float { animation: none; } }
+.f-pink { fill: var(--cat-eating-out); } .f-teal { fill: var(--cat-leisure); } .f-lav { fill: var(--cat-education); }
 
 /* Direction G: a saturated block with soft clouds, sparkles and an orbit line behind one subject */
 .f-cloud { fill: color-mix(in srgb, var(--brand) 40%, var(--hero)); opacity: .7; }
