@@ -15,7 +15,7 @@ Agreed Brazilian Portuguese equivalents for the terms in [GLOSSARY.md](../GLOSSA
 |---|---|---|---|
 | Home | lar | residência, domicílio (and "casa" unless the native speaker chooses it) | Covers houses and apartments, as GLOSSARY.md requires. "Casa" is the colloquial fallback if the native speaker prefers it. Used in: "Divida os afazeres domésticos do seu lar de forma justa." and the `home.*` Home screen strings ("Crie o seu lar", "Seu lar"). |
 | Check-in | check-in | verificação de humor, pesquisa, enquete | The English word is common in Brazilian apps. The native speaker may prefer "registro do dia". Used in `checkin.*` and `dayplan.energy.*`. |
-| User | login (in running text); "usuário" only if a noun is unavoidable | conta, perfil, pessoa | GLOSSARY.md avoids Account, Profile and Person, so the pt-BR avoids their calques "conta", "perfil" and "pessoa" for a User. The sign-in copy says "login" the way the English says "login" ("um login só seu"). Used in `signUp.*`, `signIn.*`, `signedIn.*`. No catalog value says "perfil": the page is "Eu" (see Me below) and the loading and error texts say "seus dados". |
+| User | login (in running text); "usuário" only if a noun is unavoidable | conta, perfil, pessoa | GLOSSARY.md avoids Account, Profile and Person, so the pt-BR avoids their calques "conta", "perfil" and "pessoa" for a User. The sign-in copy says "login" the way the English says "login" ("Cada morador tem o seu login"). Used in `signUp.*`, `signIn.*`, `signedIn.*`. No catalog value says "perfil": the page is "Eu" (see Me below) and the loading and error texts say "seus dados". |
 | Me | Eu (the tab and in sentences: "na aba Eu") | perfil, minha conta | The English "Me" tab (`nav.me`). "Eu" is unverified as a title and in "na aba Eu"; the native speaker should confirm. `noProfileWord.test.ts` fails if "perfil" returns to any value. |
 | Resident | morador | membro, proprietário, dono | Plural "moradores". A User who lives in a Home; all Residents have equal say. Used in `home.leave.*` and `invite.*`. |
 | Invite | convite | código de convite, link de entrada | A single-use link a Resident shares; valid for seven days ("sete dias"). Used in `invite.*`. |
@@ -54,7 +54,7 @@ Not domain terms, but kept consistent across the copy. GLOSSARY.md has no **Remi
 |---|---|---|
 | Email | e-mail | Hyphenated, as Brazilian Portuguese writes it. Used across `signUp.*`, `signIn.*`, `confirm.*`. |
 | Password | senha | Not "palavra-passe" (European). Rules are "regras" and a met rule is "cumprida". Used in `signUp.*`, `auth.rule.*`. |
-| Sign in / Sign up / Sign out | entrar / cadastrar-se / sair | "Signed in" is "conectado". Used in `signIn.*`, `signUp.*`, `signedIn.*`. |
+| Sign in / Sign up / Sign out | entrar / criar conta / sair | "Criar conta" is the one place "conta" stands for a User's sign-up, because it is the button the whole app says ("Criar conta", `signUp.submit`); the rest keeps "login". The confirmation ends on "Conta criada!". "Signed in" is "conectado". Used in `signIn.*`, `signUp.*`, `signedIn.*`. |
 | Code (from the email) | código | Keep the same word on the confirm screen and in the failure texts. |
 | Room | cômodo | Bedroom "quarto", bathroom "banheiro", kitchen "cozinha", living room "sala", laundry area "área de serviço". Used in `catalog.rooms.*`. |
 | Suggested Chores | afazeres sugeridos | What the questionnaire's answers produce and the Resident reviews. Used in `catalog.review.*`. |

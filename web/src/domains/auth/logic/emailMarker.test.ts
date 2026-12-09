@@ -13,12 +13,12 @@ describe("splitAtEmail", () => {
 
   it("works for the sentences in the catalogs, in both languages", () => {
     const en = translate("en-US", "confirm.intro", { email: EMAIL_MARKER });
-    expect(splitAtEmail(en)).toEqual(["We sent a 6-digit code to ", "."]);
+    expect(splitAtEmail(en)).toEqual(["We sent a 6-digit code to ", ". Cannot find it? Check your spam."]);
     const pt = translate("pt-BR", "confirm.intro", { email: EMAIL_MARKER });
     expect(splitAtEmail(pt)[0]).toBe("Mandamos um código de 6 dígitos para ");
-    expect(splitAtEmail(pt)[1]).toBe(".");
-    // The Forgot banner sets the e-mail in bold the same way.
-    expect(splitAtEmail(translate("pt-BR", "forgot.sent", { email: EMAIL_MARKER }))).toEqual(["Código enviado para ", "."]);
+    expect(splitAtEmail(pt)[1]).toBe(". Não achou? Olhe no spam.");
+    // The Forgot subtitle sets the e-mail in bold the same way.
+    expect(splitAtEmail(translate("pt-BR", "forgot.sent", { email: EMAIL_MARKER }))).toEqual(["Digite o código que mandamos para ", "."]);
   });
 
   it("keeps all the text when the marker is missing", () => {
