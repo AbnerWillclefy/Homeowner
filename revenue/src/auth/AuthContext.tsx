@@ -1,10 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { signIn as cognitoSignIn, type CognitoFailure } from "./cognito";
+import { emailOfToken } from "./tokenEmail";
 import { browserSession, type SessionStore } from "../api/client";
 
 export interface Auth {
   signedIn: boolean;
+  /** The signed-in User's email, for "Conectado como"; null when signed out or the token has none. */
+  email: string | null;
   /** Resolves to null on success, or why it failed. */
   signIn(email: string, password: string): Promise<CognitoFailure | null>;
   /** Clears the tokens and the query cache; the app then shows the sign-in screen. */
@@ -27,10 +30,12 @@ export function AuthProvider({ children, session = browserSession }: { children:
     if (current === null) queryClient.clear();
   }, [current, queryClient]);
   const signedIn = current !== null;
+  const email = current === null ? null : emailOfToken(current.idToken);
   // Keyed on signedIn, not the session object: a token refresh must not re-render every useAuth consumer.
   const value = useMemo<Auth>(
     () => ({
       signedIn,
+      email,
       async signIn(email, password) {
         const result = await cognitoSignIn(email, password);
         if (result.kind !== "ok") return result;
@@ -45,7 +50,7 @@ export function AuthProvider({ children, session = browserSession }: { children:
         session.clear();
       },
     }),
-    [signedIn, session],
+    [signedIn, email, session],
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }

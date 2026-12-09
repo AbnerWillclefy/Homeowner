@@ -6,17 +6,35 @@ import { SignIn } from "./SignIn";
 
 beforeEach(() => localStorage.clear());
 
+const noop = { onForgot: () => {}, onSignUp: () => {}, onNeedsConfirm: () => {} };
+
 describe("SignIn", () => {
-  it("offers sign-in and forgot password in pt-BR, and no way to sign up", () => {
-    const { container } = renderApp(<SignIn onForgot={() => {}} />, { signedIn: false });
+  it("offers sign-in, forgot password and create account in pt-BR, with no links", () => {
+    const { container } = renderApp(<SignIn {...noop} />, { signedIn: false });
+    expect(screen.getByRole("heading", { level: 1, name: "Que bom te ver de novo" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Entrar" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Esqueci a senha" })).toBeTruthy();
-    expect(container.textContent).not.toMatch(/cadastr|criar conta|sign up|register/i);
+    expect(screen.getByRole("button", { name: "Criar conta" })).toBeTruthy();
     expect(container.querySelector("a")).toBeNull();
   });
 
+  it("opens sign-up and forgot password from their buttons", async () => {
+    const onSignUp = vi.fn();
+    const onForgot = vi.fn();
+    renderApp(<SignIn {...noop} onSignUp={onSignUp} onForgot={onForgot} />, { signedIn: false });
+    await userEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+    await userEvent.click(screen.getByRole("button", { name: "Esqueci a senha" }));
+    expect(onSignUp).toHaveBeenCalled();
+    expect(onForgot).toHaveBeenCalled();
+  });
+
+  it("starts with the email it was given", () => {
+    renderApp(<SignIn {...noop} initialEmail="ana@exemplo.com" />, { signedIn: false });
+    expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe("ana@exemplo.com");
+  });
+
   it("says the same thing for any wrong credentials, without naming the email", async () => {
-    const { auth } = renderApp(<SignIn onForgot={() => {}} />, { signedIn: false, locale: "en" });
+    const { auth } = renderApp(<SignIn {...noop} />, { signedIn: false, locale: "en" });
     vi.mocked(auth.signIn).mockResolvedValue({ kind: "not-authorized" });
     await userEvent.type(screen.getByLabelText("Email"), "nobody@x.com");
     await userEvent.type(screen.getByLabelText("Password"), "wrong");
@@ -24,5 +42,16 @@ describe("SignIn", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("The email or password is wrong.");
     expect(alert.textContent).not.toContain("nobody@x.com");
+  });
+
+  it("sends an unconfirmed email to the code step instead of an error", async () => {
+    const onNeedsConfirm = vi.fn();
+    const { auth } = renderApp(<SignIn {...noop} onNeedsConfirm={onNeedsConfirm} />, { signedIn: false, locale: "en" });
+    vi.mocked(auth.signIn).mockResolvedValue({ kind: "not-confirmed" });
+    await userEvent.type(screen.getByLabelText("Email"), " ana@x.com ");
+    await userEvent.type(screen.getByLabelText("Password"), "pw");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(onNeedsConfirm).toHaveBeenCalledWith("ana@x.com");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

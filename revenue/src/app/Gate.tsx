@@ -6,6 +6,7 @@ import { useFinanceMe } from "../api/financeMe";
 import { useAuth } from "../auth/AuthContext";
 import { getMonthlyIncome } from "../domains/settings/api";
 import { onboardingDone } from "../domains/onboarding/logic/onboardingDone";
+import { EntryPage } from "../auth/EntryPage";
 import { CenteredCard } from "../shared/CenteredCard";
 import { useI18n } from "../shared/i18n/I18nProvider";
 
@@ -17,7 +18,7 @@ import { useI18n } from "../shared/i18n/I18nProvider";
 export function Gate({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const me = useFinanceMe();
-  const { signOut } = useAuth();
+  const { signOut, email } = useAuth();
   const unauthorized = me.data?.kind === "unauthorized";
 
   // A 401 means the session is no good: end it, and the app shows sign-in.
@@ -46,11 +47,23 @@ export function Gate({ children }: { children: ReactNode }) {
   switch (me.data.kind) {
     case "forbidden":
       return (
-        <CenteredCard title={t("gate.noAccess.title")}>
+        <EntryPage title={t("gate.noAccess.title")} subtitle={t("gate.noAccess.message")} stepKey="no-access">
           {/* No link to Homeowner, on purpose. */}
-          <p className="body">{t("gate.noAccess.message")}</p>
-          <Button onClick={signOut}>{t("prefs.signOut")}</Button>
-        </CenteredCard>
+          {email && (
+            <p className="body m-0 flex flex-col rounded-lg border border-border bg-surface p-4">
+              <span className="label text-text-muted">{t("gate.noAccess.signedInAs")}</span>
+              {email}
+            </p>
+          )}
+          <div className="flex flex-col gap-2">
+            <Button size="lg" onClick={() => void me.refetch()} loading={me.isFetching}>
+              {t("gate.noAccess.retry")}
+            </Button>
+            <Button variant="secondary" size="lg" onClick={signOut}>
+              {t("prefs.signOut")}
+            </Button>
+          </div>
+        </EntryPage>
       );
     case "unauthorized":
       return null;

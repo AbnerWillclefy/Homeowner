@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { confirmForgotPassword, forgotPassword, refreshSession, signIn } from "./cognito";
+import { confirmForgotPassword, confirmSignUp, forgotPassword, refreshSession, resendCode, signIn, signUp } from "./cognito";
 
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", fetchMock);
@@ -45,9 +45,23 @@ describe("request shape", () => {
     });
   });
 
-  it("has no sign-up call", async () => {
-    const module = await import("./cognito");
-    expect(Object.keys(module).filter((name) => /sign.?up/i.test(name))).toEqual([]);
+  it("signs up with the email as the username and its email attribute", async () => {
+    reply(200, { UserConfirmed: false });
+    expect(await signUp("a@x.com", "Pass-word1")).toEqual({ kind: "ok" });
+    expect(sent()).toMatchObject({
+      target: "AWSCognitoIdentityProviderService.SignUp",
+      body: { ClientId: "testclientid", Username: "a@x.com", Password: "Pass-word1", UserAttributes: [{ Name: "email", Value: "a@x.com" }] },
+    });
+  });
+
+  it("confirms the sign-up with ConfirmSignUp and asks for another code with ResendConfirmationCode", async () => {
+    reply(200, {});
+    expect(await confirmSignUp("a@x.com", "123456")).toEqual({ kind: "ok" });
+    expect(sent()).toMatchObject({ target: "AWSCognitoIdentityProviderService.ConfirmSignUp", body: { Username: "a@x.com", ConfirmationCode: "123456" } });
+    fetchMock.mockReset();
+    reply(200, {});
+    expect(await resendCode("a@x.com")).toEqual({ kind: "ok" });
+    expect(sent()).toMatchObject({ target: "AWSCognitoIdentityProviderService.ResendConfirmationCode", body: { Username: "a@x.com" } });
   });
 });
 
