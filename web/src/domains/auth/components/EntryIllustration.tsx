@@ -33,7 +33,7 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
           d="M60 181Q60 190 69 190Q60 190 60 199Q60 190 51 190Q60 190 60 181zM410 213Q410 220 417 220Q410 220 410 227Q410 220 403 220Q410 220 410 213zM360 62Q360 72 370 72Q360 72 360 82Q360 72 350 72Q360 72 360 62zM110 294Q110 300 116 300Q110 300 110 306Q110 300 104 300Q110 300 110 294zM440 322Q440 330 448 330Q440 330 440 338Q440 330 432 330Q440 330 440 322z"
         />
       </svg>
-      <span className="absolute inset-x-0 top-5 text-center text-lg font-bold tracking-tight text-on-hero">Homeowner</span>
+      <span className="absolute inset-x-0 top-4 text-center text-lg font-bold tracking-tight text-on-hero">Homeowner</span>
       <div className="absolute left-1/2 top-[56%] aspect-6/5 h-28 -translate-x-1/2 -translate-y-1/2">
         <svg viewBox="0 0 240 200" aria-hidden="true" className="block size-full">
           <ellipse cx="120" cy="184" rx="100" ry="10" className="fill-[color-mix(in_srgb,var(--hero)_60%,black)]" />
