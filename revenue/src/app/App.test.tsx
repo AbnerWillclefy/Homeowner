@@ -81,6 +81,18 @@ describe("App", () => {
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("ana@exemplo.com");
   });
 
+  it("goes back from Confirm to sign-in when sign-in opened it", async () => {
+    stubCognito({});
+    const { auth } = renderApp(<App />, { locale: "en", signedIn: false });
+    vi.mocked(auth.signIn).mockResolvedValue({ kind: "not-confirmed" });
+    await type("Email", "ana@exemplo.com");
+    await type("Password", "x");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await h1("Check your email");
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await h1("Good to see you again")).toBeTruthy();
+  });
+
   it("shows no access to a freshly signed-in User the API refuses with 403", async () => {
     get.mockImplementation(async () => ({ status: 403 }));
     renderApp(<App />, { locale: "en", email: "ana@exemplo.com" });
