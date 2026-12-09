@@ -52,47 +52,80 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
 
   // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
   const stable = useStableHandlers({ register, onRegistered });
-  const submitter = useMemo(() => createSignUpSubmitter({ ...stable, onBusy: setBusy, onProblem: setProblem }), [stable]);
+  const submitter = useMemo(
+    () =>
+      createSignUpSubmitter({
+        ...stable,
+        onBusy: setBusy,
+        onProblem: setProblem,
+      }),
+    [stable],
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void submitter(String(form.get("email") ?? "").trim(), String(form.get("password") ?? ""));
+    void submitter(
+      String(form.get("email") ?? "").trim(),
+      String(form.get("password") ?? ""),
+    );
   }
 
   return (
     <EntryLayout
-      illustration={<EntryIllustration back={{ label: t("auth.back"), onClick: onHaveLogin }} />}
+      illustration={
+        <EntryIllustration
+          back={{ label: t("auth.back"), onClick: onHaveLogin }}
+        />
+      }
       title={t("signUp.heading")}
       subtitle={t("signUp.hint")}
-      footer={<EntryFoot text={t("signUp.haveLogin")} action={t("signIn.submit")} onClick={onHaveLogin} />}
+      footer={
+        <EntryFoot
+          text={t("signUp.haveLogin")}
+          action={t("signIn.submit")}
+          onClick={onHaveLogin}
+        />
+      }
     >
       <form
         onSubmit={submit}
-        onChange={(event) => setPassword(String((event.currentTarget.elements.namedItem("password") as HTMLInputElement).value))}
-        className="flex flex-col gap-4"
+        onChange={(event) =>
+          setPassword(
+            String(
+              (
+                event.currentTarget.elements.namedItem(
+                  "password",
+                ) as HTMLInputElement
+              ).value,
+            ),
+          )
+        }
+        className="flex flex-col gap-6"
       >
-        <Input
-          label={t("signUp.emailLabel")}
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          icon={Mail}
-          error={fieldMessage(t, problem, "email", config.passwordPolicy)}
-        />
-        <PasswordField
-          label={t("signUp.passwordLabel")}
-          name="password"
-          autoComplete="new-password"
-          required
-          aria-describedby="signup-password-rules"
-          error={fieldMessage(t, problem, "password", config.passwordPolicy)}
-        />
-        <PasswordRules id="signup-password-rules" rules={rules} />
+        <div className="flex flex-col gap-4">
+          <Input
+            label={t("signUp.emailLabel")}
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            icon={Mail}
+            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+          />
+          <PasswordField
+            label={t("signUp.passwordLabel")}
+            name="password"
+            autoComplete="new-password"
+            required
+            aria-describedby="signup-password-rules"
+            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+          />
+          <PasswordRules id="signup-password-rules" rules={rules} />
+        </div>
         <div className="flex flex-col">
           <div role="status" aria-atomic="true" className="sr-only">
             {announcementText(t, change)}
@@ -100,7 +133,12 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
           <Button type="submit" size="lg" className="w-full" loading={busy}>
             {t("signUp.submit")}
           </Button>
-          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
+          <FormError form={FORM}>
+            {formMessage(t, problem, config.passwordPolicy, [
+              "email",
+              "password",
+            ])}
+          </FormError>
         </div>
         <EntryTrust>{t("auth.trust")}</EntryTrust>
       </form>

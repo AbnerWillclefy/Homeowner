@@ -25,7 +25,13 @@ interface Props {
 
 const FORM = "signin";
 
-export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onForgotPassword }: Props) {
+export function SignIn({
+  initialEmail,
+  logIn,
+  onNeedsConfirm,
+  onNeedsSignUp,
+  onForgotPassword,
+}: Props) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   // The failure, not its words, so a language switch re-words it.
@@ -33,12 +39,23 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
 
   // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
   const stable = useStableHandlers({ logIn, onNeedsConfirm });
-  const submitter = useMemo(() => createSignInSubmitter({ ...stable, onBusy: setBusy, onProblem: setProblem }), [stable]);
+  const submitter = useMemo(
+    () =>
+      createSignInSubmitter({
+        ...stable,
+        onBusy: setBusy,
+        onProblem: setProblem,
+      }),
+    [stable],
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void submitter(String(form.get("email") ?? "").trim(), String(form.get("password") ?? ""));
+    void submitter(
+      String(form.get("email") ?? "").trim(),
+      String(form.get("password") ?? ""),
+    );
   }
 
   return (
@@ -46,44 +63,57 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
       illustration={<EntryIllustration />}
       title={t("signIn.heading")}
       subtitle={t("signIn.hint")}
-      footer={<EntryFoot text={t("signIn.newHere")} action={t("signIn.newHereAction")} onClick={onNeedsSignUp} />}
+      footer={
+        <EntryFoot
+          text={t("signIn.newHere")}
+          action={t("signIn.newHereAction")}
+          onClick={onNeedsSignUp}
+        />
+      }
     >
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Input
-          label={t("signIn.emailLabel")}
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          defaultValue={initialEmail}
-          required
-          icon={Mail}
-          error={fieldMessage(t, problem, "email", config.passwordPolicy)}
-        />
-        <PasswordField
-          label={t("signIn.passwordLabel")}
-          labelEnd={
-            // A plain button: Bedrock's ghost sm is 48px tall on a phone and would stretch the label row (the design draws a 12px link).
-            <button
-              type="button"
-              onClick={onForgotPassword}
-              className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              {t("signIn.forgotPassword")}
-            </button>
-          }
-          name="password"
-          autoComplete="current-password"
-          required
-          error={fieldMessage(t, problem, "password", config.passwordPolicy)}
-        />
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
+          <Input
+            label={t("signIn.emailLabel")}
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            defaultValue={initialEmail}
+            required
+            icon={Mail}
+            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+          />
+          <PasswordField
+            label={t("signIn.passwordLabel")}
+            labelEnd={
+              // A plain button: Bedrock's ghost sm is 48px tall on a phone and would stretch the label row (the design draws a 12px link).
+              <button
+                type="button"
+                onClick={onForgotPassword}
+                className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                {t("signIn.forgotPassword")}
+              </button>
+            }
+            name="password"
+            autoComplete="current-password"
+            required
+            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+          />
+        </div>
         <div className="flex flex-col">
           <Button type="submit" size="lg" className="w-full" loading={busy}>
             {t("signIn.submit")}
           </Button>
-          <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email", "password"])}</FormError>
+          <FormError form={FORM}>
+            {formMessage(t, problem, config.passwordPolicy, [
+              "email",
+              "password",
+            ])}
+          </FormError>
         </div>
         <EntryTrust>{t("auth.trust")}</EntryTrust>
       </form>
