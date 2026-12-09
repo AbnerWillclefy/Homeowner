@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { answer, cognitoAnswer, TODAY } from "./revenue-fake-api.mjs";
 import { diffElements } from "./element-diff.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, Missing, openRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
+import { ARTBOARDS, forbid403, captionOf, changedScreens, FIXED_TIME, isNewRoute, Missing, openRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
 
 const MONTH = TODAY.slice(0, 7);
 const read = (path, today) => answer("GET", new URL(`http://api${path}`), today);
@@ -260,14 +260,15 @@ test("a signed-out state with one changed element reports that element as change
 
 const stubPage = (count) => {
   const calls = [];
-  return {
+  const page = {
     calls,
     goto: async (url) => calls.push(["goto", url]),
     waitForLoadState: async () => {},
-    route: async (url) => calls.push(["route", url]),
+    route: async (url, handler) => { calls.push(["route", url]); page.handler = handler; },
     unroute: async (url) => calls.push(["unroute", url]),
     getByRole: () => ({ count: async () => count, click: async () => calls.push(["click"]) }),
   };
+  return page;
 };
 
 test("an opener whose first control is missing rejects with Missing", async () => {
@@ -280,4 +281,23 @@ test("the no-access state forbids the API path and undoes it afterwards", async 
   assert.deepEqual(page.calls, [["route", "http://api/me/finance"], ["goto", "http://app/"]]);
   await restore();
   assert.deepEqual(page.calls.at(-1), ["unroute", "http://api/me/finance"]);
+});
+
+test("the 403 goes to the real request and the CORS preflight falls through", async () => {
+  const sent = [];
+  const stub = (method) => ({ request: () => ({ method: () => method }), fulfill: async (o) => sent.push(["fulfill", o.status]), fallback: async () => sent.push(["fallback"]) });
+  await forbid403(stub("GET"));
+  await forbid403(stub("OPTIONS"));
+  assert.deepEqual(sent, [["fulfill", 403], ["fallback"]]);
+  const page = stubPage(1);
+  await openRoute(page, "http://app", "/no-access", "http://api");
+  assert.equal(page.handler, forbid403);
+});
+
+test("an opener presses the label of the catalog it is given", async () => {
+  const names = [];
+  const page = { getByRole: (_, { name }) => ({ count: async () => 1, click: async () => names.push(name) }), goto: async () => {}, waitForLoadState: async () => {} };
+  await openRoute(page, "http://app", "/forgot-password", "http://api", (key) => `main:${key}`);
+  assert.deepEqual(names, ["main:signIn.forgot"]);
+  assert.equal(ptBR("signIn.forgot", '  "signIn.forgot": "Outro",'), "Outro");
 });

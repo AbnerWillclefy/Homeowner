@@ -58,10 +58,10 @@ export const ARTBOARDS = {
   "/no-access": dc(null, null),
 };
 
-/** The pt-BR text of a catalog key, read from the source so a reworded label does not break an opener. */
+/** The pt-BR text of a catalog key, read from the source so a reworded label does not break an opener. Each build is opened with its own catalog (`catalog`): main's labels differ from the pull request's when it rewords one. */
 const CATALOG = readFileSync(new URL("../../revenue/src/shared/i18n/catalogs.ts", import.meta.url), "utf8");
-export function ptBR(key) {
-  const found = CATALOG.match(new RegExp(`^\\s*"${key.replace(/\./g, "\\.")}":\\s*"((?:[^"\\\\]|\\\\.)*)"`, "m"));
+export function ptBR(key, catalog = CATALOG) {
+  const found = catalog.match(new RegExp(`^\\s*"${key.replace(/\./g, "\\.")}":\\s*"((?:[^"\\\\]|\\\\.)*)"`, "m"));
   if (!found) throw new Error(`No pt-BR text for ${key} in revenue/src/shared/i18n/catalogs.ts`);
   return found[1];
 }
@@ -78,19 +78,19 @@ const submitWith = async (page, fields, name) => {
   await press(page, name);
 };
 const EMAIL = "ana@example.com";
-const toForgot = (page) => press(page, ptBR("signIn.forgot"));
+const toForgot = (page, text) => press(page, text("signIn.forgot"));
 // shortcut: the sign-up and confirm openers cannot run until Revenue has a sign-up screen (no catalog keys yet), so they are written from the ticket's sketch and not exercised; the sign-up ticket fixes them against the real screen.
 const toSignUp = (page) => press(page, "Criar conta");
-const toConfirm = async (page) => {
+const toConfirm = async (page, text) => {
   await toSignUp(page);
-  await submitWith(page, [[ptBR("signIn.email"), EMAIL], [ptBR("signIn.password"), "Senha-Forte-123"]], "Criar conta");
+  await submitWith(page, [[text("signIn.email"), EMAIL], [text("signIn.password"), "Senha-Forte-123"]], "Criar conta");
 };
 
 /** The screens with no URL of their own: whether a session is seeded, how to reach each from `/`, and an API path that answers 403 (the Gate's no-access). */
 export const STATES = {
   "/sign-in": { signedIn: false },
   "/forgot-password": { signedIn: false, open: toForgot },
-  "/forgot-password/code": { signedIn: false, open: async (page) => { await toForgot(page); await submitWith(page, [[ptBR("forgot.email"), EMAIL]], ptBR("forgot.send")); } },
+  "/forgot-password/code": { signedIn: false, open: async (page, text) => { await toForgot(page, text); await submitWith(page, [[text("forgot.email"), EMAIL]], text("forgot.send")); } },
   "/sign-up": { signedIn: false, open: toSignUp },
   "/confirm": { signedIn: false, open: toConfirm },
   "/no-access": { signedIn: true, forbid: "/me/finance" },
@@ -98,14 +98,17 @@ export const STATES = {
 /** The signed-out states a change under `revenue/src/auth/` or to the card they sit in redraws. */
 const SIGNED_OUT = Object.keys(STATES).filter((k) => !STATES[k].signedIn);
 
+/** The 403 for the real request; the CORS preflight goes on to the context's fake, or the fetch fails and the Gate shows its error card, not no-access. */
+export const forbid403 = (r) => (r.request().method() === "OPTIONS" ? r.fallback() : r.fulfill({ status: 403, headers: cors, json: { error: "forbidden" } }));
+
 /** Opens `route` on `page`: its URL, or `/` and the clicks of its state. Returns the function that undoes the 403 override, if any. */
-export async function openRoute(page, baseUrl, route, apiUrl) {
+export async function openRoute(page, baseUrl, route, apiUrl, text = ptBR) {
   const state = STATES[route];
   const forbidden = state?.forbid && `${apiUrl}${state.forbid}`;
   // A page route wins over the context's fake; it is removed after the shot so the next state sees the normal fake.
-  if (forbidden) await page.route(forbidden, (r) => r.fulfill({ status: 403, headers: cors, json: { error: "forbidden" } }));
+  if (forbidden) await page.route(forbidden, forbid403);
   await page.goto(`${baseUrl}${state ? "/" : route}`, { waitUntil: "networkidle" });
-  await state?.open?.(page);
+  await state?.open?.(page, text);
   if (state?.open) await page.waitForLoadState("networkidle");
   return () => (forbidden ? page.unroute(forbidden) : Promise.resolve());
 }
@@ -194,6 +197,9 @@ async function main([outDir, prefix]) {
   const mainArtboards = BEFORE_URL && BEFORE_DIR
     ? await import(pathToFileURL(join(BEFORE_DIR, ".github/scripts/revenue-screenshots.mjs")).href).then((m) => m.ARTBOARDS, () => null)
     : null;
+  // Main's openers press main's labels: a pull request that rewords one must still find its button on main.
+  const mainCatalog = BEFORE_DIR ? readFileSync(join(BEFORE_DIR, "revenue/src/shared/i18n/catalogs.ts"), "utf8") : CATALOG;
+  const beforeText = (key) => ptBR(key, mainCatalog);
   const overflowing = [];
   const browser = await chromium.launch();
   const images = {};
@@ -254,7 +260,7 @@ async function main([outDir, prefix]) {
         else {
           try {
             beforeError = null;
-            restoreBefore = await openRoute(beforePage, BEFORE_URL, route, apiUrl);
+            restoreBefore = await openRoute(beforePage, BEFORE_URL, route, apiUrl, beforeText);
             await beforePage.evaluate(() => document.fonts.ready);
             if (beforeError) throw beforeError;
             for (const p of [beforePage, page]) await p.setViewportSize({ ...viewport, height: await p.evaluate(() => document.documentElement.scrollHeight) });
