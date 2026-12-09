@@ -255,7 +255,7 @@ against the Compose API. It is part of the root npm workspace, so install from t
 repository root. Put your email in `FINANCE_ALLOWLIST` and a key in
 `FINANCE_ENCRYPTION_KEY` in the root `.env` (see `.env.example`), then run
 `docker compose up -d` again: without them `/me/finance` answers 403 or 503 and
-Revenue shows "Sem acesso" or an error.
+Revenue shows "Seu acesso ainda não foi liberado" or an error.
 
 ```sh
 npm ci                                   # at the repository root

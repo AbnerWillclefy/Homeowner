@@ -11,7 +11,7 @@ export type InputProps = Omit<ComponentProps<"input">, "id"> & {
   labelEnd?: ReactNode;
   /** Drawn inside the field box, at its end (a show-password button). The box, not the input, carries the border and the focus ring. */
   end?: ReactNode;
-  /** A decorative icon at the start of the field (a lock on a read-only link). Not combined with `end`. */
+  /** A decorative icon at the start of the field (a lock on a read-only link, a mail on an e-mail field). */
   icon?: LucideIcon;
 };
 
@@ -29,8 +29,10 @@ export function Input({ label, hideLabel, hint, error, labelEnd, end, icon: Icon
               className={cn(
                 fieldClass(!!error),
                 "flex items-center gap-1 pe-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
+                Icon && "gap-2",
               )}
             >
+              {Icon && <Icon aria-hidden className="pointer-events-none size-4 shrink-0 text-text-muted" />}
               <input {...props} className={cn("body m-0 h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:inherit] text-text outline-none placeholder:text-text-muted disabled:opacity-(--opacity-disabled)", className)} />
               {end}
             </div>

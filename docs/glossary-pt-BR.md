@@ -15,7 +15,7 @@ Agreed Brazilian Portuguese equivalents for the terms in [GLOSSARY.md](../GLOSSA
 |---|---|---|---|
 | Home | lar | residência, domicílio (and "casa" unless the native speaker chooses it) | Covers houses and apartments, as GLOSSARY.md requires. "Casa" is the colloquial fallback if the native speaker prefers it. Used in: "Divida os afazeres domésticos do seu lar de forma justa." and the `home.*` Home screen strings ("Crie o seu lar", "Seu lar"). |
 | Check-in | check-in | verificação de humor, pesquisa, enquete | The English word is common in Brazilian apps. The native speaker may prefer "registro do dia". Used in `checkin.*` and `dayplan.energy.*`. |
-| User | login (in running text); "usuário" only if a noun is unavoidable | conta, perfil, pessoa | GLOSSARY.md avoids Account, Profile and Person, so the pt-BR avoids their calques "conta", "perfil" and "pessoa" for a User. The sign-in copy says "login" the way the English says "login" ("um login só seu"). Used in `signUp.*`, `signIn.*`, `signedIn.*`. No catalog value says "perfil": the page is "Eu" (see Me below) and the loading and error texts say "seus dados". |
+| User | login (in running text); "usuário" only if a noun is unavoidable | conta, perfil, pessoa | GLOSSARY.md avoids Account, Profile and Person, so the pt-BR avoids their calques "conta", "perfil" and "pessoa" for a User. The sign-in copy says "login" the way the English says "login" ("um login só seu"). Used in `signUp.*`, `signIn.*`, `signedIn.*`. Revenue's sign-up copy says "login" too ("Crie seu login"). No catalog value says "perfil": the page is "Eu" (see Me below) and the loading and error texts say "seus dados". |
 | Me | Eu (the tab and in sentences: "na aba Eu") | perfil, minha conta | The English "Me" tab (`nav.me`). "Eu" is unverified as a title and in "na aba Eu"; the native speaker should confirm. `noProfileWord.test.ts` fails if "perfil" returns to any value. |
 | Resident | morador | membro, proprietário, dono | Plural "moradores". A User who lives in a Home; all Residents have equal say. Used in `home.leave.*` and `invite.*`. |
 | Invite | convite | código de convite, link de entrada | A single-use link a Resident shares; valid for seven days ("sete dias"). Used in `invite.*`. |
@@ -54,7 +54,7 @@ Not domain terms, but kept consistent across the copy. GLOSSARY.md has no **Remi
 |---|---|---|
 | Email | e-mail | Hyphenated, as Brazilian Portuguese writes it. Used across `signUp.*`, `signIn.*`, `confirm.*`. |
 | Password | senha | Not "palavra-passe" (European). Rules are "regras" and a met rule is "cumprida". Used in `signUp.*`, `auth.rule.*`. |
-| Sign in / Sign up / Sign out | entrar / cadastrar-se / sair | "Signed in" is "conectado". Used in `signIn.*`, `signUp.*`, `signedIn.*`. |
+| Sign in / Sign up / Sign out | entrar / cadastrar-se / sair | "Signed in" is "conectado". The sign-up button and link are the exception: "Criar conta", the maintainer's wording, in both apps (`signIn.newHere`, `signIn.createAccount`, `signUp.submit`); the heading and the sentences say "login" ("Crie seu login"), and the finished screen says "Conta criada!". Used in `signIn.*`, `signUp.*`, `signUpDone.*`, `signedIn.*`. |
 | Code (from the email) | código | Keep the same word on the confirm screen and in the failure texts. |
 | Room | cômodo | Bedroom "quarto", bathroom "banheiro", kitchen "cozinha", living room "sala", laundry area "área de serviço". Used in `catalog.rooms.*`. |
 | Suggested Chores | afazeres sugeridos | What the questionnaire's answers produce and the Resident reviews. Used in `catalog.review.*`. |
@@ -84,6 +84,8 @@ Finances is open only to Users on an allowlist. "Category" stays with Chores, so
 | GLOSSARY.md term | pt-BR | pt-BR words to avoid | Note |
 |---|---|---|---|
 | Revenue | Revenue | receita, app de finanças | The app's name, never translated and never a money term. Money coming in is "renda mensal". |
+| Finance access (the allowlist) | acesso; "liberar o acesso" (done by "o administrador") | permissão, aprovar, convidar, mantenedor | Who gets in is the administrator's call, not the User's: a new login without it sees "Seu acesso ainda não foi liberado" and is told to ask for its e-mail to be liberated. "Administrador" is the maintainer in the UI. Used in `gate.noAccess.*`, `signUp.intro` and `signUpDone.access`. |
+| Confirmation code | código | token, PIN, senha | The 6 digits e-mailed to confirm a sign-up or a password reset; "Mandar outro código" asks for another, and the copy says to look in the "spam". Used in `confirm.*`, `auth.code`, `auth.resend`. |
 | Transaction | lançamento | transação, movimentação | One movement of money on a Source. Plural "lançamentos". Pending native-speaker review. |
 | Source | fonte | conta, banco, conexão | Where Transactions come from (a bank account or card). Avoid "conta": it also means a bill and a User account. The User can rename one ("Renomear"); the bank's name stays beside it as "Banco: {bank}" and "Usar nome do banco" goes back to it. Used in `finances.sourceName.*`. |
 | Spending Category | categoria de gasto | categoria (alone), tag, etiqueta | Always "categoria de gasto" so it never reads as a Chore's category. |

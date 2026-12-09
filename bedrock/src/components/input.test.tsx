@@ -86,3 +86,11 @@ it("without an icon the field is not wrapped or indented", () => {
   expect(field.className).not.toContain("ps-12");
   expect(field.parentElement!.querySelector("svg")).toBeNull();
 });
+
+it("icon and end together draw the icon at the start of the box and the end control after the text", () => {
+  render(<Input label="Senha" icon={Lock} end={<button type="button">Mostrar</button>} />);
+  const box = document.querySelector('[data-slot="input-box"]')!;
+  const [first, , last] = [...box.children];
+  expect(first!.matches("svg[aria-hidden]")).toBe(true);
+  expect(last!.textContent).toBe("Mostrar");
+});

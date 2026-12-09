@@ -1,4 +1,5 @@
-import { Banner, Button } from "@homeowner/bedrock";
+import { Avatar, Banner, Button } from "@homeowner/bedrock";
+import { Lock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
@@ -6,6 +7,8 @@ import { useFinanceMe } from "../api/financeMe";
 import { useAuth } from "../auth/AuthContext";
 import { getMonthlyIncome } from "../domains/settings/api";
 import { onboardingDone } from "../domains/onboarding/logic/onboardingDone";
+import { EntryPage } from "../auth/EntryPage";
+import { initialsOfEmail } from "../auth/tokenEmail";
 import { CenteredCard } from "../shared/CenteredCard";
 import { useI18n } from "../shared/i18n/I18nProvider";
 
@@ -17,7 +20,7 @@ import { useI18n } from "../shared/i18n/I18nProvider";
 export function Gate({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const me = useFinanceMe();
-  const { signOut } = useAuth();
+  const { signOut, email } = useAuth();
   const unauthorized = me.data?.kind === "unauthorized";
 
   // A 401 means the session is no good: end it, and the app shows sign-in.
@@ -46,11 +49,26 @@ export function Gate({ children }: { children: ReactNode }) {
   switch (me.data.kind) {
     case "forbidden":
       return (
-        <CenteredCard title={t("gate.noAccess.title")}>
+        <EntryPage title={t("gate.noAccess.title")} subtitle={t("gate.noAccess.message")} stepKey="no-access" pin={Lock}>
           {/* No link to Homeowner, on purpose. */}
-          <p className="body">{t("gate.noAccess.message")}</p>
-          <Button onClick={signOut}>{t("prefs.signOut")}</Button>
-        </CenteredCard>
+          {email && (
+            <div className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4">
+              <Avatar initials={initialsOfEmail(email)} />
+              <p className="m-0 flex min-w-0 flex-col">
+                <span className="label text-text-muted">{t("gate.noAccess.signedInAs")}</span>
+                <span className="body-strong [overflow-wrap:anywhere]">{email}</span>
+              </p>
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <Button size="lg" onClick={() => void me.refetch()} loading={me.isFetching}>
+              {t("gate.noAccess.retry")}
+            </Button>
+            <Button variant="secondary" size="lg" onClick={signOut}>
+              {t("prefs.signOut")}
+            </Button>
+          </div>
+        </EntryPage>
       );
     case "unauthorized":
       return null;
