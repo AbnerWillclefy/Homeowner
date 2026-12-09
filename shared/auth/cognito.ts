@@ -51,7 +51,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-export interface CognitoConfig {
+interface CognitoConfig {
   region: string;
   clientId: string;
 }
@@ -175,5 +175,3 @@ export function createCognito({ region, clientId }: CognitoConfig) {
 
   return { signUp, confirmSignUp, resendCode, forgotPassword, confirmForgotPassword, signIn, refreshSession };
 }
-
-export type Cognito = ReturnType<typeof createCognito>;
