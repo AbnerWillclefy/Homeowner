@@ -15,7 +15,7 @@ interface Props {
 export function PasswordRules({ id, rules }: Props) {
   const { t } = useI18n();
   return (
-    <ul id={id} className="m-0 flex list-none flex-col gap-1 p-0">
+    <ul id={id} className="m-0 grid list-none grid-cols-2 gap-x-2 gap-y-1 p-0">
       {rules.map((rule) => {
         const Icon = rule.met ? Check : Circle;
         return (
