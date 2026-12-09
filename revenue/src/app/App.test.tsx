@@ -62,6 +62,13 @@ describe("App", () => {
     stubCognito({});
     renderApp(<App />, { locale: "en", signedIn: false });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await type("Email", "ana@exemplo.com");
+    await type("Password", "Casa-limpa7x");
+    await type("Confirm password", "Casa-limpa7x");
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await h1("Check your email");
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await h1("Your money, in order")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await h1("Good to see you again")).toBeTruthy();
   });
@@ -79,18 +86,6 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(await h1("Good to see you again")).toBeTruthy();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("ana@exemplo.com");
-  });
-
-  it("goes back from Confirm to sign-in when sign-in opened it", async () => {
-    stubCognito({});
-    const { auth } = renderApp(<App />, { locale: "en", signedIn: false });
-    vi.mocked(auth.signIn).mockResolvedValue({ kind: "not-confirmed" });
-    await type("Email", "ana@exemplo.com");
-    await type("Password", "x");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await h1("Check your email");
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await h1("Good to see you again")).toBeTruthy();
   });
 
   it("shows no access to a freshly signed-in User the API refuses with 403", async () => {
