@@ -117,6 +117,8 @@ export const SCREENS: Record<string, Entry> = {
   SignIn: at("/signin", ["auth"], { data: "signed-out" }),
   SignUp: at("/signup", ["auth"], { data: "signed-out" }),
   Confirm: at("/signup", ["auth"], { data: "signed-out", state: "confirm-email" }),
+  SignUpDone: none("New in #1075: the step after the code is confirmed; #1080 builds it."),
+  ForgotPasswordEmail: at("/forgot-password", ["auth"], { data: "signed-out" }),
   ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out", state: "forgot-code" }),
   OnboardHome: onboard("home", ["home"]),
   OnboardBaseline: onboard("baseline", ["profile"], "home"),
@@ -129,6 +131,7 @@ export const SCREENS: Record<string, Entry> = {
   // Partes
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
+  EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 
 /** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`. `stored`, `userAgent` and `path` are setup, not state. */

@@ -11,6 +11,7 @@ Classes map to the code like this:
 - `br-*` are Bedrock components (`docs/design/bedrock/components/`). Core ones are built in `bedrock/src/components/`, and the Home layer (`br-chore`, `br-effort`, `br-energy`, `br-streak`, `br-task`) in `bedrock/src/home/`.
 - `br-step-indicator*` in the onboarding and Forgot password artboards is the **step indicator**, not the built `Stepper` (see Naming below).
 - `hm-*` are the page layout, drawn by [`home.css`](home.css), copied from the canvas: the phone frame (`hm-phone`, `hm-scroll`), the header (`hm-head`, `hm-title`, `hm-sub`, `hm-tools`, `hm-bar`, `hm-back`), sheets and dialogs (`hm-overlay`, `hm-sheet*`, `hm-dialog`), the toast (`hm-toast`), lists and rows (`hm-list`, `hm-item*`, `hm-check`, `hm-box`), fields (`hm-field`, `hm-label`, `hm-input`, `hm-seg`, `hm-caption`) and the auth and onboarding column (`hm-auth`, `hm-foot`). In code they belong to the PWA's frame (`web/src/app/components/PageFrame.tsx`, `Shell.tsx`) or to the Bedrock component of the same role (`Sheet`, `Toast`, `PageHeader`, `SegmentedControl`, `Checkbox`). `home.css` is not the spec: the code builds these roles, it does not import the file.
+- `en-*` are the entry screens (sign in, sign up, confirm, account created, forgot password, the signed-out Invite), drawn by [`entry.css`](entry.css). Both apps share them: `EntryFlow` is the one layout, the green hero block with the app's illustration over the form on the phone and two columns on desktop, and each artboard opens it at one step (prop `start`). They come from their own canvas, [Telas de entrada](https://claude.ai/artifact/DPB6JW96C67hPD4gzkgAWf) (epic #1075), where the same files are named `Home<Screen>` (`HomeDone` is `SignUpDone`, `HomeForgot` is `ForgotPasswordEmail`, `HomeForgotCode` is `ForgotPassword`, `HomeInvite` is `InviteSignedOut`). In code `EntryFlow` is Bedrock's entry layout (#1077); the illustration is the app's own inline SVG. The motion: the step slides in, the hero changes height, the step's pin pops in and confetti falls once on Account created, all off under reduced motion; the sparkles do not move (Bedrock's "motion is never decoration").
 - `ri ri-<name>` are icons; use the Lucide icon of the same meaning.
 
 Wording in the artboards is illustrative. The i18n catalogs (`web/src/shared/i18n/catalogs/`) and `docs/glossary-pt-BR.md` own the real words.
@@ -65,7 +66,9 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Sign in | `SIGN_IN_PATH` (`/signin`) | [SignIn](SignIn.dc.html) |
 | Sign up | `SIGN_UP_PATH` (`/signup`) | [SignUp](SignUp.dc.html) |
 | Confirm email | `CONFIRM_PATH` (`/confirm`) | [Confirm](Confirm.dc.html) |
-| Forgot password | `FORGOT_PASSWORD_PATH` (`/forgot-password`) | [ForgotPassword](ForgotPassword.dc.html) |
+| Account created | after Confirm (new, #1080) | [SignUpDone](SignUpDone.dc.html) |
+| Forgot password, e-mail | `FORGOT_PASSWORD_PATH` (`/forgot-password`) | [ForgotPasswordEmail](ForgotPasswordEmail.dc.html) |
+| Forgot password, new password | `FORGOT_PASSWORD_PATH`, second step | [ForgotPassword](ForgotPassword.dc.html) |
 | Onboarding 1, Home | `stepPath("home")` | [OnboardHome](OnboardHome.dc.html) |
 | Onboarding 2, Baseline | `stepPath("baseline")` | [OnboardBaseline](OnboardBaseline.dc.html) |
 | Onboarding 3, Restrictions | `stepPath("restrictions")` | [OnboardRestrictions](OnboardRestrictions.dc.html) |
@@ -76,5 +79,6 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | **Partes** | | |
 | Bottom bar (shared by the four tabs) | | [BottomBar](BottomBar.dc.html) |
 | TaskCard states and chore categories | | [Parts](Parts.dc.html) |
+| Entry flow (every Entrada artboard renders it at one step) | | [EntryFlow](EntryFlow.dc.html) |
 
 The canvas has five onboarding screens (Home, Baseline, Restrictions, Preferences, Reminders). The server stores six steps (`ONBOARDING_STEPS` in `web/src/domains/onboarding/api/api.ts`), and the app shows `install` and `reminders` together on the last screen, `/welcome/finish` (`web/src/domains/onboarding/logic/screens.ts`): the install card shows only on iOS in a browser tab, and Skip or the one `PUT {"step":"reminders"}` moves past both. A joiner by Invite has no Home screen, so counts "de 4"; the server says who is one (`joined` in `GET /me/onboarding`: the current Home came through an Invite), because the stored step cannot tell a joiner from a creator who reloaded. The canvas shows Baseline as one screen; the app keeps its seven days on that one screen, so the count does not change.
