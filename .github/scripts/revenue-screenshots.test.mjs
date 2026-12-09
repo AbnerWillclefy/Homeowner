@@ -216,9 +216,9 @@ test("a route's row: Before shot, new screen, state not on main, and no main at 
 
 const SIGNED_OUT = ["/sign-in", "/forgot-password", "/forgot-password/code", "/sign-up", "/confirm", "/sign-up/done"];
 
-test("a change under auth/ shoots the signed-out states and not the Overview; a domain change shoots none", () => {
-  assert.deepEqual(changedScreens(["revenue/src/auth/SignIn.tsx"]), SIGNED_OUT);
-  assert.deepEqual(changedScreens(["revenue/src/shared/CenteredCard.tsx"]), [...SIGNED_OUT, "/no-access"]);
+test("a change under auth/ shoots the signed-out states and no-access, not the Overview; a domain change shoots none", () => {
+  assert.deepEqual(changedScreens(["revenue/src/auth/SignIn.tsx"]), [...SIGNED_OUT, "/no-access"]);
+  assert.deepEqual(changedScreens(["revenue/src/shared/CenteredCard.tsx"]), ["/"]);
   assert.deepEqual(changedScreens(["revenue/src/domains/bills/api.ts"]), ["/bills"]);
 });
 
