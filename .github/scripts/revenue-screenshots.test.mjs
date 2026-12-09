@@ -263,10 +263,10 @@ const stubPage = (count) => {
   const page = {
     calls,
     goto: async (url) => calls.push(["goto", url]),
-    waitForLoadState: async () => {},
     route: async (url, handler) => { calls.push(["route", url]); page.handler = handler; },
     unroute: async (url) => calls.push(["unroute", url]),
     getByRole: () => ({ count: async () => count, click: async () => calls.push(["click"]) }),
+    getByLabel: (label) => ({ fill: async () => calls.push(["fill", label]), waitFor: async () => calls.push(["waitFor", label]) }),
   };
   return page;
 };
@@ -296,8 +296,14 @@ test("the 403 goes to the real request and the CORS preflight falls through", as
 
 test("an opener presses the label of the catalog it is given", async () => {
   const names = [];
-  const page = { getByRole: (_, { name }) => ({ count: async () => 1, click: async () => names.push(name) }), goto: async () => {}, waitForLoadState: async () => {} };
+  const page = { getByRole: (_, { name }) => ({ count: async () => 1, click: async () => names.push(name) }), getByLabel: () => ({ waitFor: async () => {} }), goto: async () => {} };
   await openRoute(page, "http://app", "/forgot-password", "http://api", (key) => `main:${key}`);
   assert.deepEqual(names, ["main:signIn.forgot"]);
   assert.equal(ptBR("signIn.forgot", '  "signIn.forgot": "Outro",'), "Outro");
+});
+
+test("the code-step opener waits for the code field after sending", async () => {
+  const page = stubPage(1);
+  await openRoute(page, "http://app", "/forgot-password/code", "http://api");
+  assert.deepEqual(page.calls.at(-1), ["waitFor", ptBR("forgot.code")]);
 });

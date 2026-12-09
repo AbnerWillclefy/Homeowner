@@ -78,7 +78,9 @@ const submitWith = async (page, fields, name) => {
   await press(page, name);
 };
 const EMAIL = "ana@example.com";
-const toForgot = (page, text) => press(page, text("signIn.forgot"));
+/** Waits for a field of the step an opener reaches: a click does not reset `networkidle`, so a load state would return before the step renders. */
+const field = (page, label) => page.getByLabel(label, { exact: true }).waitFor();
+const toForgot = async (page, text) => { await press(page, text("signIn.forgot")); await field(page, text("forgot.email")); };
 // shortcut: the sign-up and confirm openers cannot run until Revenue has a sign-up screen (no catalog keys yet), so they are written from the ticket's sketch and not exercised; the sign-up ticket fixes them against the real screen.
 const toSignUp = (page) => press(page, "Criar conta");
 const toConfirm = async (page, text) => {
@@ -90,7 +92,7 @@ const toConfirm = async (page, text) => {
 export const STATES = {
   "/sign-in": { signedIn: false },
   "/forgot-password": { signedIn: false, open: toForgot },
-  "/forgot-password/code": { signedIn: false, open: async (page, text) => { await toForgot(page, text); await submitWith(page, [[text("forgot.email"), EMAIL]], text("forgot.send")); } },
+  "/forgot-password/code": { signedIn: false, open: async (page, text) => { await toForgot(page, text); await submitWith(page, [[text("forgot.email"), EMAIL]], text("forgot.send")); await field(page, text("forgot.code")); } },
   "/sign-up": { signedIn: false, open: toSignUp },
   "/confirm": { signedIn: false, open: toConfirm },
   "/no-access": { signedIn: true, forbid: "/me/finance" },
@@ -109,7 +111,6 @@ export async function openRoute(page, baseUrl, route, apiUrl, text = ptBR) {
   if (forbidden) await page.route(forbidden, forbid403);
   await page.goto(`${baseUrl}${state ? "/" : route}`, { waitUntil: "networkidle" });
   await state?.open?.(page, text);
-  if (state?.open) await page.waitForLoadState("networkidle");
   return () => (forbidden ? page.unroute(forbidden) : Promise.resolve());
 }
 
