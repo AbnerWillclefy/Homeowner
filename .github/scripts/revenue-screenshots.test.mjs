@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answer, TODAY } from "./revenue-fake-api.mjs";
+import { answer, cognitoAnswer, TODAY } from "./revenue-fake-api.mjs";
+import { diffElements } from "./element-diff.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, rowOf, TIMEZONE, widths } from "./revenue-screenshots.mjs";
+import { ARTBOARDS, captionOf, changedScreens, FIXED_TIME, isNewRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
 
 const MONTH = TODAY.slice(0, 7);
 const read = (path, today) => answer("GET", new URL(`http://api${path}`), today);
@@ -211,4 +212,48 @@ test("a route's row: Before shot, new screen, state not on main, and no main at 
   assert.equal(none.design, null);
   assert.equal(rowOf({ ...at, before: null, note: "new screen" }).note, "new screen");
   assert.equal(rowOf(at).before, undefined);
+});
+
+const SIGNED_OUT = ["/sign-in", "/forgot-password", "/forgot-password/code", "/sign-up", "/confirm"];
+
+test("a change under auth/ shoots the signed-out states and not the Overview; a domain change shoots none", () => {
+  assert.deepEqual(changedScreens(["revenue/src/auth/SignIn.tsx"]), SIGNED_OUT);
+  assert.deepEqual(changedScreens(["revenue/src/shared/CenteredCard.tsx"]), SIGNED_OUT);
+  assert.deepEqual(changedScreens(["revenue/src/domains/bills/api.ts"]), ["/bills"]);
+});
+
+test("a change to the Gate shoots no-access besides the frame routes", () => {
+  assert.deepEqual(changedScreens(["revenue/src/app/Gate.tsx"]), ["/", "/plan", "/more", "/no-access"]);
+});
+
+test("every state has an artboard entry, is new on a main without it, and only no-access is seeded", () => {
+  assert.deepEqual(Object.keys(STATES), [...SIGNED_OUT, "/no-access"]);
+  for (const key of Object.keys(STATES)) {
+    assert.ok(key in ARTBOARDS, key);
+    assert.equal(isNewRoute(key, { "/": {} }), true);
+  }
+  assert.deepEqual(Object.keys(STATES).filter((k) => STATES[k].signedIn), ["/no-access"]);
+  assert.equal(STATES["/no-access"].forbid, "/me/finance");
+});
+
+test("the openers read their labels from the pt-BR catalog", () => {
+  assert.equal(ptBR("signIn.forgot"), "Esqueci a senha");
+  assert.equal(ptBR("forgot.send"), "Enviar código");
+  assert.throws(() => ptBR("signIn.nope"));
+});
+
+test("the Cognito fake answers by target and nothing else", () => {
+  assert.ok(cognitoAnswer("AWSCognitoIdentityProviderService.ForgotPassword").body.CodeDeliveryDetails);
+  assert.equal(cognitoAnswer("SignUp").body.UserConfirmed, false);
+  assert.equal(cognitoAnswer("ConfirmForgotPassword").status, 200);
+  assert.equal(cognitoAnswer("AWSCognitoIdentityProviderService.InitiateAuth"), null);
+});
+
+test("a signed-out state with one changed element reports that element as changed", () => {
+  const box = (key, text, height) => ({ key, text, x: 20, top: 0, width: 335, height, gap: 16 });
+  const before = [box("h1", "Entrar", 32), box("p", "Use o mesmo login", 40)];
+  const after = [box("h1", "Acessar", 32), box("p", "Use o mesmo login", 40)];
+  const diff = diffElements(before, after);
+  assert.deepEqual(diff.changed.map((c) => c.after.text), ["Acessar"]);
+  assert.equal(diffElements(before, before).changed.length, 0);
 });

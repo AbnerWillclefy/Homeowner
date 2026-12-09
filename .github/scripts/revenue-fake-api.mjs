@@ -328,3 +328,13 @@ export function answer(method, url, today = TODAY) {
   if (route === "GET /me/finance/savings") return { status: 200, body: savings(today) };
   return null;
 }
+
+/** The answer to a Cognito call by its `X-Amz-Target` (`AWSCognitoIdentityProviderService.<name>` or the bare name), or null when there is no fake for it. Only the signed-out screens call Cognito. */
+export function cognitoAnswer(target) {
+  const name = target.replace(/^AWSCognitoIdentityProviderService\./, "");
+  const delivery = { CodeDeliveryDetails: { Destination: "a***@e***.com", DeliveryMedium: "EMAIL", AttributeName: "email" } };
+  if (name === "ForgotPassword") return { status: 200, body: delivery };
+  if (name === "SignUp") return { status: 200, body: { UserConfirmed: false, UserSub: "00000000-0000-0000-0000-000000000000", ...delivery } };
+  if (["ConfirmSignUp", "ResendConfirmationCode", "ConfirmForgotPassword"].includes(name)) return { status: 200, body: {} };
+  return null;
+}
