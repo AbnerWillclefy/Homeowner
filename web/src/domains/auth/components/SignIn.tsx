@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
 import { Button, EntryLayout, Input } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
@@ -58,6 +59,7 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
           spellCheck={false}
           defaultValue={initialEmail}
           required
+          icon={Mail}
           error={fieldMessage(t, problem, "email", config.passwordPolicy)}
         />
         <PasswordField
@@ -67,7 +69,7 @@ export function SignIn({ initialEmail, logIn, onNeedsConfirm, onNeedsSignUp, onF
             <button
               type="button"
               onClick={onForgotPassword}
-              className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {t("signIn.forgotPassword")}
             </button>

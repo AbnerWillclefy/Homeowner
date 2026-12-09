@@ -4,7 +4,7 @@ import { HealthBanner } from "./HealthBanner";
 
 /**
  * The one centred column every screen sits in: the top of the page, the health banner, then the screen. The top is
- * the logo alone, as the page's `h1`, unless the caller passes its own, or `null` for none, as the Shell and the signed-out screens do: each
+ * the logo alone, as the page's `h1`, unless the caller passes its own, or `null` for none, as the Shell does: each
  * screen then opens with its own page header, which holds the `h1`. There is exactly one `h1` per screen.
  * With no top the frame is a tab's: it adds no block padding, because `TabHeader` and `TabBody` set the page spacing once.
  */

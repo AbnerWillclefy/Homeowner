@@ -59,6 +59,7 @@ describe("SignedOutInvite", () => {
   it("has one h1 for a dead link, with its explanation as an alert and a way on", async () => {
     const props = await show({ kind: "not-found" });
     expect(container().querySelectorAll("h1")).toHaveLength(1);
+    expect(heading()?.textContent).toBe("This Invite no longer works");
     expect(container().querySelector('[role="alert"]')?.textContent).toContain("not valid");
     act(() => container().querySelector("button")!.click());
     expect(props.onDismiss).toHaveBeenCalledOnce();

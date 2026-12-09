@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { House } from "lucide-react";
+import { Heart, House } from "lucide-react";
 import { Button, EntryLayout } from "@homeowner/bedrock";
 import { useI18n } from "../../../shared/i18n";
 import { EntryIllustration } from "../../auth/components/EntryIllustration";
-import { EntryTrust } from "../../auth/components/EntryTrust";
 import { inviteQuery } from "../api/queries";
 import { DEAD_INVITE_KEY, isDeadInvite } from "../logic/deadInvite";
 import { inviteExpiryDay } from "../logic/expiry";
@@ -28,7 +27,7 @@ export function SignedOutInvite({ token, onCreateAccount, onHaveLogin, onDismiss
   const { t, locale } = useI18n();
   const { data: found, isError: lookupFailed } = useQuery(inviteQuery(token));
 
-  const illustration = <EntryIllustration badge={House} />;
+  const illustration = <EntryIllustration badge={Heart} />;
 
   if (found === undefined && !lookupFailed) {
     return (
@@ -72,7 +71,7 @@ export function SignedOutInvite({ token, onCreateAccount, onHaveLogin, onDismiss
           {t("invite.signedOut.haveLogin")}
         </Button>
       </div>
-      <EntryTrust>{t("invite.signedOut.next")}</EntryTrust>
+      <p className="caption m-0 text-center text-text-muted">{t("invite.signedOut.next")}</p>
     </EntryLayout>
   );
 }

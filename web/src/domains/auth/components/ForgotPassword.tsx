@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Key } from "lucide-react";
+import { Key, Mail } from "lucide-react";
 import { Button, EntryLayout, Input, StepIndicator } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
@@ -10,9 +10,12 @@ import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createStepSubmitter } from "../logic/authSubmit";
 import { weakPasswordMessage } from "../logic/newPassword";
+import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { EntryFoot } from "./EntryFoot";
 import { EntryIllustration } from "./EntryIllustration";
+import { CodeField } from "./CodeField";
 import { PasswordField } from "./PasswordField";
+import { PasswordRules } from "./PasswordRules";
 
 const FORM = "forgot";
 const STEPS = 2;
@@ -107,6 +110,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
             autoCapitalize="none"
             spellCheck={false}
             required
+            icon={Mail}
             error={fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
           <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["email"])}</FormError>
@@ -144,24 +148,16 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
         className="flex flex-col gap-4"
       >
         {progress(2, t("forgot.step.code"))}
-        <Input
-          label={t("confirm.codeLabel")}
-          name="code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          error={codeError}
-        />
+        <CodeField label={t("confirm.codeLabel")} name="code" required error={codeError} />
         <PasswordField
           label={t("forgot.newPasswordLabel")}
           name="password"
           autoComplete="new-password"
           required
+          aria-describedby="forgot-password-rules"
           error={passwordError}
         />
+        <PasswordRules id="forgot-password-rules" rules={evaluate(config.passwordPolicy, password)} />
         <FormError form={FORM}>{formMessage(t, problem, config.passwordPolicy, ["code", "password"])}</FormError>
         <div className="flex flex-col gap-2">
           <Button type="submit" size="lg" className="w-full" loading={busy}>

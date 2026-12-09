@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
 import { Button, EntryLayout, Input } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
@@ -80,6 +81,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
           autoCapitalize="none"
           spellCheck={false}
           required
+          icon={Mail}
           error={fieldMessage(t, problem, "email", config.passwordPolicy)}
         />
         <PasswordField

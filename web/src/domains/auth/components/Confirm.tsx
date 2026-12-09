@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Check, Mail } from "lucide-react";
+import { CircleCheck, Mail } from "lucide-react";
 import { Button, EntryLayout } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
@@ -74,7 +74,7 @@ export function Confirm({ email, confirm, resend, onConfirmed, onBack }: Props) 
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {(["confirm.done.confirmed", "confirm.done.password", "confirm.done.next"] as const).map((key) => (
             <li key={key} className="body flex items-center gap-2">
-              <Check aria-hidden="true" size={20} className="shrink-0 text-positive" />
+              <CircleCheck aria-hidden="true" size={20} className="shrink-0 text-positive" />
               {t(key)}
             </li>
           ))}

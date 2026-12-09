@@ -1,4 +1,4 @@
-import { ChevronLeft, type LucideIcon } from "lucide-react";
+import { ArrowLeft, type LucideIcon } from "lucide-react";
 
 interface Props {
   /** A round badge on the house's corner: what this step is about (a mail for the code, a key for a new password). */
@@ -66,9 +66,9 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
           type="button"
           onClick={back.onClick}
           aria-label={back.label}
-          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] grid size-12 cursor-pointer place-items-center rounded-xl border-0 bg-on-hero text-hero outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <ChevronLeft aria-hidden="true" size={20} />
+          <ArrowLeft aria-hidden="true" size={20} />
         </button>
       )}
     </div>

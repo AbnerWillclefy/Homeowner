@@ -670,7 +670,7 @@ export const ptBR: Messages = {
   "signUp.emailLabel": "E-mail",
   "signUp.passwordLabel": "Senha",
   "signUp.submit": "Criar conta",
-  "signUp.haveLogin": "Já tem conta?",
+  "signUp.haveLogin": "Já tem login?",
 
   // Entrar
   "signIn.heading": "Que bom te ver de novo",
@@ -775,7 +775,7 @@ export const ptBR: Messages = {
   "invite.signedOut.label": "Convite",
   "invite.signedOut.title": "Para morar num lar",
   "invite.signedOut.explain": "Lá, os afazeres são divididos pela energia de cada um. Você só assume o que aceitar.",
-  "invite.signedOut.next": "O convite fica guardado enquanto você cria a conta.",
+  "invite.signedOut.next": "O convite fica guardado enquanto você cria seu login.",
   "invite.signedOut.haveLogin": "Já tenho login",
   "invite.signedOut.create": "Criar conta e entrar no lar",
   "invite.signedOut.expiry": "Vale até {date}, para uma pessoa.",
