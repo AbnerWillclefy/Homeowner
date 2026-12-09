@@ -31,8 +31,8 @@ export function EntryIllustration({ pin: Pin }: { pin?: LucideIcon }) {
         <circle className="fill-on-hero-muted" cx="54" cy="128" r="2.5" />
       </svg>
       {Pin && (
-        <span aria-hidden className="absolute left-1/2 top-1/2 grid size-10 translate-x-8 -translate-y-16 place-items-center rounded-full bg-surface text-brand shadow-md">
-          <Pin className="size-5" />
+        <span aria-hidden className="absolute left-1/2 top-1/2 grid size-12 translate-x-8 -translate-y-16 place-items-center rounded-full bg-on-hero text-hero shadow-md desktop:size-20">
+          <Pin className="size-6 desktop:size-10" />
         </span>
       )}
     </>

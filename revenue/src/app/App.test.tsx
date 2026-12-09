@@ -67,6 +67,7 @@ describe("App", () => {
   });
 
   it("sends a sign-in with an unconfirmed email to the code step", async () => {
+    const { sent } = stubCognito({});
     const { auth } = renderApp(<App />, { locale: "en", signedIn: false });
     vi.mocked(auth.signIn).mockResolvedValue({ kind: "not-confirmed" });
     await type("Email", "ana@exemplo.com");
@@ -74,6 +75,7 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await h1("Check your email")).toBeTruthy();
     expect(screen.getByText(/ana@exemplo.com/)).toBeTruthy();
+    expect(sent("ResendConfirmationCode")).toEqual([expect.objectContaining({ Username: "ana@exemplo.com" })]);
   });
 
   it("shows no access to a freshly signed-in User the API refuses with 403", async () => {

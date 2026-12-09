@@ -10,6 +10,7 @@ import { useAuth } from "../auth/AuthContext";
 import { OnboardingPage } from "../domains/onboarding/OnboardingPage";
 import { Gate } from "./Gate";
 import { ROUTES } from "./screens";
+import { resendCode } from "../auth/cognito";
 import { Shell } from "./Shell";
 
 /** The signed-out screens, with the email carried between them. */
@@ -41,7 +42,11 @@ export function App() {
             initialEmail={screen.email}
             onForgot={() => setScreen({ name: "forgot" })}
             onSignUp={() => setScreen({ name: "sign-up" })}
-            onNeedsConfirm={(email) => setScreen({ name: "confirm", email })}
+            onNeedsConfirm={(email) => {
+              // Cognito sends no code on a refused sign-in, and Confirm says one was just sent.
+              void resendCode(email);
+              setScreen({ name: "confirm", email });
+            }}
           />
         );
     }
