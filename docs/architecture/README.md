@@ -48,7 +48,7 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0017](../adr/0017-operate-through-a-separate-admin-app-per-environment.md) | Operate through a separate admin app per environment, gated by a Cognito group, fed by a per-call LLM record |
 | [0018](../adr/0018-a-resident-can-re-date-a-completion-up-to-30-days-back.md) | A Resident can re-date a Completion up to 30 days back (amends 0014; amended by 0031) |
 | [0019](../adr/0019-take-bank-data-from-pluggy-with-per-user-credentials-encrypted-by-the-app.md) | Take bank data from Pluggy with per-User credentials encrypted by the app |
-| [0020](../adr/0020-voice-commands-send-chore-titles-and-the-residents-words-behind-a-confirmation.md) | Voice commands send Chore titles and the Resident's words to the LLM, behind a confirmation |
+| [0020](../adr/0020-voice-commands-send-chore-titles-and-the-residents-words-behind-a-confirmation.md) | Voice commands send Chore titles and the Resident's words to the LLM, behind a confirmation (amended by 0035) |
 | [0021](../adr/0021-a-closed-card-bill-takes-the-banks-total.md) | A closed card bill takes the bank's total; the app computes only the open bill |
 | [0022](../adr/0022-a-shared-bedrock-design-system-amends-0007-and-0009-for-adopting-apps.md) | A shared Bedrock design system amends 0007 and 0009 for apps that adopt it |
 | [0023](../adr/0023-move-finances-into-a-second-installable-app-named-revenue.md) | Move Finances into a second installable app named Revenue (amended by 0034) |
@@ -57,12 +57,13 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0026](../adr/0026-read-grocery-receipts-from-sefaz-with-an-ai-read-photo-as-a-confirmed-fallback.md) | Read grocery receipts from SEFAZ, with an AI-read photo as a confirmed fallback |
 | [0027](../adr/0027-the-finance-chat-sends-a-users-own-finances-to-the-model-through-read-only-tools.md) | The finance chat sends a User's own Finances to the model through read-only tools |
 | [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime (amended by 0030 and 0036) |
-| [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes |
+| [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes (amended by 0035) |
 | [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` |
-| [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018) |
+| [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018; amended by 0035) |
 | [0032](../adr/0032-the-projection-follows-the-bank-balance.md) | The Projection follows the bank balance |
 | [0033](../adr/0033-a-pantry-items-duration-is-days-per-amount-over-whole-cycles.md) | A Pantry item's duration is days per amount over whole cycles |
 | [0034](../adr/0034-revenue-offers-sign-up-into-the-shared-pool-amends-0023.md) | Revenue offers sign-up into the shared pool (amends 0023) |
+| [0035](../adr/0035-voice-actions-may-apply-after-a-visible-timer-amends-0020.md) | Voice actions may apply after a visible timer; names and earlier turns reach the model (amends 0020, 0029 and 0031) |
 | [0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md) | A designer agent owns the Homeowner and Revenue artboards in the repo (amends 0028) |
 
 ## Keeping this current
