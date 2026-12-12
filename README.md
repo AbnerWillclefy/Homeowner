@@ -72,10 +72,11 @@ Homeowner is built by a small team of Claude agents, each with its own role and 
 | Senior engineer | Technical refinement of each ticket before it is built |
 | Backend engineer | Go, migrations, Terraform |
 | Frontend engineer | The React PWA |
+| Designer | The artboards the screens are built from, drawn by [a method](docs/design/method.md); no app code |
 
 They all post from the same GitHub account, so every comment starts with the role speaking, like `**Senior Engineer:**`.
 
-Work moves through GitHub labels. Each stage is a workflow in [`.github/workflows/`](.github/workflows/), and a human acts at only three points: requesting a feature, saying "build this", and approving the riskier merges.
+Work moves through GitHub labels. Each stage is a workflow in [`.github/workflows/`](.github/workflows/), and a human acts at only four points: requesting a feature, choosing a design's direction, saying "build this", and approving the riskier merges.
 
 ```mermaid
 flowchart TD
@@ -84,6 +85,10 @@ flowchart TD
     H1 -.->|small change| NR
     EP --> NR[Labelled needs-refinement]
     NR -->|senior engineer| RA[Tickets refined:<br/>technical notes, learning focus<br/>labelled ready-for-agent]
+    RA -->|design ticket| DS[Designer: rendered directions<br/>on the issue, or artboards' pull request]
+    DS -.->|direction open| HD([Human comments,<br/>then writes aprovado])
+    HD -.-> DS
+    DS -->|artboards' pull request| PR
     RA --> H2([Human labels a ticket implement])
     H2 -->|backend then frontend engineer| PR[Pull request opened]
     PR -->|Claude Code Review| RV[Review findings]
@@ -101,11 +106,12 @@ flowchart TD
 
 1. **Plan** (`agent-plan-feature.yml`). An issue labelled `feature-request` gets a design overview from the architect, and the product manager breaks it into tickets with acceptance criteria. The request becomes an epic.
 2. **Refine** (`agent-refine.yml`). Labelling `needs-refinement` makes the senior engineer write each ticket's technical notes and label it `ready-for-agent`. A change small enough for one pull request skips planning and starts here.
-3. **Implement** (`agent-implement.yml`). A human labels a ticket `implement`. The engineers check every "Blocked by" issue is closed, build backend first so the frontend works against a real API, check each acceptance criterion against a test or line of code, and open a pull request.
-4. **Review and fix** (`claude-code-review.yml`, `agent-review-fix.yml`). Claude reviews every pull request; the engineer applies the valid findings and labels it `review-addressed`. After two rounds with findings still open, it asks for a human with `needs-human`. When `ui-screenshots` fails on the head of an agent pull request, `ui-screenshots-fix.yml` takes `review-addressed` off and the engineer fixes the cause from the failed log, for two rounds and then `needs-human`; a failure no code fixes (the description, the runner) goes to `needs-human` at once.
-5. **Merge and deploy** (`pr-risk.yml`, `merge-by-risk.yml`). Every pull request states a risk tier, and its changed paths set a floor it cannot go under. Low-risk pull requests merge themselves once checks and review are clean, medium ones once the maintainer approves, and the maintainer merges high ones ([ADR 0015](docs/adr/0015-merge-agent-pull-requests-by-risk-tier.md), [tiers](docs/agents/pr-risk.md)). Staging deploys on every merge.
+3. **Design** (`design.yml`). A refined design ticket, or any issue a human labels `design`, goes to the designer. When the ticket's visual direction is settled it draws every state and opens the artboards' pull request. When it is open it posts 2 or 3 rendered directions on the issue with its references and recommendation, and revises them from the maintainer's comments until the maintainer writes `aprovado` ([how it works](docs/agents/design.md)). Artboard pull requests are at least `medium` risk, so the maintainer approves them.
+4. **Implement** (`agent-implement.yml`). A human labels a ticket `implement`. The engineers check every "Blocked by" issue is closed, build backend first so the frontend works against a real API, check each acceptance criterion against a test or line of code, and open a pull request.
+5. **Review and fix** (`claude-code-review.yml`, `agent-review-fix.yml`). Claude reviews every pull request; the engineer applies the valid findings and labels it `review-addressed`. After two rounds with findings still open, it asks for a human with `needs-human`. When `ui-screenshots` fails on the head of an agent pull request, `ui-screenshots-fix.yml` takes `review-addressed` off and the engineer fixes the cause from the failed log, for two rounds and then `needs-human`; a failure no code fixes (the description, the runner) goes to `needs-human` at once.
+6. **Merge and deploy** (`pr-risk.yml`, `merge-by-risk.yml`). Every pull request states a risk tier, and its changed paths set a floor it cannot go under. Low-risk pull requests merge themselves once checks and review are clean, medium ones once the maintainer approves, and the maintainer merges high ones ([ADR 0015](docs/adr/0015-merge-agent-pull-requests-by-risk-tier.md), [tiers](docs/agents/pr-risk.md)). Staging deploys on every merge.
 
-6. **Learn** (`review-lessons.yml`). Every Monday the senior engineer reads the last 30 days of review outcomes and opens a pull request that turns recurring findings into rules in each area's `CLAUDE.md`, and recurring rejected findings into suppressions in `REVIEW.md`, so each pull request draws fewer findings. Mistakes a linter or test can stop become `Enforce:` tickets instead.
+7. **Learn** (`review-lessons.yml`). Every Monday the senior engineer reads the last 30 days of review outcomes and opens a pull request that turns recurring findings into rules in each area's `CLAUDE.md`, and recurring rejected findings into suppressions in `REVIEW.md`, so each pull request draws fewer findings. Mistakes a linter or test can stop become `Enforce:` tickets instead.
 
 Around those stages, deterministic workflows keep things moving: CI for the Go tests, typecheck, end-to-end tests and Terraform checks; a `ui-screenshots` check that shoots every UI pull request's screens itself and writes them into the description: web screens in pt-BR and dark mode and Revenue at phone and desktop width, each as Before (main), After and its artboard with the changed elements outlined in red, changed artboards as Before and After in each of their states when only artboards change, and the Bedrock showcase in pt-BR and English when only Bedrock changes; an agent that resolves merge conflicts after `main` moves; a notification when a pull request is ready to merge; and a sync that moves each issue across the project board.
 
