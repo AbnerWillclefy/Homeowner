@@ -21,7 +21,7 @@ var (
 	ErrTooOld = errors.New("completion time is too old")
 	// ErrBeforeTask: the new Home-local date is before the Task's window start.
 	ErrBeforeTask = errors.New("completion time is before the task")
-	// ErrWrongResidentCount: the Residents are not as many as the Chore takes, or repeat.
+	// ErrWrongResidentCount: the Residents are fewer than the Chore takes, or repeat.
 	ErrWrongResidentCount = errors.New("wrong number of residents")
 	// ErrNotAResident: a named Resident is not a current Resident of the Home.
 	ErrNotAResident = errors.New("not a resident of the home")
@@ -83,7 +83,7 @@ func (p *Planner) CorrectCompletion(ctx context.Context, homeID, completionID st
 		if residentIDs == nil {
 			return nil
 		}
-		if len(residentIDs) != people {
+		if len(residentIDs) < people {
 			return ErrWrongResidentCount
 		}
 		var known int
