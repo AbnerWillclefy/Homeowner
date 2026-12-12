@@ -144,14 +144,17 @@ func TestCompleteTakesAPoolTaskAndCompletesItInOneStep(t *testing.T) {
 	wantConflict(t, apitest.Act(a, "complete", id), "already_done")
 }
 
-func TestCompleteOnAPoolTaskNeverBreaksARestriction(t *testing.T) {
+func TestCompleteOnAPoolTaskIgnoresARestriction(t *testing.T) {
 	t.Parallel()
 	app, me := planned(t, 10, apitest.Chore("Move sofa", 7, 2, "normal", []string{"heavy_lifting"}))
 	apitest.ExpectStatus(t, me.Put("/me/restrictions/heavy_lifting", nil), http.StatusNoContent)
 	allocate(app, t)
-	before := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments`)
-	wantConflict(t, apitest.Act(me, "complete", apitest.Pool(t, me)[0]["id"].(string)), "restricted")
-	wantNothingWritten(t, app, before)
+	id := apitest.Pool(t, me)[0]["id"].(string)
+	wantConflict(t, apitest.Act(me, "take", id), "restricted")
+	apitest.MustAct(t, me, "complete", id)
+	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents WHERE task_id = $1`, id); got != 1 {
+		t.Fatalf("%d commitments, want 1: the pool take-and-complete keeps its Commitment", got)
+	}
 }
 
 func TestCompleteCannotFinishATwoPersonPoolTask(t *testing.T) {
@@ -165,7 +168,7 @@ func TestCompleteCannotFinishATwoPersonPoolTask(t *testing.T) {
 	wantNothingWritten(t, app, before)
 }
 
-func TestCompleteOnAPoolTaskRefusesADrainedResident(t *testing.T) {
+func TestCompleteOnAPoolTaskNoLongerRefusesADrainedResident(t *testing.T) {
 	t.Parallel()
 	app, a, _ := apitest.TwoResidents(t)
 	apitest.CheckIn(t, a, "drained")
@@ -173,9 +176,10 @@ func TestCompleteOnAPoolTaskRefusesADrainedResident(t *testing.T) {
 	if len(pool) == 0 {
 		t.Fatal("setup: empty pool")
 	}
-	before := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments`)
-	wantConflict(t, apitest.Act(a, "complete", pool[0]["id"].(string)), "drained")
-	wantNothingWritten(t, app, before)
+	apitest.MustAct(t, a, "complete", pool[0]["id"].(string))
+	if got := apitest.Count(t, app, `SELECT count(*) FROM completions`); got != 1 {
+		t.Fatalf("%d completions, want 1", got)
+	}
 }
 
 func wantNothingWritten(t *testing.T, app *apitest.App, assignments int) {

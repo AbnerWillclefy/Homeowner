@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 )
 
 // The errors of the Day Plan actions. The server maps each to a status and a
@@ -37,9 +36,6 @@ var (
 	// ErrRestricted: the Resident may not do the Task today, because of a
 	// Restriction or because its Chore is not allowed on this weekday.
 	ErrRestricted = errors.New("task is restricted for you")
-	// ErrDrained: the Resident checked in Drained today, so they cannot
-	// complete a pool Task (taking it first, in one step).
-	ErrDrained = errors.New("resident is drained today")
 )
 
 // ReasonRefused is the pool reason of a Task a Resident refused. A refused Task
@@ -241,8 +237,8 @@ func (p *Planner) Take(ctx context.Context, homeID, residentID, taskID string, n
 
 // claimPoolTask takes a Task the Resident does not hold, so Complete can finish
 // it in the same transaction. A Task assigned to someone today is ErrNotYours.
-// Unlike Take, a Resident who checked in Drained today cannot (ErrDrained): a
-// Drained Resident rests.
+// Unlike Take it does not call the referee: a Resident records what they did,
+// whatever their Restrictions or Check-in say (ErrTwoPersonTask still holds).
 func (a *acting) claimPoolTask(ctx context.Context, residentID, taskID string, ts taskState) error {
 	assigned, err := assignedToday(ctx, a.tx, a.run.id, taskID)
 	if err != nil {
@@ -251,19 +247,15 @@ func (a *acting) claimPoolTask(ctx context.Context, residentID, taskID string, t
 	if assigned {
 		return ErrNotYours
 	}
-	cis, err := checkin.LoadMany(ctx, a.tx, []string{residentID}, a.date)
-	if err != nil {
-		return err
+	if ts.people > 1 {
+		return ErrTwoPersonTask
 	}
-	if ci, ok := cis[residentID]; ok && ci.Level == checkin.Drained {
-		return ErrDrained
-	}
-	return a.takeFromPool(ctx, residentID, taskID, ts)
+	return a.writeTaken(ctx, residentID, taskID)
 }
 
-// takeFromPool is the checks and writes of taking an open pool Task: the shared
-// path of Take and of Complete on a pool Task, so the two cannot drift. The
-// caller has locked the Task and found it open and unassigned today.
+// takeFromPool is Take's path for an open pool Task: the checks (a Task for two
+// people, then the referee) and then the write Complete shares. The caller has
+// locked the Task and found it open and unassigned today.
 func (a *acting) takeFromPool(ctx context.Context, residentID, taskID string, ts taskState) error {
 	if ts.people > 1 {
 		return ErrTwoPersonTask
@@ -271,6 +263,11 @@ func (a *acting) takeFromPool(ctx context.Context, residentID, taskID string, ts
 	if err := a.mayDo(ctx, residentID, taskID, ReasonTaken); err != nil {
 		return err
 	}
+	return a.writeTaken(ctx, residentID, taskID)
+}
+
+// writeTaken assigns the pool Task to the Resident and Commits them to it.
+func (a *acting) writeTaken(ctx context.Context, residentID, taskID string) error {
 	taken := allocation.Assignment{TaskID: taskID, ResidentID: residentID, Reason: ReasonTaken}
 	if err := insertAssignments(ctx, a.tx, a.run.id, []allocation.Assignment{taken}); err != nil {
 		return fmt.Errorf("take: %w", err)
@@ -329,10 +326,10 @@ func mayDoIn(st loaded, residentID, taskID, reason string) error {
 // Nobody else can complete it afterwards (ErrAlreadyDone).
 //
 // A Task in the pool is taken and completed in the same transaction, through
-// the path Take uses (ErrTwoPersonTask, ErrRestricted), so it adds a Commitment
-// and counts toward the Streak, and a refusal leaves nothing behind. A Resident
-// who checked in Drained today cannot (ErrDrained; Take still allows it). A
-// Task someone else holds is ErrNotYours; with no plan today it is ErrNoPlanToday.
+// the write Take uses, so it adds a Commitment and counts toward the Streak. A
+// Task for two people cannot be (ErrTwoPersonTask), but no Restriction, weekday
+// or Drained Check-in refuses it: it records what happened, and only Accept and
+// Take hold the referee. A refusal leaves nothing behind. A Task someone else holds is ErrNotYours; with no plan today it is ErrNoPlanToday.
 func (p *Planner) Complete(ctx context.Context, homeID, residentID, taskID string, now time.Time) error {
 	return p.act(ctx, homeID, now, "complete", func(a *acting) error {
 		ts, err := lockTask(ctx, a.tx, homeID, taskID)

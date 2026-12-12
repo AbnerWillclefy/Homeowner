@@ -199,6 +199,7 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /home/day-plan", resident(dayPlan.Get))
 	mux.HandleFunc("POST /home/day-plan/me", resident(dayPlan.PlanMe))
 	mux.HandleFunc("POST /home/tasks/{id}/accept", resident(dayPlan.Accept))
+	mux.HandleFunc("POST /home/chores/{id}/completions", resident(dayPlan.Record))
 	mux.HandleFunc("POST /home/tasks/{id}/refuse", resident(dayPlan.Refuse))
 	mux.HandleFunc("POST /home/tasks/{id}/take", resident(dayPlan.Take))
 	mux.HandleFunc("POST /home/tasks/{id}/complete", resident(dayPlan.Complete))
