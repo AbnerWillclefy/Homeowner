@@ -107,7 +107,8 @@ export function todayHandlers(api: FakeApi): void {
       const doneAlready = plan && [...plan.doneToday, ...plan.others.flatMap((o) => o.done)].some((d) => d.choreName === chore.name);
       if (doneAlready) return json(409, { error: "already_recorded" });
       if (plan) {
-        const lists = [plan.mine, plan.pool, ...plan.others.map((o) => o.tasks)];
+        // Others first: the sample plan lists one Chore in both another Resident's Tasks and the pool, and the Task the Sheet shows is theirs.
+        const lists = [...plan.others.map((o) => o.tasks), plan.mine, plan.pool];
         const open = lists.flatMap((list) => list).find((t) => t.choreId === chore.id);
         for (const list of lists) list.splice(0, list.length, ...list.filter((t) => t.choreId !== chore.id));
         const id = open?.id ?? `task-${chore.id}`;

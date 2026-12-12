@@ -502,6 +502,7 @@ export const enUS = {
   "dayplan.task.sheet.state.proposed": "proposed for you",
   "dayplan.task.sheet.state.committed": "taken by you",
   "dayplan.task.sheet.state.other": "another Resident's",
+  "dayplan.task.sheet.state.with": "with {names}",
   "dayplan.task.sheet.state.pool": "still to do",
   "dayplan.task.sheet.why": "Why today, for you",
   "dayplan.task.sheet.why.other": "Why today",

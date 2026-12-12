@@ -190,6 +190,12 @@ export function TaskSheet({
   );
 
   const who = step === "who";
+  // "com a Ana": who has it, when they can be named; a Resident who left the Home leaves the generic "de outro morador".
+  const heldBy = holders.flatMap((id) => residents.byResidentId(id)?.name ?? []);
+  const state =
+    role === "other" && heldBy.length > 0
+      ? t("dayplan.task.sheet.state.with", { names: list.format(heldBy) })
+      : t(STATE_KEYS[role === "mine" && task.committed ? "committed" : role]);
   const banner = outcome && (
     <Banner tone={outcome.tone}>{outcome.message}</Banner>
   );
@@ -199,7 +205,7 @@ export function TaskSheet({
       open
       onOpenChange={(open) => !open && onClose()}
       title={who ? t("dayplan.markDone.who") : task.choreName}
-      subtitle={who ? task.choreName : `${labelText(t, categoryLabel(category.id))} · ${t(STATE_KEYS[role === "mine" && task.committed ? "committed" : role])}`}
+      subtitle={who ? task.choreName : `${labelText(t, categoryLabel(category.id))} · ${state}`}
       closeLabel={t("dayplan.task.sheet.close")}
       returnFocusRef={returnFocusRef}
       leading={

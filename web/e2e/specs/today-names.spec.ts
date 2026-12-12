@@ -48,13 +48,15 @@ for (const l of LOCALES) {
 
     const row = (page: import("@playwright/test").Page, chore: string) => page.getByRole("listitem").filter({ has: page.getByText(chore, { exact: true }) });
 
-    test("another Resident's Task shows their name and initials, and opens their page", async ({ page, baseURL }) => {
+    test("another Resident's Task shows their name and initials, and opens its Sheet", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
       const ana = row(page, "Water the plants");
       await expect(ana).toBeVisible();
       await expect(ana.getByText("AS", { exact: true })).toBeVisible();
       await expect(ana).toContainText("Ana Souza");
-      await expect(ana.getByRole("link")).toHaveAttribute("href", "/home/residents/resident-2");
+      await expect(ana.getByRole("link")).toHaveCount(0);
+      await ana.getByRole("button").click();
+      await expect(page.getByRole("dialog", { name: "Water the plants" })).toBeVisible();
     });
 
     test("a two-person Task says it is for two people in its Sheet, not on the card", async ({ page, baseURL }) => {

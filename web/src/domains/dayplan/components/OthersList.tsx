@@ -27,15 +27,6 @@ const ROW_KEYS = {
  */
 export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; timeZone: string | null; today: string; busy: boolean }) {
   const { t, locale } = useI18n();
-  const { residents } = useShell();
-  const caption = othersCaption(rows);
-  if (!caption) return null;
-  const nameOf = (id: string) => residents.byResidentId(id)?.name ?? t("dayplan.others.someone");
-  const progress =
-    caption.residentId === null
-      ? t("dayplan.others.progress.all", { done: caption.done, total: caption.total, count: caption.total })
-      : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
   // The Task the Sheet was opened with, kept apart from `rows`: recording moves it to the done rows, and the Sheet stays.
   const [open, setOpen] = useState<{ task: PlanTask; holders: string[] } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -45,6 +36,15 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
     if (open && !opener.current?.isConnected) opener.current = container.current?.querySelector<HTMLElement>(`[data-task="${CSS.escape(open.task.id)}"]`) ?? null;
   });
 
+  const { residents } = useShell();
+  const caption = othersCaption(rows);
+  if (!caption) return null;
+  const nameOf = (id: string) => residents.byResidentId(id)?.name ?? t("dayplan.others.someone");
+  const progress =
+    caption.residentId === null
+      ? t("dayplan.others.progress.all", { done: caption.done, total: caption.total, count: caption.total })
+      : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
+  const list = new Intl.ListFormat(locale, { type: "conjunction" });
   return (
     <div ref={container} className="flex flex-col gap-4">
       <SectionHeading variant="title" title={t("dayplan.others.heading")} end={<span className="caption text-text-muted">{progress}</span>} />
