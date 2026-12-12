@@ -59,7 +59,7 @@ How much it matters that a Chore gets done: essential, normal or nice to have.
 _Avoid_: Priority, Urgency
 
 **Completion**:
-The record that specific people did a Task at a specific time. Any one of the Task's Residents can record it for all of them. Any Resident of the Home can correct its time and who did it, up to 30 days back.
+The record that specific people did a Task at a specific time. Any one of the Task's Residents can record it for all of them. It may name any Residents of the Home who did it, dated up to 30 days back. Any Resident of the Home can correct its time and who did it, up to 30 days back.
 _Avoid_: Done flag, Checkmark
 
 **Home history**:
@@ -108,7 +108,7 @@ _Avoid_: Assigned, Claimed
 
 
 **Voice command**:
-Something a Resident says to the app, such as "I'll take the dishes", that it turns into proposed changes to Chores or Tasks. Nothing changes until the Resident confirms them.
+Something a Resident says to the app, such as "I'll take the dishes", that it turns into proposed changes to Chores or Tasks, shown before they apply. Task actions and Completions apply after a short timer unless the Resident cancels; Chore changes wait for Confirm.
 _Avoid_: Voice assistant, Speech command
 
 ### Rewards

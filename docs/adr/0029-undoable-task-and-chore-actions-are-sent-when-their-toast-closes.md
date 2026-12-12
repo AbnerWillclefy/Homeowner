@@ -14,7 +14,7 @@ Bedrock's rule of easy reversal ([ADR 0022](0022-a-shared-bedrock-design-system-
 - **One pending write at a time.** Starting a second undoable action sends the first.
 - **A failed send restores the cache** and shows the usual error Toast.
 - **Changes undone by writing the old value back are sent at once**, and their Desfazer writes the old value. Only the three actions above are held.
-- **Voice is out of the hold.** Recusar and Concluir through a voice command (`web/src/domains/voice/logic/apply.ts`) already pass a confirmation ([ADR 0020](0020-voice-commands-send-chore-titles-and-the-residents-words-behind-a-confirmation.md)), and the voice panel reports each result, so they are sent at once. The hold applies to taps only.
+- **Voice is out of the hold.** Recusar and Concluir through a voice command (`web/src/domains/voice/logic/apply.ts`) already pass a confirmation ([ADR 0020](0020-voice-commands-send-chore-titles-and-the-residents-words-behind-a-confirmation.md)), and the voice panel reports each result, so they are sent at once. The hold applies to taps only. Amended by [ADR 0035](0035-voice-actions-may-apply-after-a-visible-timer-amends-0020.md): voice stays out of the hold, but most voice actions now apply when a visible timer ends, so the reason is the countdown and Cancel (or Confirm, where the timer does not run), not a confirmation on every command.
 
 **Navigating to another tab sends the held write.** This is a product choice added to the hold. Because the Toast with an action never times out, a Concluir held only until the Toast closes could sit unsent, unseen by other Residents and outside the Streak, for as long as the Resident stays on one screen. Leaving the tab ends the moment in which Desfazer makes sense.
 

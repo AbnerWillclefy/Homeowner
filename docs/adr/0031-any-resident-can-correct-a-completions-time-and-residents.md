@@ -9,7 +9,7 @@ ADR 0018 let only a Resident named on a Completion re-date it. With Swap gone, t
 ## Decision
 
 - `PATCH /home/completions/{id}` takes `completedAt`, `residentIds`, or both. Any Resident of the Home may send it. A body with neither is `400 nothing_to_change`.
-- `residentIds` are distinct current Residents of the Home, as many as the Chore's `people`. They replace the Completion's Residents in the transaction that already re-dates it. Restrictions and Responsible are not checked: a correction records what happened. A wrong count or a duplicate is `400 wrong_resident_count`; a Resident not in the Home is `400 not_a_resident`.
+- `residentIds` are distinct current Residents of the Home, as many as the Chore's `people`. They replace the Completion's Residents in the transaction that already re-dates it. Restrictions and Responsible are not checked: a correction records what happened. A wrong count or a duplicate is `400 wrong_resident_count`; a Resident not in the Home is `400 not_a_resident`. Amended by [ADR 0035](0035-voice-actions-may-apply-after-a-visible-timer-amends-0020.md): a Completion names at least the Chore's `people`, not exactly that many.
 - Only Completions dated `today-29` or later can be edited, and the new time keeps ADR 0018's limits.
 - The Streak and turn-taking read the new Residents. Nothing records the old ones.
 
