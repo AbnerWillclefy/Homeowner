@@ -36,7 +36,7 @@ flowchart TD
 
 A maintainer comment that is just `aprovado` (any case, optionally followed by `.` or `!`) ends the round and starts the final run. Anything longer, such as "aprovado, mas troque o ícone", is a revision: free text always steers. Only new comments count, so an edited comment starts nothing: write a new one.
 
-Two comments in quick succession may be answered by one run: runs on the same issue queue one at a time, and a revise run reads every maintainer comment since its last one.
+Two comments in quick succession may be answered by one run: design runs on the same issue queue one at a time, in a group of their own, and a revise run reads every maintainer comment since its last one.
 
 ## Images
 
