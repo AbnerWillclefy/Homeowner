@@ -88,7 +88,7 @@ flowchart TD
     RA -->|design ticket| DS[Designer: rendered directions<br/>on the issue, or artboards' pull request]
     DS -.->|direction open| HD([Human comments,<br/>then writes aprovado])
     HD -.-> DS
-    DS -->|artboards' pull request| PR
+    DS -->|pull request| PR
     RA --> H2([Human labels a ticket implement])
     H2 -->|backend then frontend engineer| PR[Pull request opened]
     PR -->|Claude Code Review| RV[Review findings]
