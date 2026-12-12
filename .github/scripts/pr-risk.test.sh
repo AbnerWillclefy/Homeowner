@@ -219,5 +219,27 @@ run_case "an artboard criterion that is met, and an unrelated partial one, are n
   "$web" "$(complete_body medium; printf '\n## Acceptance criteria\n- [x] Matches the Entrada artboard: pairs below.\n- [ ] Two PUTs: partly, one is enough.\n')" \
   "!problem="
 
+# Artboards: the maintainer approves them (ADR on the designer agent). Each case fails without the docs/design arm in floor_for.
+run_case "a changed artboard declared low is a problem" \
+  "$(files "$(file docs/design/homeowner/VoiceSheet.dc.html modified)")" "$(complete_body low)" \
+  "floor=medium" "problem=the changed paths make this at least medium"
+
+run_case "a new Revenue artboard declared medium is allowed" \
+  "$(files "$(file docs/design/revenue/Plan.dc.html added)")" "$(complete_body medium)" \
+  "floor=medium" "!problem="
+
+run_case "the whole artboard folders count, README and CSS too" \
+  "$(files "$(file docs/design/homeowner/README.md modified)")" "$(complete_body medium)" "floor=medium"
+run_case "a Revenue stylesheet counts" \
+  "$(files "$(file docs/design/revenue/revenue.css modified)")" "$(complete_body medium)" "floor=medium"
+
+run_case "an artboard renamed out of its folder counts by its old name" \
+  "$(files "$(jq -n '{filename: "docs/x.dc.html", previous_filename: "docs/design/homeowner/X.dc.html", status: "renamed"}')")" "$(complete_body medium)" \
+  "floor=medium"
+
+run_case "Bedrock's copy and a doc named design set no floor" \
+  "$(files "$(file docs/design/bedrock/README.md modified)" "$(file docs/design.md modified)")" "$(complete_body low)" \
+  "floor=low" "!problem="
+
 if (( failures )); then echo "$failures failed"; exit 1; fi
 echo "all passed"

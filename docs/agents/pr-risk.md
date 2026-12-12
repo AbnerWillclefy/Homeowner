@@ -19,10 +19,8 @@ When unsure between two tiers, pick the higher one. A pull request labelled `nee
 Some changes are risky whatever the description says, so the changed paths set a floor the tier cannot go under. The exact list is `floor_for` in `.github/scripts/pr-risk.sh`, the one place the rules live; each `pr-risk` run prints the floor it found and why. In short:
 
 - **high**: CI and the pipeline (`.github/`, `.claude/`), the agents' instructions (any `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`), Terraform (`infra/`), operations scripts, sign-in (`web/src/domains/auth/`, `revenue/src/auth/`, `shared/auth/`), accounts and invites, the API's authentication middleware and CORS policy, a non-SQL file in `backend/migrations/`, and a migration that edits an old one or drops, renames or rewrites data. Test files there count too.
-- **medium**: a new migration, the allocator and its referee (ADR 0004), how the API starts or is wired, dependencies, and the service worker.
+- **medium**: a new migration, the allocator and its referee (ADR 0004), how the API starts or is wired, dependencies, the service worker, and an artboard in `docs/design/homeowner/` or `docs/design/revenue/` (the whole folder: the maintainer approves the design, [ADR 0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md)).
 - Anything else has no floor. A renamed file counts under its old and new paths, and a migration GitHub returns no diff for counts as high.
-
-Until #703 (Revenue screens match the approved design) closes, a pull request that changes how a Revenue screen looks is at least `medium`, so the maintainer compares it with its artboard before it merges. It is a rule for the engineer, not a floor in `pr-risk.sh`; drop this paragraph when #703 closes.
 
 A path with no floor can still be medium or high: the engineer judges it against the tiers above. Change `floor_for` and `.github/scripts/pr-risk.test.sh` together.
 

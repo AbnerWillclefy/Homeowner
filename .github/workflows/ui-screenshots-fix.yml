@@ -98,7 +98,7 @@ jobs:
 
             The ui-screenshots check failed on pull request #${{ env.PR }} in ${{ github.repository }}. The tail of its failed log is in ${{ runner.temp }}/ui-screenshots.log.
 
-            Acting as frontend-engineer, read the log, fix the cause (spacing off the 8px grid, overflow at 375px, an axe violation), commit and push to the pull request's branch. Check the fix with the command that failed: `gh api --paginate --slurp repos/${{ github.repository }}/pulls/${{ env.PR }}/files | node .github/scripts/spacing-grid.mjs` (it reads the diff from the API, so run it after the push), or `npm run build:e2e -w web` then `npx -w web playwright test -c playwright.pairs.config.ts` for the screenshots.
+            Acting as designer when the pull request changes only `docs/design/` and as frontend-engineer otherwise, read the log, fix the cause (spacing off the 8px grid, overflow at 375px, an axe violation), commit and push to the pull request's branch. Check the fix with the command that failed: `gh api --paginate --slurp repos/${{ github.repository }}/pulls/${{ env.PR }}/files | node .github/scripts/spacing-grid.mjs` (it reads the diff from the API, so run it after the push), or `npm run build:e2e -w web` then `npx -w web playwright test -c playwright.pairs.config.ts` for the screenshots.
 
             If the log shows a runner or network failure that no code change can fix, push nothing and comment why on the pull request. Do not add or remove labels: the workflow does.
           claude_args: |
@@ -113,5 +113,9 @@ jobs:
           now=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
           if [ "$now" = "${{ steps.before.outputs.sha }}" ]; then
             gh pr edit "$PR" -R "$GITHUB_REPOSITORY" --add-label needs-human
-            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "**Frontend Engineer:** the engineer pushed no fix for ui-screenshots. See https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ github.run_id }}"
+            # The same rule as the prompt: only docs/design/ files means the designer spoke
+            role="Frontend Engineer"
+            others=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' | grep -v '^docs/design/' || true)
+            [[ -n "$others" ]] || role="Designer"
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "**$role:** the engineer pushed no fix for ui-screenshots. See https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ github.run_id }}"
           fi
