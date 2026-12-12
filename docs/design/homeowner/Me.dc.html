@@ -22,28 +22,37 @@
 <span class="br-iconbtn br-iconbtn--sm" aria-hidden="true"><i class="ri ri-pencil" aria-hidden="true"></i></span>
 </a>
 <div class="hm-stack">
-<span class="hm-label">Como o plano te conhece</span>
+<span class="hm-label">{{t.know}}</span>
 <div class="hm-list">
-<a class="hm-item" href="BaselineSheet.dc.html"><span class="hm-icotile"><i class="ri ri-battery" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Energia base</span><span class="hm-item__meta">Baixa às sextas e domingos</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
-<a class="hm-item" href="PreferencesSheet.dc.html"><span class="hm-icotile"><i class="ri ri-heart" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Preferências</span><span class="hm-item__meta">Gosta de Roupas e Cozinha</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
-<a class="hm-item" href="RestrictionsSheet.dc.html"><span class="hm-icotile"><i class="ri ri-shield" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Restrições</span><span class="hm-item__meta">Altura</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="BaselineSheet.dc.html"><span class="hm-icotile"><i class="ri ri-battery" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.energy}}</span><span class="hm-item__meta">{{t.energyMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="PreferencesSheet.dc.html"><span class="hm-icotile"><i class="ri ri-heart" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.prefs}}</span><span class="hm-item__meta">{{t.prefsMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="RestrictionsSheet.dc.html"><span class="hm-icotile"><i class="ri ri-shield" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.restr}}</span><span class="hm-item__meta">{{t.restrMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 </div>
 </div>
 <div class="hm-stack">
-<span class="hm-label">App</span>
+<span class="hm-label">{{t.app}}</span>
 <div class="hm-list">
-<a class="hm-item" href="AppearanceSheet.dc.html"><span class="hm-icotile"><i class="ri ri-theme" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Aparência e idioma</span><span class="hm-item__meta">Sistema · Português</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
-<a class="hm-item" href="OnboardReminders.dc.html"><span class="hm-icotile"><i class="ri ri-bell" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Lembretes</span><span class="hm-item__meta">Ligados, às 7:00</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
-<a class="hm-item" href="AccountSheet.dc.html"><span class="hm-icotile"><i class="ri ri-key" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Conta</span><span class="hm-item__meta">E-mail e sair</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="AppearanceSheet.dc.html"><span class="hm-icotile"><i class="ri ri-theme" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.look}}</span><span class="hm-item__meta">{{t.lookMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<sc-if value="{{showVoice}}" hint-placeholder-val="{{ true }}">
+<button class="hm-item" role="switch" aria-checked="{{voiceConfirm}}" onClick="{{toggleVoice}}"><span class="hm-icotile"><i class="ri ri-mic" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.voice}}</span><span class="hm-item__meta" style="white-space: normal">{{t.voiceMeta}}</span></span><span class="hm-item__end"><span class="br-switch" aria-checked="{{voiceConfirm}}"><span class="br-switch__track"></span></span></span></button>
+</sc-if>
+<a class="hm-item" href="OnboardReminders.dc.html"><span class="hm-icotile"><i class="ri ri-bell" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.remind}}</span><span class="hm-item__meta">{{t.remindMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="AccountSheet.dc.html"><span class="hm-icotile"><i class="ri ri-key" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.account}}</span><span class="hm-item__meta">{{t.accountMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 </div>
 </div>
 </div>
 <dc-import name="BottomBar" active="me" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"voiceConfirm":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+// The voice row shows only where the microphone shows (web/src/domains/voice/hooks/useMicHidden.ts); the setting is per device, like Aparência e idioma.
+const COPY = {
+  'pt-BR': { know: 'Como o plano te conhece', energy: 'Energia base', energyMeta: 'Baixa às sextas e domingos', prefs: 'Preferências', prefsMeta: 'Gosta de Roupas e Cozinha', restr: 'Restrições', restrMeta: 'Altura', app: 'App', look: 'Aparência e idioma', lookMeta: 'Sistema · Português', voice: 'Confirmar comandos de voz', voiceMeta: 'Sem contagem: nada muda até você tocar em Confirmar.', remind: 'Lembretes', remindMeta: 'Ligados, às 7:00', account: 'Conta', accountMeta: 'E-mail e sair' },
+  en: { know: 'How the plan knows you', energy: 'Base energy', energyMeta: 'Low on Fridays and Sundays', prefs: 'Preferences', prefsMeta: 'Likes Laundry and Kitchen', restr: 'Restrictions', restrMeta: 'Height', app: 'App', look: 'Appearance and language', lookMeta: 'System · English', voice: 'Confirm voice actions', voiceMeta: 'No countdown: nothing changes until you tap Confirm.', remind: 'Reminders', remindMeta: 'On, at 7:00', account: 'Account', accountMeta: 'Email and sign out' }
+};
 class Component extends DCLogic {
-renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+constructor(props) { super(props); this.state = { on: props.voiceConfirm === true || props.voiceConfirm === 'true' }; }
+renderVals() { return { theme: this.props.theme ?? 'dark', t: COPY[this.props.locale ?? 'pt-BR'], showVoice: true, voiceConfirm: this.state.on ? 'true' : 'false', toggleVoice: () => this.setState({ on: !this.state.on }) }; }
 }
 </script>
 </body>
