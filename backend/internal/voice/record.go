@@ -1,0 +1,250 @@
+package voice
+
+import (
+	"encoding/json"
+	"slices"
+	"time"
+
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/chores"
+)
+
+// resident is a Resident of the Home as the prompt names them: name is the
+// display name, nil when they have none, and never the email.
+type resident struct {
+	id   string
+	name *string
+}
+
+// recordedOn is a Chore with a Completion on a Home-local day.
+type recordedOn struct {
+	choreID string
+	on      allocation.Date
+}
+
+// scene is everything an answer is checked against: the Home's own Chores,
+// open Tasks and Residents, and the day it is today there.
+type scene struct {
+	chores    []chores.Chore
+	tasks     []taskRef
+	residents []resident
+	speaker   string
+	today     allocation.Date
+	// heldBy are the other Residents holding each Chore's open Task today.
+	heldBy map[string][]string
+	// recorded are the Completions of the last 30 days; it feeds alreadyRecorded
+	// and never the prompt.
+	recorded map[recordedOn]bool
+}
+
+func dateString(d allocation.Date) string { return d.Time().Format(time.DateOnly) }
+
+type recordInput struct {
+	ChoreIDs []string   `json:"chore_ids"`
+	DaysAgo  *int       `json:"days_ago"`
+	People   [][]string `json:"people"`
+}
+
+// recordBody is the body of POST /home/chores/{id}/completions.
+type recordBody struct {
+	On          string   `json:"on"`
+	ResidentIDs []string `json:"residentIds"`
+}
+
+// recordAction turns a record_completion call into an action. days_ago outside
+// 0..29 and Chores that were not sent drop it; several Chores left become
+// candidates.
+func recordAction(raw json.RawMessage, byID map[string]chores.Chore, sc scene) *Action {
+	var in recordInput
+	if !strictDecode(raw, &in) || in.DaysAgo == nil || *in.DaysAgo < 0 || *in.DaysAgo > maxDaysAgo {
+		return nil
+	}
+	on := sc.today - allocation.Date(*in.DaysAgo)
+	var found []Action
+	done := map[string]bool{}
+	for _, id := range in.ChoreIDs {
+		c, ok := byID[id]
+		if !ok || done[id] {
+			continue
+		}
+		done[id] = true
+		found = append(found, sc.recordOne(c, on, in.People))
+	}
+	switch len(found) {
+	case 0:
+		return nil
+	case 1:
+		return &found[0]
+	}
+	return &Action{Kind: kindRecord, Candidates: found}
+}
+
+func (sc scene) recordOne(c chores.Chore, on allocation.Date, named [][]string) Action {
+	people := sc.slots(named, c.People)
+	a := Action{Kind: kindRecord, ChoreID: c.ID, ChoreName: c.Name, On: dateString(on), People: people,
+		HeldBy: sc.heldBy[c.ID], AlreadyRecorded: sc.recorded[recordedOn{c.ID, on}]}
+	ids := make([]string, len(people))
+	for i, s := range people {
+		if len(s) != 1 {
+			return a
+		}
+		ids[i] = s[0]
+	}
+	if !a.AlreadyRecorded {
+		a.Request = &HTTPRequest{Method: "POST", Path: "/home/chores/" + c.ID + "/completions",
+			Body: recordBody{On: a.On, ResidentIDs: ids}}
+	}
+	return a
+}
+
+// slots keeps the Home's own Resident ids of each named slot: one id is
+// resolved, several are a pick. A repeated resolved id is one slot. A Chore of
+// two with one slot gets its partner: the other Resident in a Home of two. Any
+// slot still missing or empty is a pick among the Residents not resolved,
+// and stays empty when fewer than two are left.
+func (sc scene) slots(named [][]string, people int) [][]string {
+	inHome := map[string]bool{}
+	for _, r := range sc.residents {
+		inHome[r.id] = true
+	}
+	resolved := map[string]bool{}
+	var out [][]string
+	for _, n := range named {
+		keep := []string{}
+		for _, id := range n {
+			if inHome[id] && !slices.Contains(keep, id) {
+				keep = append(keep, id)
+			}
+		}
+		if len(keep) == 1 {
+			if resolved[keep[0]] {
+				continue
+			}
+			resolved[keep[0]] = true
+		}
+		out = append(out, keep)
+	}
+	if people == 2 && len(out) == 1 && len(out[0]) == 1 && len(sc.residents) == 2 {
+		for _, r := range sc.residents {
+			if !resolved[r.id] {
+				out = append(out, []string{r.id})
+				resolved[r.id] = true
+			}
+		}
+	}
+	for len(out) < people {
+		out = append(out, []string{})
+	}
+	for i, s := range out {
+		if len(s) == 0 {
+			var c []string
+			for _, r := range sc.residents {
+				if !resolved[r.id] {
+					c = append(c, r.id)
+				}
+			}
+			// One candidate left is not a pick: it would read as resolved.
+			if len(c) > 1 {
+				out[i] = c
+			}
+		}
+	}
+	return out
+}
+
+// historyTurn is one earlier turn of the conversation since the last apply.
+// Its actions are the Action objects this route returned, as the PWA holds
+// them, so they are untrusted like the model's own output.
+type historyTurn struct {
+	Transcript string            `json:"transcript"`
+	Actions    []json.RawMessage `json:"actions"`
+}
+
+// promptHistory turns each turn's actions into the compact form the model
+// reads: tool, ids, days_ago, people. Only ids in sc and Chore bodies that pass
+// chores.Validate survive, so a Task that closed between turns drops silently.
+// A Chore's name is never echoed: the prompt has the stored titles.
+func promptHistory(history []historyTurn, sc scene) []map[string]any {
+	out := make([]map[string]any, len(history))
+	for i, h := range history {
+		as := []map[string]any{}
+		for _, raw := range h.Actions {
+			var a Action
+			if json.Unmarshal(raw, &a) != nil {
+				continue
+			}
+			if m := sc.compact(a); m != nil && len(as) < maxActions {
+				as = append(as, m)
+			}
+		}
+		out[i] = map[string]any{"transcript": h.Transcript, "actions": as}
+	}
+	return out
+}
+
+func (sc scene) compact(a Action) map[string]any {
+	if len(a.Candidates) > 0 {
+		var cs []map[string]any
+		for _, c := range a.Candidates {
+			c.Candidates = nil
+			if m := sc.compact(c); m != nil {
+				cs = append(cs, m)
+			}
+		}
+		if cs == nil {
+			return nil
+		}
+		return map[string]any{"candidates": cs}
+	}
+	choreOK := slices.ContainsFunc(sc.chores, func(c chores.Chore) bool { return c.ID == a.ChoreID })
+	taskOK := slices.ContainsFunc(sc.tasks, func(t taskRef) bool { return t.id == a.TaskID })
+	switch a.Kind {
+	case kindRecord:
+		on, err := time.Parse(time.DateOnly, a.On)
+		days := int(sc.today - allocation.DateOf(on))
+		if !choreOK || err != nil || days < 0 || days > maxDaysAgo {
+			return nil
+		}
+		return map[string]any{"tool": toolRecord, "chore_id": a.ChoreID, "days_ago": days, "people": sc.knownPeople(a.People)}
+	case "accept", "take":
+		if taskOK {
+			return map[string]any{"tool": toolCommitTask, "task_id": a.TaskID}
+		}
+	case "refuse":
+		if taskOK {
+			return map[string]any{"tool": toolRefuseTask, "task_id": a.TaskID}
+		}
+	case toolCreateChore, toolEditChore:
+		if a.Request == nil || (a.Kind == toolEditChore && !choreOK) {
+			return nil
+		}
+		b, _ := json.Marshal(a.Request.Body)
+		var in chores.Input
+		if json.Unmarshal(b, &in) != nil {
+			return nil
+		}
+		if f, ok := validChore(in); ok {
+			m := map[string]any{"tool": a.Kind, "chore": f}
+			if a.Kind == toolEditChore {
+				m["chore_id"] = a.ChoreID
+			}
+			return m
+		}
+	}
+	return nil
+}
+
+// knownPeople keeps only the ids of the Home's own Residents.
+func (sc scene) knownPeople(slots [][]string) [][]string {
+	out := make([][]string, 0, len(slots))
+	for _, s := range slots {
+		keep := []string{}
+		for _, id := range s {
+			if slices.ContainsFunc(sc.residents, func(r resident) bool { return r.id == id }) {
+				keep = append(keep, id)
+			}
+		}
+		out = append(out, keep)
+	}
+	return out
+}
