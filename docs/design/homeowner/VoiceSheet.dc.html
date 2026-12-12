@@ -14,65 +14,155 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>body{margin:0}</style>
 </helmet>
+<!-- The voice Sheet as a conversation: my words are the bubble on the right, the reply is a card of action rows, and everything that acts (countdown, Cancel, Apply, speak again, the microphone) is the Sheet footer, which never scrolls. -->
 <div class="hm-phone" data-theme="{{theme}}">
-<header class="hm-head"><div class="hm-head__text"><span class="hm-title">Hoje</span><span class="hm-sub">Terça, 25 de novembro</span></div></header>
+<header class="hm-head"><div class="hm-head__text"><span class="hm-title">{{t.today}}</span><span class="hm-sub">{{t.date}}</span></div></header>
 <div class="hm-scroll"><div class="br-skel" style="height: 152px; border-radius: 24px; animation: none"></div></div>
 <div class="hm-overlay">
-<section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="v-title">
+<section class="hm-sheet vs-sheet" role="dialog" aria-modal="true" aria-labelledby="v-title">
 <span class="hm-sheet__grab" aria-hidden="true"></span>
-<div class="hm-sheet__head"><div class="hm-stack" style="gap: 0"><h1 id="v-title" class="hm-sheet__title">Comando de voz</h1><span class="hm-muted">Comandos de voz restantes hoje: 4</span></div><a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="hm-sheet__head"><div class="hm-stack" style="gap: 0"><h1 id="v-title" class="hm-sheet__title">{{t.title}}</h1><span class="hm-muted">{{left}}</span></div><a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></a></div>
 
-<sc-if value="{{listening}}" hint-placeholder-val="{{ true }}">
-<div class="hm-stack-16" style="align-items: center; padding: 16px 0">
-<button class="br-iconbtn" style="width: 72px; height: 72px; background: var(--brand); color: var(--on-brand); border-color: transparent" onClick="{{stop}}" aria-label="Parar de ouvir"><i class="ri ri-xl ri-mic" aria-hidden="true"></i></button>
-<p role="status">Ouvindo. Diga o que fazer.</p>
-<p class="hm-muted hm-center">“Dobrei a roupa e lavei a louça, e não vou tirar o lixo hoje.”</p>
-</div>
-</sc-if>
-
-<sc-if value="{{reviewing}}" hint-placeholder-val="{{ false }}">
-<p role="status">Está certo? Nada muda até você confirmar.</p>
-<div class="hm-list">
-<sc-for list="{{actions}}" as="a" hint-placeholder-count="3">
-<div class="hm-item"><span class="hm-icotile {{a.tile}}"><i class="ri {{a.icon}}" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{a.verb}}</span><span class="hm-item__meta">{{a.task}}</span></span><button class="br-iconbtn br-iconbtn--sm" onClick="{{a.remove}}" aria-label="Remover: {{a.verb}} {{a.task}}"><i class="ri ri-x" aria-hidden="true"></i></button></div>
+<div class="vs-log" aria-live="polite">
+<sc-if value="{{hasWords}}" hint-placeholder-val="{{ true }}"><div class="vs-msg vs-msg--me">{{words}}</div></sc-if>
+<sc-if value="{{isListening}}" hint-placeholder-val="{{ false }}"><div class="hm-stack-16" style="align-items: center; padding: 32px 0"><i class="ri ri-xl ri-mic" aria-hidden="true" style="color: var(--brand)"></i><p role="status">{{t.listening}}</p><p class="hm-muted hm-center">{{t.example}}</p></div></sc-if>
+<sc-if value="{{isWorking}}" hint-placeholder-val="{{ false }}"><div class="vs-card" role="status" aria-busy="true" aria-label="{{t.working}}"><div class="hm-item" style="pointer-events: none"><span class="hm-skel" style="width: 40px; height: 40px"></span><span class="hm-item__main" style="gap: 8px"><span class="hm-skel" style="width: 60%; height: 12px"></span><span class="hm-skel" style="width: 40%; height: 10px"></span></span></div></div><span class="hm-muted">{{t.working}}</span></sc-if>
+<sc-if value="{{hasCard}}" hint-placeholder-val="{{ true }}">
+<div class="vs-card">
+<sc-if value="{{hasAsk}}" hint-placeholder-val="{{ false }}"><p class="vs-ask" id="v-ask">{{ask}}</p><div class="br-choices" role="radiogroup" aria-labelledby="v-ask"><sc-for list="{{choices}}" as="c" hint-placeholder-count="3"><button class="br-choice" role="radio" aria-checked="false"><sc-if value="{{c.avatar}}" hint-placeholder-val="{{ false }}"><span class="br-avatar">{{c.avatar}}</span></sc-if><span class="br-choice__body">{{c.name}}<sc-if value="{{c.hint}}" hint-placeholder-val="{{ false }}"><span class="br-choice__hint" style="display: block">{{c.hint}}</span></sc-if></span><i class="ri ri-lg ri-circle br-choice__mark" aria-hidden="true"></i></button></sc-for></div></sc-if>
+<sc-for list="{{rows}}" as="a" hint-placeholder-count="3">
+<div class="hm-item"><span class="hm-icotile {{a.tile}}"><i class="ri {{a.icon}}" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title" style="color: {{a.color}}">{{a.verb}}</span><span class="hm-item__meta">{{a.task}}</span></span><sc-if value="{{a.removable}}" hint-placeholder-val="{{ true }}"><button class="br-iconbtn br-iconbtn--sm" aria-label="{{a.removeLabel}}"><i class="ri ri-x" aria-hidden="true"></i></button></sc-if></div>
 </sc-for>
 </div>
+</sc-if>
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><p class="hm-muted" role="status">{{note}}</p></sc-if>
+<sc-if value="{{hasBanner}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--{{bannerTone}}" role="alert"><i class="ri {{bannerIcon}} br-icon" aria-hidden="true"></i><span class="br-banner__text">{{banner}}<br><span class="hm-muted">{{bannerNote}}</span></span></div></sc-if>
+<sc-if value="{{hasSr}}" hint-placeholder-val="{{ false }}"><span class="vs-sr" role="status">{{sr}}</span></sc-if>
+</div>
+
 <div class="hm-sheet__foot">
-<button class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{confirm}}" disabled="{{empty}}">Confirmar {{count}}</button>
-<button class="br-btn br-btn--ghost br-btn--lg br-btn--block" onClick="{{again}}"><i class="ri ri-mic" aria-hidden="true"></i>Falar de novo</button>
-</div>
-</sc-if>
-
-<sc-if value="{{applied}}" hint-placeholder-val="{{ false }}">
-<div class="hm-list">
-<sc-for list="{{actions}}" as="a" hint-placeholder-count="3">
-<div class="hm-item"><span class="hm-icotile hm-icotile--brand"><i class="ri ri-check" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{a.verb}}</span><span class="hm-item__meta">{{a.task}} · feito</span></span></div>
+<sc-if value="{{hasBar}}" hint-placeholder-val="{{ true }}"><div class="br-progress" role="progressbar" aria-label="{{t.timer}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" aria-valuetext="{{metaL}}"><div class="br-progress__track"><div class="br-progress__fill {{barTone}}" style="width: {{pct}}%"></div></div><sc-if value="{{hasMeta}}" hint-placeholder-val="{{ true }}"><div class="br-progress__meta"><strong>{{metaL}}</strong><span>{{metaR}}</span></div></sc-if></div></sc-if>
+<sc-if value="{{noBarMeta}}" hint-placeholder-val="{{ false }}"><div class="br-progress"><div class="br-progress__meta"><strong>{{metaL}}</strong><span>{{metaR}}</span></div></div></sc-if>
+<sc-if value="{{hasReason}}" hint-placeholder-val="{{ false }}"><p class="vs-reason" id="v-reason"><i class="ri ri-sm ri-info" aria-hidden="true" style="flex: none"></i>{{reason}}</p></sc-if>
+<sc-for list="{{footRows}}" as="r" hint-placeholder-count="2">
+<div class="{{r.cls}}"><sc-for list="{{r.btns}}" as="b" hint-placeholder-count="2"><button class="br-btn br-btn--{{b.kind}} br-btn--lg br-btn--block" disabled="{{b.off}}" aria-busy="{{b.busy}}" aria-describedby="{{b.desc}}"><sc-if value="{{b.mic}}" hint-placeholder-val="{{ false }}"><i class="ri ri-mic" aria-hidden="true"></i></sc-if>{{b.label}}</button></sc-for></div>
 </sc-for>
+<sc-if value="{{footMic}}" hint-placeholder-val="{{ false }}"><div class="hm-stack" style="align-items: center"><button class="br-iconbtn" style="width: 72px; height: 72px; background: var(--brand); color: var(--on-brand); border-color: transparent" aria-label="{{t.stop}}"><i class="ri ri-xl ri-mic" aria-hidden="true"></i></button></div></sc-if>
 </div>
-<div class="hm-sheet__foot"><a class="br-btn br-btn--secondary br-btn--lg br-btn--block" href="Main.dc.html">Fechar</a></div>
-</sc-if>
 </section>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
-class Component extends DCLogic {
-constructor(props) { super(props); this.state = { phase: 'listening', removed: [] }; }
-renderVals() {
-const A = [
-{ id: 1, verb: 'Concluir', task: 'Dobrar a roupa', icon: 'ri-circle-check', tile: 'hm-icotile--brand' },
-{ id: 2, verb: 'Concluir', task: 'Lavar a louça', icon: 'ri-circle-check', tile: 'hm-icotile--brand' },
-{ id: 3, verb: 'Recusar', task: 'Tirar o lixo', icon: 'ri-circle-x', tile: '' }
-];
-const s = this.state;
-const actions = A.filter((a) => !s.removed.includes(a.id)).map((a) => ({ ...a, remove: () => this.setState({ removed: [...s.removed, a.id] }) }));
-return {
-theme: this.props.theme ?? 'dark',
-listening: s.phase === 'listening', reviewing: s.phase === 'review', applied: s.phase === 'applied',
-actions, empty: actions.length === 0, count: actions.length === 1 ? '1 ação' : actions.length + ' ações',
-stop: () => this.setState({ phase: 'review' }), confirm: () => this.setState({ phase: 'applied' }), again: () => this.setState({ phase: 'listening', removed: [] })
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["listening","interpreting","running","paused","stopped","confirm-setting","confirm-chore","partial","pick-chore","pick-task","pick-person","past-day","held-by","others","together","already-recorded","applying","results","error-model","error-limit","error-device"],"default":"running"},"$preview":{"width":390,"height":844}}'>
+// Voice Sheet. The pt-BR column is the source; the en column is the parity check. The i18n catalogs own the real wording.
+// Decisions the build follows:
+// - Running: label line ("Aplica em N s" / "toque na lista para pausar"), ProgressBar, then Cancelar (secondary) beside "Aplicar agora · N" (primary), then "Falar de novo" (ghost). N seconds = 3 + 1 per extra action.
+// - Paused (a tap on the list): the bar freezes, the label says "Pausado", and the footer shows Cancelar, "Aplicar · N" and "Continuar" (ghost). The timer never resumes by itself.
+// - Removing an action while the timer runs stops it (view "stopped", same as Cancelar: actions kept). Removing the last one leaves "Falar de novo".
+// - Already recorded is a muted row with no remove button, out of the count. A pick open stops the timer: "O tempo espera você escolher".
+// - Confirm-only (setting on, Chore create or edit, part not understood) shows no timer and says why, tied to Apply.
+// - Results: a failed row says why, and the conversation then goes back to listening with its history cleared.
+const COPY = {
+  'pt-BR': {
+    today: 'Hoje', date: 'Terça, 25 de novembro', title: 'Comando de voz', close: 'Fechar', left: 'Comandos de voz restantes hoje: ', stop: 'Parar de ouvir', timer: 'Tempo para aplicar',
+    listening: 'Ouvindo. Diga o que fazer.', example: '“Dobrei a roupa e lavei a louça, e não vou tirar o lixo hoje.”', working: 'Entendendo…',
+    again: 'Falar de novo', cancel: 'Cancelar', now: 'Aplicar agora', apply: 'Aplicar', resume: 'Continuar', applying: 'Aplicando…', closeBtn: 'Fechar', retry: 'Tentar de novo',
+    in: (n) => 'Aplica em ' + n + ' s', inSr: (n) => 'Aplica em ' + n + ' segundos', hint: 'toque na lista para pausar', paused: 'Pausado', pausedHint: 'o tempo não volta sozinho', stopped: 'Tempo parado', stoppedHint: 'aplique quando estiver pronto', wait: 'O tempo espera você escolher', waitHint: 'escolha uma opção',
+    remove: 'Remover', done: 'Concluir', refuse: 'Recusar', create: 'Criar Afazer',
+    fold: 'Dobrar a roupa', wash: 'Lavar a louça', trash: 'Tirar o lixo', plant: 'Regar as plantas', litter: 'Limpar a caixa de areia',
+    w1: 'Dobrei a roupa e lavei a louça, e não vou tirar o lixo hoje.', wPast: 'Ontem eu dobrei a roupa.', wHeld: 'Limpei a caixa de areia.', wOthers: 'A Ana regou as plantas.', wTogether: 'Anteontem a Ana e o Bruno limparam a caixa de areia, que estava com a Carla.', wChore: 'Cria o Afazer regar as plantas, toda semana.', wPartial: 'Dobrei a roupa e passei a cozinha inteira.', wRec: 'Dobrei a roupa e lavei a louça.',
+    wPickC: 'Lavei a roupa.', wPickT: 'Limpei o banheiro.', wPickP: 'Passei o aspirador com alguém.',
+    yesterday: 'ontem', pair: 'Ana e Bruno', dayBefore: 'anteontem', every: 'toda semana', heldBy: 'estava com Carla', forAna: 'para Ana', recorded: 'Já registrado ontem', unknown: '“passei a cozinha inteira”', unknownT: 'Não entendi',
+    rSetting: 'Você pediu para confirmar antes de aplicar.', rChore: 'Criar ou editar um Afazer sempre pede confirmação.', rPartial: 'Não entendi parte da frase. Confira antes de aplicar.',
+    stoppedNote: 'As ações ficaram aqui. Remova, aplique ou fale de novo.', emptyNote: 'Sem ações. Fale de novo.',
+    askC: 'Qual Afazer?', askT: 'Qual tarefa?', askP: 'Com quem?', laundry: 'Lavar a roupa', dishes: 'Lavar a louça', bath1: 'Limpar o banheiro · hoje', bath2: 'Limpar o banheiro · anteontem', today2: 'Hoje', last: 'Última vez: há 3 dias', last2: 'Última vez: ontem',
+    resDone: 'feito', resRefused: 'recusada', resFail: 'Já existe uma conclusão mais recente', resNote: 'Feito: 2. Não foi possível: 1. A conversa recomeça e o histórico foi limpo.',
+    eModel: 'Não consegui entender agora', eModelNote: 'Nada foi alterado. Tente de novo.', eLimit: 'Você usou os comandos de voz de hoje. Eles voltam amanhã.', eDevice: 'Não consegui usar o microfone', eDeviceNote: 'Permita o microfone nas configurações do navegador.',
+  },
+  en: {
+    today: 'Today', date: 'Tuesday, November 25', title: 'Voice command', close: 'Close', left: 'Voice commands left today: ', stop: 'Stop listening', timer: 'Time to apply',
+    listening: 'Listening. Say what to do.', example: '“I folded the laundry and washed the dishes, and I will not take out the trash today.”', working: 'Understanding…',
+    again: 'Speak again', cancel: 'Cancel', now: 'Apply now', apply: 'Apply', resume: 'Resume', applying: 'Applying…', closeBtn: 'Close', retry: 'Try again',
+    in: (n) => 'Applies in ' + n + ' s', inSr: (n) => 'Applies in ' + n + ' seconds', hint: 'tap the list to pause', paused: 'Paused', pausedHint: 'the timer does not resume by itself', stopped: 'Timer stopped', stoppedHint: 'apply when you are ready', wait: 'The timer waits while you choose', waitHint: 'pick an option',
+    remove: 'Remove', done: 'Complete', refuse: 'Refuse', create: 'Create Chore',
+    fold: 'Fold the laundry', wash: 'Wash the dishes', trash: 'Take out the trash', plant: 'Water the plants', litter: 'Clean the litter box',
+    w1: 'I folded the laundry and washed the dishes, and I will not take out the trash today.', wPast: 'Yesterday I folded the laundry.', wHeld: 'I cleaned the litter box.', wOthers: 'Ana watered the plants.', wTogether: 'The day before yesterday Ana and Bruno cleaned the litter box, which was with Carla.', wChore: 'Create the Chore water the plants, every week.', wPartial: 'I folded the laundry and mopped the whole kitchen.', wRec: 'I folded the laundry and washed the dishes.',
+    wPickC: 'I did the laundry.', wPickT: 'I cleaned the bathroom.', wPickP: 'I vacuumed with someone.',
+    yesterday: 'yesterday', pair: 'Ana and Bruno', dayBefore: 'day before yesterday', every: 'every week', heldBy: 'was with Carla', forAna: 'for Ana', recorded: 'Already recorded yesterday', unknown: '“mopped the whole kitchen”', unknownT: 'Did not understand',
+    rSetting: 'You asked to confirm before applying.', rChore: 'Creating or editing a Chore always asks for confirmation.', rPartial: 'I did not understand part of the sentence. Check before applying.',
+    stoppedNote: 'The actions are still here. Remove, apply or speak again.', emptyNote: 'No actions. Speak again.',
+    askC: 'Which Chore?', askT: 'Which task?', askP: 'With whom?', laundry: 'Do the laundry', dishes: 'Wash the dishes', bath1: 'Clean the bathroom · today', bath2: 'Clean the bathroom · day before yesterday', today2: 'Today', last: 'Last time: 3 days ago', last2: 'Last time: yesterday',
+    resDone: 'done', resRefused: 'refused', resFail: 'A more recent completion already exists', resNote: 'Done: 2. Could not do: 1. The conversation starts over and the history was cleared.',
+    eModel: 'I could not understand right now', eModelNote: 'Nothing changed. Try again.', eLimit: 'You used today\'s voice commands. They come back tomorrow.', eDevice: 'I could not use the microphone', eDeviceNote: 'Allow the microphone in the browser settings.',
+  },
 };
-}
+class Component extends DCLogic {
+  renderVals() {
+    const t = COPY[this.props.locale ?? 'pt-BR'];
+    const view = this.props.view ?? 'running';
+    const is = (...v) => v.includes(view);
+    // Rows: kind do (Concluir), no (Recusar), new (Criar), ok (applied), skip (already recorded: muted, no remove), fail, miss (not understood).
+    const K = { do: ['hm-icotile--brand', 'ri-circle-check', t.done], no: ['', 'ri-circle-x', t.refuse], new: ['hm-icotile--brand', 'ri-plus', t.create], ok: ['hm-icotile--brand', 'ri-check', t.done], skip: ['', 'ri-check', t.done], fail: ['hm-icotile--danger', 'ri-alert', t.done], miss: ['', 'ri-alert', t.unknownT] };
+    const row = (kind, task, verb) => ({ tile: K[kind][0], icon: K[kind][1], verb: verb ?? K[kind][2], task, color: kind === 'skip' ? 'var(--text-muted)' : kind === 'fail' ? 'var(--danger)' : 'var(--text)', removable: ['do', 'no', 'new', 'miss'].includes(kind), removeLabel: t.remove + ': ' + K[kind][2] + ' ' + task });
+    const fold = row('do', t.fold), wash = row('do', t.wash), trash = row('no', t.trash);
+    const main = [fold, wash, trash];
+    const V = {
+      running: { w: t.w1, rows: main, f: 'run' },
+      paused: { w: t.w1, rows: main, f: 'paused' },
+      stopped: { w: t.w1, rows: main, f: 'stopped' },
+      'confirm-setting': { w: t.w1, rows: main, f: 'confirm', reason: t.rSetting },
+      'confirm-chore': { w: t.wChore, rows: [row('new', t.plant + ' · ' + t.every)], f: 'confirm', reason: t.rChore },
+      partial: { w: t.wPartial, rows: [fold, row('miss', t.unknown)], f: 'confirm', reason: t.rPartial, n: 1 },
+      'pick-chore': { w: t.wPickC, ask: t.askC, choices: [{ name: t.laundry, hint: t.last }, { name: t.dishes, hint: t.last2 }], f: 'pick' },
+      'pick-task': { w: t.wPickT, ask: t.askT, choices: [{ name: t.bath1 }, { name: t.bath2 }], f: 'pick' },
+      'pick-person': { w: t.wPickP, ask: t.askP, choices: [{ name: 'Ana', avatar: 'AS' }, { name: 'Bruno', avatar: 'BR' }, { name: 'Carla', avatar: 'CF' }], f: 'pick' },
+      'past-day': { w: t.wPast, rows: [row('do', t.fold + ' · ' + t.yesterday)], f: 'run' },
+      'held-by': { w: t.wHeld, rows: [row('do', t.litter + ' · ' + t.heldBy)], f: 'run' },
+      others: { w: t.wOthers, rows: [row('do', t.plant + ' · ' + t.forAna)], f: 'run' },
+      together: { w: t.wTogether, rows: [row('do', t.litter + ' · ' + t.dayBefore + ' · ' + t.pair + ' · ' + t.heldBy)], f: 'run' },
+      'already-recorded': { w: t.wRec, rows: [fold, row('skip', t.wash + ' · ' + t.recorded)], f: 'run', n: 1 },
+      applying: { w: t.w1, rows: main, f: 'busy' },
+      results: { w: t.w1, rows: [row('ok', t.fold + ' · ' + t.resDone), row('fail', t.wash + ' · ' + t.resFail), row('ok', t.trash + ' · ' + t.resRefused, t.refuse)], f: 'results', note: t.resNote },
+      'error-model': { w: t.w1, f: 'again', banner: t.eModel, note2: t.eModelNote },
+      'error-limit': { f: 'close', banner: t.eLimit, tone: 'warning', icon: 'ri-clock' },
+      'error-device': { f: 'retry', banner: t.eDevice, note2: t.eDeviceNote },
+      listening: { f: 'mic' }, interpreting: { w: t.w1, f: 'cancel' },
+    };
+    const v = V[view];
+    const rows = v.rows ?? [];
+    const n = v.n ?? rows.length;
+    const secs = 3 + Math.max(n - 1, 0);
+    const b = (kind, label, o = {}) => ({ kind, label, off: !!o.off, busy: !!o.busy, mic: !!o.mic, desc: o.desc ?? '' });
+    const again = b('ghost', t.again, { mic: true });
+    const cancel = b('secondary', t.cancel);
+    const now = b('primary', t.now + ' · ' + n);
+    const apply = b('primary', t.apply + ' · ' + n, { desc: v.reason ? 'v-reason' : '' });
+    const pair = (...btns) => ({ cls: 'vs-pair', btns }), one = (...btns) => ({ cls: 'hm-stack', btns });
+    const F = {
+      run: { l: t.in(secs), r: t.hint, bar: 40, rows: [pair(cancel, now), one(again)], sr: t.inSr(secs) },
+      paused: { l: t.paused, r: t.pausedHint, bar: 40, tone: 'br-progress__fill--warning', rows: [pair(cancel, apply), pair(b('ghost', t.resume), again)] },
+      stopped: { l: t.stopped, r: t.stoppedHint, rows: [pair(cancel, apply), one(again)], note: t.stoppedNote },
+      confirm: { rows: [pair(cancel, apply), one(again)] },
+      pick: { l: t.wait, r: t.waitHint, rows: [pair(cancel, b('primary', t.apply + ' · 1', { off: true })), one(again)] },
+      busy: { rows: [one(b('primary', t.applying, { busy: true, off: true }))] },
+      results: { rows: [one(b('secondary', t.closeBtn)), one(again)] },
+      cancel: { rows: [one(cancel)] }, mic: { mic: true }, again: { rows: [one(b('primary', t.again, { mic: true }))] }, retry: { rows: [one(b('primary', t.retry))] }, close: { rows: [one(b('secondary', t.closeBtn))] },
+    }[v.f];
+    return {
+      theme: this.props.theme ?? 'dark', t,
+      left: t.left + (view === 'error-limit' ? 0 : view === 'error-model' ? 3 : 4),
+      hasWords: !!v.w, words: v.w ?? '',
+      isListening: view === 'listening', isWorking: view === 'interpreting',
+      hasCard: rows.length > 0 || !!v.choices || view === 'pick-chore', hasAsk: !!v.ask, ask: v.ask ?? '', choices: (v.choices ?? []).map((c) => ({ avatar: '', hint: '', ...c })), rows,
+      hasNote: !!(v.note ?? F.note), note: v.note ?? F.note ?? '',
+      hasBanner: !!v.banner, banner: v.banner ?? '', bannerNote: v.note2 ?? '', bannerTone: v.tone ?? 'danger', bannerIcon: v.icon ?? 'ri-alert',
+      hasSr: !!F.sr, sr: F.sr ?? '',
+      hasMeta: !!F.l, noBarMeta: !!F.l && F.bar == null, metaL: F.l ?? '', metaR: F.r ?? '',
+      hasBar: F.bar != null, pct: F.bar ?? 0, barTone: F.tone ?? '',
+      hasReason: !!v.reason, reason: v.reason ?? '',
+      footRows: F.rows ?? [], footMic: !!F.mic,
+    };
+  }
 }
 </script>
 </body>
