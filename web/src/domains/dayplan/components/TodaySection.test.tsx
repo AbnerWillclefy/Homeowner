@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, type ComponentProps } from "react";
+import { act, createElement, useState, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,14 @@ import { dayPlan, task } from "../testing/fixtures";
 import { TodaySection } from "./TodaySection";
 
 // The real Sheet needs a query client and vaul; this test is about OthersList keeping it mounted.
-vi.mock("./OtherTaskSheet", () => ({ OtherTaskSheet: () => createElement("div", { "data-slot": "sheet" }) }));
+// Its own state, so a remount shows as a new number.
+const counter = vi.hoisted(() => ({ mounts: 0 }));
+vi.mock("./OtherTaskSheet", () => ({
+  OtherTaskSheet: () => {
+    const [n] = useState(() => ++counter.mounts);
+    return createElement("div", { "data-slot": "sheet" }, `mount ${n}`);
+  },
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
@@ -116,9 +123,12 @@ describe("TodaySection other Residents", () => {
     show(dayPlan({ others: [{ residentId: "ana", tasks: [task("t1")], done: [] }] }));
     act(() => button(/Chore t1/)!.click());
     expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    const before = document.querySelector('[data-slot="sheet"]')?.textContent;
     // Recorded only for you: the Task is no longer anyone else's.
     show(dayPlan({ others: [] }));
     expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    // The same instance, so its "Registrado para …" outcome survives.
+    expect(document.querySelector('[data-slot="sheet"]')?.textContent).toBe(before);
   });
 
   it("has no section when nobody else has anything", () => {

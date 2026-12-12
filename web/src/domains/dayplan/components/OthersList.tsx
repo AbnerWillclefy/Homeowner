@@ -40,16 +40,19 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
   const { residents } = useShell();
   const caption = othersCaption(rows);
   const sheet = open && <OtherTaskSheet task={open.task} holders={open.holders} today={today} busy={busy} onClose={() => setOpen(null)} returnFocusRef={opener} />;
-  // No rows left, but the Sheet still shows the outcome it was opened for.
-  if (!caption) return open ? <div ref={container} tabIndex={-1}>{sheet}</div> : null;
+  // No rows left, but the Sheet still shows the outcome it was opened for: it keeps its place among the siblings so it is not remounted.
+  if (!caption && !open) return null;
   const nameOf = (id: string) => residents.byResidentId(id)?.name ?? t("dayplan.others.someone");
-  const progress =
-    caption.residentId === null
+  const progress = !caption
+    ? ""
+    : caption.residentId === null
       ? t("dayplan.others.progress.all", { done: caption.done, total: caption.total, count: caption.total })
       : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
   return (
     <div ref={container} tabIndex={-1} className="flex flex-col gap-4 outline-none">
+      {caption && (
+        <>
       <SectionHeading variant="title" title={t("dayplan.others.heading")} end={<span className="caption text-text-muted">{progress}</span>} />
       <List>
         {rows.map((row) => {
@@ -91,6 +94,8 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
           );
         })}
       </List>
+        </>
+      )}
       {sheet}
     </div>
   );
