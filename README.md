@@ -85,7 +85,7 @@ flowchart TD
     H1 -.->|small change| NR
     EP --> NR[Labelled needs-refinement]
     NR -->|senior engineer| RA[Tickets refined:<br/>technical notes, learning focus<br/>labelled ready-for-agent]
-    RA -->|design ticket| DS[Designer: rendered directions<br/>on the issue, or artboards' pull request]
+    RA -->|design ticket| DS[Designer: rendered directions<br/>on the issue, or a pull request of artboards]
     DS -.->|direction open| HD([Human comments,<br/>then writes aprovado])
     HD -.-> DS
     DS -->|pull request| PR

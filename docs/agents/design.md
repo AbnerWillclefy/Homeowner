@@ -19,7 +19,7 @@ An issue labelled `ready-for-human`, or closed, starts nothing. The label `desig
 ```mermaid
 flowchart TD
     S([Design ticket refined, or labelled design]) --> D{Direction}
-    D -->|settled| F[final: draw every state,<br/>open the artboards' pull request]
+    D -->|settled| F[final: draw every state,<br/>open the pull request of artboards]
     D -->|open| DR[directions: 2 or 3 rendered<br/>directions in one comment]
     DR --> M([Maintainer comments])
     M -->|aprovado| F
