@@ -38,7 +38,7 @@ const ICONS: Record<PlainAction["kind"], LucideIcon> = {
 const TILE = "grid size-10 shrink-0 place-items-center rounded-md";
 const ROW = "flex min-h-16 items-start gap-4 px-4 py-2";
 // The Resident's words, right-aligned like a chat message; the reply below is a card with a square corner at its left.
-const BUBBLE = "max-w-[85%] self-end rounded-lg rounded-br-sm bg-brand px-4 py-3 text-on-brand [overflow-wrap:anywhere]";
+const BUBBLE = "max-w-[85%] self-end rounded-lg rounded-br-sm bg-brand px-4 py-2 text-on-brand [overflow-wrap:anywhere]";
 const CARD = "self-stretch rounded-bl-sm";
 const PICK = `${RADIO_CARD} w-full text-left`;
 
@@ -97,7 +97,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
       <>
         {reason && (
           <p id="voice-confirm-reason" className="caption m-0 flex items-start gap-2 text-text-muted">
-            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <Info aria-hidden="true" className="size-4 shrink-0" />
             {t(reason)}
           </p>
         )}
@@ -274,7 +274,7 @@ function Pick({ ask, remove, children }: { ask: string; remove: React.ReactNode;
   return (
     <fieldset className="m-0 min-w-0 border-0 p-4">
       <legend className="sr-only">{ask}</legend>
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <p className="body-strong my-0">{ask}</p>
         {remove}
       </div>
@@ -289,7 +289,7 @@ function PersonPick({ action, slot, people, onPick }: { action: Extract<PlainAct
   const options = slotOptions(action, slot, people.map((r) => r.id)).flatMap((id) => people.find((r) => r.id === id) ?? []);
   return (
     <fieldset className="m-0 min-w-0 border-0 px-4 pb-4">
-      <legend className="body-strong mb-3 p-0">{t("voice.ask.person")}</legend>
+      <legend className="body-strong mb-2 p-0">{t("voice.ask.person")}</legend>
       <div className="flex flex-col gap-2">
         {options.map((resident) => (
           <button key={resident.id} type="button" className={PICK} onClick={() => onPick(resident.id)}>
