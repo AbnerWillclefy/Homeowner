@@ -41,8 +41,8 @@
 </div>
 
 <div class="hm-sheet__foot">
-<sc-if value="{{hasMeta}}" hint-placeholder-val="{{ true }}"><div class="vs-meta"><span>{{metaL}}</span><span>{{metaR}}</span></div></sc-if>
-<sc-if value="{{hasBar}}" hint-placeholder-val="{{ true }}"><div class="br-progress" role="progressbar" aria-label="{{t.timer}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}"><div class="br-progress__track"><div class="br-progress__fill {{barTone}}" style="width: {{pct}}%"></div></div></div></sc-if>
+<sc-if value="{{hasBar}}" hint-placeholder-val="{{ true }}"><div class="br-progress" role="progressbar" aria-label="{{t.timer}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" aria-valuetext="{{metaL}}"><div class="br-progress__track"><div class="br-progress__fill {{barTone}}" style="width: {{pct}}%"></div></div><sc-if value="{{hasMeta}}" hint-placeholder-val="{{ true }}"><div class="br-progress__meta"><strong>{{metaL}}</strong><span>{{metaR}}</span></div></sc-if></div></sc-if>
+<sc-if value="{{noBarMeta}}" hint-placeholder-val="{{ false }}"><div class="br-progress"><div class="br-progress__meta"><strong>{{metaL}}</strong><span>{{metaR}}</span></div></div></sc-if>
 <sc-if value="{{hasReason}}" hint-placeholder-val="{{ false }}"><p class="vs-reason" id="v-reason"><i class="ri ri-sm ri-info" aria-hidden="true" style="flex: none"></i>{{reason}}</p></sc-if>
 <sc-for list="{{footRows}}" as="r" hint-placeholder-count="2">
 <div class="{{r.cls}}"><sc-for list="{{r.btns}}" as="b" hint-placeholder-count="2"><button class="br-btn br-btn--{{b.kind}} br-btn--lg br-btn--block" disabled="{{b.off}}" aria-busy="{{b.busy}}" aria-describedby="{{b.desc}}"><sc-if value="{{b.mic}}" hint-placeholder-val="{{ false }}"><i class="ri ri-mic" aria-hidden="true"></i></sc-if>{{b.label}}</button></sc-for></div>
@@ -77,7 +77,7 @@ const COPY = {
     stoppedNote: 'As ações ficaram aqui. Remova, aplique ou fale de novo.', emptyNote: 'Sem ações. Fale de novo.',
     askC: 'Qual Afazer?', askT: 'Qual tarefa?', askP: 'Com quem?', laundry: 'Lavar a roupa', dishes: 'Lavar a louça', bath1: 'Limpar o banheiro · hoje', bath2: 'Limpar o banheiro · anteontem', today2: 'Hoje', last: 'Última vez: há 3 dias', last2: 'Última vez: ontem',
     resDone: 'feito', resRefused: 'recusada', resFail: 'Já existe uma conclusão mais recente', resNote: 'Feito: 2. Não foi possível: 1. A conversa recomeça e o histórico foi limpo.',
-    eModel: 'Não consegui entender agora', eModelNote: 'Isto não usa um dos seus comandos.', eLimit: 'Você usou seus 5 comandos de voz de hoje. Volte amanhã.', eDevice: 'Não consegui usar o microfone', eDeviceNote: 'Permita o microfone nas configurações do navegador.',
+    eModel: 'Não consegui entender agora', eModelNote: 'Nada foi alterado. Tente de novo.', eLimit: 'Você usou os comandos de voz de hoje. Eles voltam amanhã.', eDevice: 'Não consegui usar o microfone', eDeviceNote: 'Permita o microfone nas configurações do navegador.',
   },
   en: {
     today: 'Today', date: 'Tuesday, November 25', title: 'Voice command', close: 'Close', left: 'Voice commands left today: ', stop: 'Stop listening', timer: 'Time to apply',
@@ -93,7 +93,7 @@ const COPY = {
     stoppedNote: 'The actions are still here. Remove, apply or speak again.', emptyNote: 'No actions. Speak again.',
     askC: 'Which Chore?', askT: 'Which task?', askP: 'With whom?', laundry: 'Do the laundry', dishes: 'Wash the dishes', bath1: 'Clean the bathroom · today', bath2: 'Clean the bathroom · day before yesterday', today2: 'Today', last: 'Last time: 3 days ago', last2: 'Last time: yesterday',
     resDone: 'done', resRefused: 'refused', resFail: 'A more recent completion already exists', resNote: 'Done: 2. Could not do: 1. The conversation starts over and the history was cleared.',
-    eModel: 'I could not understand right now', eModelNote: 'This does not use one of your commands.', eLimit: 'You used your 5 voice commands today. Come back tomorrow.', eDevice: 'I could not use the microphone', eDeviceNote: 'Allow the microphone in the browser settings.',
+    eModel: 'I could not understand right now', eModelNote: 'Nothing changed. Try again.', eLimit: 'You used today's voice commands. They come back tomorrow.', eDevice: 'I could not use the microphone', eDeviceNote: 'Allow the microphone in the browser settings.',
   },
 };
 class Component extends DCLogic {
@@ -150,14 +150,14 @@ class Component extends DCLogic {
     }[v.f];
     return {
       theme: this.props.theme ?? 'dark', t,
-      left: t.left + (view === 'error-limit' ? 0 : 4),
+      left: t.left + (view === 'error-limit' ? 0 : view === 'error-model' ? 3 : 4),
       hasWords: !!v.w, words: v.w ?? '',
       isListening: view === 'listening', isWorking: view === 'interpreting',
       hasCard: rows.length > 0 || !!v.choices || view === 'pick-chore', hasAsk: !!v.ask, ask: v.ask ?? '', choices: (v.choices ?? []).map((c) => ({ avatar: '', hint: '', ...c })), rows,
       hasNote: !!(v.note ?? F.note), note: v.note ?? F.note ?? '',
       hasBanner: !!v.banner, banner: v.banner ?? '', bannerNote: v.note2 ?? '', bannerTone: v.tone ?? 'danger', bannerIcon: v.icon ?? 'ri-alert',
       hasSr: !!F.sr, sr: F.sr ?? '',
-      hasMeta: !!F.l, metaL: F.l ?? '', metaR: F.r ?? '',
+      hasMeta: !!F.l, noBarMeta: !!F.l && F.bar == null, metaL: F.l ?? '', metaR: F.r ?? '',
       hasBar: F.bar != null, pct: F.bar ?? 0, barTone: F.tone ?? '',
       hasReason: !!v.reason, reason: v.reason ?? '',
       footRows: F.rows ?? [], footMic: !!F.mic,
