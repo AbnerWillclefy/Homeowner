@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getVoiceAllowance, interpret, parseInterpretation } from "./api";
+import { getVoiceAllowance, interpret, parseInterpretation, type VoiceAction } from "./api";
 
 const BODY = {
   name: "Water the plants",
@@ -15,14 +15,28 @@ const BODY = {
 };
 const create = { kind: "create_chore", choreName: "Water the plants", request: { method: "POST", path: "/home/chores", body: BODY } };
 const edit = { kind: "edit_chore", choreId: "c1", choreName: "Mop", changed: ["name"], request: { method: "PUT", path: "/home/chores/c1", body: BODY } };
-const task = { kind: "complete", taskId: "t1", choreId: "c1", choreName: "Mop", request: { method: "POST", path: "/home/tasks/t1/complete" } };
+const task = { kind: "refuse", taskId: "t1", choreId: "c1", choreName: "Mop", request: { method: "POST", path: "/home/tasks/t1/refuse" } };
+const record = { kind: "record", choreId: "c1", choreName: "Mop", on: "2026-11-24", people: [["r1"], ["r2", "r3"]], heldBy: ["r4"], alreadyRecorded: false };
 const answer = (actions: unknown[], status = "ok") => ({ status, actions, remaining: 9 });
 
 describe("parseInterpretation", () => {
-  it("reads create, edit and task actions", () => {
-    const parsed = parseInterpretation(answer([create, edit, task]));
-    expect(parsed?.actions.map((a) => a.kind)).toEqual(["create_chore", "edit_chore", "complete"]);
-    expect(parsed?.actions[2]).toEqual({ kind: "complete", taskId: "t1", choreName: "Mop" });
+  it("reads create, edit, task and record actions", () => {
+    const parsed = parseInterpretation(answer([create, edit, task, record]));
+    expect(parsed?.actions.map((a) => a.kind)).toEqual(["create_chore", "edit_chore", "refuse", "record"]);
+    expect(parsed?.actions[2]).toEqual({ kind: "refuse", taskId: "t1", choreName: "Mop" });
+    expect(parsed?.actions[3]).toEqual({ kind: "record", choreId: "c1", choreName: "Mop", on: "2026-11-24", people: [["r1"], ["r2", "r3"]], heldBy: ["r4"], alreadyRecorded: false });
+  });
+
+  it("reads a record without heldBy or alreadyRecorded as none and false, and the partial status", () => {
+    const bare = { kind: "record", choreId: "c1", choreName: "Mop", on: "2026-11-24", people: [["r1"]] };
+    const parsed = parseInterpretation(answer([bare], "partial"));
+    expect(parsed?.status).toBe("partial");
+    expect(parsed?.actions[0]).toMatchObject({ heldBy: [], alreadyRecorded: false });
+  });
+
+  it("turns candidate records into a choice", () => {
+    const [parsed] = parseInterpretation(answer([{ kind: "record", candidates: [record, { ...record, choreId: "c2" }] }]))?.actions ?? [];
+    expect(parsed?.kind === "choice" && parsed.candidates.map((c) => c.kind === "record" && c.choreId)).toEqual(["c1", "c2"]);
   });
 
   it("turns candidates into a choice", () => {
@@ -37,6 +51,12 @@ describe("parseInterpretation", () => {
     ["an unknown status", answer([], "maybe")],
     ["an unknown changed field", answer([{ ...edit, changed: ["secret"] }])],
     ["a Chore body of the wrong shape", answer([{ ...create, request: { body: { name: 1 } } }])],
+    ["a complete task, which the API no longer sends", answer([{ ...task, kind: "complete" }])],
+    ["a record whose day is not a string", answer([{ ...record, on: 5 }])],
+    ["a record slot that is not a list of strings", answer([{ ...record, people: [["r1"], [2]] }])],
+    ["a record with people that is not a list of lists", answer([{ ...record, people: ["r1"] }])],
+    ["a record whose heldBy holds a number", answer([{ ...record, heldBy: [1] }])],
+    ["a record without a Chore id", answer([{ ...record, choreId: undefined }])],
     ["a task without an id", answer([{ ...task, taskId: undefined }])],
     ["candidates nested in candidates", answer([{ kind: "x", candidates: [{ kind: "x", candidates: [task] }] }])],
   ])("rejects %s", (_name, body) => {
@@ -60,13 +80,32 @@ describe("interpret", () => {
     return fn;
   };
 
+  it("posts the transcript, locale and the earlier turns as JSON, each action as the API sent it", async () => {
+    const fetch = reply(Response.json(answer([create])));
+    const parsed = parseInterpretation(answer([create, edit, task, record, { kind: "record", candidates: [record] }]))!.actions as VoiceAction[];
+    const result = await interpret("regar", "pt-BR", [{ transcript: "antes", actions: parsed }]);
+    expect(result.kind).toBe("ok");
+    const sent = JSON.parse(String(fetch.mock.calls[0]![1]?.body)) as { history: { transcript: string; actions: unknown[] }[] };
+    expect(sent.history).toEqual([
+      {
+        transcript: "antes",
+        actions: [
+          { kind: "create_chore", choreName: "Water the plants", request: { body: BODY } },
+          { kind: "edit_chore", choreId: "c1", choreName: "Mop", changed: ["name"], request: { body: BODY } },
+          { kind: "refuse", taskId: "t1", choreName: "Mop" },
+          record,
+          { candidates: [record] },
+        ],
+      },
+    ]);
+  });
+
   it("posts the transcript and locale as JSON", async () => {
     const fetch = reply(Response.json(answer([create])));
-    const result = await interpret("regar", "pt-BR");
-    expect(result.kind).toBe("ok");
+    const result = await interpret("regar", "pt-BR", []);
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/voice/interpret");
     expect(fetch.mock.calls[0]![1]?.method).toBe("POST");
-    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ transcript: "regar", locale: "pt-BR" });
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ transcript: "regar", locale: "pt-BR", history: [] });
   });
 
   it.each([
@@ -78,14 +117,14 @@ describe("interpret", () => {
     [500, "error"],
   ])("maps %s to %s", async (status, kind) => {
     reply(Response.json({ error: "x" }, { status }));
-    expect(await interpret("x", "en-US")).toEqual({ kind });
+    expect(await interpret("x", "en-US", [])).toEqual({ kind });
   });
 
   it("is an error for an unknown kind, and offline when the call throws", async () => {
     reply(Response.json(answer([{ ...task, kind: "delete_chore" }])));
-    expect(await interpret("x", "en-US")).toEqual({ kind: "error" });
+    expect(await interpret("x", "en-US", [])).toEqual({ kind: "error" });
     reply(new TypeError("net"));
-    expect(await interpret("x", "en-US")).toEqual({ kind: "offline" });
+    expect(await interpret("x", "en-US", [])).toEqual({ kind: "offline" });
   });
 });
 

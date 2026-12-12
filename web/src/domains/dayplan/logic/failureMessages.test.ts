@@ -16,6 +16,8 @@ describe("conflictMessageKey", () => {
     "two_person_task",
     "restricted",
     "drained",
+    "already_recorded",
+    "before_last_completion",
   ])("has a message in both languages for the API's %s", (code) => {
     const key = conflictMessageKey(code);
     expect(both(key)).toBe(true);

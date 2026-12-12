@@ -6,6 +6,7 @@ import {
   completeTask,
   getDayPlan,
   planMyDay,
+  recordCompletion,
   refuseTask,
   takeTask,
 } from "./api";
@@ -469,5 +470,47 @@ describe("planMyDay", () => {
   it("is offline when the request cannot be made", async () => {
     stubFetch(new TypeError("Failed to fetch"));
     expect(await planMyDay()).toEqual({ kind: "offline" });
+  });
+});
+
+describe("recordCompletion", () => {
+  const input = { on: "2026-10-10", residentIds: ["r1", "r2"] };
+
+  it("posts the day and the Residents to the Chore's completions and returns the new id on 201", async () => {
+    const fetch = stubFetch(Response.json({ completionId: "k1" }, { status: 201 }));
+    expect(await recordCompletion("c 1/x", input)).toEqual({ kind: "ok", completionId: "k1" });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/chores/c%201%2Fx/completions");
+    expect(fetch.mock.calls[0]![1]?.method).toBe("POST");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual(input);
+  });
+
+  it.each(["already_recorded", "before_last_completion", "already_done"])("is a conflict with code %s on 409", async (code) => {
+    stubFetch(Response.json({ error: code }, { status: 409 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "conflict", code });
+  });
+
+  it("is invalid with the code on 400, none on 404, error on 500", async () => {
+    stubFetch(Response.json({ error: "wrong_resident_count" }, { status: 400 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "invalid", code: "wrong_resident_count" });
+    stubFetch(new Response("<html>", { status: 400 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "invalid", code: "unknown" });
+    stubFetch(new Response("", { status: 404 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "none" });
+    stubFetch(new Response("", { status: 500 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "error" });
+  });
+
+  it.each([{}, { completionId: 7 }, null])("is an error for a 201 with the malformed body %j", async (body) => {
+    stubFetch(Response.json(body, { status: 201 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "error" });
+  });
+
+  it("is offline when the request fails, and not signed in without a session", async () => {
+    stubFetch(new TypeError("Failed to fetch"));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "offline" });
+    stubStorage(false);
+    const fetch = stubFetch(Response.json({ completionId: "k1" }, { status: 201 }));
+    expect(await recordCompletion("c1", input)).toEqual({ kind: "not-signed-in" });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

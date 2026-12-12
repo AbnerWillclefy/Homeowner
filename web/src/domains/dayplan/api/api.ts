@@ -300,6 +300,35 @@ export const takeTask = (id: string) => post(taskPath(id, "take"));
 /** Records the Completion of one of the caller's Tasks. */
 export const completeTask = (id: string, options?: KeepAlive) => post(taskPath(id, "complete"), options);
 
+/** What recording a Completion answers. `invalid` and `conflict` carry the API's code ("unknown" when unreadable). */
+export type RecordResult =
+  | { kind: "ok"; completionId: string }
+  | { kind: "conflict"; code: string }
+  | { kind: "invalid"; code: string }
+  /** 404: the Chore is unknown, or in another Home. */
+  | { kind: "none" }
+  | Failure;
+
+/**
+ * Records a Completion of a Chore on a Home-local day `on` ("YYYY-MM-DD"), by the Residents named, whoever holds its
+ * Task: `POST /home/chores/{id}/completions`. It needs no Day Plan, so the answer is not one.
+ */
+export async function recordCompletion(choreId: string, body: { on: string; residentIds: string[] }): Promise<RecordResult> {
+  try {
+    const result = await authedRequest({ url: `/home/chores/${encodeURIComponent(choreId)}/completions`, method: "POST", data: body });
+    if (result.kind === "not-signed-in") return result;
+    const { status, data } = result.response;
+    const code = errorCode(result.response) ?? "unknown";
+    if (status === 404) return { kind: "none" };
+    if (status === 409) return { kind: "conflict", code };
+    if (status === 400) return { kind: "invalid", code };
+    const id = isRecord(data) ? data.completionId : undefined;
+    return status === 201 && typeof id === "string" ? { kind: "ok", completionId: id } : { kind: "error" };
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
 /** A read: a 409 is not something a read can get, so it counts as an error. */
 async function dayPlanCall(path: string, init?: AxiosRequestConfig): Promise<DayPlanResult> {
   const result = await send(path, init);

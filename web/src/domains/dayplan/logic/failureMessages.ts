@@ -32,6 +32,8 @@ const CONFLICT_KEYS = {
   two_person_task: "dayplan.conflict.two_person_task",
   restricted: "dayplan.conflict.restricted",
   drained: "dayplan.conflict.drained",
+  already_recorded: "dayplan.conflict.already_recorded",
+  before_last_completion: "dayplan.conflict.before_last_completion",
 } as const satisfies Record<string, MessageKey>;
 
 /** What to tell the Resident after a conflict. A code the app does not know gets a generic "the plan changed". */

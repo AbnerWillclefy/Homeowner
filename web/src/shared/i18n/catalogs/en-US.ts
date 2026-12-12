@@ -533,6 +533,8 @@ export const enUS = {
     "Something went wrong and that did not go through. Try again in a moment.",
   "dayplan.conflict.already_done":
     "That Task was already done. It is in Done today now.",
+  "dayplan.conflict.already_recorded": "A completion of that Chore already exists for that day.",
+  "dayplan.conflict.before_last_completion": "A more recent completion of that Chore already exists.",
   "dayplan.conflict.not_proposed":
     "That Task changed since you looked. Your list is up to date.",
   "dayplan.conflict.already_committed":
