@@ -56,13 +56,14 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0025](../adr/0025-responsibility-binds-allocation-not-residents.md) | Responsibility binds Allocation, not Residents |
 | [0026](../adr/0026-read-grocery-receipts-from-sefaz-with-an-ai-read-photo-as-a-confirmed-fallback.md) | Read grocery receipts from SEFAZ, with an AI-read photo as a confirmed fallback |
 | [0027](../adr/0027-the-finance-chat-sends-a-users-own-finances-to-the-model-through-read-only-tools.md) | The finance chat sends a User's own Finances to the model through read-only tools |
-| [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime |
+| [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime (amended by 0030 and 0036) |
 | [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes |
 | [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` |
 | [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018) |
 | [0032](../adr/0032-the-projection-follows-the-bank-balance.md) | The Projection follows the bank balance |
 | [0033](../adr/0033-a-pantry-items-duration-is-days-per-amount-over-whole-cycles.md) | A Pantry item's duration is days per amount over whole cycles |
 | [0034](../adr/0034-revenue-offers-sign-up-into-the-shared-pool-amends-0023.md) | Revenue offers sign-up into the shared pool (amends 0023) |
+| [0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md) | A designer agent owns the Homeowner and Revenue artboards in the repo (amends 0028) |
 
 ## Keeping this current
 
