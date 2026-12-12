@@ -105,8 +105,8 @@ type recordBody struct {
 	ResidentIDs []string `json:"residentIds"`
 }
 
-// recordErrors maps Planner.Record's errors; all are 400 for bad input and 409
-// for a state conflict.
+// recordErrors maps Planner.Record's errors: 404 for a Chore not in the Home,
+// 400 for bad input and 409 for a state conflict.
 var recordErrors = []struct {
 	err    error
 	status int
