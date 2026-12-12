@@ -83,8 +83,7 @@ describe("interpret", () => {
   it("posts the transcript, locale and the earlier turns as JSON, each action as the API sent it", async () => {
     const fetch = reply(Response.json(answer([create])));
     const parsed = parseInterpretation(answer([create, edit, task, record, { kind: "record", candidates: [record] }]))!.actions as VoiceAction[];
-    const result = await interpret("regar", "pt-BR", [{ transcript: "antes", actions: parsed }]);
-    expect(result.kind).toBe("ok");
+    expect((await interpret("regar", "pt-BR", [{ transcript: "antes", actions: parsed }])).kind).toBe("ok");
     const sent = JSON.parse(String(fetch.mock.calls[0]![1]?.body)) as { history: { transcript: string; actions: unknown[] }[] };
     expect(sent.history).toEqual([
       {
@@ -102,7 +101,7 @@ describe("interpret", () => {
 
   it("posts the transcript and locale as JSON", async () => {
     const fetch = reply(Response.json(answer([create])));
-    const result = await interpret("regar", "pt-BR", []);
+    await interpret("regar", "pt-BR", []);
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/voice/interpret");
     expect(fetch.mock.calls[0]![1]?.method).toBe("POST");
     expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ transcript: "regar", locale: "pt-BR", history: [] });

@@ -3,7 +3,7 @@ import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import type { ChoreWire } from "../../chores/api/api";
-import type { VoiceAction } from "../api/api";
+import type { PlainAction, VoiceAction } from "../api/api";
 import { actionLabel, actionRow, choiceAsk, type Who } from "./label";
 
 const translator =
@@ -27,7 +27,7 @@ const body: ChoreWire = {
   allowedWeekdays: [],
   buildsUp: false,
 };
-const create = (choreName: string, chore: ChoreWire = body): VoiceAction => ({ kind: "create_chore", choreName, body: chore });
+const create = (choreName: string, chore: ChoreWire = body): PlainAction => ({ kind: "create_chore", choreName, body: chore });
 
 const people: Record<string, string> = { me: "Abner", ana: "Ana", bruno: "Bruno", carla: "Carla" };
 const who = (today = "2026-11-25"): Who => ({ today, you: "me", name: (id) => people[id] ?? null });
@@ -56,7 +56,7 @@ describe("actionRow", () => {
   });
 
   it("shows the new value of each changed field of an edit", () => {
-    const edit: VoiceAction = { kind: "edit_chore", choreId: "c1", choreName: "Mop", changed: ["intervalDays", "allowedWeekdays"], body };
+    const edit: PlainAction = { kind: "edit_chore", choreId: "c1", choreName: "Mop", changed: ["intervalDays", "allowedWeekdays"], body };
     expect(actionRow(edit, en, "en-US", who()).meta).toBe("Mop · repeat Weekly, days any day");
     expect(actionRow(edit, pt, "pt-BR", who()).meta).toBe("Mop · repetição Semanal, dias qualquer dia");
   });

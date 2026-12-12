@@ -1084,6 +1084,7 @@ export const enUS = {
   "voice.ask.task": "Which task?",
   "voice.ask.person": "With whom?",
   "voice.cancel": "Cancel",
+  "voice.residents.failed": "Could not load the Residents of the Home.",
   "voice.reason.partial": "I did not understand part of the sentence. Check before applying.",
   "voice.reason.chore": "Creating or editing a Chore always asks for confirmation.",
   "voice.results.done": "Done: {count}.",

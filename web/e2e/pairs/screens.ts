@@ -57,6 +57,8 @@ export interface Screen {
   state?: State;
   /** For "onboarding" data: the step already walked, so the Home exists and this screen is reachable. Absent: no Home yet. */
   stored?: string;
+  /** The artboard's `view` prop to shoot it with, when its default view is not the state this screen is shot in. */
+  view?: string;
   /** A browser to shoot with, when the screen depends on it: the iPhone Safari tab that needs the app installed before reminders. */
   userAgent?: string;
 }
@@ -66,7 +68,7 @@ export interface NoScreen {
 }
 export type Entry = Screen | NoScreen;
 
-const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent"> = {}): Screen => ({ path, domains, ...rest });
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "view"> = {}): Screen => ({ path, domains, ...rest });
 const none = (reason: string): NoScreen => ({ none: reason });
 
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
@@ -85,7 +87,8 @@ export const SCREENS: Record<string, Entry> = {
   CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
   TaskSheet: at("/", TODAY, { state: "task" }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
-  VoiceSheet: at("/", ["voice"], { state: "voice" }),
+  // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
+  VoiceSheet: at("/", ["voice"], { state: "voice", view: "listening" }),
   StartChoice: at("/#invite=abc123", ["startchoice", "invite"], { data: "invite", state: "start-choice" }),
   // Afazeres
   Chores: at("/chores", ["chores"]),
@@ -135,9 +138,9 @@ export const SCREENS: Record<string, Entry> = {
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 
-/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`. `stored`, `userAgent` and `path` are setup, not state. */
+/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`, plus the artboard's `view` when it is set. `stored`, `userAgent` and `path` are setup, not state. */
 export function captionOf(entry: Screen): string {
-  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : ""].filter(Boolean);
+  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : "", entry.view ? `view=${entry.view}` : ""].filter(Boolean);
   return parts.length ? parts.join(" · ") : "default";
 }
 

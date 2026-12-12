@@ -1094,6 +1094,7 @@ export const ptBR: Messages = {
   "voice.ask.task": "Qual tarefa?",
   "voice.ask.person": "Com quem?",
   "voice.cancel": "Cancelar",
+  "voice.residents.failed": "Não deu para carregar os moradores do lar.",
   "voice.reason.partial": "Não entendi parte da frase. Confira antes de aplicar.",
   "voice.reason.chore": "Criar ou editar um Afazer sempre pede confirmação.",
   "voice.results.done": "Feito: {count}.",

@@ -107,6 +107,7 @@ describe("captionOf", () => {
     expect(captionOf(SCREENS["Main"] as Screen)).toBe("default");
     expect(captionOf(SCREENS["TaskSheet"] as Screen)).toBe("state=task");
     expect(captionOf({ path: "/", domains: [], data: "default" })).toBe("default");
+    expect(captionOf(SCREENS["VoiceSheet"] as Screen)).toBe("state=voice · view=listening");
   });
 
   it("gives every screen a caption", () => {

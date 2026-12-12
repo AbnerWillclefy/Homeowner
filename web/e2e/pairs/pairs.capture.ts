@@ -182,7 +182,7 @@ for (const name of names) {
       held?.release();
 
       const designPage = await context.newPage();
-      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner);
+      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner, entry.view ? { query: `?view=${entry.view}` } : {});
       const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
       await designPage.close();
       // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (.github/scripts/design-pairs.sh).
