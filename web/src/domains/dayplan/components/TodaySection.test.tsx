@@ -79,12 +79,15 @@ const rows = () => [...container.querySelectorAll('[data-slot="row"]')];
 const button = (name: RegExp) => [...container.querySelectorAll("button")].find((b) => name.test(b.getAttribute("aria-label") ?? b.textContent ?? ""));
 
 describe("TodaySection other Residents", () => {
-  it("is one list with a row per Task, done first, each linking to its Resident, and the progress at the end of the heading", () => {
+  it("is one list with a row per Task, done first, a done one linking to its Resident and an open one opening its Sheet, and the progress at the end of the heading", () => {
     show(dayPlan({ others: [{ residentId: "ana", tasks: [task("t1")], done: [done("d1", "08:40")] }] }));
     expect(container.textContent).toContain("From others");
     expect(container.textContent).toContain("Ana · 1 of 2 done");
-    const others = rows().filter((r) => r.querySelector('a[href="/home/residents/ana"]'));
+    const others = rows().filter((r) => r.textContent?.includes("Ana"));
     expect(others.map((r) => r.textContent)).toEqual([expect.stringContaining("Done d1"), expect.stringContaining("Chore t1")]);
+    expect(others[0]!.querySelector('a[href="/home/residents/ana"]')).not.toBeNull();
+    expect(others[1]!.querySelector("a")).toBeNull();
+    expect(others[1]!.querySelector("button")).not.toBeNull();
   });
 
   it("sums the progress without a name for two or more Residents", () => {

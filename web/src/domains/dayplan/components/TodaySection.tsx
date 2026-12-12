@@ -234,7 +234,7 @@ function PlanView({
 
       <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} />
 
-      {plan.planned && <OthersList rows={others} timeZone={timeZone} />}
+      {plan.planned && <OthersList rows={others} timeZone={timeZone} today={plan.date} busy={busy} />}
 
       <PoolList
         pool={plan.pool}

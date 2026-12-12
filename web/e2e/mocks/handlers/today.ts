@@ -1,5 +1,5 @@
 import type { CheckIn, Level } from "../../../src/domains/checkin/api/api";
-import type { DayPlan } from "../../../src/domains/dayplan/api/api";
+import type { DayPlan, OtherDone } from "../../../src/domains/dayplan/api/api";
 import { json, signedIn, type FakeApi } from "../api";
 
 /** A fixed day, so nothing here depends on the clock. */
@@ -88,6 +88,42 @@ export function todayHandlers(api: FakeApi): void {
 
   // Here and not in the opt-in `voiceHandlers`: `signedInHandlers` includes this one, and an unmocked path answers 501.
   api.on("GET /home/voice", signedIn((_, state) => (state.home === null ? json(404, { error: "no home" }) : json(200, { remaining: state.voiceRemaining ?? 20, limit: 20 }))));
+
+  // Record a Completion for any Resident (backend/internal/dayplan/handler_actions.go, `Record`), here for the same reason.
+  // It checks the body as the API does, answers 409 `already_recorded` when the plan already shows the Chore done, and
+  // moves the Chore's open Task to the done list of each Resident named, `with` holding the others.
+  api.on(
+    "POST /home/chores/{id}/completions",
+    signedIn((request, state) => {
+      const chore = state.chores.find((c) => c.id === request.params.id);
+      if (state.home === null || !chore) return json(404, { error: "chore not found" });
+      const body = (typeof request.body === "object" && request.body !== null ? request.body : {}) as { on?: unknown; residentIds?: unknown };
+      if (typeof body.on !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.on)) return json(400, { error: "invalid_on" });
+      const ids = Array.isArray(body.residentIds) ? body.residentIds.filter((id): id is string => typeof id === "string") : [];
+      if (ids.length === 0 || new Set(ids).size !== ids.length || ids.length < chore.people) return json(400, { error: "wrong_resident_count" });
+      const everyone = state.residents ?? [{ id: "resident-1", you: true, name: "", photoUrl: null }];
+      if (!ids.every((id) => everyone.some((r) => r.id === id))) return json(400, { error: "not_a_resident" });
+      const plan = state.dayPlan;
+      const doneAlready = plan && [...plan.doneToday, ...plan.others.flatMap((o) => o.done)].some((d) => d.choreName === chore.name);
+      if (doneAlready) return json(409, { error: "already_recorded" });
+      if (plan) {
+        const lists = [plan.mine, plan.pool, ...plan.others.map((o) => o.tasks)];
+        const open = lists.flatMap((list) => list).find((t) => t.choreId === chore.id);
+        for (const list of lists) list.splice(0, list.length, ...list.filter((t) => t.choreId !== chore.id));
+        const id = open?.id ?? `task-${chore.id}`;
+        for (const residentId of ids) {
+          const done: OtherDone = { id, choreName: chore.name, completedAt: FAKE_NOW, category: chore.category, with: ids.filter((other) => other !== residentId) };
+          if (everyone.find((r) => r.id === residentId)?.you) plan.doneToday.push(done);
+          else {
+            const theirs = plan.others.find((o) => o.residentId === residentId);
+            if (theirs) theirs.done.push(done);
+            else plan.others.push({ residentId, tasks: [], done: [done] });
+          }
+        }
+      }
+      return json(201, { completionId: `completion-${chore.id}` });
+    }),
+  );
 }
 
 /** FAKE_TODAY moved by whole days, as YYYY-MM-DD. */

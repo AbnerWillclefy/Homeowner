@@ -1,4 +1,5 @@
 import { CircleCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { List, Row, SectionHeading } from "@homeowner/bedrock";
 import { ChoreIcon } from "@homeowner/bedrock/home";
@@ -10,6 +11,8 @@ import { categoryLabel, labelText } from "../../profile/logic/labels";
 import { Avatar } from "../../residents/components/Avatar";
 import { formatTime } from "../logic/format";
 import { othersCaption, type OtherRow } from "../logic/others";
+import { OtherTaskSheet } from "./OtherTaskSheet";
+import type { PlanTask } from "../api/api";
 
 const ROW_KEYS = {
   done: "dayplan.others.row.done",
@@ -19,10 +22,10 @@ const ROW_KEYS = {
 
 /**
  * "Dos outros": every other Resident's Tasks as one compact list, done first. A row says who holds it and, for a done
- * Task, when it was done, and opens the first holder's page. Only the Residents' own Tasks and Completions are read
- * (`others`), so there is nothing to act on here.
+ * Task, when it was done. A done row opens the first holder's page; an open one opens its Sheet, where
+ * "Registrar conclusão" records that it was done and by whom.
  */
-export function OthersList({ rows, timeZone }: { rows: OtherRow[]; timeZone: string | null }) {
+export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; timeZone: string | null; today: string; busy: boolean }) {
   const { t, locale } = useI18n();
   const { residents } = useShell();
   const caption = othersCaption(rows);
@@ -33,9 +36,17 @@ export function OthersList({ rows, timeZone }: { rows: OtherRow[]; timeZone: str
       ? t("dayplan.others.progress.all", { done: caption.done, total: caption.total, count: caption.total })
       : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
+  // The Task the Sheet was opened with, kept apart from `rows`: recording moves it to the done rows, and the Sheet stays.
+  const [open, setOpen] = useState<{ task: PlanTask; holders: string[] } | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const container = useRef<HTMLDivElement>(null);
+  // The opener is gone once its row became a done row: focus goes back to that row.
+  useEffect(() => {
+    if (open && !opener.current?.isConnected) opener.current = container.current?.querySelector<HTMLElement>(`[data-task="${CSS.escape(open.task.id)}"]`) ?? null;
+  });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={container} className="flex flex-col gap-4">
       <SectionHeading variant="title" title={t("dayplan.others.heading")} end={<span className="caption text-text-muted">{progress}</span>} />
       <List>
         {rows.map((row) => {
@@ -52,16 +63,32 @@ export function OthersList({ rows, timeZone }: { rows: OtherRow[]; timeZone: str
             trailing:
               row.state === "done" ? <CircleCheck aria-hidden className="size-5 text-positive" /> : <Avatar size="sm" resident={first ?? null} />,
           };
+          if (row.task) {
+            const task = row.task;
+            return (
+              <Row key={row.id} asChild {...props}>
+                <button
+                  type="button"
+                  data-task={task.id}
+                  onClick={(event) => {
+                    opener.current = event.currentTarget;
+                    setOpen({ task, holders: row.residentIds });
+                  }}
+                />
+              </Row>
+            );
+          }
           // A Resident who left the Home has no page: the row is plain.
           return first ? (
             <Row key={row.id} asChild {...props}>
-              <Link to={residentPath(first.id)} />
+              <Link to={residentPath(first.id)} data-task={row.id} />
             </Row>
           ) : (
             <Row key={row.id} {...props} />
           );
         })}
       </List>
+      {open && <OtherTaskSheet task={open.task} holders={open.holders} today={today} busy={busy} onClose={() => setOpen(null)} returnFocusRef={opener} />}
     </div>
   );
 }
