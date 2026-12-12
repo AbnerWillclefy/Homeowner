@@ -31,14 +31,17 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
   const [open, setOpen] = useState<{ task: PlanTask; holders: string[] } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const container = useRef<HTMLDivElement>(null);
-  // The opener is gone once its row became a done row: focus goes back to that row.
+  // The opener is gone once its row became a done row: focus goes back to that row, or to the section when no row is left
+  // (recorded only for you: the Task moved to "Concluídas hoje").
   useEffect(() => {
-    if (open && !opener.current?.isConnected) opener.current = container.current?.querySelector<HTMLElement>(`[data-task="${CSS.escape(open.task.id)}"]`) ?? null;
+    if (open && !opener.current?.isConnected) opener.current = container.current?.querySelector<HTMLElement>(`[data-task="${CSS.escape(open.task.id)}"]`) ?? container.current;
   });
 
   const { residents } = useShell();
   const caption = othersCaption(rows);
-  if (!caption) return null;
+  const sheet = open && <OtherTaskSheet task={open.task} holders={open.holders} today={today} busy={busy} onClose={() => setOpen(null)} returnFocusRef={opener} />;
+  // No rows left, but the Sheet still shows the outcome it was opened for.
+  if (!caption) return open ? <div ref={container} tabIndex={-1}>{sheet}</div> : null;
   const nameOf = (id: string) => residents.byResidentId(id)?.name ?? t("dayplan.others.someone");
   const progress =
     caption.residentId === null
@@ -46,7 +49,7 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
       : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
   return (
-    <div ref={container} className="flex flex-col gap-4">
+    <div ref={container} tabIndex={-1} className="flex flex-col gap-4 outline-none">
       <SectionHeading variant="title" title={t("dayplan.others.heading")} end={<span className="caption text-text-muted">{progress}</span>} />
       <List>
         {rows.map((row) => {
@@ -88,7 +91,7 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
           );
         })}
       </List>
-      {open && <OtherTaskSheet task={open.task} holders={open.holders} today={today} busy={busy} onClose={() => setOpen(null)} returnFocusRef={opener} />}
+      {sheet}
     </div>
   );
 }

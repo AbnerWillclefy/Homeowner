@@ -13,6 +13,9 @@ import type { DayPlan } from "../api/api";
 import { dayPlan, task } from "../testing/fixtures";
 import { TodaySection } from "./TodaySection";
 
+// The real Sheet needs a query client and vaul; this test is about OthersList keeping it mounted.
+vi.mock("./OtherTaskSheet", () => ({ OtherTaskSheet: () => createElement("div", { "data-slot": "sheet" }) }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
 
@@ -107,6 +110,15 @@ describe("TodaySection other Residents", () => {
     ] }));
     const named = rows().filter((r) => r.textContent?.includes("Ana and Bia"));
     expect(named).toHaveLength(1);
+  });
+
+  it("keeps the open Sheet when its Task leaves the list", () => {
+    show(dayPlan({ others: [{ residentId: "ana", tasks: [task("t1")], done: [] }] }));
+    act(() => button(/Chore t1/)!.click());
+    expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    // Recorded only for you: the Task is no longer anyone else's.
+    show(dayPlan({ others: [] }));
+    expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
   });
 
   it("has no section when nobody else has anything", () => {
