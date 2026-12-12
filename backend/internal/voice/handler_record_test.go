@@ -168,6 +168,20 @@ func TestAResolvedSlotIsNotACandidateOfAnEmptyOne(t *testing.T) {
 	}
 }
 
+func TestAnEmptySlotWithOneCandidateLeftStaysAPick(t *testing.T) {
+	app, a, _ := home2(t)
+	aID := apitest.ResidentID(t, a)
+	id := chore(t, a, "Dishes", 1)
+	say(app, rec([]string{id}, 0, []string{aID}, []string{}))
+	act := first(t, interpret(a, "x"))
+	if _, has := act["request"]; has {
+		t.Fatalf("request present for an unresolved slot: %v", act)
+	}
+	if got := slots(act); len(got) != 2 || len(got[1]) != 0 {
+		t.Fatalf("people = %v, want the second slot empty", got)
+	}
+}
+
 func TestATwoPersonChoreWithOnePersonGetsItsPartnerOrAPick(t *testing.T) {
 	// A Home of two: the other Resident is filled in.
 	app, a, b := home2(t)

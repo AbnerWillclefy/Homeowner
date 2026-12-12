@@ -100,7 +100,8 @@ func (sc scene) recordOne(c chores.Chore, on allocation.Date, named [][]string) 
 // slots keeps the Home's own Resident ids of each named slot: one id is
 // resolved, several are a pick. A repeated resolved id is one slot. A Chore of
 // two with one slot gets its partner: the other Resident in a Home of two. Any
-// slot still missing or empty is a pick among the Residents not resolved.
+// slot still missing or empty is a pick among the Residents not resolved,
+// and stays empty when fewer than two are left.
 func (sc scene) slots(named [][]string, people int) [][]string {
 	inHome := map[string]bool{}
 	for _, r := range sc.residents {
@@ -136,10 +137,15 @@ func (sc scene) slots(named [][]string, people int) [][]string {
 	}
 	for i, s := range out {
 		if len(s) == 0 {
+			var c []string
 			for _, r := range sc.residents {
 				if !resolved[r.id] {
-					out[i] = append(out[i], r.id)
+					c = append(c, r.id)
 				}
+			}
+			// One candidate left is not a pick: it would read as resolved.
+			if len(c) > 1 {
+				out[i] = c
 			}
 		}
 	}
