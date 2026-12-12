@@ -25,9 +25,9 @@
 <div class="hm-row" style="gap: 8px; min-width: 0"><button class="br-iconbtn br-iconbtn--sm" aria-label="{{t.back}}" onClick="{{back}}"><i class="ri ri-chevron-left" aria-hidden="true"></i></button><div class="hm-stack" style="gap: 0"><h1 id="t-title" class="hm-sheet__title">{{t.who}}</h1><span class="hm-muted">{{t.chore}}</span></div></div>
 <a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></a>
 </div>
-<div class="hm-list">
+<div class="hm-list" role="group" aria-labelledby="t-title">
 <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
-<button class="hm-check" role="checkbox" aria-checked="{{p.checked}}" onClick="{{p.toggle}}" style="min-height: 56px"><span class="hm-box {{p.box}}"><i class="ri ri-sm ri-check" aria-hidden="true"></i></span><span class="br-avatar">{{p.initials}}</span><span class="hm-item__main hm-fill"><span class="hm-item__title">{{p.name}}</span><span class="hm-item__meta">{{p.meta}}</span></span></button>
+<button class="hm-item" role="checkbox" aria-checked="{{p.checked}}" onClick="{{p.toggle}}"><span class="br-avatar">{{p.initials}}</span><span class="hm-item__main"><span class="hm-item__title">{{p.name}}</span><span class="hm-item__meta">{{p.meta}}</span></span><span class="hm-item__end"><span class="br-checkbox__box" style="{{p.box}}"><i class="{{p.icon}}" aria-hidden="true"></i></span></span></button>
 </sc-for>
 </div>
 <span class="hm-caption">{{t.note}}</span>
@@ -91,8 +91,8 @@ const COPY = {
   'pt-BR': { today: 'Hoje', date: 'Terça, 25 de novembro', chore: 'Lavar a louça', close: 'Fechar', more: 'Mais ações', back: 'Voltar', edit: 'Editar o afazer', record: 'Registrar conclusão', who: 'Quem fez?', save: 'Salvar', undo: 'Desfazer', refuse: 'Recusar', accept: 'Aceitar', complete: 'Concluir',
     whyTitle: 'Por que hoje, para você', why: 'Leve, para um dia de energia baixa. Ninguém lava desde ontem, e a pia enche rápido. A Ana ficou com o fogão, então a cozinha fecha o dia limpa.', by: 'Escrito pelo assistente',
     effort: 'Esforço', light: 'Leve', due: 'Prazo', importance: 'Importância', essential: 'Essencial', last: 'Última vez', lastVal: 'Ontem, Ana', needs: 'Exigências', none: 'Nenhuma',
-    note: 'Vale para hoje. Se errar, corrija no Histórico.', held: 'Estava com ela', done: 'Recusada. Volta para quem puder.', doneAt: 'Concluída às 10:24.', already: 'Esta conclusão já foi registrada. Veja no Histórico.',
-    one: 'Cozinha · proposta para você', other: 'Cozinha · com a Ana', two: 'Cozinha · com a Ana e a Bia', more1: (n) => `Marque mais ${n} para salvar`, ready: (n) => `${n} marcadas`, rec: (n) => `Registrado para ${n}. Para corrigir, abra o Histórico.` },
+    note: 'Vale para hoje. Se errar, corrija no Histórico.', held: 'Estava com a tarefa', done: 'Recusada. Volta para quem puder.', doneAt: 'Concluída às 10:24.', already: 'Esta conclusão já foi registrada. Veja no Histórico.',
+    one: 'Cozinha · proposta para você', other: 'Cozinha · com a Ana', two: 'Cozinha · com a Ana e a Bia', more1: (n) => `Marque mais ${n} para salvar`, ready: (n) => n === 1 ? '1 marcada' : `${n} marcadas`, rec: (n) => `Registrado para ${n}. Para corrigir, abra o Histórico.` },
   en: { today: 'Today', date: 'Tuesday, November 25', chore: 'Wash the dishes', close: 'Close', more: 'More actions', back: 'Back', edit: 'Edit chore', record: 'Mark as done', who: 'Who did it?', save: 'Save', undo: 'Undo', refuse: 'Decline', accept: 'Accept', complete: 'Complete',
     whyTitle: 'Why today, for you', why: 'Light, for a low-energy day. Nobody has washed since yesterday, and the sink fills fast. Ana took the stove, so the kitchen closes the day clean.', by: 'Written by the assistant',
     effort: 'Effort', light: 'Light', due: 'Due', importance: 'Importance', essential: 'Essential', last: 'Last time', lastVal: 'Yesterday, Ana', needs: 'Requirements', none: 'None',
@@ -117,7 +117,7 @@ renderVals() {
     theme: this.props.theme ?? 'dark', t, picker, plain: !picker, other, mine: !other, sub: two ? t.two : other ? t.other : t.one,
     showMenu: s.menu, menuOpen: s.menu ? 'true' : 'false', toggleMenu: () => this.setState({ menu: !s.menu }),
     openPicker: () => this.setState({ view: this.props.view === 'other-picker-blocked' || this.props.view === 'other-picker-two' ? this.props.view : 'other-picker', menu: false }), back: () => this.setState({ view: 'other', menu: false }),
-    people: PEOPLE.map(([name, initials]) => { const on = s.picked.includes(name); return { name, initials, checked: on ? 'true' : 'false', box: on ? 'hm-box--on' : '', meta: holders.includes(name) ? t.held : '',
+    people: PEOPLE.map(([name, initials]) => { const on = s.picked.includes(name); return { name, initials, checked: on ? 'true' : 'false', box: on ? 'background: var(--brand); border-color: var(--brand)' : '', icon: on ? 'ri ri-sm ri-check' : '', meta: holders.includes(name) ? t.held : '',
       toggle: () => this.setState({ picked: on ? s.picked.filter((x) => x !== name) : [...s.picked, name] }) }; }),
     disabled: left > 0 ? 'true' : null, reason: left > 0 ? t.more1(left) : t.ready(s.picked.length),
     save: () => this.setState({ view: 'other-done' }),
