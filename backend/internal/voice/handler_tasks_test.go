@@ -81,11 +81,11 @@ func TestTaskToolsByRelationMatrix(t *testing.T) {
 	}
 	// "" means dropped.
 	want := map[string]map[string]string{
-		"proposed":  {"commit_task": "accept", "refuse_task": "refuse", "complete_task": "complete"},
-		"committed": {"commit_task": "", "refuse_task": "", "complete_task": "complete"},
-		"pool":      {"commit_task": "take", "refuse_task": "", "complete_task": "complete"},
-		"pool2":     {"commit_task": "", "refuse_task": "", "complete_task": ""},
-		"other":     {"commit_task": "", "refuse_task": "", "complete_task": ""},
+		"proposed":  {"commit_task": "accept", "refuse_task": "refuse"},
+		"committed": {"commit_task": "", "refuse_task": ""},
+		"pool":      {"commit_task": "take", "refuse_task": ""},
+		"pool2":     {"commit_task": "", "refuse_task": ""},
+		"other":     {"commit_task": "", "refuse_task": ""},
 	}
 	for rel, tools := range want {
 		for tool, verb := range tools {
@@ -119,11 +119,6 @@ func TestEveryProposedTaskRequestIsAcceptedByItsEndpoint(t *testing.T) {
 		if p := a.Post(req["path"].(string), req["body"]); p.Status != http.StatusOK {
 			t.Fatalf("POST %v = %d %s, want 200", req["path"], p.Status, p.Raw)
 		}
-	}
-	say(app, taskTool("complete_task", ids["One"]))
-	req := first(t, interpret(a, "done"))["request"].(map[string]any)
-	if p := a.Post(req["path"].(string), req["body"]); p.Status != http.StatusOK {
-		t.Fatalf("complete = %d %s, want 200", p.Status, p.Raw)
 	}
 }
 

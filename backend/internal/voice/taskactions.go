@@ -70,13 +70,11 @@ func taskRefs(v dayplan.View) []taskRef {
 func taskVerb(tool string, t taskRef) string {
 	switch {
 	case t.relation == relProposed && t.partnerCommitted:
-		return map[string]string{toolCommitTask: "accept", toolCompleteTask: "complete"}[tool]
+		return map[string]string{toolCommitTask: "accept"}[tool]
 	case t.relation == relProposed:
-		return map[string]string{toolCommitTask: "accept", toolRefuseTask: "refuse", toolCompleteTask: "complete"}[tool]
-	case t.relation == relCommitted && tool == toolCompleteTask:
-		return "complete"
+		return map[string]string{toolCommitTask: "accept", toolRefuseTask: "refuse"}[tool]
 	case t.relation == relPool && t.people == 1:
-		return map[string]string{toolCommitTask: "take", toolCompleteTask: "complete"}[tool]
+		return map[string]string{toolCommitTask: "take"}[tool]
 	}
 	return ""
 }
@@ -110,4 +108,15 @@ func taskAction(tool string, raw json.RawMessage, byID map[string]taskRef) *Acti
 		return &found[0]
 	}
 	return &Action{Kind: tool, Candidates: found}
+}
+
+// heldBy maps each Chore to the other Residents holding its open Task today.
+func heldBy(v dayplan.View) map[string][]string {
+	out := map[string][]string{}
+	for _, o := range v.Others {
+		for _, t := range o.Tasks {
+			out[t.ChoreID] = append(out[t.ChoreID], o.ResidentID)
+		}
+	}
+	return out
 }

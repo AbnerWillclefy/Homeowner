@@ -20,9 +20,10 @@ import (
 )
 
 const (
-	maxBody        = 4 << 10
+	maxBody        = 16 << 10
 	maxTranscript  = 500
 	maxModelTokens = 1024
+	maxHistory     = 4
 )
 
 // callTimeout bounds one model call. shortcut: fixed 10s voice deadline, move
@@ -77,6 +78,18 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_locale")
 		return
 	}
+	if len(body.History) > maxHistory {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_history")
+		return
+	}
+	for i := range body.History {
+		h := &body.History[i]
+		h.Transcript = strings.TrimSpace(h.Transcript)
+		if !validTranscript(h.Transcript) {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_history")
+			return
+		}
+	}
 
 	ctx := r.Context()
 	home := identity.CurrentMembership(ctx).Home
@@ -97,7 +110,23 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "voice day plan", err)
 		return
 	}
-	open := taskRefs(view)
+	today, err := dayplan.LocalDate(home.Timezone, now)
+	if err != nil {
+		httpx.InternalError(w, h.log, "voice home timezone", err)
+		return
+	}
+	rs, err := h.store.residents(ctx, home.ID)
+	if err != nil {
+		httpx.InternalError(w, h.log, "voice residents", err)
+		return
+	}
+	recorded, err := h.store.recordedSince(ctx, home.ID, today-maxDaysAgo)
+	if err != nil {
+		httpx.InternalError(w, h.log, "voice completions", err)
+		return
+	}
+	sc := scene{chores: stored, tasks: taskRefs(view), residents: rs, speaker: identity.CurrentMembership(ctx).ResidentID,
+		today: today, heldBy: heldBy(view), recorded: recorded}
 
 	// Reserved after the reads and right before the call: a failed read costs
 	// nothing, a failed call costs one.
@@ -116,7 +145,7 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 	callCtx, cancel := context.WithTimeout(ctx, callTimeout)
 	start := time.Now()
 	raw, usage, err := h.client.Complete(callCtx, llmalloc.Request{
-		System: systemPrompt, User: userMessage(body.Locale, transcript, stored, open),
+		System: systemPrompt, User: userMessage(body.Locale, transcript, sc, body.History),
 		MaxTokens: maxModelTokens, Tools: tools(),
 	})
 	cancel()
@@ -143,7 +172,7 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	st, actions := interpretCalls(toolCalls, stored, open)
+	st, actions := interpretCalls(toolCalls, sc)
 	ev.outcome, ev.sent, ev.accepted = "accepted", len(toolCalls), len(actions)
 	h.store.record(ctx, h.log, home.ID, h.model, ev)
 	httpx.WriteJSON(w, http.StatusOK, Response{Status: st, Actions: actions, Remaining: DailyLimit - calls})
