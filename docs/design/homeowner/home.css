@@ -189,3 +189,22 @@
 .ri-list { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 19h.01'/%3E%3Cpath d='M8 5h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 19h13'/%3E%3C/svg%3E"); }
 .ri-hourglass { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14'/%3E%3Cpath d='M5 2h14'/%3E%3Cpath d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/%3E%3Cpath d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/%3E%3C/svg%3E"); }
 .ri-repeat { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 2 4 4-4 4'/%3E%3Cpath d='M3 11v-1a4 4 0 0 1 4-4h14'/%3E%3Cpath d='m7 22-4-4 4-4'/%3E%3Cpath d='M21 13v1a4 4 0 0 1-4 4H3'/%3E%3C/svg%3E"); }
+
+/* Voice sheet as a conversation (VoiceSheet): Bedrock has no chat bubble, so these are local, as Revenue's rv-msg is. The log scrolls; the footer (Sheet footer) does not. */
+.vs-sheet { height: 92%; overflow: hidden; }
+.vs-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.vs-msg { max-width: 85%; padding: 12px 16px; border-radius: 16px; overflow-wrap: anywhere; }
+.vs-msg--me { align-self: flex-end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 4px; }
+.vs-card { align-self: stretch; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; border-bottom-left-radius: 4px; overflow: hidden; }
+.vs-card .hm-item { cursor: default; align-items: flex-start; }
+.vs-card .hm-item:hover, .vs-card .hm-item:active { background: none; }
+.vs-card .hm-item__title, .vs-card .hm-item__meta { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.vs-card .hm-item__title { padding-top: 0; }
+.vs-card .hm-item .br-iconbtn { align-self: center; }
+.vs-ask { font: 500 14px/20px var(--font-sans); padding: 16px 16px 0; }
+.vs-card .br-choices { padding: 16px; }
+.vs-meta { display: flex; justify-content: space-between; gap: 16px; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
+.vs-meta span:last-child { text-align: right; }
+.vs-reason { display: flex; gap: 8px; align-items: flex-start; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
+.vs-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
