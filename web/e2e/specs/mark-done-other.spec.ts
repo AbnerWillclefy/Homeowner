@@ -86,7 +86,7 @@ for (const l of LOCALES) {
       await openRow(page).click();
       await expect(sheet(page, TRASH)).toBeVisible();
       await page.getByRole("button", { name: l.menu }).click();
-      await page.getByRole("button", { name: l.record, exact: true }).click();
+      await page.getByRole("menuitem", { name: l.record, exact: true }).click();
       await expect(sheet(page, l.who)).toBeVisible();
     }
 
@@ -97,14 +97,14 @@ for (const l of LOCALES) {
       await expect(task).toBeVisible();
       await expect(task.locator("footer")).toHaveCount(0);
       await page.getByRole("button", { name: l.menu }).click();
-      await expect(page.getByRole("button", { name: new RegExp(`^(${l.record}|${l.edit})$`) })).toHaveText([l.record, l.edit]);
+      await expect(page.getByRole("menuitem")).toHaveText([l.record, l.edit]);
     });
 
     test("records for the holder and you, for today in the Home's zone, and the Day Plan updates without a reload", async ({ page, baseURL, fakeApi }) => {
       await launchApp(page, baseURL!);
       await openRow(page).click();
       await page.getByRole("button", { name: l.menu }).click();
-      await page.getByRole("button", { name: l.record, exact: true }).click();
+      await page.getByRole("menuitem", { name: l.record, exact: true }).click();
 
       // Everyone in the Home, the holder checked and captioned, and Salvar ready for one.
       const checkboxes = sheet(page, l.who).getByRole("checkbox");
@@ -155,7 +155,7 @@ for (const l of LOCALES) {
       await sheet(page, l.who).getByRole("button", { name: l.save, exact: true }).click();
       await expect(sheet(page, TRASH).getByText(l.already, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: l.menu }).click();
-      await expect(page.getByRole("button", { name: l.record, exact: true })).toHaveCount(0);
+      await expect(page.getByRole("menuitem", { name: l.record, exact: true })).toHaveCount(0);
     });
 
     test("a Drained caller still has the action", async ({ page, baseURL, fakeApi }) => {
@@ -163,7 +163,7 @@ for (const l of LOCALES) {
       await launchApp(page, baseURL!);
       await openRow(page).click();
       await page.getByRole("button", { name: l.menu }).click();
-      await expect(page.getByRole("button", { name: l.record, exact: true })).toBeEnabled();
+      await expect(page.getByRole("menuitem", { name: l.record, exact: true })).toBeEnabled();
     });
 
     test("offline, the action and Salvar wait", async ({ page, baseURL, context }) => {
@@ -172,7 +172,7 @@ for (const l of LOCALES) {
       await expect(sheet(page, l.who).getByRole("button", { name: l.save, exact: true })).toBeDisabled();
       await sheet(page, l.who).getByRole("button", { name: l.back }).click();
       await page.getByRole("button", { name: l.menu }).click();
-      await expect(page.getByRole("button", { name: l.record, exact: true })).toBeDisabled();
+      await expect(page.getByRole("menuitem", { name: l.record, exact: true })).toBeDisabled();
     });
   });
 }
@@ -188,7 +188,7 @@ test.describe("the device's clock is in another zone", () => {
     await launchApp(page, baseURL!);
     await openRow(page).click();
     await page.getByRole("button", { name: `More actions, ${TRASH}` }).click();
-    await page.getByRole("button", { name: "Mark as done", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Mark as done", exact: true }).click();
     await page.getByRole("dialog", { name: "Who did it?" }).getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("dialog", { name: TRASH }).getByText(/^Recorded for/)).toBeVisible();
     expect(records(fakeApi.requests)[0]!.body).toEqual({ on: "2030-01-15", residentIds: ["resident-2"] });

@@ -60,6 +60,28 @@ async function openHistory(page: Page): Promise<void> {
   await opened(page);
 }
 
+/** Ana's open Task in "Dos outros": its row opens the Task's Sheet. */
+async function openOthersTask(page: Page): Promise<void> {
+  await page.getByRole("listitem").filter({ hasText: "Lavar a louça" }).getByRole("button").first().click();
+  await opened(page);
+}
+
+/** The Task's ⋯ menu, and its "Registrar conclusão": the Sheet's "Quem fez?" step. */
+async function openWhoDidIt(page: Page): Promise<void> {
+  await openOthersTask(page);
+  await page.getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].split("{")[0]}`) }).click();
+  await page.getByRole("menuitem", { name: ptBR["dayplan.action.markDone"], exact: true }).click();
+  await dialog(page).getByRole("heading", { name: ptBR["dayplan.markDone.who"] }).waitFor();
+  await opened(page);
+}
+
+/** "Salvar" in "Quem fez?": back on the Task's step, with what happened in the footer. */
+async function saveWhoDidIt(page: Page): Promise<void> {
+  await button(page, ptBR["dayplan.markDone.save"]).click();
+  await dialog(page).getByRole("heading", { name: "Lavar a louça" }).waitFor();
+  await opened(page);
+}
+
 /** The Corrigir conclusão Sheet of one entry of the open Histórico. */
 async function openEdit(page: Page, chore: string): Promise<void> {
   await dialog(page).getByRole("button", { name: new RegExp(`^${chore}`) }).click();
@@ -92,6 +114,32 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   task: async (page) => {
     await page.locator("article h3 button").first().click();
     await opened(page);
+  },
+  // The ⋯ menu open, as the artboard draws it.
+  "other-menu": async (page) => {
+    await openOthersTask(page);
+    await page.getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].split("{")[0]}`) }).click();
+    // The open menu hides the Sheet behind it from the accessibility tree, so `opened` cannot see the dialog: wait for the item, then for the Sheet to stop.
+    await page.getByRole("menuitem", { name: ptBR["dayplan.action.markDone"], exact: true }).waitFor();
+    await page.evaluate(settle);
+  },
+  "other-picker": openWhoDidIt,
+  // Bia is unchecked: one of the two the Chore takes, so Salvar waits and says so.
+  "other-picker-blocked": async (page) => {
+    await openWhoDidIt(page);
+    await dialog(page).getByRole("checkbox", { name: /^Bia/ }).click();
+    await dialog(page).getByText(ptBR["dayplan.markDone.more"].replace("{n}", "1")).waitFor();
+    await opened(page);
+  },
+  "other-done": async (page) => {
+    await openWhoDidIt(page);
+    await saveWhoDidIt(page);
+  },
+  // The record route answers already_recorded, as when someone else got there first.
+  "other-error": async (page) => {
+    await page.route("**/home/chores/*/completions", (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "already_recorded" }) }));
+    await openWhoDidIt(page);
+    await saveWhoDidIt(page);
   },
   streak: async (page) => {
     await button(page, /^Sequência: /).click();

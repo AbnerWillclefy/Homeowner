@@ -190,6 +190,8 @@ export function TaskSheet({
   );
 
   const who = step === "who";
+  // The artboard leaves another Resident's Task a footer with nothing in it until something is recorded: the room stays, with the banner in it later.
+  const bodyPad = outcome ? "pb-1" : role === "other" ? "pb-10" : "pb-4";
   // "com a Ana": who has it, when they can be named; a Resident who left the Home leaves the generic "de outro morador".
   const heldBy = holders.flatMap((id) => residents.byResidentId(id)?.name ?? []);
   const state =
@@ -218,7 +220,7 @@ export function TaskSheet({
           <ChoreIcon category={category} size="lg" />
         )
       }
-      tools={who ? undefined : <span ref={toolsRef} className="contents"><Menu filled label={t("dayplan.task.menu", { task: task.choreName })} closeLabel={t("dayplan.task.sheet.close")} items={items} /></span>}
+      tools={who ? undefined : <span ref={toolsRef} className="contents"><Menu filled presentation="dropdown" label={t("dayplan.task.menu", { task: task.choreName })} closeLabel={t("dayplan.task.sheet.close")} items={items} /></span>}
       footer={
         who ? (
           <>
@@ -238,7 +240,7 @@ export function TaskSheet({
       }
     >
       {who ? (
-        <div className="flex flex-col gap-4 pb-4">
+        <div className="flex flex-col gap-4 pb-1">
           <span id={whoId} className="sr-only">{t("dayplan.markDone.who")}</span>
           {roster.kind === "failed" && <ResidentsError onRetry={reload} />}
           {roster.kind === "ready" && (
@@ -253,20 +255,23 @@ export function TaskSheet({
           <span className="caption text-text-muted">{t("dayplan.markDone.note")}</span>
         </div>
       ) : (
-      <div className="flex flex-col gap-4 pb-4 [overflow-wrap:anywhere]">
-        <Card variant="compact" className="gap-2">
-          <CardLabel className="flex items-center gap-2">
-            <Sparkles className="size-4" aria-hidden />
-            {t(role === "mine" ? "dayplan.task.sheet.why" : "dayplan.task.sheet.why.other")}
-          </CardLabel>
-          {reason && <p className="body my-0">{reason}</p>}
-          {explanation && source && (
-            <>
-              <p className="body my-0 text-text-muted">{explanation.detail[locale]}</p>
-              <span className="caption text-text-muted">{t(source.labelKey)}</span>
-            </>
-          )}
-        </Card>
+      <div className={`flex flex-col gap-4 [overflow-wrap:anywhere] ${bodyPad}`}>
+        {/* Another Resident's Task has no why of yours to tell: its artboard goes straight to the facts. */}
+        {role !== "other" && (
+          <Card variant="compact" className="gap-2">
+            <CardLabel className="flex items-center gap-2">
+              <Sparkles className="size-4" aria-hidden />
+              {t(role === "mine" ? "dayplan.task.sheet.why" : "dayplan.task.sheet.why.other")}
+            </CardLabel>
+            {reason && <p className="body my-0">{reason}</p>}
+            {explanation && source && (
+              <>
+                <p className="body my-0 text-text-muted">{explanation.detail[locale]}</p>
+                <span className="caption text-text-muted">{t(source.labelKey)}</span>
+              </>
+            )}
+          </Card>
+        )}
 
         <DescriptionList divided items={rows} />
 

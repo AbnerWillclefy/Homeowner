@@ -116,19 +116,24 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
 
 test.use(CONTEXT_OPTIONS);
 
-for (const name of names) {
-  const entry = SCREENS[name];
-  if (!entry || "none" in entry) continue;
+// An artboard is shot once, and once more for each of its `views` (the artboard's `view` prop), which is how a Sheet's steps get a pair each.
+const jobs = names.flatMap((name) => {
+  const screen = SCREENS[name];
+  if (!screen || "none" in screen) return [];
+  return [{ name, label: name, entry: screen, view: undefined as string | undefined }, ...Object.entries(screen.views ?? {}).map(([view, state]) => ({ name, label: `${name}-${view}`, entry: { ...screen, ...state }, view }))];
+});
+
+for (const { name, label, entry, view } of jobs) {
   const data = entry.data ?? "default";
 
-  test.describe(name, () => {
+  test.describe(label, () => {
     test.use({ fakeState: pairsHome(data, entry.stored), ...(entry.userAgent ? { userAgent: entry.userAgent } : {}) });
 
     // The Cognito fake answers the Forgot password opener; the other screens never call it.
     test("pair", async ({ page, baseURL, fakeApi, context, browser, fakeCognito: _ }) => {
-      const held = await openScreen(name, entry, page, context, fakeApi, baseURL!);
+      const held = await openScreen(label, entry, page, context, fakeApi, baseURL!);
 
-      const base = `auto-web-${kebab(name)}-mobile`;
+      const base = `auto-web-${kebab(label)}-mobile`;
       const appBoxes = await page.evaluate(measureBoxes, roleSelectors("app"));
       const message = overflowOf(name, await page.evaluate(measureOverflow));
       // A Sheet or Dialog is fixed to the viewport, so it is shot at phone height, as its artboard is; a page is shot whole.
@@ -159,7 +164,7 @@ for (const name of names) {
             const beforeApi = createFakeApi({ baseUrl: apiBaseUrl, state: { ...initialState(), ...structuredClone(pairsHome(data, entry.stored)) } });
             router.add(beforeApi);
             router.add(createFakeCognito({ region: cognitoRegion, clientId: cognitoClientId, policy: passwordPolicy }));
-            beforeHeld = await openScreen(name, entry, beforePage, beforeContext, beforeApi, BEFORE_URL);
+            beforeHeld = await openScreen(label, entry, beforePage, beforeContext, beforeApi, BEFORE_URL);
             if (!entry.state) await beforePage.setViewportSize({ ...VIEWPORT, height: await beforePage.evaluate(() => document.documentElement.scrollHeight) });
             const diff = diffElements(await beforePage.evaluate(measureElements), await page.evaluate(measureElements));
             await outline(beforePage, [...diff.changed.map((c) => c.before), ...diff.removed]);
@@ -170,11 +175,11 @@ for (const name of names) {
           } catch (error) {
             before = null;
             note = "state not on main";
-            console.error(`${name}: ${note}: ${error instanceof Error ? error.message : String(error)}`);
+            console.error(`${label}: ${note}: ${error instanceof Error ? error.message : String(error)}`);
           } finally {
             beforeHeld?.release();
             // Requests main made that the fakes do not cover: harness drift, shown in the picture and never a failure.
-            for (const request of router.takeUnmocked()) console.error(`${name}: main made a request no fake covers: ${request.method} ${request.url}`);
+            for (const request of router.takeUnmocked()) console.error(`${label}: main made a request no fake covers: ${request.method} ${request.url}`);
             await beforeContext.close();
           }
         }
@@ -182,14 +187,14 @@ for (const name of names) {
       held?.release();
 
       const designPage = await context.newPage();
-      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner);
+      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner, view ? { query: `?view=${view}` } : {});
       const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
       await designPage.close();
       // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (.github/scripts/design-pairs.sh).
       writeFileSync(join(OUT, `${base}-measure.json`), JSON.stringify({ app: appBoxes, design: designBoxes }));
 
-      const row = { artboard: name, route: entry.path, app: `${base}-app.png`, before, after: before ? `${base}-after.png` : `${base}-app.png`, note, caption: captionOf(entry), design: `${base}-design.png`, measure: compareBoxes(appBoxes, designBoxes), overflow: message, exempt: message !== null && OVERFLOW_EXEMPT.has(name), axe, axeExempt: AXE_EXEMPT.has(name) };
-      writeFileSync(join(RESULTS, `${kebab(name)}.json`), JSON.stringify(row));
+      const row = { artboard: label, route: entry.path, app: `${base}-app.png`, before, after: before ? `${base}-after.png` : `${base}-app.png`, note, caption: view ? `view=${view} · ${captionOf(entry)}` : captionOf(entry), design: `${base}-design.png`, measure: compareBoxes(appBoxes, designBoxes), overflow: message, exempt: message !== null && OVERFLOW_EXEMPT.has(name), axe, axeExempt: AXE_EXEMPT.has(name) };
+      writeFileSync(join(RESULTS, `${kebab(label)}.json`), JSON.stringify(row));
     });
   });
 }

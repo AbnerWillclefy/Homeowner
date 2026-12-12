@@ -91,22 +91,24 @@ const click = (el: HTMLElement | undefined) => {
   return act(async () => el!.click());
 };
 const menuButton = () => find("button", /^More actions, Chore t1/);
+// Radix opens a dropdown on Enter, and runs an item on click.
+const openMenu = (locale: "en" | "pt" = "en") => act(async () => void find("button", locale === "en" ? /^More actions, Chore t1/ : /^Mais ações, Chore t1/)!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
 const saveButton = () => find("button", "Save") as HTMLButtonElement;
 const boxes = () => [...document.querySelectorAll<HTMLElement>('[role="checkbox"]')];
 const status = () => document.querySelector('[role="dialog"] footer [role="status"]')?.textContent;
 
 async function openPicker() {
-  await click(menuButton());
-  await click(find("button", "Mark as done"));
+  await openMenu();
+  await click(items().find((i) => i.textContent === "Mark as done"));
 }
 
 describe("the Sheet of another Resident's Task", () => {
   it("has no footer button and offers Mark as done in its menu, above Edit chore, in pt-BR too", async () => {
     mount({ locale: "pt-BR" });
     expect(document.querySelector('[role="dialog"] footer')).toBeNull();
-    await click(find("button", /^Mais ações, Chore t1/));
-    const items = [...document.querySelectorAll("li button")].map((b) => b.textContent);
-    expect(items).toEqual(["Registrar conclusão", "Editar o afazer"]);
+    await openMenu("pt");
+    expect(items().map((i) => i.textContent)).toEqual(["Registrar conclusão", "Editar o afazer"]);
   });
 
   it("names who has it in its subtitle, or says another Resident has it when they left the Home", async () => {
@@ -169,8 +171,8 @@ describe("the Sheet of another Resident's Task", () => {
     expect(find("h2", "Chore t1")).toBeDefined();
     expect(document.querySelector('[role="dialog"] footer [role="status"]')?.textContent).toBe("Recorded for Ana and Bia. To correct it, open History.");
     expect(find("button", /Undo/)).toBeUndefined();
-    await click(menuButton());
-    expect(find("li button", "Mark as done")).toBeUndefined();
+    await openMenu();
+    expect(items().map((i) => i.textContent)).toEqual(["Edit the Chore"]);
   });
 
   it("says in the app's words that it was already recorded, and offers nothing more to record", async () => {
@@ -209,8 +211,8 @@ describe("the Sheet of another Resident's Task", () => {
     mount({ busy: true });
     expect(saveButton().disabled).toBe(true);
     await click(find("button", /^Back/));
-    await click(menuButton());
-    expect(find("li button", "Mark as done")!.hasAttribute("disabled")).toBe(true);
+    await openMenu();
+    expect(items().find((i) => i.textContent === "Mark as done")!.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("keeps Save disabled while the write is in flight, so it cannot be sent twice", async () => {

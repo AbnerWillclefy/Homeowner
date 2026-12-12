@@ -9,6 +9,8 @@ export type Data =
   | "no-chores" // a Home with no Chores
   | "no-history" // a Home that completed nothing yet
   | "two-people" // Lavar a louça takes two people and was done by Ana and Abner today
+  | "other-task" // Ana holds Lavar a louça, and Bia is the third Resident of the Home (TaskSheet's "other" views)
+  | "other-task-two" // Lavar a louça takes two people and Ana and Bia hold it
   | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
   | "offline" // the network goes away and a refocus reads the plan again, which fails
   | "signed-out" // no session
@@ -21,6 +23,11 @@ export const STATES = [
   "check-in", // the Check-in Sheet (it opens by itself on an unchecked day)
   "check-in-later", // the Check-in Sheet closed with its ✕, so the hero asks the question
   "task", // the Sheet of the first Task card
+  "other-menu", // the Sheet of Ana's open Task in "Dos outros", with its ⋯ menu open
+  "other-picker", // the same Sheet's "Quem fez?" step, as it opens
+  "other-picker-blocked", // "Quem fez?" of a two-person Task with one of the two unchecked, so Salvar waits
+  "other-done", // "Quem fez?" saved: the Task's step with the recorded banner
+  "other-error", // "Quem fez?" saved and refused as already recorded: the Task's step with the alert
   "streak", // the Streak Sheet
   "voice", // the voice Sheet
   "start-choice", // the start choice, after joining through an Invite
@@ -59,6 +66,11 @@ export interface Screen {
   stored?: string;
   /** A browser to shoot with, when the screen depends on it: the iPhone Safari tab that needs the app installed before reminders. */
   userAgent?: string;
+  /**
+   * More states of the same artboard, by the value of its `view` prop (`?view=other`): each is shot beside the artboard
+   * at that view, with these in place of `data` and `state`. The entry's own `data` and `state` are the artboard's default view.
+   */
+  views?: Record<string, Pick<Screen, "data" | "state">>;
 }
 /** An artboard with nothing to shoot yet: why, and the ticket that removes the entry when it names one. */
 export interface NoScreen {
@@ -66,7 +78,7 @@ export interface NoScreen {
 }
 export type Entry = Screen | NoScreen;
 
-const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent"> = {}): Screen => ({ path, domains, ...rest });
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "views"> = {}): Screen => ({ path, domains, ...rest });
 const none = (reason: string): NoScreen => ({ none: reason });
 
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
@@ -83,7 +95,18 @@ export const SCREENS: Record<string, Entry> = {
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
   CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
-  TaskSheet: at("/", TODAY, { state: "task" }),
+  TaskSheet: at("/", TODAY, {
+    state: "task",
+    // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
+    views: {
+      other: { data: "other-task", state: "other-menu" },
+      "other-picker": { data: "other-task", state: "other-picker" },
+      "other-picker-two": { data: "other-task-two", state: "other-picker" },
+      "other-picker-blocked": { data: "other-task-two", state: "other-picker-blocked" },
+      "other-done": { data: "other-task", state: "other-done" },
+      "other-error": { data: "other-task", state: "other-error" },
+    },
+  }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
   VoiceSheet: at("/", ["voice"], { state: "voice" }),
   StartChoice: at("/#invite=abc123", ["startchoice", "invite"], { data: "invite", state: "start-choice" }),
