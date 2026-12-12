@@ -29,7 +29,9 @@ if [[ "$(jq -r .state <<<"$view")" == OPEN ]] && ! has_label ready-for-human; th
     issue_comment:*)
       # The login, not author_association: the agents' account is a collaborator too
       if [[ "${COMMENT_AUTHOR:-}" == "$OWNER" ]] && has_label design && [[ "${COMMENT_BODY:-}" != *@claude* ]]; then
-        if grep -qiE '^aprovado[.!]?$' <<<"$(echo "${COMMENT_BODY:-}" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"; then mode=final; else mode=revise; fi
+        reply=$(printf '%s' "${COMMENT_BODY:-}" | tr -d '\r' | sed -e :a -e '/./,$!d' | sed -e :b -e '/^[[:space:]]*$/{$d;N;bb}')
+        shopt -s nocasematch
+        if [[ $reply =~ ^[[:space:]]*aprovado[.!]?[[:space:]]*$ ]]; then mode=final; else mode=revise; fi
       fi ;;
   esac
 fi

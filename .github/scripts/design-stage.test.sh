@@ -49,6 +49,7 @@ case_ "the owner with @claude goes to claude.yml only" "$owned" design OPEN issu
 case_ "the owner on an issue without design starts nothing" "$owned" ready-for-agent OPEN issue_comment "" maintainer "aprovado" none
 case_ "the owner on a closed issue starts nothing" "$owned" design CLOSED issue_comment "" maintainer "aprovado" none
 case_ "Aprovado! approves" "$owned" design OPEN issue_comment "" maintainer $'  Aprovado!\n' final
+case_ "a multi-line comment with an aprovado line is a revision" "$owned" design OPEN issue_comment "" maintainer $'ok\naprovado' revise
 case_ "aprovado with a change is a revision" "$owned" design OPEN issue_comment "" maintainer "aprovado, mas troque o ícone" revise
 case_ "free text is a revision" "$owned" design OPEN issue_comment "" maintainer "ok" revise
 
