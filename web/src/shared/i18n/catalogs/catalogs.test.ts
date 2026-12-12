@@ -14,10 +14,6 @@ const runtimeKeys = [
   { key: "effort.level.", reason: "effortLevelKey(level)" },
   { key: "chores.interval.", reason: "built from the preset ids, including custom" },
   { key: "voice.field.", reason: "built from the edited field name" },
-  { key: "voice.action.accept", reason: "`voice.action.${action.kind}`" },
-  { key: "voice.action.take", reason: "`voice.action.${action.kind}`" },
-  { key: "voice.action.refuse", reason: "`voice.action.${action.kind}`" },
-  { key: "voice.action.complete", reason: "`voice.action.${action.kind}`" },
   { key: "catalog.collection.trash", reason: "Questionnaire builds it from stream" },
   { key: "catalog.collection.recycling", reason: "Questionnaire builds it from stream" },
 ];

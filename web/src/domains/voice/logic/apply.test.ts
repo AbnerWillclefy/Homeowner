@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
-import { applyInOrder, type SendResult } from "./apply";
+import { describe, expect, it } from "vitest";
+import type { VoiceAction } from "../api/api";
+import { applyInOrder, applyPending, type SendResult } from "./apply";
 
 it("starts the next send only after the previous one resolves, and a failure does not stop the rest", async () => {
   const started: string[] = [];
@@ -23,4 +24,28 @@ it("starts the next send only after the previous one resolves, and a failure doe
 
 it("turns a throw into a failure", async () => {
   expect(await applyInOrder([1], () => Promise.reject(new Error("x")))).toEqual([{ kind: "failed", reason: "error" }]);
+});
+
+describe("applyPending", () => {
+  const accept: VoiceAction = { kind: "accept", taskId: "t1", choreName: "A" };
+  const recorded: VoiceAction = { kind: "record", choreId: "c1", choreName: "B", on: "2026-11-24", people: [["r1"]], heldBy: [], alreadyRecorded: true };
+
+  it("sends the held write first, and only then the first action", async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const flush = () => new Promise<void>((r) => (release = () => (order.push("flushed"), r())));
+    const done = applyPending([accept], flush, async () => (order.push("sent"), { kind: "ok" }));
+    await new Promise((r) => setTimeout(r));
+    expect(order).toEqual([]);
+    release();
+    await done;
+    expect(order).toEqual(["flushed", "sent"]);
+  });
+
+  it("never sends an already recorded action", async () => {
+    const sent: VoiceAction[] = [];
+    const results = await applyPending([recorded, accept], () => undefined, async (a) => (sent.push(a), { kind: "ok" }));
+    expect(sent).toEqual([accept]);
+    expect(results).toEqual([{ kind: "ok" }]);
+  });
 });

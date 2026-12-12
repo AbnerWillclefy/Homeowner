@@ -10,13 +10,18 @@ function utcMidnight(day: string): number {
   return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
+/** How many calendar days `day` is before `today`, both "YYYY-MM-DD" (negative for a later day, NaN for an unreadable one). */
+export function daysApart(day: string, today: string): number {
+  return Math.round((utcMidnight(today) - utcMidnight(day)) / MS_PER_DAY);
+}
+
 /**
  * What a day's group is called, against the Home's own date. Both arguments are "YYYY-MM-DD": `today` is the
  * `date` the API answered (today in the Home's zone), never the device clock. Older days carry their date as well
  * as the weekday, and the Home's history reaches back any number of years.
  */
 export function dayHeading(day: string, today: string): DayHeading {
-  const apart = Math.round((utcMidnight(today) - utcMidnight(day)) / MS_PER_DAY);
+  const apart = daysApart(day, today);
   if (apart === 0) return { kind: "today" };
   if (apart === 1) return { kind: "yesterday" };
   return { kind: "weekday", day };
