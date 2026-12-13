@@ -7,6 +7,7 @@
 #   low     merges when every check has passed or been skipped (its paths did not change) and Claude's latest review of the head commit is clean
 #   medium  the same, plus the maintainer's approval of that exact commit
 #   high    never: the maintainer merges it
+# Every tier first needs any new migration numbered above the newest one on main right now (check_migration_order).
 # See docs/agents/pr-risk.md.
 set -euo pipefail
 
@@ -43,6 +44,33 @@ check_basics() {
     mergeable=$(gh pr view "$pr" -R "$repo" --json mergeable --jq .mergeable) || failed "its mergeability could not be read" || return
   done
   [ "$mergeable" = MERGEABLE ] || blocked "GitHub says it is $mergeable"
+}
+
+# A migration numbered at or below main's newest blocks staging (goose refuses out-of-order versions), and
+# backend-test cannot see a main that moved after it ran, so the number is checked at merge time against main.
+# On a clash it also posts a failing `migration-order` status, the only signal a high pull request gets.
+# shortcut: the status reflects the last sweep, not the click of Merge, and the sweep wakes on the workflows
+# in merge-by-risk.yml, not when main moves; upgrade to a merge queue. The maintainer's own /ticket pull
+# requests never reach this gate (check_basics), so backend/CLAUDE.md's hand rule covers them.
+check_migration_order() {
+  local added main_names newest n clash=''
+  added=$(gh api "repos/$repo/pulls/$pr/files" --paginate \
+    --jq '.[] | select((.status == "added" or .status == "renamed" or .status == "copied") and (.filename | test("^backend/migrations/[0-9]+_[^/]*\\.sql$"))) | .filename') \
+    || failed "its files could not be read" || return
+  [ -n "$added" ] || return 0
+  main_names=$(gh api "repos/$repo/contents/backend/migrations?ref=main" --jq '.[].name') \
+    || failed "main's migrations could not be read" || return
+  newest=$(grep -E '^[0-9]+_.*\.sql$' <<<"$main_names" | sed 's/_.*//' | sort -n | tail -n 1) || true
+  [ -n "$newest" ] || failed "main lists no migrations" || return
+  while read -r n; do
+    n=${n##*/}; n=${n%%_*}
+    (( 10#$n > 10#$newest )) || { clash=$n; break; }
+  done <<<"$added"
+  [ -z "$clash" ] && return 0
+  gh api -X POST "repos/$repo/statuses/$sha" -f state=failure -f context=migration-order \
+    -f description="migration $clash is not above $newest, the newest on main" >/dev/null \
+    || echo "::warning::#$pr: the migration-order status could not be posted"
+  blocked "it adds migration $clash, which is not above $newest, the newest on main; rename it above that and push"
 }
 
 # The tier is read again with main's script, so a pull request cannot loosen its own rules
@@ -125,7 +153,7 @@ for pr in "${prs[@]}"; do
   pr_json=$(gh pr view "$pr" -R "$repo" --json state,author,baseRefName,isDraft,labels,headRefOid,mergeable,title,url) \
     || { failed "it could not be read" || true; continue; }
   sha=$(get .headRefOid)
-  check_basics && check_tier && check_ci_green && check_claude_review_clean && check_maintainer_verdict && merge || true
+  check_basics && check_migration_order && check_tier && check_ci_green && check_claude_review_clean && check_maintainer_verdict && merge || true
 done
 
 (( errors == 0 )) || { echo "::error::$errors pull request(s) hit an error; see the warnings above"; exit 1; }

@@ -23,6 +23,8 @@ case "$*" in
   "pr view"*"--json mergeable "*) if [[ -s "$FIX/mergeable.txt" ]]; then head -n 1 "$FIX/mergeable.txt"; sed -i 1d "$FIX/mergeable.txt"; else serve pr.json; fi ;;
   "pr view"*) serve pr.json ;;
   "pr checks"*) serve checks.json ;;
+  "api "*"/contents/backend/migrations"*) serve main-migrations.json ;;
+  "api "*"/statuses/"*) touch "$FIX/status" ;;
   "api "*"/files"*) serve files.json ;;
   "api "*"/runs?"*) serve runs.json ;;
   "api "*"/comments"*) serve comments.json ;;
@@ -43,7 +45,8 @@ body() { # body <tier>
 
 # Defaults: a low-risk agent pull request, all green, clean review, no maintainer review
 reset() {
-  rm -f "$fix/merged" "$fix/mergeable.txt"
+  rm -f "$fix/merged" "$fix/mergeable.txt" "$fix/status"
+  echo '[{"name":"0062_a.sql"},{"name":"0063_b.sql"},{"name":"migrations.go"}]' >"$fix/main-migrations.json"
   jq -n --arg b "$(body low)" --arg sha "$head" \
     '{state: "OPEN", author: {login: "homeowner-agents"}, baseRefName: "main", isDraft: false,
       labels: [{name: "review-addressed"}], headRefOid: $sha, mergeable: "MERGEABLE", title: "t", url: "u", body: $b}' >"$fix/pr.json"
@@ -104,6 +107,27 @@ reset; jq '.mergeable = "CONFLICTING"' "$fix/pr.json" >"$fix/t" && mv "$fix/t" "
 reset; echo '[{"filename":".github/workflows/x.yml","status":"modified"}]' >"$fix/files.json"; expect kept "pr-risk reports a problem (low on a workflow)"
 reset; jq '.author.login = "maintainer"' "$fix/pr.json" >"$fix/t" && mv "$fix/t" "$fix/pr.json"; expect kept "the maintainer's own pull request"
 reset; jq '.labels += [{name: "needs-human"}]' "$fix/pr.json" >"$fix/t" && mv "$fix/t" "$fix/pr.json"; expect kept "labelled needs-human"
+
+# A new migration must be numbered above main's newest (0063 here)
+# A new migration is at least medium, so the merging rows are approved
+addmig() { echo "[{\"filename\":\"backend/migrations/$1\",\"status\":\"added\",\"patch\":\"+CREATE TABLE t (id int);\"}]" >"$fix/files.json"; }
+reset; set_tier medium; review APPROVED "$head"; addmig 0063_x.sql; expect kept "a migration numbered equal to main's newest"
+reset; addmig 0063_x.sql; "$here/merge-by-risk.sh" 7 2>&1 | grep -q 'migration 0063' && echo "ok   the clash message names the number" || { echo "FAIL the clash message should name 0063"; failures=$((failures + 1)); }
+reset; set_tier medium; review APPROVED "$head"; addmig 0061_x.sql; expect kept "a migration numbered below main's newest"
+reset; set_tier medium; review APPROVED "$head"; addmig 0064_x.sql; expect merged "a migration numbered above main's newest"
+reset; echo '[{"filename":"backend/internal/x.go","status":"modified"}]' >"$fix/files.json"; expect merged "a pull request with no migration"
+mig() { reset; set_tier high; echo "[{\"filename\":\"backend/migrations/$1\",\"status\":\"$2\"}]" >"$fix/files.json"; "$here/merge-by-risk.sh" 7 2>&1 | grep -q "not above" && echo clash || echo clear; }
+# high tier keeps both rows unmerged, so they read the clash message instead of the outcome
+[ "$(mig 0063_y.sql renamed)" = clash ] && echo "ok   a renamed migration equal to main's newest" || { echo "FAIL a renamed migration should clash"; failures=$((failures + 1)); }
+[ "$(mig 0050_x.sql modified)" = clear ] && echo "ok   a modified old migration is not a new number" || { echo "FAIL a modified migration should not clash"; failures=$((failures + 1)); }
+reset; echo '[{"name":"0009_a.sql"}]' >"$fix/main-migrations.json"; set_tier medium; review APPROVED "$head"; addmig 0010_x.sql; expect merged "leading zeros compare as base 10"
+reset; echo 'not json' >"$fix/main-migrations.json"; addmig 0064_x.sql; expect kept "main's migrations unreadable"
+reset; echo 'not json' >"$fix/main-migrations.json"; addmig 0064_x.sql
+if "$here/merge-by-risk.sh" 7 >/dev/null 2>&1; then echo "FAIL unreadable main should fail the run"; failures=$((failures + 1)); else echo "ok   unreadable main fails the run"; fi
+reset; set_tier high; addmig 0063_x.sql; expect kept "high with a clash"
+[[ -e "$fix/status" ]] && echo "ok   a clash posts the migration-order status" || { echo "FAIL a clash should post the migration-order status"; failures=$((failures + 1)); }
+reset; set_tier medium; review APPROVED "$head"; addmig 0064_x.sql; expect merged "no clash"
+[[ ! -e "$fix/status" ]] && echo "ok   no clash posts no status" || { echo "FAIL no status without a clash"; failures=$((failures + 1)); }
 
 # A required check whose paths did not change reports as skipped, which counts as passed
 setb() { # setb <check> <bucket>: change one check's bucket
