@@ -50,7 +50,7 @@ async function main([outDir, prefix]) {
   const browser = await chromium.launch();
   const images = {};
   for (const { heading, locale, suffix } of locales) {
-    // Light theme and a phone viewport, (docs/development.md).
+    // Light theme and a phone viewport (docs/development.md).
     const page = await browser.newPage({ locale, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     await page.goto(`${process.env.BASE_URL}/?theme=light&locale=${locale}`);
     await page.evaluate(() => document.fonts.ready);
