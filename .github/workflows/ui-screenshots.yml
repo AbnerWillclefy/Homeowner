@@ -7,6 +7,9 @@ name: ui-screenshots
 # Bedrock-only change under "### pt-BR" and "### English" (from the showcase), and a change to only Homeowner or Revenue
 # artboards under "### pt-BR" as Before (main's copy) and After of each state its props declare. The implement runner has no browser,
 # so agent pull requests arrived without them.
+# The shots also measure each pair's elements against the artboard on both sides (main's app and this pull request's, ADR 0030, ADR 0037):
+# a difference over 4px that is new or worse than on main fails the check, after the description is written. Overflow, axe and a fake
+# without an answer still stop the shots early.
 # When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
 # names below by prefix: rename a step only together with .github/scripts/ui-screenshots-fix.sh.
 on:
@@ -61,7 +64,8 @@ jobs:
           missing=false
           for h in "${headings[@]}"; do has_image "$(section "$h")" || missing=true; done
           shot=$(gh api "repos/$GITHUB_REPOSITORY/commits/screenshots/$HEAD_REF" --jq .commit.message 2>/dev/null || true)
-          if $missing || { grep -q "/screenshots/$HEAD_REF/auto-" <<<"$body" && [[ "$shot" != *"$HEAD_SHA"* ]]; }; then
+          # A head whose shots failed on a measured difference is shot again: an edit must not turn it green (the commit message says "measure: failed").
+          if $missing || [[ "$shot" == *"$HEAD_SHA"* && "$shot" == *"measure: failed"* ]] || { grep -q "/screenshots/$HEAD_REF/auto-" <<<"$body" && [[ "$shot" != *"$HEAD_SHA"* ]]; }; then
             echo "shoot=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -120,7 +124,10 @@ jobs:
           ARTBOARDS: ${{ steps.find.outputs.artboards }}
           BASE_URL: http://localhost:4175
           PLAYWRIGHT_DIR: ${{ runner.temp }}/pw/node_modules
+          # The scripts append the measured differences that fail the check here; the step fails on them once the description is written.
+          MEASURE_FAILURES: ${{ runner.temp }}/measure-failures.txt
         run: |
+          : > "$MEASURE_FAILURES"
           [[ "$APPS" == artboards ]] || npm ci
           case " $APPS " in *" revenue "*) revenue=true ;; *) revenue=false ;; esac
           case " $APPS " in *" web "*) web=true ;; *) web=false ;; esac
@@ -183,11 +190,18 @@ jobs:
           fi
 
           git -C "$shots" add -A
+          marker=(); [[ -s "$MEASURE_FAILURES" ]] && marker=(-m "measure: failed")
           git -C "$shots" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q --allow-empty -m "chore: $APPS screenshots for $HEAD_SHA"
+            commit -q --allow-empty -m "chore: $APPS screenshots for $HEAD_SHA" "${marker[@]}"
           git -C "$shots" push -q origin "HEAD:refs/heads/screenshots/$HEAD_REF"
           # Edits with this token start no new run, so the check below reads the description again.
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -F "body=@$RUNNER_TEMP/body.md" >/dev/null
+
+          # Last, so the description above has the table and the pictures the engineer needs. The log's tail holds these lines (ui-screenshots-fix.yml).
+          if [[ -s "$MEASURE_FAILURES" ]]; then
+            while IFS= read -r line; do echo "::error::measured difference: $line"; done < "$MEASURE_FAILURES"
+            exit 1
+          fi
 
       - name: Check the description has the screenshots it needs
         if: steps.find.outputs.files != '' || steps.find.outputs.artboards != ''
