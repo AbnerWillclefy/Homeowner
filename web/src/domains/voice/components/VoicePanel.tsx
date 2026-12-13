@@ -86,7 +86,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
           aria-label={t("voice.stop")}
           className="grid size-18 cursor-pointer place-items-center rounded-full border border-transparent bg-brand text-on-brand outline-none hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <Mic aria-hidden="true" className="size-8" />
+          <Mic aria-hidden="true" className="size-6" />
         </button>
       </div>
     ) : state.kind === "working" ? (
