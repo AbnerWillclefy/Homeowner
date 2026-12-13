@@ -433,3 +433,64 @@ func TestAQuestionThatUsesEveryToolChangesNothing(t *testing.T) {
 		t.Error("the database changed after a question that used every tool")
 	}
 }
+
+func TestThePromptAndTheMonthToolSayWhichAmountsAreSigned(t *testing.T) {
+	t.Parallel()
+	app, ana, _ := start(t)
+	// The fake Pluggy fixture has November rows that would mix into spentCents.
+	exec(t, app, "DELETE FROM finance_transactions WHERE user_id = (SELECT id FROM users WHERE email = 'ana@example.com')")
+	seed(t, app, "ana@example.com", "MERCADO CENTRAL", "expense", -12345)
+
+	results := callTools(t, app, ana, month("2026-11"))
+
+	req := app.Chat.Requests()[0]
+	var desc string
+	for _, tool := range req.Tools {
+		if tool.Name == "month" {
+			desc = tool.Description
+		}
+	}
+	if desc == "" {
+		t.Fatalf("no month tool among %d tools", len(req.Tools))
+	}
+	for name, text := range map[string]string{"system prompt": req.System, "month description": desc} {
+		if strings.Contains(strings.ToLower(text), "negative means money out") || strings.Contains(text, "negative is money out.") {
+			t.Errorf("%s still has the blanket rule: %s", name, text)
+		}
+		for _, field := range []string{"amountCents", "spentCents"} {
+			if field == "spentCents" && name == "system prompt" {
+				continue
+			}
+			if !strings.Contains(text, field) {
+				t.Errorf("%s does not mention %s", name, field)
+			}
+		}
+	}
+	if !strings.Contains(req.System, "negative Leftover") {
+		t.Errorf("system prompt does not say what a negative Leftover means: %s", req.System)
+	}
+
+	var got struct {
+		SpentCents int64
+		Categories []struct {
+			Category   string
+			SpentCents int64
+		}
+		Transactions []struct{ AmountCents int64 }
+	}
+	if err := json.Unmarshal([]byte(results[0].Content), &got); err != nil || len(got.Transactions) != 1 {
+		t.Fatalf("month = %.400s (%v), want one Transaction", results[0].Content, err)
+	}
+	if got.Transactions[0].AmountCents != -12345 || got.SpentCents != 12345 {
+		t.Errorf("amountCents = %d, spentCents = %d, want -12345 and 12345", got.Transactions[0].AmountCents, got.SpentCents)
+	}
+	var groceries int64
+	for _, c := range got.Categories {
+		if c.Category == "groceries" {
+			groceries = c.SpentCents
+		}
+	}
+	if groceries != 12345 {
+		t.Errorf("groceries spentCents = %d, want 12345", groceries)
+	}
+}
