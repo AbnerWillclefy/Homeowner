@@ -1,16 +1,36 @@
 name: scripts-test
 
 # Tests the pipeline scripts in .github/scripts, which decide what merges without a human.
+# A required check, so no workflow-level paths:; scripts-test-changes (changed-apps.sh) decides
+# whether it runs, for every file the tests read. See docs/agents/pr-risk.md.
 on:
   pull_request:
-    # Workflows too: the merge test checks the required checks against the workflow files
-    paths: [".github/scripts/**", ".github/workflows/**"]
 
 permissions:
   contents: read
 
+concurrency:
+  group: scripts-test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
+  scripts-test-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.apps.outputs.scripts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: apps
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: .github/scripts/changed-apps.sh "$BASE" >> "$GITHUB_OUTPUT"
+
   scripts-test:
+    needs: scripts-test-changes
+    # Runs when the changes job failed too, so a broken one cannot read as a skip
+    if: ${{ !cancelled() && (needs.scripts-test-changes.result != 'success' || needs.scripts-test-changes.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

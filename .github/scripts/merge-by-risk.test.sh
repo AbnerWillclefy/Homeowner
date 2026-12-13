@@ -50,7 +50,7 @@ reset() {
   jq -n --arg b "$(body low)" --arg sha "$head" \
     '{state: "OPEN", author: {login: "homeowner-agents"}, baseRefName: "main", isDraft: false,
       labels: [{name: "review-addressed"}], headRefOid: $sha, mergeable: "MERGEABLE", title: "t", url: "u", body: $b}' >"$fix/pr.json"
-  jq -n '[("backend-test", "web-typecheck", "web-e2e", "admin-typecheck", "infra-check", "bedrock-check", "revenue-check", "ui-screenshots", "stale-mentions", "claude-review")
+  jq -n '[("backend-test", "web-typecheck", "web-e2e", "admin-typecheck", "infra-check", "bedrock-check", "revenue-check", "scripts-test", "ui-screenshots", "stale-mentions", "claude-review")
           | {name: ., bucket: "pass", startedAt: "2026-01-01T10:00:00Z"}]
         + [{name: "pr-risk", bucket: "cancel", startedAt: "2026-01-01T10:00:00Z"},
            {name: "pr-risk", bucket: "pass", startedAt: "2026-01-01T10:05:00Z"}]' >"$fix/checks.json"
@@ -134,7 +134,7 @@ setb() { # setb <check> <bucket>: change one check's bucket
   jq --arg n "$1" --arg b "$2" 'map(if .name == $n then .bucket = $b else . end)' "$fix/checks.json" >"$fix/t" && mv "$fix/t" "$fix/checks.json"
 }
 reset; setb backend-test skipping; expect merged "a required check skipped counts as passed"
-reset; for c in backend-test web-typecheck web-e2e admin-typecheck infra-check bedrock-check revenue-check; do setb "$c" skipping; done; expect merged "every path-gated required check skipped"
+reset; for c in backend-test web-typecheck web-e2e admin-typecheck infra-check bedrock-check revenue-check scripts-test; do setb "$c" skipping; done; expect merged "every path-gated required check skipped"
 reset; setb backend-test skipping; setb web-e2e fail; expect kept "a skipped required check beside a failed one"
 reset; setb backend-test skipping; setb web-e2e pending; expect kept "a skipped required check beside a pending one"
 reset; setb backend-test skipping; jq '. + [{name: "backend-test-changes", bucket: "fail", startedAt: "2026-01-01T10:00:00Z"}]' "$fix/checks.json" >"$fix/t" && mv "$fix/t" "$fix/checks.json"
