@@ -191,7 +191,10 @@ export function measureBoxes(selectors) {
         .filter((el) => el.checkVisibility() && el.getClientRects().length > 0)
         .map((el) => {
           const r = el.getBoundingClientRect();
-          const box = { x: round(r.left), width: round(r.width), height: round(r.height), gap: previous === null ? null : round(r.top - previous) };
+          // .rv-phone__head carries the page inset as padding; the app's header sits inside it, so measure its content box.
+          const css = el.matches(".rv-phone__head") ? getComputedStyle(el) : null;
+          const pad = (k) => (css ? parseFloat(css[k]) : 0);
+          const box = { x: round(r.left + pad("paddingLeft")), width: round(r.width - pad("paddingLeft") - pad("paddingRight")), height: round(r.height - pad("paddingTop") - pad("paddingBottom")), gap: previous === null ? null : round(r.top - previous) };
           previous = r.bottom;
           return box;
         });
