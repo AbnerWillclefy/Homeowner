@@ -84,7 +84,7 @@ change "web/src/x/intervalPresets.ts=DELETE"
 expect "a deleted file name still mentioned" 1 "intervalPresets.ts${tab}docs/x.md:1"
 
 # filler makes ls-files output exceed the 64 KB pipe buffer, so an early-exit reader would SIGPIPE it
-filler=(); for i in $(seq 1 300); do filler+=("zz/$(printf 'f%.0s' $(seq 1 200))$i.txt=x"); done
+filler=(); for i in $(seq 1 800); do filler+=("zz/$(printf 'f%.0s' $(seq 1 200))$i.txt=x"); done
 start "a/api.ts=export const a = 1;" "b/api.ts=export const b = 1;" "docs/x.md=see api.ts" "${filler[@]}"
 change "a/api.ts=DELETE"
 expect "a deleted file whose name another file has is skipped" 0 ""
