@@ -35,8 +35,11 @@ export type VoiceState =
   | { kind: "idle" }
   | { kind: "listening" }
   | { kind: "working" }
-  /** The pending list is the conversation's. `partial`: part of the sentence was not understood. */
-  | { kind: "review"; partial: boolean }
+  /**
+   * The pending list is the conversation's. `partial`: part of the sentence was not understood, and `notUnderstood` are
+   * its words, quoted. They are not actions: never sent, never counted and never in the history.
+   */
+  | { kind: "review"; partial: boolean; notUnderstood: string[] }
   | { kind: "applying"; actions: PlainAction[] }
   | { kind: "results"; actions: PlainAction[]; results: SendResult[] }
   | { kind: "message"; message: VoiceMessage };
@@ -152,14 +155,14 @@ export function useVoice() {
       setRemaining(0);
     }
     if (result.kind !== "ok") return setState({ kind: "message", message: FAILED[result.kind] });
-    const { status, actions } = result.interpretation;
+    const { status, actions, notUnderstood } = result.interpretation;
     limitDay.current = result.interpretation.remaining === 0 ? today() : null;
     setRemaining(result.interpretation.remaining);
     if (status === "too_many") return setState({ kind: "message", message: "split" });
     if ((status !== "ok" && status !== "partial") || actions.length === 0) return setState({ kind: "message", message: "nothing" });
     // The reply replaces what was pending, and the turn it answers joins the history.
     setConversation((c) => reply(c, text, actions));
-    setState({ kind: "review", partial: status === "partial" });
+    setState({ kind: "review", partial: status === "partial", notUnderstood: status === "partial" ? notUnderstood : [] });
     dispatchTimer({ type: "reply", facts: factsFor(actions, status === "partial"), now: performance.now() });
   }
 
@@ -194,6 +197,8 @@ export function useVoice() {
 
   /** Removes one action from the reply; a running timer stops. */
   const removeAction = (index: number) => change("remove", (c) => remove(c, index));
+  /** Hides one quoted row. `partial` stays, so the gate and its reason stay: removing a quote is not consent to start a timer. */
+  const removeQuote = (index: number) => setState((s) => (s.kind === "review" ? { ...s, notUnderstood: s.notUnderstood.filter((_, i) => i !== index) } : s));
   /** Turns an action with several matches into the candidate the Resident picked. */
   const chooseCandidate = (index: number, candidate: number) => change("pick", (c) => choose(c, index, candidate));
   /** Resolves one person slot of a Completion to the Resident picked. */
@@ -257,7 +262,7 @@ export function useVoice() {
     setState({ kind: "results", actions: sent, results });
   }
 
-  return { state, timer, isOpen, remaining, heard, actions, residents, who, open, stop, close, remove: removeAction, choose: chooseCandidate, choosePerson: choosePersonOf, retry, confirm, pauseList, resume, cancelTimer };
+  return { state, timer, isOpen, remaining, heard, actions, residents, who, open, stop, close, remove: removeAction, removeQuote, choose: chooseCandidate, choosePerson: choosePersonOf, retry, confirm, pauseList, resume, cancelTimer };
 }
 
 export type Voice = ReturnType<typeof useVoice>;

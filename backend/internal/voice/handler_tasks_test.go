@@ -137,6 +137,28 @@ func TestTwoMatchingTasksAreCandidatesEachWithItsOwnKind(t *testing.T) {
 	}
 }
 
+func TestEveryTaskActionCarriesTheDayItOpened(t *testing.T) {
+	app, a, _, ids := planned(t)
+	opened := map[string]any{}
+	for _, key := range []string{"mine", "pool"} {
+		for _, tk := range apitest.TaskList(t, apitest.DayPlan(t, a).Body[key]) {
+			opened[tk["id"].(string)] = tk["windowStart"]
+		}
+	}
+	if opened[ids["One"]] == nil || opened[ids["One"]] == "" {
+		t.Fatalf("setup: windowStart = %v", opened)
+	}
+	say(app, taskTool("commit_task", ids["One"], ids["Five"]), taskTool("refuse_task", ids["Two"]))
+	as := actions(t, interpret(a, "go"))
+	cs := as[0].(map[string]any)["candidates"].([]any)
+	got := []map[string]any{cs[0].(map[string]any), cs[1].(map[string]any), as[1].(map[string]any)}
+	for i, task := range []string{ids["One"], ids["Five"], ids["Two"]} {
+		if got[i]["taskId"] != task || got[i]["openedOn"] != opened[task] {
+			t.Errorf("action %d = %v, want openedOn %v", i, got[i], opened[task])
+		}
+	}
+}
+
 func TestTaskAndChoreActionsShareTheFiveActionCap(t *testing.T) {
 	app, a, _, ids := planned(t)
 	say(app, taskTool("commit_task", ids["One"]), taskTool("refuse_task", ids["Two"]), taskTool("commit_task", ids["Five"]))

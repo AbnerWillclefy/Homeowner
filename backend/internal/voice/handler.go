@@ -125,8 +125,13 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "voice completions", err)
 		return
 	}
+	last, err := h.store.lastDone(ctx, home.ID)
+	if err != nil {
+		httpx.InternalError(w, h.log, "voice last completions", err)
+		return
+	}
 	sc := scene{chores: stored, tasks: taskRefs(view), residents: rs, speaker: identity.CurrentMembership(ctx).ResidentID,
-		today: today, heldBy: heldBy(view), recorded: recorded}
+		today: today, heldBy: heldBy(view), recorded: recorded, lastDone: last}
 
 	// Reserved after the reads and right before the call: a failed read costs
 	// nothing, a failed call costs one.
@@ -172,10 +177,10 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	st, actions := interpretCalls(toolCalls, sc)
+	st, actions, quotes := interpretCalls(toolCalls, transcript, sc)
 	ev.outcome, ev.sent, ev.accepted = "accepted", len(toolCalls), len(actions)
 	h.store.record(ctx, h.log, home.ID, h.model, ev)
-	httpx.WriteJSON(w, http.StatusOK, Response{Status: st, Actions: actions, Remaining: DailyLimit - calls})
+	httpx.WriteJSON(w, http.StatusOK, Response{Status: st, Actions: actions, Remaining: DailyLimit - calls, NotUnderstood: quotes})
 }
 
 // Allowance answers GET /home/voice: the calls left today, from the row

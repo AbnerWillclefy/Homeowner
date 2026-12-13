@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
@@ -284,5 +285,35 @@ func TestRecordCompletionWorksBeforeTheDayPlanExists(t *testing.T) {
 	say(app, rec([]string{id}, 0, []string{apitest.ResidentID(t, me)}))
 	if first(t, interpret(me, "x"))["request"] == nil {
 		t.Fatal("no request without a Day Plan")
+	}
+}
+
+func TestChoreCandidatesCarryTheirLastCompletion(t *testing.T) {
+	app, me := setup(t)
+	done, never := chore(t, me, "Dishes", 1), chore(t, me, "Laundry", 1)
+	self := apitest.ResidentID(t, me)
+	for _, on := range []string{"2026-03-01", "2026-03-03"} { // 3 days ago, then 1 day ago
+		if p := me.Post("/home/chores/"+done+"/completions", map[string]any{"on": on, "residentIds": []string{self}}); p.Status != http.StatusCreated {
+			t.Fatalf("setup record = %d %s", p.Status, p.Raw)
+		}
+	}
+	app.Clock.Set(apitest.StartTime.Add(40 * 24 * time.Hour)) // far beyond the 30-day read of recordedSince
+	say(app, rec([]string{done, never}, 0, []string{self}))
+	// lastDone is the Chore's, not the candidate's day: both candidates share the day asked for.
+	for _, tool := range []string{"record", "edit_chore"} {
+		if tool == "edit_chore" {
+			say(app, edit(map[string]any{"chore_ids": []string{done, never}, "baseEffort": 1}))
+		}
+		cs := first(t, interpret(me, "x"))["candidates"].([]any)
+		if len(cs) != 2 {
+			t.Fatalf("%s candidates = %v", tool, cs)
+		}
+		a, b := cs[0].(map[string]any), cs[1].(map[string]any)
+		if a["choreId"] != done || a["lastDone"] != "2026-03-03" {
+			t.Errorf("%s done candidate = %v, want lastDone 2026-03-03", tool, a)
+		}
+		if _, has := b["lastDone"]; b["choreId"] != never || has {
+			t.Errorf("%s never-done candidate = %v, want no lastDone", tool, b)
+		}
 	}
 }

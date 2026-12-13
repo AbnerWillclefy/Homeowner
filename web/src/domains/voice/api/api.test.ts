@@ -34,6 +34,19 @@ describe("parseInterpretation", () => {
     expect(parsed?.actions[0]).toMatchObject({ heldBy: [], alreadyRecorded: false });
   });
 
+  it("reads openedOn on a Task action and lastDone on a record or edit, and leaves them off when absent", () => {
+    const parsed = parseInterpretation(answer([{ ...task, openedOn: "2026-11-23" }, { ...record, lastDone: "2026-11-20" }, { ...edit, lastDone: "2026-11-21" }, task]));
+    expect(parsed?.actions[0]).toEqual({ kind: "refuse", taskId: "t1", choreName: "Mop", openedOn: "2026-11-23" });
+    expect(parsed?.actions[1]).toMatchObject({ kind: "record", lastDone: "2026-11-20" });
+    expect(parsed?.actions[2]).toMatchObject({ kind: "edit_chore", lastDone: "2026-11-21" });
+    expect(parsed?.actions[3]).not.toHaveProperty("openedOn");
+  });
+
+  it("reads notUnderstood, and none as an empty list", () => {
+    expect(parseInterpretation({ ...answer([record], "partial"), notUnderstood: ["a cozinha"] })?.notUnderstood).toEqual(["a cozinha"]);
+    expect(parseInterpretation(answer([record]))?.notUnderstood).toEqual([]);
+  });
+
   it("turns candidate records into a choice", () => {
     const [parsed] = parseInterpretation(answer([{ kind: "record", candidates: [record, { ...record, choreId: "c2" }] }]))?.actions ?? [];
     expect(parsed?.kind === "choice" && parsed.candidates.map((c) => c.kind === "record" && c.choreId)).toEqual(["c1", "c2"]);
@@ -56,6 +69,11 @@ describe("parseInterpretation", () => {
     ["a record slot that is not a list of strings", answer([{ ...record, people: [["r1"], [2]] }])],
     ["a record with people that is not a list of lists", answer([{ ...record, people: ["r1"] }])],
     ["a record whose heldBy holds a number", answer([{ ...record, heldBy: [1] }])],
+    ["a Task whose openedOn is not a string", answer([{ ...task, openedOn: 5 }])],
+    ["a record whose lastDone is not a string", answer([{ ...record, lastDone: 5 }])],
+    ["an edit whose lastDone is not a string", answer([{ ...edit, lastDone: 5 }])],
+    ["a notUnderstood holding a number", { ...answer([record], "partial"), notUnderstood: ["x", 1] }],
+    ["a notUnderstood that is not a list", { ...answer([record], "partial"), notUnderstood: "x" }],
     ["a record without a Chore id", answer([{ ...record, choreId: undefined }])],
     ["a task without an id", answer([{ ...task, taskId: undefined }])],
     ["candidates nested in candidates", answer([{ kind: "x", candidates: [{ kind: "x", candidates: [task] }] }])],
@@ -97,6 +115,12 @@ describe("interpret", () => {
         ],
       },
     ]);
+  });
+
+  it("keeps only the quoted words that are in the transcript it sent", async () => {
+    reply(Response.json({ ...answer([record], "partial"), notUnderstood: ["a cozinha inteira", "MODELTEXT"] }));
+    const result = await interpret("passei a cozinha inteira", "pt-BR", []);
+    expect(result.kind === "ok" && result.interpretation.notUnderstood).toEqual(["a cozinha inteira"]);
   });
 
   it("posts the transcript and locale as JSON", async () => {

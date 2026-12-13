@@ -222,18 +222,20 @@ test("Safari with Siri off says voice is unavailable and the mic is gone once th
 });
 
 test("the Resident is asked which Task, and Apply stays off until one is picked", async ({ page, baseURL, fakeApi }) => {
+  // The fake opens the Tasks around 2030-01-15, so the day words are the same on any run.
+  await page.clock.setFixedTime(new Date("2030-01-15T10:30:00-03:00"));
   await fakeRecognition(page, "complete the laundry");
   await launchApp(page, baseURL!);
   await mic(page).click();
   const dialog = page.getByRole("dialog", { name: "Voice command" });
   const confirm = dialog.getByRole("button", { name: /^Apply/ });
-  await expect(dialog.getByText("Accept Laundry")).toBeVisible();
-  await expect(dialog.getByText("Take Laundry")).toBeVisible();
+  await expect(dialog.getByText("Laundry · today")).toBeVisible();
+  await expect(dialog.getByText("Laundry · day before yesterday")).toBeVisible();
   await expect(confirm).toBeDisabled();
   // The timer waits while a pick is open, and says so.
   await expect(dialog.getByText("The timer waits while you choose")).toBeVisible();
   await expect(confirm).toHaveAccessibleDescription(/^The timer waits while you choose/);
-  await dialog.getByText("Take Laundry").click();
+  await dialog.getByText("Laundry · day before yesterday").click();
   await expect(confirm).toBeEnabled();
   await expect(dialog.getByText("Applies in 3 s", { exact: true }).first()).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Remove: Take Laundry" })).toBeVisible();
@@ -241,11 +243,13 @@ test("the Resident is asked which Task, and Apply stays off until one is picked"
 });
 
 test("an open pick has no remove button, and speaking again is the way out", async ({ page, baseURL }) => {
+  // The fake opens the Tasks around 2030-01-15, so the day words are the same on any run.
+  await page.clock.setFixedTime(new Date("2030-01-15T10:30:00-03:00"));
   await fakeRecognition(page, "complete the laundry");
   await launchApp(page, baseURL!);
   await mic(page).click();
   const dialog = page.getByRole("dialog", { name: "Voice command" });
-  await expect(dialog.getByText("Accept Laundry")).toBeVisible();
+  await expect(dialog.getByText("Laundry · today")).toBeVisible();
   await expect(dialog.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Say it again" })).toBeVisible();
 });
@@ -454,6 +458,22 @@ test.describe("pt-BR", () => {
     expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/chores")).toHaveLength(0);
     await apply.click();
     await expect(sheet(page).getByText(/ · feito$/)).toBeVisible();
+  });
+
+  test("a partial answer quotes the words not understood, which are not counted or sent, and removing the quote keeps the gate", async ({ page, baseURL, fakeApi }) => {
+    await fakeRecognition(page, "partial");
+    await open(page, baseURL);
+    await expect(sheet(page).getByText("Não entendi", { exact: true })).toBeVisible();
+    await expect(sheet(page).getByText("“partial”", { exact: true })).toBeVisible();
+    const apply = sheet(page).getByRole("button", { name: APPLY_1 });
+    await expect(apply).toBeVisible();
+    await sheet(page).getByRole("button", { name: "Remover: Não entendi “partial”" }).click();
+    await expect(sheet(page).getByText("“partial”", { exact: true })).toHaveCount(0);
+    await expect(sheet(page).getByText("Não entendi parte da frase. Confira antes de aplicar.")).toBeVisible();
+    await expect(apply).toBeVisible();
+    await apply.click();
+    await expect(sheet(page).getByText(/ · feito$/)).toHaveCount(1);
+    expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path !== "/home/voice/interpret").map((r) => r.path)).toEqual(["/home/chores/chore-1/completions"]);
   });
 
   test("a Chore action says it always asks, and Apply is described by it", async ({ page, baseURL }) => {

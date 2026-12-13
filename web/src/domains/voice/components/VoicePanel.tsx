@@ -9,7 +9,7 @@ import type { Voice, VoiceMessage } from "../hooks/useVoice";
 import { canConfirm, isRecorded, openSlots, slotOptions, toSend } from "../logic/candidates";
 import type { Gate } from "../logic/timer";
 import { failureKey } from "../logic/failure";
-import { actionLabel, actionRow, choiceAsk } from "../logic/label";
+import { actionLabel, actionRow, choiceAsk, pickOption } from "../logic/label";
 
 const MESSAGE: Record<VoiceMessage, MessageKey> = {
   nothing: "voice.nothing",
@@ -255,13 +255,19 @@ export function VoicePanel({ voice }: { voice: Voice }) {
               <li key={index} className={action.kind === "choice" || (action.kind === "record" && openSlots(action).length > 0) ? "flex flex-col" : undefined}>
                 {action.kind === "choice" ? (
                   <Pick ask={t(choiceAsk(action))}>
-                    {action.candidates.map((candidate, c) => (
-                      // Buttons, not radios: an arrow key in a radio group would pick, and a pick cannot be switched.
-                      <button key={c} type="button" className={PICK} onClick={() => voice.choose(index, c)}>
-                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label(candidate)}</span>
-                        <PickMark />
-                      </button>
-                    ))}
+                    {action.candidates.map((candidate, c) => {
+                      const { name, hint } = pickOption(candidate, t, locale, who);
+                      return (
+                        // Buttons, not radios: an arrow key in a radio group would pick, and a pick cannot be switched.
+                        <button key={c} type="button" className={PICK} onClick={() => voice.choose(index, c)}>
+                          <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
+                            {name}
+                            {hint && <span className="caption font-normal text-text-muted">{hint}</span>}
+                          </span>
+                          <PickMark />
+                        </button>
+                      );
+                    })}
                   </Pick>
                 ) : (
                   // The Completion of an open person is only the question, as "Com quem?" is drawn.
@@ -273,6 +279,23 @@ export function VoicePanel({ voice }: { voice: Voice }) {
                 )}
               </li>
             ))}
+            {review.notUnderstood.map((words, index) => {
+              const quote = t("voice.quote", { words });
+              return (
+                <li key={`${index}-${words}`}>
+                  <div className={ROW}>
+                    <span aria-hidden className={`${TILE} bg-surface-hover text-text-muted`}>
+                      <TriangleAlert className="size-4" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="body-strong">{t("voice.notUnderstood")}</span>
+                      <span className="caption text-text-muted [overflow-wrap:anywhere]">{quote}</span>
+                    </span>
+                    <RemoveButton label={t("voice.remove", { action: `${t("voice.notUnderstood")} ${quote}` })} onClick={() => voice.removeQuote(index)} />
+                  </div>
+                </li>
+              );
+            })}
           </List>
         )}
         {timer.kind === "stopped" && actions.length > 0 && <p role="status" className="body my-0 text-text-muted">{t("voice.timer.stoppedNote")}</p>}

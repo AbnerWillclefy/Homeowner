@@ -518,13 +518,77 @@ func TestTheModelsTextNeverReachesTheResponse(t *testing.T) {
 	chatty := trash()
 	chatty["note"] = "MODELTEXT"
 	say(app, create(trash()), call{"say", map[string]any{"text": "MODELTEXT"}}, create(chatty),
+		call{"not_understood", map[string]any{"words": "MODELTEXT"}},
 		edit(map[string]any{"chore_ids": []string{}, "name": "MODELTEXT"}))
 
 	r := interpret(me, "x")
-	if r.Body["status"] != "ok" || len(actions(t, r)) != 1 || strings.Contains(string(r.Raw), "MODELTEXT") {
+	if r.Body["status"] != "partial" || len(actions(t, r)) != 1 || strings.Contains(string(r.Raw), "MODELTEXT") {
 		t.Fatalf("response = %s", r.Raw)
 	}
 }
+
+func TestNotUnderstoodQuotesOnlyTheResidentsWords(t *testing.T) {
+	const said = "I folded the laundry and mopped the whole kitchen"
+	nu := func(words ...any) []call {
+		cs := []call{create(trash())}
+		for _, w := range words {
+			in := map[string]any{}
+			if w != nil {
+				in["words"] = w
+			}
+			cs = append(cs, call{"not_understood", in})
+		}
+		return cs
+	}
+	const mopped = "mopped the whole kitchen"
+	for _, c := range []struct {
+		name  string
+		calls []call
+		want  []any // nil: the field is absent
+	}{
+		{"exact span", nu(mopped), []any{mopped}},
+		{"trimmed of quotes and punctuation", nu("\u201c" + mopped + ".\u201d"), []any{mopped}},
+		{"model text", nu("MODELTEXT"), nil},
+		{"re-cased words", nu("Mopped the whole kitchen"), nil},
+		{"empty", nu(""), nil},
+		{"punctuation only", nu(" .\u201d "), nil},
+		{"no words", nu(nil), nil},
+		{"the same words twice", nu(mopped, mopped, "\""+mopped+"\""), []any{mopped}},
+		{"two spans", nu("folded the laundry", mopped), []any{"folded the laundry", mopped}},
+		{"only a history turn's words", nu("hung the curtains"), nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			app, me := setup(t)
+			say(app, c.calls...)
+			r := interpretWith(me, said, map[string]any{"transcript": "hung the curtains", "actions": []any{}})
+			if r.Body["status"] != "partial" || len(actions(t, r)) != 1 {
+				t.Fatalf("response = %s", r.Raw)
+			}
+			if got, has := r.Body["notUnderstood"]; !reflect.DeepEqual(c.want, got) && !(c.want == nil && !has) {
+				t.Fatalf("notUnderstood = %v, want %v: %s", got, c.want, r.Raw)
+			}
+		})
+	}
+	t.Run("at most five", func(t *testing.T) {
+		app, me := setup(t)
+		words := []any{"I", "folded", "the", "laundry", "and", "mopped"}
+		say(app, nu(words...)...)
+		r := interpret(me, said)
+		if got, _ := r.Body["notUnderstood"].([]any); len(got) != maxQuotes {
+			t.Fatalf("notUnderstood = %v, want %d", got, maxQuotes)
+		}
+	})
+	t.Run("alone it is nothing understood and sends no field", func(t *testing.T) {
+		app, me := setup(t)
+		say(app, call{"not_understood", map[string]any{"words": mopped}})
+		r := interpret(me, said)
+		if _, has := r.Body["notUnderstood"]; r.Body["status"] != "nothing_understood" || has {
+			t.Fatalf("response = %s", r.Raw)
+		}
+	})
+}
+
+const maxQuotes = 5
 
 func TestAnEditNamesTheChoreFromTheStoreNotTheModel(t *testing.T) {
 	app, me := setup(t)
