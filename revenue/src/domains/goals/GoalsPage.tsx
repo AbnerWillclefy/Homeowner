@@ -11,6 +11,7 @@ import { LeftoverCard } from "./components/LeftoverCard";
 import { ReserveCard } from "./components/ReserveCard";
 import { useMoney } from "./hooks/useMoney";
 import { useSavings } from "./hooks/useSavings";
+import { BODY_GRID } from "../../shared/grid";
 
 type Open = { goal: SavingsGoal | null } | null;
 
@@ -45,7 +46,7 @@ export function GoalsPage() {
         <EmptyState icon={Target} kind="no-results" title={t("goals.error.title")} message={t("goals.error.message")} action={{ label: t("goals.error.retry"), onClick: reload }} />
       ) : (
         <>
-          <div className="grid gap-6 desktop:grid-cols-12">
+          <div className={BODY_GRID}>
             <ContributionCard savings={data} save={saveContribution} className={data.leftover ? "desktop:col-span-8" : "desktop:col-span-12"} />
             {data.leftover && <LeftoverCard leftover={data.leftover} className="desktop:col-span-4" />}
             <ReserveCard savings={data} save={saveReserve} where={serving("reserve")} className="desktop:col-span-4" />

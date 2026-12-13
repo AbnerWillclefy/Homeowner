@@ -18,6 +18,7 @@ import { monthKey, useTransactions, type EditOutcome } from "./hooks/useTransact
 import { applyEdit, undoFor } from "./logic/edit";
 import { filterRows, type Filter, isFiltered, NO_FILTER } from "./logic/filter";
 import { sourceCount, totalsOf } from "./logic/totals";
+import { BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -92,7 +93,7 @@ export function TransactionsPage() {
       {/* While the panel is open the refusal shows inside it. */}
       {!editing && refused && <Banner tone="danger">{t(refused.outcome === "failed" ? "tx.edit.failed" : "tx.edit.noteTooLong")}</Banner>}
 
-      <div className="grid gap-6 desktop:grid-cols-12">
+      <div className={BODY_GRID}>
         {desktop && data && all.length > 0 && (
           <TotalsRow totals={totals} reviewing={filter.uncategorised} onReview={() => setFilter({ ...filter, ...(filter.uncategorised ? { uncategorised: false } : { uncategorised: true, type: "all", category: "all" }) })} />
         )}

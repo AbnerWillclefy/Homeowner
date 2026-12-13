@@ -12,6 +12,7 @@ import { ShoppingRows } from "./components/ShoppingRows";
 import { useShoppingList } from "./hooks/useShoppingList";
 import { readChecked, writeChecked } from "./logic/checked";
 import { pruneChecked } from "./logic/list";
+import { BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -78,7 +79,7 @@ export function ShoppingListPage() {
 
       {notice && <Banner tone="danger">{t(notice === "gone" ? "list.gone" : "list.failed")}</Banner>}
 
-      <div className="grid gap-6 desktop:grid-cols-12 desktop:items-start">
+      <div className={`${BODY_GRID} desktop:items-start`}>
         {loading ? (
           <Card aria-busy="true" aria-label={t("list.loading")} className="desktop:col-span-12">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}

@@ -14,6 +14,7 @@ import { useNetWorth } from "./hooks/useNetWorth";
 import { useRowNames } from "./hooks/useRowNames";
 import { partWidths, seriesChange } from "./logic/parts";
 import { RANGES, rangeFromParam, startsLate } from "./logic/range";
+import { BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -63,7 +64,7 @@ export function NetWorthPage() {
       ) : !today || data.series.length === 0 ? (
         <EmptyState icon={Landmark} title={t("netWorth.empty.title")} message={t("netWorth.empty.message")} />
       ) : (
-        <div className="grid gap-4 desktop:gap-6 desktop:grid-cols-12">
+        <div className={BODY_GRID}>
           <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-12">
             <CardContent className="gap-4">
               <div className="flex flex-wrap items-start justify-between gap-4 max-desktop:flex-col max-desktop:items-stretch">
