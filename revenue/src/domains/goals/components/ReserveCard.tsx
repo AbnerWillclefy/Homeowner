@@ -23,6 +23,7 @@ export function ReserveCard({ savings, save, where, className }: { savings: Savi
   const wasOpen = useRef(false);
   const cleared = useRef(false);
   const target = savings.reserveTargetCents;
+  const noTarget = target === null;
   const desktop = useMediaQuery("(min-width: 1024px)");
   // The sheet opens from a menu item that is gone by the time it closes, so focus would fall to the page.
   useEffect(() => {
@@ -31,11 +32,11 @@ export function ReserveCard({ savings, save, where, className }: { savings: Savi
   }, [open]);
   // Clearing swaps the menu for "Set a target" once the refetch lands, which can be after the sheet has closed.
   useEffect(() => {
-    if (target === null && cleared.current) {
+    if (noTarget && cleared.current) {
       cleared.current = false;
       setButton.current?.focus();
     }
-  }, [target === null]);
+  }, [noTarget]);
   const { savedCents: saved, monthCents } = savings.reserve;
   const money = useMoney();
   const when = whenOf({ ...savings.reserve, targetCents: target ?? 0 });

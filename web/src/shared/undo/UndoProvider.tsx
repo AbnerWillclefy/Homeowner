@@ -26,7 +26,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       setState(next.state);
       for (const effect of next.effects) run(effect);
     },
-    // `run` only reads `toast`, `toastOf` and `dispatch`, both stable, so it is not a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run reads only refs, dispatch and the stable toast
     [],
   );
 
