@@ -1,5 +1,5 @@
-// Package httpx holds the JSON helpers every handler shares: writing a body or
-// an error, and reading a bounded body.
+// Package httpx holds the helpers every handler shares: writing a body or an
+// error, reading a bounded body, and logging an error without its data.
 package httpx
 
 import (
@@ -7,6 +7,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // WriteJSON writes v as the JSON body with status.
@@ -21,10 +24,28 @@ func WriteError(w http.ResponseWriter, status int, msg string) {
 	WriteJSON(w, status, map[string]string{"error": msg})
 }
 
-// InternalError logs err under what and answers a bare 500, so no detail
-// reaches the caller.
+// SafeErr is err's text fit for the logs: a database message can quote a
+// Resident's value, so a Postgres error, wrapped or joined, becomes its code
+// and the names of its table, column and constraint, and the rest of the text
+// is dropped.
+func SafeErr(err error) string {
+	var pg *pgconn.PgError
+	if !errors.As(err, &pg) {
+		return err.Error()
+	}
+	parts := []string{"database error " + pg.Code}
+	for _, f := range [][2]string{{"table", pg.TableName}, {"column", pg.ColumnName}, {"constraint", pg.ConstraintName}} {
+		if f[1] != "" {
+			parts = append(parts, f[0]+"="+f[1])
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// InternalError logs err, redacted by SafeErr, under what and answers a bare
+// 500, so no detail reaches the caller.
 func InternalError(w http.ResponseWriter, log *slog.Logger, what string, err error) {
-	log.Error(what, "error", err.Error())
+	log.Error(what, "error", SafeErr(err))
 	WriteError(w, http.StatusInternalServerError, "internal error")
 }
 
