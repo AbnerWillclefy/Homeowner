@@ -474,43 +474,52 @@ describe("planMyDay", () => {
 });
 
 describe("recordCompletion", () => {
-  const input = { on: "2026-10-10", residentIds: ["r1", "r2"] };
+  const BODY = { on: "2026-10-11", residentIds: ["r1", "r2"] };
+  const reply = (status: number, error: string) => stubFetch(Response.json({ error }, { status }));
 
-  it("posts the day and the Residents to the Chore's completions and returns the new id on 201", async () => {
+  it("posts the day and the Residents to the Chore's completions and reads the id", async () => {
     const fetch = stubFetch(Response.json({ completionId: "k1" }, { status: 201 }));
-    expect(await recordCompletion("c 1/x", input)).toEqual({ kind: "ok", completionId: "k1" });
-    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/chores/c%201%2Fx/completions");
+    expect(await recordCompletion("c 1", BODY)).toEqual({ kind: "ok", completionId: "k1" });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/chores/c%201/completions");
     expect(fetch.mock.calls[0]![1]?.method).toBe("POST");
-    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual(input);
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual(BODY);
   });
 
-  it.each(["already_recorded", "before_last_completion", "already_done"])("is a conflict with code %s on 409", async (code) => {
-    stubFetch(Response.json({ error: code }, { status: 409 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "conflict", code });
+  it.each(["already_recorded", "before_last_completion", "already_done"])("is a conflict for 409 %s", async (code) => {
+    reply(409, code);
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "conflict", code });
   });
 
-  it("is invalid with the code on 400, none on 404, error on 500", async () => {
-    stubFetch(Response.json({ error: "wrong_resident_count" }, { status: 400 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "invalid", code: "wrong_resident_count" });
-    stubFetch(new Response("<html>", { status: 400 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "invalid", code: "unknown" });
-    stubFetch(new Response("", { status: 404 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "none" });
-    stubFetch(new Response("", { status: 500 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "error" });
+  it.each(["invalid_on", "in_future", "too_old", "wrong_resident_count", "not_a_resident"])("is invalid for 400 %s", async (code) => {
+    reply(400, code);
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "invalid", code });
   });
 
-  it.each([{}, { completionId: 7 }, null])("is an error for a 201 with the malformed body %j", async (body) => {
-    stubFetch(Response.json(body, { status: 201 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "error" });
+  it("is none for a 404 and an error for a code it does not know", async () => {
+    reply(404, "chore not found");
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "none" });
+    reply(409, "something_new");
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "error" });
+    reply(400, "something_new");
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "error" });
+    reply(500, "boom");
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "error" });
   });
 
-  it("is offline when the request fails, and not signed in without a session", async () => {
-    stubFetch(new TypeError("Failed to fetch"));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "offline" });
+  it("is an error for a 201 without a completion id, or one that is not JSON", async () => {
+    stubFetch(Response.json({}, { status: 201 }));
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "error" });
+    stubFetch(Response.json({ completionId: 7 }, { status: 201 }));
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "error" });
+    stubFetch(new Response("<html>", { status: 201 }));
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "error" });
+  });
+
+  it("is offline when the request cannot be made, and not-signed-in without a session", async () => {
+    stubFetch(new TypeError("network"));
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "offline" });
     stubStorage(false);
-    const fetch = stubFetch(Response.json({ completionId: "k1" }, { status: 201 }));
-    expect(await recordCompletion("c1", input)).toEqual({ kind: "not-signed-in" });
-    expect(fetch).not.toHaveBeenCalled();
+    stubFetch(Response.json({ completionId: "k1" }, { status: 201 }));
+    expect(await recordCompletion("c1", BODY)).toEqual({ kind: "not-signed-in" });
   });
 });

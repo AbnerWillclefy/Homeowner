@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OPENERS } from "./openers";
 import { AXE_EXEMPT, captionOf, changedArtboards, MAX_AXE_EXEMPT, MAX_EXEMPT, OVERFLOW_EXEMPT, SCREENS, STATES, type Screen } from "./screens";
@@ -16,7 +16,7 @@ describe("the artboard mapping", () => {
 
   it("gives every state an opener, and uses only known states", () => {
     expect(Object.keys(OPENERS).sort()).toEqual([...STATES].sort());
-    const used = screens.flatMap((s) => (s.state ? [s.state] : []));
+    const used = screens.flatMap((s) => [...(s.state ? [s.state] : []), ...Object.values(s.views ?? {}).flatMap((v) => (v.state ? [v.state] : []))]);
     expect(used.length).toBeGreaterThan(0);
     for (const state of used) expect(STATES).toContain(state);
   });
@@ -29,6 +29,17 @@ describe("the artboard mapping", () => {
   it("shoots the edit Sheets and their Toast from the Histórico on Lar", () => {
     for (const name of ["EditCompletionSheet", "EditCompletionPair", "HistoryToast"]) {
       expect(SCREENS[name], name).toMatchObject({ path: "/home", domains: ["residents", "home"], state: expect.any(String) });
+    }
+  });
+
+  it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
+    const withViews = screens.filter((s) => s.views);
+    expect(withViews.map((s) => s.name)).toEqual(["TaskSheet", "VoiceSheet"]);
+    for (const s of withViews) {
+      const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
+      const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];
+      expect(Object.keys(s.views!).length).toBeGreaterThan(0);
+      for (const view of Object.keys(s.views!)) expect(declared, `${s.name}: ${view}`).toContain(view);
     }
   });
 

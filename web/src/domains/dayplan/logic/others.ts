@@ -10,6 +10,8 @@ export interface OtherRow {
   state: "done" | "committed" | "proposed";
   /** An instant for a done Task; null for an open one. */
   completedAt: string | null;
+  /** The open Task, to open its Sheet; absent on a done row, which opens its Resident's page. */
+  task?: PlanTask;
 }
 
 /** Every other Resident's Tasks as one list: done first, oldest first, then the open ones in the plan's order. A two-person Task is one row. */
@@ -22,7 +24,7 @@ export function otherRows(others: ResidentTasks[]): OtherRow[] {
   };
   for (const other of others) {
     for (const d of other.done as OtherDone[]) add(d.id, other.residentId, { choreName: d.choreName, category: d.category, state: "done", completedAt: d.completedAt });
-    for (const t of other.tasks as PlanTask[]) add(t.id, other.residentId, { choreName: t.choreName, category: t.category, state: t.committed ? "committed" : "proposed", completedAt: null });
+    for (const t of other.tasks as PlanTask[]) add(t.id, other.residentId, { choreName: t.choreName, category: t.category, state: t.committed ? "committed" : "proposed", completedAt: null, task: t });
   }
   const all = [...rows.values()];
   const done = all.filter((r) => r.state === "done").sort((a, b) => Date.parse(a.completedAt!) - Date.parse(b.completedAt!));

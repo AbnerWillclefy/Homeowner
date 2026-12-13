@@ -39,10 +39,10 @@
 <sc-if value="{{plain}}" hint-placeholder-val="{{ true }}">
 <div class="hm-sheet__head">
 <div class="hm-row" style="gap: 16px; min-width: 0"><span class="br-chore__icon br-chore__icon--lg" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-lg ri-kitchen" aria-hidden="true"></i></span><div class="hm-stack" style="gap: 0"><h1 id="t-title" class="hm-sheet__title">{{t.chore}}</h1><span class="hm-muted">{{sub}}</span></div></div>
-<div class="hm-row"><button class="br-iconbtn br-iconbtn--sm" aria-label="{{t.more}}" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}"><i class="ri ri-more" aria-hidden="true"></i></button><a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="hm-row" style="gap: 16px"><button class="br-iconbtn br-iconbtn--sm" aria-label="{{t.more}}" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}"><i class="ri ri-more" aria-hidden="true"></i></button><a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></a></div>
 </div>
 <sc-if value="{{showMenu}}" hint-placeholder-val="{{ false }}">
-<div class="br-menu" role="menu" style="position: absolute; right: 16px; top: 64px; z-index: 2">
+<div class="br-menu" role="menu" style="position: absolute; right: 64px; top: 64px; z-index: 2">
 <sc-if value="{{other}}" hint-placeholder-val="{{ false }}">
 <button class="br-menu__item" role="menuitem" onClick="{{openPicker}}"><i class="ri ri-circle-check" aria-hidden="true"></i>{{t.record}}</button>
 </sc-if>
@@ -77,7 +77,7 @@
 <div class="br-banner" role="status"><i class="ri ri-circle-check" aria-hidden="true" style="color: var(--positive)"></i><span class="br-banner__text">{{recordedText}}</span></div>
 </sc-if>
 <sc-if value="{{errored}}" hint-placeholder-val="{{ false }}">
-<div class="br-banner" role="alert"><i class="ri ri-alert" aria-hidden="true" style="color: var(--warning)"></i><span class="br-banner__text">{{t.already}}</span></div>
+<div class="br-banner br-banner--warning" role="status"><i class="ri ri-alert" aria-hidden="true" style="color: var(--warning)"></i><span class="br-banner__text">{{t.already}}</span></div>
 </sc-if>
 </div>
 </sc-if>

@@ -60,6 +60,74 @@ async function openHistory(page: Page): Promise<void> {
   await opened(page);
 }
 
+/** Ana's open Task in "Dos outros": its row opens the Task's Sheet. */
+async function openOthersTask(page: Page): Promise<void> {
+  await page.getByRole("listitem").filter({ hasText: "Lavar a louça" }).getByRole("button").first().click();
+  await opened(page);
+}
+
+/** The Task's ⋯ menu, and its "Registrar conclusão": the Sheet's "Quem fez?" step. */
+async function openWhoDidIt(page: Page): Promise<void> {
+  await openOthersTask(page);
+  await page.getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].split("{")[0]}`) }).click();
+  await page.getByRole("menuitem", { name: ptBR["dayplan.action.markDone"], exact: true }).click();
+  await dialog(page).getByRole("heading", { name: ptBR["dayplan.markDone.who"] }).waitFor();
+  await opened(page);
+}
+
+/** "Salvar" in "Quem fez?": back on the Task's step, with what happened in the footer. */
+async function saveWhoDidIt(page: Page): Promise<void> {
+  await button(page, ptBR["dayplan.markDone.save"]).click();
+  await dialog(page).getByRole("heading", { name: "Lavar a louça" }).waitFor();
+  await opened(page);
+}
+
+const completion = (choreId: string, choreName: string) => ({ kind: "record", choreId, choreName, on: "2030-01-15", people: [["resident-1"]] });
+/** VoiceSheet.dc.html's main sentence and its three actions. */
+const SPOKEN = "Dobrei a roupa e lavei a louça, e não vou tirar o lixo hoje.";
+const THREE = [
+  completion("roupa", "Dobrar a roupa"),
+  completion("louca", "Lavar a louça"),
+  { kind: "refuse", taskId: "task-lixo", choreName: "Tirar o lixo", request: { method: "POST", path: "/home/tasks/task-lixo/refuse" } },
+];
+
+/** Opens the voice Sheet with a microphone that hears `words` at once, or fails with the browser's `error`. The page's own recognition hears nothing. */
+async function speak(page: Page, heard: { words: string } | { error: string }): Promise<void> {
+  await page.evaluate((said) => {
+    class Heard {
+      lang = "";
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          if ("error" in said) return this.onerror?.(said);
+          this.onresult?.({ results: [[{ transcript: said.words }]] });
+          this.onend?.();
+        });
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Heard, webkitSpeechRecognition: Heard });
+  }, heard);
+  await button(page, ptBR["voice.mic"]).click();
+}
+
+/** Answers the next interpret calls, as the API would. */
+const answer = (page: Page, status: number, body: unknown) =>
+  page.route("**/home/voice/interpret", (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
+
+/** The voice Sheet's reply to `words`: these actions, with the footer's "Falar de novo" in. */
+const replied = (words: string, actions: unknown[]) => async (page: Page) => {
+  await answer(page, 200, { status: "ok", actions, remaining: 4 });
+  await speak(page, { words });
+  await button(page, ptBR["voice.again"]).waitFor();
+  await opened(page);
+};
+
+const apply = (page: Page) => button(page, ptBR["voice.confirm"].replace("{count}", "3")).click();
+
 /** The Corrigir conclusão Sheet of one entry of the open Histórico. */
 async function openEdit(page: Page, chore: string): Promise<void> {
   await dialog(page).getByRole("button", { name: new RegExp(`^${chore}`) }).click();
@@ -93,12 +161,84 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await page.locator("article h3 button").first().click();
     await opened(page);
   },
+  // The ⋯ menu open, as the artboard draws it.
+  "other-menu": async (page) => {
+    await openOthersTask(page);
+    await page.getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].split("{")[0]}`) }).click();
+    // The open menu hides the Sheet behind it from the accessibility tree, so `opened` cannot see the dialog: wait for the item, then for the Sheet to stop.
+    await page.getByRole("menuitem", { name: ptBR["dayplan.action.markDone"], exact: true }).waitFor();
+    await page.evaluate(settle);
+  },
+  "other-picker": openWhoDidIt,
+  // Bia is unchecked: one of the two the Chore takes, so Salvar waits and says so.
+  "other-picker-blocked": async (page) => {
+    await openWhoDidIt(page);
+    await dialog(page).getByRole("checkbox", { name: /^Bia/ }).click();
+    await dialog(page).getByText(ptBR["dayplan.markDone.more"].replace("{n}", "1")).waitFor();
+    await opened(page);
+  },
+  "other-done": async (page) => {
+    await openWhoDidIt(page);
+    await saveWhoDidIt(page);
+  },
+  // The record route answers already_recorded, as when someone else got there first.
+  "other-error": async (page) => {
+    await page.route("**/home/chores/*/completions", (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "already_recorded" }) }));
+    await openWhoDidIt(page);
+    await saveWhoDidIt(page);
+  },
   streak: async (page) => {
     await button(page, /^Sequência: /).click();
     await opened(page);
   },
   voice: async (page) => {
     await button(page, ptBR["voice.mic"]).click();
+    await opened(page);
+  },
+  "voice-interpreting": async (page) => {
+    await page.route("**/home/voice/interpret", () => {}); // never answered
+    await speak(page, { words: SPOKEN });
+    await dialog(page).getByText(SPOKEN).waitFor();
+    await opened(page);
+  },
+  "voice-chore": replied("Cria o Afazer regar as plantas, toda semana.", [
+    {
+      kind: "create_chore",
+      choreName: "Regar as plantas",
+      request: { method: "POST", path: "/home/chores", body: { name: "Regar as plantas", category: "outdoor", demands: [], baseEffort: 2, importance: "normal", people: 1, intervalDays: 7, allowedWeekdays: [], buildsUp: false } },
+    },
+  ]),
+  "voice-applying": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await page.route("**/home/chores/*/completions", () => {}); // never answered
+    await apply(page);
+    await button(page, ptBR["voice.applying"]).waitFor();
+    await opened(page);
+  },
+  // The second is refused, so the card shows a done row, a failed one with its reason and a done one.
+  "voice-results": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await page.route("**/home/chores/louca/completions", (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "before_last_completion" }) }));
+    await apply(page);
+    await dialog(page).getByText(ptBR["voice.results.restart"]).waitFor();
+    await page.mouse.move(0, 0); // off "Fechar", which took the place of "Aplicar"
+    await opened(page);
+  },
+  "voice-error-model": async (page) => {
+    await answer(page, 504, { error: "timeout" });
+    await speak(page, { words: SPOKEN });
+    await dialog(page).getByText(ptBR["voice.failed"]).waitFor();
+    await opened(page);
+  },
+  "voice-error-limit": async (page) => {
+    await answer(page, 429, { error: "voice_daily_limit" });
+    await speak(page, { words: SPOKEN });
+    await dialog(page).getByText(ptBR["voice.limit"]).waitFor();
+    await opened(page);
+  },
+  "voice-error-device": async (page) => {
+    await speak(page, { error: "not-allowed" });
+    await dialog(page).getByText(ptBR["voice.permission"]).waitFor();
     await opened(page);
   },
   "invite-rating": join,

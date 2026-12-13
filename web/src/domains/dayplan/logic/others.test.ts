@@ -19,6 +19,12 @@ describe("otherRows", () => {
     expect(rows[0]!.residentIds).toEqual(["ana", "bia"]);
   });
 
+  it("carries the open Task on its row, and nothing on a done one", () => {
+    const rows = otherRows([ana([task("o1")], [doneAt("d1", "08:40")])]);
+    expect(rows.find((r) => r.id === "d1")!.task).toBeUndefined();
+    expect(rows.find((r) => r.id === "o1")!.task).toEqual(task("o1"));
+  });
+
   it("is empty when nobody else has anything", () => {
     expect(otherRows([ana([], [])])).toEqual([]);
   });

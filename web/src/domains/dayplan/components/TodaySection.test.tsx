@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, type ComponentProps } from "react";
+import { act, createElement, useState, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,16 @@ import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
 import type { DayPlan } from "../api/api";
 import { dayPlan, task } from "../testing/fixtures";
 import { TodaySection } from "./TodaySection";
+
+// The real Sheet needs a query client and vaul; this test is about OthersList keeping it mounted.
+// Its own state, so a remount shows as a new number.
+const counter = vi.hoisted(() => ({ mounts: 0 }));
+vi.mock("./OtherTaskSheet", () => ({
+  OtherTaskSheet: () => {
+    const [n] = useState(() => ++counter.mounts);
+    return createElement("div", { "data-slot": "sheet" }, `mount ${n}`);
+  },
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
@@ -79,12 +89,15 @@ const rows = () => [...container.querySelectorAll('[data-slot="row"]')];
 const button = (name: RegExp) => [...container.querySelectorAll("button")].find((b) => name.test(b.getAttribute("aria-label") ?? b.textContent ?? ""));
 
 describe("TodaySection other Residents", () => {
-  it("is one list with a row per Task, done first, each linking to its Resident, and the progress at the end of the heading", () => {
+  it("is one list with a row per Task, done first, a done one linking to its Resident and an open one opening its Sheet, and the progress at the end of the heading", () => {
     show(dayPlan({ others: [{ residentId: "ana", tasks: [task("t1")], done: [done("d1", "08:40")] }] }));
     expect(container.textContent).toContain("From others");
     expect(container.textContent).toContain("Ana · 1 of 2 done");
-    const others = rows().filter((r) => r.querySelector('a[href="/home/residents/ana"]'));
+    const others = rows().filter((r) => r.textContent?.includes("Ana"));
     expect(others.map((r) => r.textContent)).toEqual([expect.stringContaining("Done d1"), expect.stringContaining("Chore t1")]);
+    expect(others[0]!.querySelector('a[href="/home/residents/ana"]')).not.toBeNull();
+    expect(others[1]!.querySelector("a")).toBeNull();
+    expect(others[1]!.querySelector("button")).not.toBeNull();
   });
 
   it("sums the progress without a name for two or more Residents", () => {
@@ -104,6 +117,18 @@ describe("TodaySection other Residents", () => {
     ] }));
     const named = rows().filter((r) => r.textContent?.includes("Ana and Bia"));
     expect(named).toHaveLength(1);
+  });
+
+  it("keeps the open Sheet when its Task leaves the list", () => {
+    show(dayPlan({ others: [{ residentId: "ana", tasks: [task("t1")], done: [] }] }));
+    act(() => button(/Chore t1/)!.click());
+    expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    const before = document.querySelector('[data-slot="sheet"]')?.textContent;
+    // Recorded only for you: the Task is no longer anyone else's.
+    show(dayPlan({ others: [] }));
+    expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    // The same instance, so its "Registrado para …" outcome survives.
+    expect(document.querySelector('[data-slot="sheet"]')?.textContent).toBe(before);
   });
 
   it("has no section when nobody else has anything", () => {

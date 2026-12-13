@@ -62,6 +62,24 @@ function plan(done: boolean): DayPlan {
   };
 }
 
+/**
+ * TaskSheet.dc.html's "other" views: Lavar a louça is Ana's, not yours, and Bia is the Home's third Resident, listed in the
+ * picker's order (Ana, Bia, Abner). `two`: the Chore takes two people and Ana and Bia hold it.
+ */
+function withOthersTask(state: FakeState, two: boolean): void {
+  const dayPlan = state.dayPlan!;
+  const louca = dayPlan.mine.find((t) => t.choreId === "louca")!;
+  dayPlan.mine = dayPlan.mine.filter((t) => t !== louca);
+  const held = (partner: string) => ({ ...louca, committed: false, ...(two && { people: 2, with: [partner] }) });
+  dayPlan.others[0]!.tasks.unshift(held("resident-3"));
+  if (two) {
+    dayPlan.others.push({ residentId: "resident-3", tasks: [held("resident-2")], done: [] });
+    state.chores.find((c) => c.id === "louca")!.people = 2;
+  }
+  const [you, ana] = state.residents!;
+  state.residents = [ana!, { id: "resident-3", you: false, name: "Bia", photoUrl: null, joinedAt: "2029-09-10" }, you!];
+}
+
 /** The FakeState a screen is shot with: the household above, shaped by what its `data` asks for. */
 export function pairsHome(data: Data = "default", stored?: string): FakeState {
   const state = signedInResident();
@@ -116,6 +134,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     louca.with = [{ id: "resident-1", name: "Abner" }];
   }
   state.dayPlan = plan(data === "done");
+  if (data === "other-task" || data === "other-task-two") withOthersTask(state, data === "other-task-two");
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"
   state.streakTodayGrew = data === "done";
