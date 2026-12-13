@@ -273,7 +273,7 @@ A pull request that changes `revenue/` gets the whole screen at 375px under `###
 
 ### Bedrock-only pull requests
 
-A pull request that changes only `bedrock/src` or `bedrock/showcase` gets the changed showcase sections (`.github/scripts/bedrock-screenshots.mjs`) at 390x844 in the light theme, as a Resident sees it by default, in both locales: pt-BR under `### pt-BR` and English under `### English`. There is no Before column.
+A pull request that changes only `bedrock/src` or `bedrock/showcase` gets the changed showcase sections (`.github/scripts/bedrock-screenshots.mjs`) at 390x844 in the light theme, in both locales: pt-BR under `### pt-BR` and English under `### English`. There is no Before column.
 
 ### Spacing grid
 
