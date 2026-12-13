@@ -126,7 +126,25 @@ const replied = (words: string, actions: unknown[]) => async (page: Page) => {
   await opened(page);
 };
 
-const apply = (page: Page) => button(page, ptBR["voice.confirm"].replace("{count}", "3")).click();
+/** "Aplicar agora · 3": the countdown is running, so the button says now. */
+const apply = (page: Page) => button(page, ptBR["voice.now"].replace("{count}", "3")).click();
+
+/** Holds the time the countdown reads (`performance.now`) where it stands, so every shot shows the same seconds and nothing is ever applied. The page's other timers keep running, which axe and the shot need. */
+const freeze = (page: Page) =>
+  page.evaluate(() => {
+    const now = performance.now();
+    performance.now = () => now;
+  });
+
+const record = (choreId: string, choreName: string, on: string, people: string[][], extra: object = {}) => ({ kind: "record", choreId, choreName, on, people, heldBy: [], alreadyRecorded: false, ...extra });
+const TODAY_ISO = "2030-01-15";
+const YESTERDAY = "2030-01-14";
+
+/** A reply with the countdown running, frozen. */
+const counting = (words: string, actions: unknown[]) => async (page: Page) => {
+  await replied(words, actions)(page);
+  await freeze(page);
+};
 
 /** The Corrigir conclusão Sheet of one entry of the open Histórico. */
 async function openEdit(page: Page, chore: string): Promise<void> {
@@ -201,6 +219,40 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await dialog(page).getByText(SPOKEN).waitFor();
     await opened(page);
   },
+  "voice-running": counting(SPOKEN, THREE),
+  "voice-paused": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await dialog(page).getByText("Dobrar a roupa", { exact: false }).first().click();
+    await button(page, ptBR["voice.resume"]).waitFor();
+    await page.mouse.move(0, 0);
+    await opened(page);
+  },
+  "voice-stopped": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await button(page, ptBR["voice.cancel"]).click();
+    await dialog(page).getByText(ptBR["voice.timer.stoppedNote"]).waitFor();
+    await opened(page);
+  },
+  "voice-confirm-setting": async (page) => {
+    await page.evaluate(() => localStorage.setItem("homeowner.voiceConfirm", "on"));
+    await replied(SPOKEN, THREE)(page);
+  },
+  "voice-pick-chore": replied("Lavei a roupa.", [{ kind: "choice", candidates: [record("lavar", "Lavar a roupa", TODAY_ISO, [["resident-1"]]), record("louca", "Lavar a louça", TODAY_ISO, [["resident-1"]])] }]),
+  "voice-pick-task": replied("Limpei o banheiro.", [
+    {
+      kind: "choice",
+      candidates: [
+        { kind: "accept", taskId: "task-pia", choreName: "Limpar a pia do banheiro" },
+        { kind: "take", taskId: "task-box", choreName: "Limpar o box" },
+      ],
+    },
+  ]),
+  "voice-pick-person": replied("Passei o aspirador com alguém.", [record("aspirar", "Aspirar a sala", TODAY_ISO, [["resident-1", "resident-2"]])]),
+  "voice-recorded": counting("Dobrei a roupa e lavei a louça.", [record("roupa", "Dobrar a roupa", TODAY_ISO, [["resident-1"]]), record("louca", "Lavar a louça", YESTERDAY, [["resident-1"]], { alreadyRecorded: true })]),
+  "voice-past-day": counting("Ontem eu dobrei a roupa.", [record("roupa", "Dobrar a roupa", YESTERDAY, [["resident-1"]])]),
+  "voice-held-by": counting("Limpei a caixa de areia.", [record("areia", "Limpar a caixa de areia", TODAY_ISO, [["resident-1"]], { heldBy: ["resident-2"] })]),
+  "voice-others": counting("A Ana regou as plantas.", [record("plantas", "Regar as plantas", TODAY_ISO, [["resident-2"]])]),
+  "voice-together": counting("Anteontem a Ana e o Abner limparam a caixa de areia, que estava com a Ana.", [record("areia", "Limpar a caixa de areia", "2030-01-13", [["resident-2"], ["resident-1"]], { heldBy: ["resident-2"] })]),
   "voice-chore": replied("Cria o Afazer regar as plantas, toda semana.", [
     {
       kind: "create_chore",
@@ -256,6 +308,10 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "me-restrictions": row(ptBR["profile.restrictions.heading"]),
   "me-appearance": row(ptBR["settings.appearanceLanguage.label"]),
   "me-account": row(ptBR["me.account.title"]),
+  "me-voice-confirm": async (page) => {
+    await page.getByRole("switch", { name: ptBR["settings.voiceConfirm.label"] }).click();
+    await page.mouse.move(0, 0);
+  },
   "invite-sheet": async (page) => {
     await button(page, new RegExp(`^${ptBR["invite.share.heading"]}`)).click();
     await opened(page);

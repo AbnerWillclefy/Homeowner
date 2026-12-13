@@ -190,7 +190,7 @@ for (const { name, label, entry, view } of jobs) {
 
       const shown = view ?? entry.view;
       const designPage = await context.newPage();
-      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner, shown ? { query: `?view=${shown}` } : {});
+      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner, entry.props ? { query: `?${entry.props}` } : shown ? { query: `?view=${shown}` } : {});
       const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
       await designPage.close();
       // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (.github/scripts/design-pairs.sh).

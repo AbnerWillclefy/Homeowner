@@ -1,5 +1,5 @@
 import { Check, Circle, CircleCheck, CircleX, Clock, Info, Mic, Pencil, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
-import { Banner, Button, List, Sheet, Skeleton } from "@homeowner/bedrock";
+import { Banner, Button, List, ProgressBar, Sheet, Skeleton } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { useOnline } from "../../../shared/useOnline";
 import type { Resident } from "../../residents/api/api";
@@ -7,6 +7,7 @@ import { Avatar } from "../../residents/components/Avatar";
 import type { PlainAction } from "../api/api";
 import type { Voice, VoiceMessage } from "../hooks/useVoice";
 import { canConfirm, isRecorded, openSlots, slotOptions, toSend } from "../logic/candidates";
+import type { Gate } from "../logic/timer";
 import { failureKey } from "../logic/failure";
 import { actionLabel, actionRow, choiceAsk } from "../logic/label";
 
@@ -31,6 +32,8 @@ const NO_AGAIN: VoiceMessage[] = ["unavailable", "limit", "device", "failed"];
 const ABOUT_WORDS: VoiceMessage[] = ["failed", "error"];
 
 // What each proposal does, as the icon in its row's tile; the words beside it always say the same.
+const REASON = { setting: "voice.reason.setting", chore: "voice.reason.chore", partial: "voice.reason.partial" } as const satisfies Record<Exclude<Gate, "pick">, MessageKey>;
+
 const ICONS: Record<PlainAction["kind"], LucideIcon> = {
   create_chore: Plus,
   edit_chore: Pencil,
@@ -67,19 +70,58 @@ export function VoicePanel({ voice }: { voice: Voice }) {
   const waitingForPick = actions.some((a) => a.kind === "choice" || (a.kind === "record" && openSlots(a).length > 0));
   const count = toSend(actions).length;
   const canSend = review !== null && online && !residentsFailed && canConfirm(actions);
-  const reason = waitingForPick
-    ? "voice.pickFirst"
-    : review?.partial
-      ? "voice.reason.partial"
-      : actions.some((a) => a.kind === "create_chore" || a.kind === "edit_chore")
-        ? "voice.reason.chore"
-        : null;
+  const { timer } = voice;
+  // Why Confirm is the only way: the timer's gate says it. A pick is not a reason but a wait, shown as the timer's own line.
+  const reason = timer.kind === "gated" && timer.reason !== "pick" ? REASON[timer.reason] : null;
+  const waiting = waitingForPick || (timer.kind === "gated" && timer.reason === "pick");
+  const seconds = (ms: number) => Math.ceil(ms / 1000);
+  const countdown = (ms: number) => t("voice.timer.in", { count: seconds(ms) });
+  // The line above the buttons: the countdown, or why there is none.
+  const meta =
+    timer.kind === "running"
+      ? ([countdown(timer.left), t("voice.timer.hint")] as const)
+      : timer.kind === "paused"
+        ? ([t("voice.timer.paused"), t("voice.timer.pausedHint")] as const)
+        : timer.kind === "stopped"
+          ? ([t("voice.timer.stopped"), t("voice.timer.stoppedHint")] as const)
+          : waiting
+            ? ([t("voice.timer.wait"), t("voice.timer.waitHint")] as const)
+            : null;
+  const bar = timer.kind === "running" || timer.kind === "paused";
+  const timerLine = meta && (
+    <>
+      {bar ? (
+        <ProgressBar
+          value={timer.left}
+          max={timer.total}
+          label={t("voice.timer")}
+          valueText={meta[0]}
+          tone={timer.kind === "paused" ? "warning" : "brand"}
+          start={<span className="font-medium">{meta[0]}</span>}
+          end={meta[1]}
+        />
+      ) : (
+        <p id="voice-timer-line" className="caption m-0 flex justify-between gap-4">
+          <span className="font-medium text-text">{meta[0]}</span>
+          <span className="text-text-muted">{meta[1]}</span>
+        </p>
+      )}
+    </>
+  );
+  const ticking = timer.kind === "running" || timer.kind === "paused";
+  // Cancel stops a timer that runs and keeps the actions; with none running it closes the Sheet.
+  const cancel = (
+    <Button size="lg" variant="secondary" onClick={ticking ? voice.cancelTimer : voice.close}>
+      {t("voice.cancel")}
+    </Button>
+  );
+  const confirmLabel = t(timer.kind === "running" ? "voice.now" : "voice.confirm", { count });
   const showWords = voice.heard !== "" && (state.kind === "working" || state.kind === "review" || state.kind === "applying" || state.kind === "results" || (state.kind === "message" && ABOUT_WORDS.includes(state.message)));
 
   // A refused microphone was never heard, so there is nothing to say "again".
   const denied = state.kind === "message" && state.message === "permission";
   const again = (variant: "primary" | "ghost") => (
-    <Button size="lg" variant={variant} icon={denied ? undefined : Mic} onClick={voice.open}>
+    <Button size="lg" variant={variant} icon={denied ? undefined : Mic} onClick={voice.open} disabled={!online}>
       {t(denied ? "voice.retry" : "voice.again")}
     </Button>
   );
@@ -102,6 +144,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
       </Button>
     ) : review ? (
       <>
+        {timerLine}
         {reason && (
           <p id="voice-confirm-reason" className="caption m-0 flex items-start gap-2 text-text-muted">
             <Info aria-hidden="true" className="size-3 shrink-0" />
@@ -111,14 +154,21 @@ export function VoicePanel({ voice }: { voice: Voice }) {
         {actions.length > 0 ? (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="secondary" onClick={voice.close}>
-                {t("voice.cancel")}
-              </Button>
-              <Button size="lg" onClick={() => void voice.confirm()} disabled={!canSend} aria-describedby={reason ? "voice-confirm-reason" : undefined}>
-                {t("voice.confirm", { count })}
+              {cancel}
+              <Button size="lg" onClick={() => void voice.confirm()} disabled={!canSend} aria-describedby={reason ? "voice-confirm-reason" : waiting ? "voice-timer-line" : undefined}>
+                {confirmLabel}
               </Button>
             </div>
-            {again("ghost")}
+            {timer.kind === "paused" ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button size="lg" variant="ghost" onClick={voice.resume}>
+                  {t("voice.resume")}
+                </Button>
+                {again("ghost")}
+              </div>
+            ) : (
+              again("ghost")
+            )}
           </>
         ) : (
           again("primary")
@@ -190,6 +240,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
         {/* Polite, always in the page, so a change of state is read out without moving focus. */}
         <p role="status" aria-live="polite" className="sr-only">
           {state.kind === "applying" && t("voice.applying")}
+          {timer.kind === "running" && state.kind === "review" && t("voice.timer.inSr", { count: seconds(timer.total) })}
         </p>
         {residentsFailed && (
           <Banner tone="danger" action={<Button size="sm" variant="ghost" onClick={() => void residents.refetch()}>{t("voice.retry")}</Button>}>
@@ -198,14 +249,12 @@ export function VoicePanel({ voice }: { voice: Voice }) {
         )}
         {review && actions.length === 0 && <p className="body my-0 text-text-muted">{t("voice.empty")}</p>}
         {review && actions.length > 0 && (
-          <List className={CARD}>
+          // A tap or the focus landing in the list pauses the timer, for keyboard and screen reader users too.
+          <List className={CARD} onPointerDown={voice.pauseList} onFocus={voice.pauseList}>
             {actions.map((action, index) => (
               <li key={index} className={action.kind === "choice" || (action.kind === "record" && openSlots(action).length > 0) ? "flex flex-col" : undefined}>
                 {action.kind === "choice" ? (
-                  <Pick
-                    ask={t(choiceAsk(action))}
-                    remove={<RemoveButton label={t("voice.remove", { action: t(choiceAsk(action)) })} onClick={() => voice.remove(index)} />}
-                  >
+                  <Pick ask={t(choiceAsk(action))}>
                     {action.candidates.map((candidate, c) => (
                       // Buttons, not radios: an arrow key in a radio group would pick, and a pick cannot be switched.
                       <button key={c} type="button" className={PICK} onClick={() => voice.choose(index, c)}>
@@ -215,17 +264,18 @@ export function VoicePanel({ voice }: { voice: Voice }) {
                     ))}
                   </Pick>
                 ) : (
-                  <>
+                  // The Completion of an open person is only the question, as "Com quem?" is drawn.
+                  action.kind === "record" && openSlots(action).length > 0 ? (
+                    <PersonPick action={action} slot={openSlots(action)[0]!} people={people} onPick={(id) => voice.choosePerson(index, openSlots(action)[0]!, id)} />
+                  ) : (
                     <ActionRow action={action} words={row(action)} recorded={isRecorded(action)} remove={isRecorded(action) ? null : <RemoveButton label={t("voice.remove", { action: label(action) })} onClick={() => voice.remove(index)} />} />
-                    {action.kind === "record" && openSlots(action).length > 0 && (
-                      <PersonPick action={action} slot={openSlots(action)[0]!} people={people} onPick={(id) => voice.choosePerson(index, openSlots(action)[0]!, id)} />
-                    )}
-                  </>
+                  )
                 )}
               </li>
             ))}
           </List>
         )}
+        {timer.kind === "stopped" && actions.length > 0 && <p role="status" className="body my-0 text-text-muted">{t("voice.timer.stoppedNote")}</p>}
         {state.kind === "applying" && <ActionList actions={state.actions} row={row} />}
         {state.kind === "results" && (
           <>
@@ -284,15 +334,12 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
 
 const PickMark = () => <Circle aria-hidden className="size-5 shrink-0 text-text-muted" />;
 
-/** The question of a pick, then its options; the way out of the pick is the remove button. */
-function Pick({ ask, remove, children }: { ask: string; remove: React.ReactNode; children: React.ReactNode }) {
+/** The question of a pick, then its options. As on the artboard it has no remove button: speaking again or Cancelar is the way out. */
+function Pick({ ask, children }: { ask: string; children: React.ReactNode }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-4">
       <legend className="sr-only">{ask}</legend>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="body-strong my-0">{ask}</p>
-        {remove}
-      </div>
+      <p className="body-strong mt-0 mb-2">{ask}</p>
       <div className="flex flex-col gap-2">{children}</div>
     </fieldset>
   );
@@ -303,8 +350,9 @@ function PersonPick({ action, slot, people, onPick }: { action: Extract<PlainAct
   const { t } = useI18n();
   const options = slotOptions(action, slot, people.map((r) => r.id)).flatMap((id) => people.find((r) => r.id === id) ?? []);
   return (
-    <fieldset className="m-0 min-w-0 border-0 px-4 pb-4">
-      <legend className="body-strong mb-2 p-0">{t("voice.ask.person")}</legend>
+    <fieldset className="m-0 min-w-0 border-0 p-4">
+      <legend className="sr-only">{t("voice.ask.person")}</legend>
+      <p aria-hidden className="body-strong mt-0 mb-2">{t("voice.ask.person")}</p>
       <div className="flex flex-col gap-2">
         {options.map((resident) => (
           <button key={resident.id} type="button" className={PICK} onClick={() => onPick(resident.id)}>

@@ -31,6 +31,18 @@ export const STATES = [
   "streak", // the Streak Sheet
   "voice", // the voice Sheet, listening
   "voice-interpreting", // what was said is the bubble, and the answer has not come
+  "voice-running", // three actions with the countdown running
+  "voice-paused", // a tap on the list paused the countdown
+  "voice-stopped", // Cancelar stopped the countdown and kept the actions
+  "voice-confirm-setting", // "Confirmar comandos de voz" is on: Apply and no countdown
+  "voice-pick-chore", // a Completion that fits two Chores
+  "voice-pick-task", // an action that fits two Tasks
+  "voice-pick-person", // a Completion with no one named
+  "voice-recorded", // one action and one already recorded
+  "voice-past-day", // a Completion for yesterday
+  "voice-held-by", // a Chore that another Resident holds
+  "voice-others", // a Completion for another Resident
+  "voice-together", // a Completion by two Residents, a day before yesterday
   "voice-chore", // a Chore to create, which always asks for Apply
   "voice-applying", // three actions being sent
   "voice-results", // the three sent, the second refused
@@ -55,6 +67,7 @@ export const STATES = [
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
   "me-appearance", // the Appearance and language Sheet
+  "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
   "me-account", // the Account Sheet, with Sign out
   "catalog-questions", // the Catalog's questions, from the Chores screen's + menu
   "catalog-review", // the suggested Chores, after answering with the first questions' defaults
@@ -79,7 +92,9 @@ export interface Screen {
    * More states of the same artboard, by the value of its `view` prop (`?view=other`): each is shot beside the artboard
    * at that view, with these in place of `data` and `state`. The entry's own `data` and `state` are the artboard's default view.
    */
-  views?: Record<string, Pick<Screen, "data" | "state">>;
+  views?: Record<string, Pick<Screen, "data" | "state" | "props">>;
+  /** The artboard's props other than `view`, as a query ("voiceConfirm=true"): set on a view of an artboard whose states are not a `view`. */
+  props?: string;
 }
 /** An artboard with nothing to shoot yet: why, and the ticket that removes the entry when it names one. */
 export interface NoScreen {
@@ -87,7 +102,7 @@ export interface NoScreen {
 }
 export type Entry = Screen | NoScreen;
 
-const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "view" | "views"> = {}): Screen => ({ path, domains, ...rest });
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "view" | "views" | "props"> = {}): Screen => ({ path, domains, ...rest });
 const none = (reason: string): NoScreen => ({ none: reason });
 
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
@@ -118,13 +133,25 @@ export const SCREENS: Record<string, Entry> = {
   }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
   // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
-  // Not paired yet: the views with the timer's footer, the three picks among them (#1098), and `partial`, whose quoted words the API does not send (#1109).
+  // Not paired yet: `partial`, whose quoted words the API does not send (#1109). The picks are paired and differ from their artboards in what only #1109 gives: the options' hints and the Task's day.
   VoiceSheet: at("/", ["voice"], {
     state: "voice",
     view: "listening",
     views: {
       interpreting: { state: "voice-interpreting" },
+      running: { state: "voice-running" },
+      paused: { state: "voice-paused" },
+      stopped: { state: "voice-stopped" },
+      "confirm-setting": { state: "voice-confirm-setting" },
       "confirm-chore": { state: "voice-chore" },
+      "pick-chore": { state: "voice-pick-chore" },
+      "pick-task": { state: "voice-pick-task" },
+      "pick-person": { state: "voice-pick-person" },
+      "past-day": { state: "voice-past-day" },
+      "held-by": { state: "voice-held-by" },
+      others: { state: "voice-others" },
+      together: { state: "voice-together" },
+      "already-recorded": { state: "voice-recorded" },
       applying: { state: "voice-applying" },
       results: { state: "voice-results" },
       "error-model": { state: "voice-error-model" },
@@ -153,7 +180,8 @@ export const SCREENS: Record<string, Entry> = {
   EditCompletionPair: at("/home", ["residents", "home"], { data: "two-people", state: "edit-completion-pair" }),
   HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
-  Me: at("/me", ["profile", "settings", "residents", "push"]),
+  // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
+  Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
   NameEdit: at("/me/edit", ["profile"]),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),

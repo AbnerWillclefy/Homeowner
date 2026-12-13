@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useShell } from "../../../app/components/ShellContext";
 import { useI18n } from "../../../shared/i18n";
+import { readVoiceConfirm } from "../../../shared/voice/confirmSetting";
 import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { choresKey } from "../../chores/api/queries";
 import { dayPlanKey } from "../../dayplan/api/queries";
@@ -14,8 +15,12 @@ import { choose, choosePerson, clear, pending, remove, reply, type Conversation 
 import type { Who } from "../logic/label";
 import { speechError } from "../logic/errors";
 import { sendAction } from "../logic/send";
+import { factsOf, idle, timerReducer, usesNames } from "../logic/timer";
 import { listenOnce, recognitionCtor } from "../logic/speech";
 import { hideMic } from "./useMicHidden";
+
+/** How often the countdown is looked at; the time itself comes from the clock, so a throttled tab does not stretch it. */
+const TICK_MS = 250;
 
 /** What the server accepts; a longer transcript is never sent. */
 const MAX_TRANSCRIPT = 500;
@@ -68,16 +73,23 @@ export function useVoice() {
   const transcript = useRef("");
   // The turns since the last apply, in component state only: closing the Sheet drops them.
   const [conversation, setConversation] = useState<Conversation>(clear);
+  // The apply timer, a pure state machine (`logic/timer.ts`); `applying` is what sends.
+  const [timer, dispatchTimer] = useReducer(timerReducer, idle);
   // What the Resident last said, kept for the bubble through the results.
   const [heard, setHeard] = useState("");
   // Names come only from the Home's own residents, never from the model.
   const residents = useQuery({ ...residentsQuery, enabled: isOpen });
   const people = residents.data ?? [];
+  const actions = pending(conversation);
   const who: Who = {
     today: today() ?? "",
     you: people.find((r) => r.you)?.id ?? null,
     name: (id) => people.find((r) => r.id === id)?.name ?? null,
   };
+
+  /** The gate's view of a pending list. Without the Residents a Completion's names cannot be shown, so the timer waits like for a pick. */
+  const factsFor = (list: VoiceAction[], partial: boolean) =>
+    factsOf(list, partial, readVoiceConfirm(), usesNames(list) && queryClient.getQueryData(residentsKey) === undefined);
 
   const interpretation = useMutation({ mutationFn: ({ text, history }: { text: string; history: Turn[] }) => interpret(text, locale, history) });
   const apply = useMutation({
@@ -97,6 +109,8 @@ export function useVoice() {
     listening.current?.abort();
     const run = new AbortController();
     listening.current = run;
+    // The microphone stops a running timer; the next reply starts its own.
+    dispatchTimer({ type: "tapMic" });
     setOpen(true);
     setRemaining(null);
     // The 20th command was used: say so without listening or calling the API.
@@ -146,6 +160,7 @@ export function useVoice() {
     // The reply replaces what was pending, and the turn it answers joins the history.
     setConversation((c) => reply(c, text, actions));
     setState({ kind: "review", partial: status === "partial" });
+    dispatchTimer({ type: "reply", facts: factsFor(actions, status === "partial"), now: performance.now() });
   }
 
   /** Sends the same words again without listening. Nothing was applied, so it costs one more voice call. */
@@ -163,24 +178,74 @@ export function useVoice() {
     // Only now: the mic leaving the bar would unmount the panel that is explaining why.
     if (state.kind === "message" && state.message === "device") hideMic();
     listening.current?.abort();
+    // Closing drops a running timer without applying.
+    dispatchTimer({ type: "tapMic" });
     setConversation(clear());
     setOpen(false);
   }
 
-  const edit = (change: (c: Conversation) => Conversation) => setConversation((c) => (state.kind === "review" ? change(c) : c));
+    /** Changes the pending list and tells the timer what is left of it. */
+  function change(event: "remove" | "pick", next: (c: Conversation) => Conversation) {
+    if (state.kind !== "review") return;
+    const after = next(conversation);
+    setConversation(after);
+    dispatchTimer({ type: event, facts: factsFor(pending(after), state.partial), now: performance.now() });
+  }
 
-  /** Removes one action from the reply. */
-  const removeAction = (index: number) => edit((c) => remove(c, index));
+  /** Removes one action from the reply; a running timer stops. */
+  const removeAction = (index: number) => change("remove", (c) => remove(c, index));
   /** Turns an action with several matches into the candidate the Resident picked. */
-  const chooseCandidate = (index: number, candidate: number) => edit((c) => choose(c, index, candidate));
+  const chooseCandidate = (index: number, candidate: number) => change("pick", (c) => choose(c, index, candidate));
   /** Resolves one person slot of a Completion to the Resident picked. */
-  const choosePersonOf = (index: number, slot: number, residentId: string) => edit((c) => choosePerson(c, index, slot, residentId));
+  const choosePersonOf = (index: number, slot: number, residentId: string) => change("pick", (c) => choosePerson(c, index, slot, residentId));
 
-  /** Applies what is left; only possible once every pick is made or its action removed. Already recorded ones are never sent. */
-  async function confirm() {
-    const actions = pending(conversation);
-    if (state.kind !== "review" || !canConfirm(actions)) return;
+  /** A tap or the focus landing in the list pauses the timer; it never resumes by itself. */
+  const pauseList = () => dispatchTimer({ type: "tapList", now: performance.now() });
+  const resume = () => dispatchTimer({ type: "resume", now: performance.now() });
+  const cancelTimer = () => dispatchTimer({ type: "cancel" });
+
+  // One interval drives the countdown while it runs.
+  const running = timer.kind === "running";
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => dispatchTimer({ type: "tick", now: performance.now() }), TICK_MS);
+    return () => clearInterval(id);
+  }, [running]);
+
+  // Leaving the app or going offline cancels it: nothing is applied while the page is hidden or offline.
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && dispatchTimer({ type: "hidden" });
+    const onOffline = () => dispatchTimer({ type: "offline" });
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  // The Residents arrived: a wait for names is over.
+  useEffect(() => {
+    if (residents.data && state.kind === "review") dispatchTimer({ type: "pick", facts: factsFor(actions, state.partial), now: performance.now() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the arrival of the Residents matters
+  }, [residents.data]);
+
+  // The timer (or Confirm) ended in `applying`: send once.
+  const applying = timer.kind === "applying";
+  useEffect(() => {
+    if (applying) void send();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per entry into `applying`
+  }, [applying]);
+
+  /** Confirm: applies what is left; only possible once every pick is made or its action removed. */
+  const confirm = () => state.kind === "review" && canConfirm(actions) && dispatchTimer({ type: "confirm" });
+
+  /** Sends what is left; already recorded ones never. Reached only through the timer's `applying`. */
+  async function send() {
     const run = listening.current;
+    // Went offline since the timer started: Confirm is off then, so stop and keep the actions.
+    if (!navigator.onLine) return void dispatchTimer({ type: "offline" });
+    if (state.kind !== "review" || !canConfirm(actions) || run?.signal.aborted) return void dispatchTimer({ type: "tapMic" });
     // canConfirm left no choice, so what is sent is plain.
     const sent = toSend(actions) as PlainAction[];
     setState({ kind: "applying", actions: sent });
@@ -192,7 +257,7 @@ export function useVoice() {
     setState({ kind: "results", actions: sent, results });
   }
 
-  return { state, isOpen, remaining, heard, actions: pending(conversation), residents, who, open, stop, close, remove: removeAction, choose: chooseCandidate, choosePerson: choosePersonOf, retry, confirm };
+  return { state, timer, isOpen, remaining, heard, actions, residents, who, open, stop, close, remove: removeAction, choose: chooseCandidate, choosePerson: choosePersonOf, retry, confirm, pauseList, resume, cancelTimer };
 }
 
 export type Voice = ReturnType<typeof useVoice>;
