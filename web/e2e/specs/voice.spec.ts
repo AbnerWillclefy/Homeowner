@@ -48,6 +48,9 @@ async function fakeRecognition(page: Page, ...spoken: string[]) {
   }, spoken);
 }
 
+// "Aplicar agora" while the timer runs, "Aplicar" once it is stopped or never ran.
+const APPLY_1 = /^Aplicar( agora)? · 1$/;
+
 const mic = (page: Page) => page.getByRole("button", { name: "Voice command" });
 
 test.use({ fakeState: signedInResident() });
@@ -227,10 +230,12 @@ test("the Resident is asked which Task, and Apply stays off until one is picked"
   await expect(dialog.getByText("Accept Laundry")).toBeVisible();
   await expect(dialog.getByText("Take Laundry")).toBeVisible();
   await expect(confirm).toBeDisabled();
-  await expect(dialog.getByText("Pick one option to confirm.")).toBeVisible();
-  await expect(confirm).toHaveAccessibleDescription("Pick one option to confirm.");
+  // The timer waits while a pick is open, and says so.
+  await expect(dialog.getByText("The timer waits while you choose")).toBeVisible();
+  await expect(confirm).toHaveAccessibleDescription(/^The timer waits while you choose/);
   await dialog.getByText("Take Laundry").click();
   await expect(confirm).toBeEnabled();
+  await expect(dialog.getByText("Applies in 3 s", { exact: true }).first()).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Remove: Take Laundry" })).toBeVisible();
   expect(fakeApi.requests.some((r) => r.path.startsWith("/home/tasks/"))).toBe(false);
 });
@@ -253,7 +258,7 @@ test("one failed action does not stop the others and its reason is shown", async
   await launchApp(page, baseURL!);
   await mic(page).click();
   const dialog = page.getByRole("dialog", { name: "Voice command" });
-  await dialog.getByRole("button", { name: "Apply · 3" }).click();
+  await dialog.getByRole("button", { name: /^Apply now · 3$/ }).click();
   await expect(dialog.getByText(/ · done$/)).toHaveCount(2);
   await expect(dialog.getByRole("listitem").filter({ hasText: "Dishes" })).toContainText("Dishes · That Task changed since you looked.");
   expect(fakeApi.requests.filter((r) => r.path.endsWith("/accept")).map((r) => r.path)).toEqual([
@@ -398,7 +403,7 @@ test.describe("pt-BR", () => {
     const [first, second] = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body as { history: { transcript: string; actions: { on: string }[] }[] });
     expect(first!.history).toEqual([]);
     expect(second!.history.map((turn) => [turn.transcript, turn.actions[0]!.on])).toEqual([["i did the dishes yesterday", "2030-01-14"]]);
-    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText("Feito: 1. A conversa recomeça e o histórico foi limpo.")).toBeVisible();
     expect(fakeApi.requests.filter((r) => r.path === "/home/chores/chore-1/completions").map((r) => r.body)).toEqual([{ on: "2030-01-13", residentIds: ["resident-1"] }]);
   });
@@ -435,7 +440,7 @@ test.describe("pt-BR", () => {
     await expect(sheet(page).getByText("Take out the trash · Já registrado ontem", { exact: true })).toBeVisible();
     // Only the dishes can be removed: the recorded row has no remove button.
     await expect(sheet(page).getByRole("button", { name: /^Remover/ })).toHaveCount(1);
-    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText("Feito: 1.", { exact: false })).toBeVisible();
     expect(fakeApi.requests.filter((r) => r.path.endsWith("/completions")).map((r) => r.path)).toEqual(["/home/chores/chore-1/completions"]);
   });
@@ -443,7 +448,7 @@ test.describe("pt-BR", () => {
   test("a partial answer says part was not understood, and Apply is still required", async ({ page, baseURL, fakeApi }) => {
     await fakeRecognition(page, "partial");
     await open(page, baseURL);
-    const apply = sheet(page).getByRole("button", { name: "Aplicar · 1" });
+    const apply = sheet(page).getByRole("button", { name: APPLY_1 });
     await expect(sheet(page).getByText("Não entendi parte da frase. Confira antes de aplicar.")).toBeVisible();
     await expect(apply).toHaveAccessibleDescription("Não entendi parte da frase. Confira antes de aplicar.");
     expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/chores")).toHaveLength(0);
@@ -465,7 +470,7 @@ test.describe("pt-BR", () => {
     // After launch, so the failure lands on the read the open Sheet makes and not on one the page made.
     fakeApi.override("GET /home/residents", json(500, { error: "internal error" }), { once: true });
     await page.getByRole("button", { name: "Comando de voz" }).click();
-    const apply = sheet(page).getByRole("button", { name: "Aplicar · 1" });
+    const apply = sheet(page).getByRole("button", { name: APPLY_1 });
     await expect(sheet(page).getByRole("alert")).toContainText("Não deu para carregar os moradores do lar.");
     await expect(apply).toBeDisabled();
     await sheet(page).getByRole("alert").getByRole("button", { name: "Tentar de novo" }).click();
@@ -477,7 +482,7 @@ test.describe("pt-BR", () => {
     await fakeRecognition(page, "stranger");
     await open(page, baseURL);
     await expect(sheet(page).getByText("resident-9")).toHaveCount(0);
-    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText("Esse morador não está no lar.")).toBeVisible();
     expect(fakeApi.requests.filter((r) => r.path.endsWith("/completions"))).toHaveLength(0);
   });
@@ -486,7 +491,7 @@ test.describe("pt-BR", () => {
     fakeApi.override("POST /home/chores/{id}/completions", () => json(409, { error: "already_recorded" }));
     await fakeRecognition(page, "i did the dishes yesterday", "something new");
     await open(page, baseURL);
-    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText(/ · Esta conclusão já foi registrada\. Veja no Histórico\.$/)).toBeVisible();
     await expect(sheet(page).getByText("Não foi possível: 1.", { exact: false })).toBeVisible();
     // Back to listening: the next words start a new conversation with no history.
@@ -502,7 +507,7 @@ test.describe("pt-BR", () => {
     fakeApi.override("POST /home/tasks/{id}/refuse", (_, state) => json(200, state.dayPlan));
     await fakeRecognition(page, "refuse");
     await open(page, baseURL);
-    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText("Tirar o lixo · recusada", { exact: true })).toBeVisible();
   });
 
@@ -515,5 +520,142 @@ test.describe("pt-BR", () => {
     await expect(sheet(page).getByText("Criar Afazer", { exact: true }).first()).toBeVisible();
     const bodies = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body as { history: unknown[] });
     expect(bodies.map((b) => b.history.length)).toEqual([0, 0]);
+  });
+});
+
+test.describe("apply timer (pt-BR)", () => {
+  test.use({ locale: "pt-BR" });
+
+  const sheet = (page: Page) => page.getByRole("dialog", { name: "Comando de voz" });
+  const completions = (fakeApi: { requests: { path: string }[] }) => fakeApi.requests.filter((r) => r.path.endsWith("/completions") || r.path.endsWith("/accept"));
+
+  /** Opens the Sheet and freezes the page clock once the countdown shows, so `runFor` decides when it ends. */
+  async function listen(page: Page, baseURL: string | undefined, ...spoken: string[]) {
+    await page.clock.install({ time: new Date("2030-01-15T10:30:00-03:00") });
+    await fakeRecognition(page, ...spoken);
+    await launchApp(page, baseURL!);
+    await page.getByRole("button", { name: "Comando de voz" }).click();
+    await expect(sheet(page).getByRole("progressbar", { name: "Tempo para aplicar" })).toBeVisible();
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 50));
+  }
+
+  test("one action applies after 3 seconds and not before, with the countdown on screen", async ({ page, baseURL, fakeApi }) => {
+    await listen(page, baseURL, "i did the dishes yesterday");
+    await expect(sheet(page).getByText(/^Aplica em \d s$/).first()).toBeVisible();
+    await page.clock.runFor(2000);
+    expect(completions(fakeApi)).toHaveLength(0);
+    await page.clock.runFor(1500);
+    await expect(sheet(page).getByText("Feito: 1.", { exact: false })).toBeVisible();
+    expect(completions(fakeApi)).toHaveLength(1);
+  });
+
+  test("three actions apply after 5 seconds, announced once", async ({ page, baseURL, fakeApi }) => {
+    fakeApi.override("POST /home/tasks/{id}/accept", (_, state) => json(200, state.dayPlan));
+    await listen(page, baseURL, "three tasks");
+    await expect(sheet(page).getByRole("status").filter({ hasText: "Aplica em 5 segundos" })).toHaveCount(1);
+    await page.clock.runFor(3600);
+    expect(completions(fakeApi)).toHaveLength(0);
+    await page.clock.runFor(1500);
+    await expect(sheet(page).getByText("Feito: 3.", { exact: false })).toBeVisible();
+    expect(completions(fakeApi)).toHaveLength(3);
+  });
+
+  test("Cancel stops the timer and keeps the list to apply by hand", async ({ page, baseURL, fakeApi }) => {
+    await listen(page, baseURL, "i did the dishes yesterday");
+    await sheet(page).getByRole("button", { name: "Cancelar" }).click();
+    await expect(sheet(page).getByText("Tempo parado")).toBeVisible();
+    await expect(sheet(page).getByText("Wash the dishes · ontem", { exact: true })).toBeVisible();
+    await page.clock.runFor(10_000);
+    expect(completions(fakeApi)).toHaveLength(0);
+    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await expect(sheet(page).getByText("Feito: 1.", { exact: false })).toBeVisible();
+  });
+
+  test("a tap on the list pauses it until Continuar", async ({ page, baseURL, fakeApi }) => {
+    await listen(page, baseURL, "i did the dishes yesterday");
+    await sheet(page).getByText("Wash the dishes · ontem", { exact: true }).click();
+    await expect(sheet(page).getByText("Pausado")).toBeVisible();
+    await page.clock.runFor(10_000);
+    expect(completions(fakeApi)).toHaveLength(0);
+    await sheet(page).getByRole("button", { name: "Continuar" }).click();
+    await expect(sheet(page).getByText(/^Aplica em \d s$/).first()).toBeVisible();
+    await page.clock.runFor(4000);
+    await expect(sheet(page).getByText("Feito: 1.", { exact: false })).toBeVisible();
+  });
+
+  test("focus landing in the list pauses it too, for the keyboard", async ({ page, baseURL }) => {
+    await listen(page, baseURL, "i did the dishes yesterday");
+    await sheet(page).getByRole("button", { name: /^Remover/ }).focus();
+    await expect(sheet(page).getByText("Pausado")).toBeVisible();
+  });
+
+  test("hiding the page cancels it and nothing is applied", async ({ page, baseURL, fakeApi }) => {
+    await listen(page, baseURL, "i did the dishes yesterday");
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(sheet(page).getByText("Tempo parado")).toBeVisible();
+    await page.clock.runFor(10_000);
+    expect(completions(fakeApi)).toHaveLength(0);
+  });
+
+  test("the microphone stops it, and the new reply starts a new timer", async ({ page, baseURL, fakeApi }) => {
+    await listen(page, baseURL, "i did the dishes yesterday", "no, the day before");
+    await sheet(page).getByRole("button", { name: "Falar de novo" }).click();
+    await page.clock.runFor(100);
+    await expect(sheet(page).getByText("Wash the dishes · anteontem", { exact: true })).toBeVisible();
+    expect(completions(fakeApi)).toHaveLength(0);
+    await expect(sheet(page).getByText(/^Aplica em \d s$/).first()).toBeVisible();
+  });
+
+  test("a Chore always needs Apply, and no timer runs", async ({ page, baseURL, fakeApi }) => {
+    await page.clock.install({ time: new Date("2030-01-15T10:30:00-03:00") });
+    await fakeRecognition(page);
+    await launchApp(page, baseURL!);
+    await page.getByRole("button", { name: "Comando de voz" }).click();
+    await expect(sheet(page).getByText("Criar ou editar um Afazer sempre pede confirmação.")).toBeVisible();
+    await expect(sheet(page).getByRole("progressbar")).toHaveCount(0);
+    await page.clock.runFor(10_000);
+    expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/chores")).toHaveLength(0);
+  });
+
+  test("a partial answer needs Apply, and no timer runs", async ({ page, baseURL, fakeApi }) => {
+    await page.clock.install({ time: new Date("2030-01-15T10:30:00-03:00") });
+    await fakeRecognition(page, "partial");
+    await launchApp(page, baseURL!);
+    await page.getByRole("button", { name: "Comando de voz" }).click();
+    await expect(sheet(page).getByText("Não entendi parte da frase. Confira antes de aplicar.")).toBeVisible();
+    await expect(sheet(page).getByRole("progressbar")).toHaveCount(0);
+    await page.clock.runFor(10_000);
+    expect(completions(fakeApi)).toHaveLength(0);
+  });
+
+  test("with Confirm voice actions on, Confirm is the only way", async ({ page, baseURL, fakeApi }) => {
+    await page.addInitScript(() => localStorage.setItem("homeowner.voiceConfirm", "on"));
+    await page.clock.install({ time: new Date("2030-01-15T10:30:00-03:00") });
+    await fakeRecognition(page, "i did the dishes yesterday");
+    await launchApp(page, baseURL!);
+    await page.getByRole("button", { name: "Comando de voz" }).click();
+    await expect(sheet(page).getByText("Você pediu para confirmar antes de aplicar.")).toBeVisible();
+    await expect(sheet(page).getByRole("progressbar")).toHaveCount(0);
+    await page.clock.runFor(10_000);
+    expect(completions(fakeApi)).toHaveLength(0);
+    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await expect(sheet(page).getByText("Feito: 1.", { exact: false })).toBeVisible();
+  });
+
+  test("the switch on Eu turns it on for this device, and keeps it after a reload", async ({ page, baseURL }) => {
+    await fakeRecognition(page);
+    await launchApp(page, baseURL!);
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Eu", exact: true }).click();
+    const toggle = page.getByRole("switch", { name: "Confirmar comandos de voz" });
+    await expect(page.getByText("Sem contagem: nada muda até você tocar em Confirmar.")).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect(toggle).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("switch", { name: "Confirmar comandos de voz" })).toBeChecked();
   });
 });
