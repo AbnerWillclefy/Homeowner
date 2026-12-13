@@ -510,6 +510,7 @@ export const ptBR: Messages = {
   "dayplan.task.sheet.state.proposed": "proposta para você",
   "dayplan.task.sheet.state.committed": "assumida por você",
   "dayplan.task.sheet.state.other": "de outro morador",
+  "dayplan.task.sheet.state.with": "com {names}",
   "dayplan.task.sheet.state.pool": "ainda por fazer",
   "dayplan.task.sheet.why": "Por que hoje, para você",
   "dayplan.task.sheet.why.other": "Por que hoje",
@@ -554,10 +555,23 @@ export const ptBR: Messages = {
     "Essa tarefa precisa de duas pessoas, o que ainda não está disponível.",
   "dayplan.conflict.restricted":
     "Você tem uma restrição para essa tarefa, então ela não é para você hoje.",
-  "dayplan.conflict.drained":
-    "Você está sem energia hoje, então descanse: isso pode esperar.",
+  "dayplan.conflict.already_recorded":
+    "Esta conclusão já foi registrada. Veja no Histórico.",
+  "dayplan.conflict.before_last_completion":
+    "Essa tarefa já foi concluída depois disso. Veja no Histórico.",
   "dayplan.conflict.unknown":
     "O plano mudou desde que você olhou. Sua lista está atualizada.",
+  // Registrar conclusão: recording that another Resident's Task was done, and by whom
+  "dayplan.action.markDone": "Registrar conclusão",
+  "dayplan.markDone.who": "Quem fez?",
+  "dayplan.markDone.back": "Voltar",
+  "dayplan.markDone.note": "Vale para hoje. Se errar, corrija no Histórico.",
+  "dayplan.markDone.held": "Estava com a tarefa",
+  "dayplan.markDone.more": "Marque mais {n} para salvar",
+  "dayplan.markDone.ready": { one: "{count} marcada", other: "{count} marcadas" },
+  "dayplan.markDone.save": "Salvar",
+  "dayplan.markDone.recorded": "Registrado para {names}. Para corrigir, abra o Histórico.",
+  "dayplan.markDone.invalid": "Não deu para salvar essa escolha. Confira quem fez e tente de novo.",
 
   // The start choice, at the end of both onboarding flows
   "startChoice.heading": "Quando você quer as suas tarefas?",

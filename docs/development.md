@@ -162,7 +162,8 @@ an artboard main's `screens.ts` lacks is a new screen (After and Artboard only),
 description's size limit are left out and named in "N more states not shown". A visual difference never fails the check
 ([architecture](architecture/web.md#design-check)).
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
-(`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. A screen at 390px that scrolls sideways fails the check
+(`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. An artboard whose `view` prop draws more states of one screen
+lists them in the entry's `views` (`TaskSheet`'s steps of "Registrar conclusão"): each view is its own pair, shot with the artboard at `?view=<view>`. A screen at 390px that scrolls sideways fails the check
 and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
 Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
 check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too, and a test fails when an
@@ -175,7 +176,7 @@ npm run build:e2e -w web
 PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
 ```
 
-The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
+The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, with `-<view>` after the artboard for a view, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
 
 Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only. For the Before column, build main in a worktree,
 serve it on port 4174 as the check does, and point the capture at it (an absolute path; `-before.png` and outlined `-after.png` join the PNGs):

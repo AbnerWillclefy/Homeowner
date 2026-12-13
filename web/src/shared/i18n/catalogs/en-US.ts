@@ -502,6 +502,7 @@ export const enUS = {
   "dayplan.task.sheet.state.proposed": "proposed for you",
   "dayplan.task.sheet.state.committed": "taken by you",
   "dayplan.task.sheet.state.other": "another Resident's",
+  "dayplan.task.sheet.state.with": "with {names}",
   "dayplan.task.sheet.state.pool": "still to do",
   "dayplan.task.sheet.why": "Why today, for you",
   "dayplan.task.sheet.why.other": "Why today",
@@ -546,10 +547,23 @@ export const enUS = {
     "That Task needs two people, which is not available yet.",
   "dayplan.conflict.restricted":
     "You have a Restriction on that Task, so it is not for you today.",
-  "dayplan.conflict.drained":
-    "You checked in Drained today, so rest: this can wait.",
+  "dayplan.conflict.already_recorded":
+    "This was already recorded. See it in History.",
+  "dayplan.conflict.before_last_completion":
+    "That Task was already done after that. See it in History.",
   "dayplan.conflict.unknown":
     "The plan changed since you looked. Your list is up to date.",
+  // Mark as done: recording that another Resident's Task was done, and by whom
+  "dayplan.action.markDone": "Mark as done",
+  "dayplan.markDone.who": "Who did it?",
+  "dayplan.markDone.back": "Back",
+  "dayplan.markDone.note": "Counts for today. If you get it wrong, fix it in History.",
+  "dayplan.markDone.held": "Had it",
+  "dayplan.markDone.more": "Pick {n} more to save",
+  "dayplan.markDone.ready": { one: "{count} picked", other: "{count} picked" },
+  "dayplan.markDone.save": "Save",
+  "dayplan.markDone.recorded": "Recorded for {names}. To correct it, open History.",
+  "dayplan.markDone.invalid": "That choice could not be saved. Check who did it and try again.",
 
   // The start choice, at the end of both onboarding flows
   "startChoice.heading": "When do you want your Tasks?",

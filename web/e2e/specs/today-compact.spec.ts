@@ -8,7 +8,7 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
 // What this covers, in pt-BR: Today's compact lists as the Hoje artboards draw them. "Aceitar todas" sits in the "Suas tarefas"
-// heading row; "Dos outros" is one list whose rows open the other Resident's page; "Ainda por fazer" has Pegar on each row, and
+// heading row; "Dos outros" is one list whose done rows open the other Resident's page and whose open rows open the Task's Sheet; "Ainda por fazer" has Pegar on each row, and
 // taking a Task moves it into yours; Desfazer is on the "Concluídas hoje" row while the Completion is held, and dropping it
 // restores the Task with nothing sent; when everything of yours is done the screen says so; before the Check-in the title
 // greets the Resident; and offline a banner names the plan shown and every action waits until the connection is back.
@@ -58,7 +58,7 @@ test.describe("pt-BR", () => {
     await expect(accept).toHaveText(l.acceptAll);
   });
 
-  test("Dos outros is one list, a row per Task, each opening the Resident's page", async ({ page, baseURL, fakeApi }) => {
+  test("Dos outros is one list, a row per Task: a done one opens the Resident's page, an open one its Sheet", async ({ page, baseURL, fakeApi }) => {
     const plan = fakeApi.state.dayPlan!;
     plan.others = [
       {
@@ -76,9 +76,9 @@ test.describe("pt-BR", () => {
     await expect(rows.first()).toContainText("Vacuum the living room");
     await expect(rows.first()).toContainText("concluída 8:40");
     await expect(rows.last()).toContainText("Take out the trash");
-    for (const href of await rows.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))) {
-      expect(href).toBe("/home/residents/resident-2");
-    }
+    await expect(rows.getByRole("link")).toHaveCount(1);
+    await expect(rows.first().getByRole("link")).toHaveAttribute("href", "/home/residents/resident-2");
+    await expect(rows.last().getByRole("button")).toBeVisible();
     await rows.first().getByRole("link").click();
     await expect(page).toHaveURL(/\/home\/residents\/resident-2$/);
   });
