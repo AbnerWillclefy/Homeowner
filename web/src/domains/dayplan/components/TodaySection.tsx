@@ -94,6 +94,7 @@ export function TodaySection({
           acting={acting}
           onAccept={acceptAll}
           onAction={run}
+          headingRef={headingRef}
         />
       )}
     </section>
@@ -153,6 +154,7 @@ function PlanView({
   acting,
   onAccept,
   onAction,
+  headingRef,
 }: {
   plan: DayPlan;
   note: EnergyNote | null;
@@ -161,6 +163,7 @@ function PlanView({
   acting: Acting;
   onAccept(): void;
   onAction(action: TaskAction, task: PlanTask): void;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t, locale } = useI18n();
   // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
@@ -234,7 +237,7 @@ function PlanView({
 
       <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} />
 
-      {plan.planned && <OthersList rows={others} timeZone={timeZone} today={plan.date} busy={busy} />}
+      {plan.planned && <OthersList rows={others} timeZone={timeZone} today={plan.date} busy={busy} headingRef={headingRef} />}
 
       <PoolList
         pool={plan.pool}

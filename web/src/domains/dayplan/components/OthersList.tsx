@@ -1,5 +1,5 @@
 import { CircleCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { List, Row, SectionHeading } from "@homeowner/bedrock";
 import { ChoreIcon } from "@homeowner/bedrock/home";
@@ -25,16 +25,29 @@ const ROW_KEYS = {
  * Task, when it was done. A done row opens the first holder's page; an open one opens its Sheet, where
  * "Registrar conclusão" records that it was done and by whom.
  */
-export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; timeZone: string | null; today: string; busy: boolean }) {
+export function OthersList({
+  rows,
+  timeZone,
+  today,
+  busy,
+  headingRef,
+}: {
+  rows: OtherRow[];
+  timeZone: string | null;
+  today: string;
+  busy: boolean;
+  /** The page's title: where focus goes when the Sheet closes and no row is left. */
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const { t, locale } = useI18n();
   // The Task the Sheet was opened with, kept apart from `rows`: recording moves it to the done rows, and the Sheet stays.
   const [open, setOpen] = useState<{ task: PlanTask; holders: string[] } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const container = useRef<HTMLDivElement>(null);
-  // The opener is gone once its row became a done row: focus goes back to that row, or to the section when no row is left
-  // (recorded only for you: the Task moved to "Concluídas hoje").
+  // The opener is gone once its row became a done row: focus goes back to that row, or to the page's title when no row is
+  // left (recorded only for you: the Task moved to "Concluídas hoje"), because this section goes away as the Sheet closes.
   useEffect(() => {
-    if (open && !opener.current?.isConnected) opener.current = container.current?.querySelector<HTMLElement>(`[data-task="${CSS.escape(open.task.id)}"]`) ?? container.current;
+    if (open && !opener.current?.isConnected) opener.current = container.current?.querySelector<HTMLElement>(`[data-task="${CSS.escape(open.task.id)}"]`) ?? headingRef.current;
   });
 
   const { residents } = useShell();
@@ -50,7 +63,7 @@ export function OthersList({ rows, timeZone, today, busy }: { rows: OtherRow[]; 
       : t("dayplan.others.progress", { name: nameOf(caption.residentId), done: caption.done, total: caption.total, count: caption.total });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
   return (
-    <div ref={container} tabIndex={-1} className="flex flex-col gap-4 outline-none">
+    <div ref={container} className="flex flex-col gap-4">
       {caption && (
         <>
       <SectionHeading variant="title" title={t("dayplan.others.heading")} end={<span className="caption text-text-muted">{progress}</span>} />

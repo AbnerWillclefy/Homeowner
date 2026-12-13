@@ -28,6 +28,7 @@ const LOCALES = [
     save: "Salvar",
     back: "Voltar",
     recorded: "Registrado para Abner e Bruna Souza. Para corrigir, abra o Histórico.",
+    recordedYou: "Registrado para Abner. Para corrigir, abra o Histórico.",
     already: "Esta conclusão já foi registrada. Veja no Histórico.",
     doneRow: /concluída/,
     doneHeading: "Concluídas hoje",
@@ -44,6 +45,7 @@ const LOCALES = [
     save: "Save",
     back: "Back",
     recorded: "Recorded for Abner and Bruna Souza. To correct it, open History.",
+    recordedYou: "Recorded for Abner. To correct it, open History.",
     already: "This was already recorded. See it in History.",
     doneRow: /done/,
     doneHeading: "Done today",
@@ -140,6 +142,19 @@ for (const l of LOCALES) {
       expect(afterWrite.some((r) => r.method === "GET" && r.path === "/home/day-plan")).toBe(true);
       // Focus is back on the row that is now its done row.
       await expect(page.getByRole("listitem").filter({ hasText: TRASH }).filter({ hasText: l.doneRow }).first().getByRole("link")).toBeFocused();
+    });
+
+    test("recorded only for you, with no row left in Dos outros: the Sheet says so, and closing it focuses the page's title", async ({ page, baseURL }) => {
+      await openPicker(page, baseURL);
+      await box(page, "Bruna Souza").click();
+      await box(page, "Abner").click();
+      await sheet(page, l.who).getByRole("button", { name: l.save, exact: true }).click();
+      await expect(sheet(page, TRASH).getByText(l.recordedYou, { exact: true })).toBeVisible();
+      // The section's last row left with the Task, so the Sheet closes with no row to go back to.
+      await expect(page.locator("[data-task]")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(sheet(page, TRASH)).toHaveCount(0);
+      await expect(page.locator("#today-heading")).toBeFocused();
     });
 
     test("Voltar returns to the Task and puts focus on the ⋯ menu button", async ({ page, baseURL }) => {
