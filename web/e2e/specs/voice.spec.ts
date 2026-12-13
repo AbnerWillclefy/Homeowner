@@ -496,6 +496,16 @@ test.describe("pt-BR", () => {
     expect(bodies.map((b) => b.history.length)).toEqual([0, 0]);
   });
 
+  test("a refused Task's result says it was refused, not done", async ({ page, baseURL, fakeApi }) => {
+    const refuse = { kind: "refuse", taskId: "task-a", choreName: "Tirar o lixo", request: { method: "POST", path: "/home/tasks/task-a/refuse" } };
+    fakeApi.override("POST /home/voice/interpret", () => json(200, { status: "ok", actions: [refuse], remaining: 8 }));
+    fakeApi.override("POST /home/tasks/{id}/refuse", (_, state) => json(200, state.dayPlan));
+    await fakeRecognition(page, "refuse");
+    await open(page, baseURL);
+    await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
+    await expect(sheet(page).getByText("Tirar o lixo · recusada", { exact: true })).toBeVisible();
+  });
+
   test("closing the Sheet drops the conversation", async ({ page, baseURL, fakeApi }) => {
     await fakeRecognition(page, "i did the dishes yesterday", "add a thing");
     await open(page, baseURL);
