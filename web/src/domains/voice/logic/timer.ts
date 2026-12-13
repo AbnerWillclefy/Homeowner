@@ -18,7 +18,7 @@ export type Timer =
 export type TimerEvent =
   | { type: "reply" | "pick" | "remove"; facts: Facts; now: number }
   | { type: "tick" | "tapList" | "resume"; now: number }
-  | { type: "cancel" | "tapMic" | "hidden" | "confirm" };
+  | { type: "cancel" | "tapMic" | "hidden" | "offline" | "confirm" };
 
 export const idle: Timer = { kind: "idle" };
 
@@ -73,6 +73,9 @@ export function timerReducer(s: Timer, e: TimerEvent): Timer {
     case "cancel":
     case "hidden":
       return stop(s);
+    // Confirm is off while offline, so the timer must not apply either: it stops and keeps the actions.
+    case "offline":
+      return s.kind === "applying" ? { kind: "stopped" } : stop(s);
     case "tapMic":
       return idle;
     case "confirm":

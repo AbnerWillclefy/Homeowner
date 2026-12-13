@@ -560,6 +560,15 @@ test.describe("apply timer (pt-BR)", () => {
     expect(completions(fakeApi)).toHaveLength(3);
   });
 
+  test("going offline stops the timer and keeps the list, sending nothing", async ({ page, baseURL, fakeApi, context }) => {
+    await listen(page, baseURL, "i did the dishes yesterday");
+    await context.setOffline(true);
+    await page.clock.runFor(10_000);
+    await expect(sheet(page).getByText("Tempo parado")).toBeVisible();
+    await expect(sheet(page).getByText("Wash the dishes · ontem", { exact: true })).toBeVisible();
+    expect(completions(fakeApi)).toHaveLength(0);
+  });
+
   test("Cancel stops the timer and keeps the list to apply by hand", async ({ page, baseURL, fakeApi }) => {
     await listen(page, baseURL, "i did the dishes yesterday");
     await sheet(page).getByRole("button", { name: "Cancelar" }).click();

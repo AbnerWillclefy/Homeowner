@@ -97,12 +97,12 @@ export function VoicePanel({ voice }: { voice: Voice }) {
           label={t("voice.timer")}
           valueText={meta[0]}
           tone={timer.kind === "paused" ? "warning" : "brand"}
-          start={meta[0]}
+          start={<span className="font-medium">{meta[0]}</span>}
           end={meta[1]}
         />
       ) : (
         <p id="voice-timer-line" className="caption m-0 flex justify-between gap-4">
-          <span>{meta[0]}</span>
+          <span className="font-medium text-text">{meta[0]}</span>
           <span className="text-text-muted">{meta[1]}</span>
         </p>
       )}
@@ -247,7 +247,6 @@ export function VoicePanel({ voice }: { voice: Voice }) {
             {t("voice.residents.failed")}
           </Banner>
         )}
-        {timer.kind === "stopped" && actions.length > 0 && <p role="status" className="body my-0 text-text-muted">{t("voice.timer.stoppedNote")}</p>}
         {review && actions.length === 0 && <p className="body my-0 text-text-muted">{t("voice.empty")}</p>}
         {review && actions.length > 0 && (
           // A tap or the focus landing in the list pauses the timer, for keyboard and screen reader users too.
@@ -276,6 +275,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
             ))}
           </List>
         )}
+        {timer.kind === "stopped" && actions.length > 0 && <p role="status" className="body my-0 text-text-muted">{t("voice.timer.stoppedNote")}</p>}
         {state.kind === "applying" && <ActionList actions={state.actions} row={row} />}
         {state.kind === "results" && (
           <>

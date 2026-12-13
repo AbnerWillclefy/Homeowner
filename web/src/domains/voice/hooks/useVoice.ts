@@ -212,11 +212,16 @@ export function useVoice() {
     return () => clearInterval(id);
   }, [running]);
 
-  // Leaving the app cancels it: nothing is ever applied while the page is hidden.
+  // Leaving the app or going offline cancels it: nothing is applied while the page is hidden or offline.
   useEffect(() => {
     const onHide = () => document.visibilityState === "hidden" && dispatchTimer({ type: "hidden" });
+    const onOffline = () => dispatchTimer({ type: "offline" });
     document.addEventListener("visibilitychange", onHide);
-    return () => document.removeEventListener("visibilitychange", onHide);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("offline", onOffline);
+    };
   }, []);
 
   // The Residents arrived: a wait for names is over.
@@ -238,6 +243,8 @@ export function useVoice() {
   /** Sends what is left; already recorded ones never. Reached only through the timer's `applying`. */
   async function send() {
     const run = listening.current;
+    // Went offline since the timer started: Confirm is off then, so stop and keep the actions.
+    if (!navigator.onLine) return void dispatchTimer({ type: "offline" });
     if (state.kind !== "review" || !canConfirm(actions) || run?.signal.aborted) return void dispatchTimer({ type: "tapMic" });
     // canConfirm left no choice, so what is sent is plain.
     const sent = toSend(actions) as PlainAction[];

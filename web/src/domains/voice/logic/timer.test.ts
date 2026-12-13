@@ -58,6 +58,13 @@ describe("cancel and hidden", () => {
   });
 });
 
+describe("offline", () => {
+  it("stops a running, paused or applying timer, and leaves a gate as it is", () => {
+    for (const s of [run(1), { kind: "paused", total: 3000, left: 10 }, { kind: "applying" }] as Timer[]) expect(timerReducer(s, { type: "offline" })).toEqual({ kind: "stopped" });
+    expect(timerReducer(GATED("chore"), { type: "offline" })).toEqual(GATED("chore"));
+  });
+});
+
 describe("tapList and resume", () => {
   it("pauses with what is left, then resumes for that long", () => {
     const paused = timerReducer(run(1), { type: "tapList", now: 1200 });
