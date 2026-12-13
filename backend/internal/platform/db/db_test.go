@@ -2,15 +2,18 @@ package db_test
 
 import (
 	"context"
+	"io/fs"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/pressly/goose/v3"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/db"
+	"github.com/AbnerWillclefy/Homeowner/backend/migrations"
 )
 
 func currentVersion(t *testing.T, url string) int64 {
@@ -29,9 +32,25 @@ func currentVersion(t *testing.T, url string) int64 {
 	return v
 }
 
-// latestMigration is the number of the newest file in backend/migrations;
-// bump it when adding a migration.
-const latestMigration = 62
+// newestMigration is the number of the newest file in the embedded migrations,
+// so adding a migration edits no constant. It fails on no files: an empty glob
+// would give 0 and pass against a database that applied nothing.
+func newestMigration(t *testing.T) int64 {
+	t.Helper()
+	names, err := fs.Glob(migrations.FS, "*.sql")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("no migrations found in migrations.FS: %v", err)
+	}
+	var newest int64
+	for _, name := range names {
+		n, err := goose.NumericComponent(name)
+		if err != nil {
+			t.Fatalf("migration %s: %v", name, err)
+		}
+		newest = max(newest, n)
+	}
+	return newest
+}
 
 func TestMigrateRunsOnEmptyDatabaseThenIsANoOp(t *testing.T) {
 	t.Parallel()
@@ -41,15 +60,15 @@ func TestMigrateRunsOnEmptyDatabaseThenIsANoOp(t *testing.T) {
 	if err := db.Migrate(ctx, url); err != nil {
 		t.Fatalf("first migrate: %v", err)
 	}
-	if got := currentVersion(t, url); got != latestMigration {
-		t.Fatalf("version after first migrate = %d, want %d", got, latestMigration)
+	if got := currentVersion(t, url); got != newestMigration(t) {
+		t.Fatalf("version after first migrate = %d, want %d", got, newestMigration(t))
 	}
 
 	if err := db.Migrate(ctx, url); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	if got := currentVersion(t, url); got != latestMigration {
-		t.Fatalf("version after second migrate = %d, want %d", got, latestMigration)
+	if got := currentVersion(t, url); got != newestMigration(t) {
+		t.Fatalf("version after second migrate = %d, want %d", got, newestMigration(t))
 	}
 }
 
@@ -96,8 +115,8 @@ func TestMigrateRetriesUntilTheDatabaseAppears(t *testing.T) {
 	if err := db.Migrate(ctx, u.String()); err != nil {
 		t.Fatalf("migrate should wait for the database: %v", err)
 	}
-	if got := currentVersion(t, u.String()); got != latestMigration {
-		t.Fatalf("version = %d, want %d", got, latestMigration)
+	if got := currentVersion(t, u.String()); got != newestMigration(t) {
+		t.Fatalf("version = %d, want %d", got, newestMigration(t))
 	}
 }
 
