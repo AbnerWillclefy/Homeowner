@@ -2,19 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
+import { createTranslate } from "../../../shared/i18n/translate";
 import type { ChoreWire } from "../../chores/api/api";
 import type { PlainAction, VoiceAction } from "../api/api";
-import { actionLabel, actionRow, choiceAsk, type Who } from "./label";
+import { actionLabel, actionRow, choiceAsk, pickOption, type Who } from "./label";
 
-const translator =
-  (catalog: Record<string, unknown>): Translate =>
-  (key, params) => {
-    let text = String(catalog[key]);
-    for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value));
-    return text;
-  };
-const en = translator(enUS);
-const pt = translator(ptBR);
+const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR });
+const translator = (locale: "en-US" | "pt-BR"): Translate => (key, params) => translate(locale, key, params);
+const en = translator("en-US");
+const pt = translator("pt-BR");
 
 const body: ChoreWire = {
   name: "Regar as plantas",
@@ -113,7 +109,43 @@ describe("a record's words", () => {
   });
 });
 
+describe("pickOption", () => {
+  const accept = (openedOn?: string): PlainAction => ({ kind: "accept", taskId: "t", choreName: "Limpar o banheiro", ...(openedOn && { openedOn }) });
+
+  it("tells two Tasks of the same Chore apart by the day each opened, with no hint", () => {
+    expect(pickOption(accept("2026-11-25"), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro · hoje", hint: null });
+    expect(pickOption(accept("2026-11-23"), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro · anteontem", hint: null });
+    expect(pickOption(accept("2026-11-25"), en, "en-US", who()).name).toBe("Limpar o banheiro · today");
+    expect(pickOption(accept("2026-11-23"), en, "en-US", who()).name).toBe("Limpar o banheiro · day before yesterday");
+    expect(pickOption(accept("2026-11-20"), pt, "pt-BR", who()).name).toBe("Limpar o banheiro · sexta-feira, 20 de novembro");
+  });
+
+  it("is the name alone for a Task with no day, and shows no verb", () => {
+    expect(pickOption(accept(), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro", hint: null });
+  });
+
+  it("shows when a Chore was last done as the hint", () => {
+    expect(pickOption(record({ lastDone: "2026-11-22" }), pt, "pt-BR", who())).toEqual({ name: "Dobrar a roupa", hint: "Última vez: há 3 dias" });
+    expect(pickOption(record({ lastDone: "2026-11-24" }), pt, "pt-BR", who()).hint).toBe("Última vez: ontem");
+    expect(pickOption(record({ lastDone: "2026-11-25" }), pt, "pt-BR", who()).hint).toBe("Última vez: hoje");
+    expect(pickOption(record({ lastDone: "2026-11-22" }), en, "en-US", who()).hint).toBe("Last time: 3 days ago");
+    expect(pickOption(record({ lastDone: "2026-11-24" }), en, "en-US", who()).hint).toBe("Last time: yesterday");
+  });
+
+  it("has no hint without a last Completion, for a record or an edit", () => {
+    expect(pickOption(record(), pt, "pt-BR", who()).hint).toBeNull();
+    const edit: PlainAction = { kind: "edit_chore", choreId: "c", choreName: "Mop", changed: ["name"], body };
+    expect(pickOption(edit, pt, "pt-BR", who())).toEqual({ name: "Mop", hint: null });
+    expect(pickOption({ ...edit, lastDone: "2026-11-22" }, pt, "pt-BR", who()).hint).toBe("Última vez: há 3 dias");
+  });
+});
+
 describe("choiceAsk", () => {
+  it("asks which Chore for edits too", () => {
+    const edit: PlainAction = { kind: "edit_chore", choreId: "c", choreName: "Mop", changed: ["name"], body };
+    expect(choiceAsk({ kind: "choice", candidates: [edit, edit] })).toBe("voice.ask.chore");
+  });
+
   it("asks which Chore for records and which task for anything else", () => {
     expect(choiceAsk({ kind: "choice", candidates: [record(), record()] })).toBe("voice.ask.chore");
     expect(choiceAsk({ kind: "choice", candidates: [{ kind: "take", taskId: "t", choreName: "x" }] })).toBe("voice.ask.task");

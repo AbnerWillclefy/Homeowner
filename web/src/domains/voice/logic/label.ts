@@ -4,7 +4,7 @@ import { effortName } from "../../chores/logic/effortLevels";
 import { intervalText } from "../../chores/logic/intervalText";
 import { categoryLabel, importanceLabel, labelText } from "../../profile/logic/labels";
 import { dayHeading, dayHeadingText, daysApart } from "../../residents/logic/dayHeading";
-import type { ChangedField, VoiceAction } from "../api/api";
+import type { ChangedField, PlainAction, VoiceAction } from "../api/api";
 import type { ChoreWire } from "../../chores/api/api";
 
 const days = (body: ChoreWire, t: Translate, locale: Locale) => choreWeekdays(body, locale) || t("voice.days.any");
@@ -49,13 +49,17 @@ const VERB = {
 
 const list = (names: string[], locale: Locale) => new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
 
-function recordDay(on: string, who: Who, t: Translate, locale: Locale): string[] {
+/** A day as the words "hoje", "ontem", "anteontem", or the weekday and date. */
+function dayWord(on: string, who: Who, t: Translate, locale: Locale): string {
   const apart = daysApart(on, who.today);
-  if (apart === 0) return [];
-  if (apart === 1) return [t("voice.day.yesterday")];
-  if (apart === 2) return [t("voice.day.dayBefore")];
-  return [dayHeadingText(dayHeading(on, who.today), locale, { today: "", yesterday: "" }, who.today)];
+  if (apart === 0) return t("voice.day.today");
+  if (apart === 1) return t("voice.day.yesterday");
+  if (apart === 2) return t("voice.day.dayBefore");
+  return dayHeadingText(dayHeading(on, who.today), locale, { today: "", yesterday: "" }, who.today);
 }
+
+/** A record says its day only when it is not today. */
+const recordDay = (on: string, who: Who, t: Translate, locale: Locale): string[] => (daysApart(on, who.today) === 0 ? [] : [dayWord(on, who, t, locale)]);
 
 function recordMeta(action: Extract<VoiceAction, { kind: "record" }>, who: Who, t: Translate, locale: Locale): string {
   const named = action.people.flatMap((slot) => (slot.length === 1 ? [slot[0]!] : []));
@@ -69,7 +73,8 @@ function recordMeta(action: Extract<VoiceAction, { kind: "record" }>, who: Who, 
 
 /**
  * The words for one action row: a verb, and what it acts on. The only text from the server that appears is a Chore's
- * name (a proposed one for a create); the model's own words never do, and Residents are named from `who`.
+ * name (a proposed one for a create); the model's own words never do, and Residents are named from `who`. The
+ * Resident's own quoted words are shown elsewhere, and only when they are in what was said.
  */
 export function actionRow(action: Exclude<VoiceAction, { kind: "choice" }>, t: Translate, locale: Locale, who: Who): { verb: string; meta: string } {
   const verb = t(VERB[action.kind]);
@@ -98,6 +103,22 @@ export function actionLabel(action: Exclude<VoiceAction, { kind: "choice" }>, t:
   return `${verb} ${meta}`;
 }
 
-/** The question over a choice's candidates: which Chore (they are records of different Chores) or which Task. */
+/**
+ * One option of a pick, which "Qual Afazer?" or "Qual tarefa?" already frames, so it has no verb. A Task is its Chore's
+ * name and the day it opened, so two of the same Chore differ; a Chore's `hint` is when it was last done, or null.
+ */
+export function pickOption(candidate: PlainAction, t: Translate, locale: Locale, who: Who): { name: string; hint: string | null } {
+  if (candidate.kind === "record" || candidate.kind === "edit_chore") {
+    const { lastDone } = candidate;
+    if (lastDone === undefined) return { name: candidate.choreName, hint: null };
+    const apart = daysApart(lastDone, who.today);
+    const when = apart === 0 ? t("voice.day.today") : apart === 1 ? t("voice.day.yesterday") : t("voice.daysAgo", { count: apart });
+    return { name: candidate.choreName, hint: t("voice.lastDone", { when }) };
+  }
+  if (candidate.kind === "create_chore" || candidate.openedOn === undefined) return { name: candidate.choreName, hint: null };
+  return { name: `${candidate.choreName} · ${dayWord(candidate.openedOn, who, t, locale)}`, hint: null };
+}
+
+/** The question over a choice's candidates: which Chore (they are records or edits of different Chores) or which Task. */
 export const choiceAsk = (action: Extract<VoiceAction, { kind: "choice" }>): MessageKey =>
-  action.candidates.every((c) => c.kind === "record") ? "voice.ask.chore" : "voice.ask.task";
+  action.candidates.every((c) => c.kind === "record" || c.kind === "edit_chore") ? "voice.ask.chore" : "voice.ask.task";

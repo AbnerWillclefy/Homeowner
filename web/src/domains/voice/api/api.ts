@@ -5,13 +5,15 @@ import type { ChoreWire } from "../../chores/api/api";
 /** One proposal, as far as the app trusts it: a closed kind, ids and Chore data. Model text never gets this far. */
 export type PlainAction =
   | { kind: "create_chore"; choreName: string; body: ChoreWire }
-  | { kind: "edit_chore"; choreId: string; choreName: string; changed: ChangedField[]; body: ChoreWire }
-  | { kind: TaskKind; taskId: string; choreName: string }
+  | { kind: "edit_chore"; choreId: string; choreName: string; changed: ChangedField[]; body: ChoreWire; lastDone?: string }
+  /** `openedOn` is the day the Task opened, sent so two Tasks of the same Chore can be told apart in a pick. */
+  | { kind: TaskKind; taskId: string; choreName: string; openedOn?: string }
   /**
    * A Completion to record: `on` is the Home-local day. Each slot of `people` is one person: one id is resolved, several
    * or none are a pick the Resident makes. `heldBy` are the other Residents holding the Chore's open Task today.
+   * `lastDone` is the Chore's latest Completion, sent on a pick's candidates.
    */
-  | { kind: "record"; choreId: string; choreName: string; on: string; people: string[][]; heldBy: string[]; alreadyRecorded: boolean };
+  | { kind: "record"; choreId: string; choreName: string; on: string; people: string[][]; heldBy: string[]; alreadyRecorded: boolean; lastDone?: string };
 
 export type VoiceAction =
   | PlainAction
@@ -29,6 +31,8 @@ interface Interpretation {
   status: "ok" | "partial" | "nothing_understood" | "too_many";
   actions: VoiceAction[];
   remaining: number;
+  /** Spans of what the Resident said that asked for nothing; shown as quotes, never an action. Empty unless `partial`. */
+  notUnderstood: string[];
 }
 
 export type InterpretResult =
@@ -73,11 +77,15 @@ function parseAction(raw: unknown, allowChoice: boolean): VoiceAction | null {
   }
   if (typeof choreName !== "string") return null;
   const body = isRecord(raw.request) ? parseBody(raw.request.body) : null;
+  // Optional, so a PWA that deploys before the API still parses; when present they must be strings.
+  const { openedOn, lastDone } = raw;
+  if ((openedOn !== undefined && typeof openedOn !== "string") || (lastDone !== undefined && typeof lastDone !== "string")) return null;
+  const extra = (day: string | undefined, key: "openedOn" | "lastDone") => (day === undefined ? {} : { [key]: day });
   if (kind === "create_chore") return body ? { kind, choreName, body } : null;
   if (kind === "edit_chore") {
     const { choreId, changed } = raw;
     if (!body || typeof choreId !== "string" || !Array.isArray(changed) || !changed.every((f) => oneOf(CHANGED_FIELDS, f))) return null;
-    return { kind, choreId, choreName, changed: changed as ChangedField[], body };
+    return { kind, choreId, choreName, changed: changed as ChangedField[], body, ...extra(lastDone, "lastDone") };
   }
   if (kind === "record") {
     const { choreId, on, people } = raw;
@@ -85,9 +93,9 @@ function parseAction(raw: unknown, allowChoice: boolean): VoiceAction | null {
     const recorded = raw.alreadyRecorded ?? false;
     const slots = Array.isArray(people) && people.every((slot) => isList(slot, "string"));
     if (typeof choreId !== "string" || typeof on !== "string" || !slots || !isList(heldBy, "string") || typeof recorded !== "boolean") return null;
-    return { kind, choreId, choreName, on, people: people as string[][], heldBy: heldBy as string[], alreadyRecorded: recorded };
+    return { kind, choreId, choreName, on, people: people as string[][], heldBy: heldBy as string[], alreadyRecorded: recorded, ...extra(lastDone, "lastDone") };
   }
-  if (oneOf(TASK_KINDS, kind) && typeof raw.taskId === "string") return { kind, taskId: raw.taskId, choreName };
+  if (oneOf(TASK_KINDS, kind) && typeof raw.taskId === "string") return { kind, taskId: raw.taskId, choreName, ...extra(openedOn, "openedOn") };
   return null;
 }
 
@@ -99,7 +107,9 @@ export function parseInterpretation(body: unknown): Interpretation | null {
   if (status !== "ok" && status !== "partial" && status !== "nothing_understood" && status !== "too_many") return null;
   const actions = body.actions.map((a) => parseAction(a, true));
   if (actions.some((a) => a === null)) return null;
-  return { status, actions: actions as VoiceAction[], remaining: body.remaining };
+  const quotes = body.notUnderstood ?? [];
+  if (!isList(quotes, "string")) return null;
+  return { status, actions: actions as VoiceAction[], remaining: body.remaining, notUnderstood: quotes as string[] };
 }
 
 const FAILURES: Record<number, InterpretResult> = {
@@ -139,7 +149,9 @@ export async function interpret(transcript: string, locale: Locale, history: Tur
     const { status, data } = result.response;
     if (status === 200) {
       const interpretation = parseInterpretation(data);
-      return interpretation ? { kind: "ok", interpretation } : { kind: "error" };
+      // Defence in depth: the server checks it too, but a quote that is not the Resident's own words is never shown.
+      if (!interpretation) return { kind: "error" };
+      return { kind: "ok", interpretation: { ...interpretation, notUnderstood: interpretation.notUnderstood.filter((words) => transcript.includes(words)) } };
     }
     return FAILURES[status] ?? { kind: "error" };
   } catch {

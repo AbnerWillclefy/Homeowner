@@ -35,6 +35,7 @@ export const STATES = [
   "voice-paused", // a tap on the list paused the countdown
   "voice-stopped", // Cancelar stopped the countdown and kept the actions
   "voice-confirm-setting", // "Confirmar comandos de voz" is on: Apply and no countdown
+  "voice-partial", // one action, and the words not understood quoted beside it
   "voice-pick-chore", // a Completion that fits two Chores
   "voice-pick-task", // an action that fits two Tasks
   "voice-pick-person", // a Completion with no one named
@@ -133,7 +134,6 @@ export const SCREENS: Record<string, Entry> = {
   }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
   // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
-  // Not paired yet: `partial`, whose quoted words the API does not send (#1109). The picks are paired and differ from their artboards in what only #1109 gives: the options' hints and the Task's day.
   VoiceSheet: at("/", ["voice"], {
     state: "voice",
     view: "listening",
@@ -144,6 +144,7 @@ export const SCREENS: Record<string, Entry> = {
       stopped: { state: "voice-stopped" },
       "confirm-setting": { state: "voice-confirm-setting" },
       "confirm-chore": { state: "voice-chore" },
+      partial: { state: "voice-partial" },
       "pick-chore": { state: "voice-pick-chore" },
       "pick-task": { state: "voice-pick-task" },
       "pick-person": { state: "voice-pick-person" },

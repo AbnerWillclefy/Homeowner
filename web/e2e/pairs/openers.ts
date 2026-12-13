@@ -119,8 +119,8 @@ const answer = (page: Page, status: number, body: unknown) =>
   page.route("**/home/voice/interpret", (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
 
 /** The voice Sheet's reply to `words`: these actions, with the footer's "Falar de novo" in. */
-const replied = (words: string, actions: unknown[]) => async (page: Page) => {
-  await answer(page, 200, { status: "ok", actions, remaining: 4 });
+const replied = (words: string, actions: unknown[], extra: { status?: string; notUnderstood?: string[] } = {}) => async (page: Page) => {
+  await answer(page, 200, { status: "ok", actions, remaining: 4, ...extra });
   await speak(page, { words });
   await button(page, ptBR["voice.again"]).waitFor();
   await opened(page);
@@ -237,16 +237,19 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await page.evaluate(() => localStorage.setItem("homeowner.voiceConfirm", "on"));
     await replied(SPOKEN, THREE)(page);
   },
-  "voice-pick-chore": replied("Lavei a roupa.", [{ kind: "choice", candidates: [record("lavar", "Lavar a roupa", TODAY_ISO, [["resident-1"]]), record("louca", "Lavar a louça", TODAY_ISO, [["resident-1"]])] }]),
+  "voice-pick-chore": replied("Lavei a roupa.", [
+    { kind: "choice", candidates: [record("lavar", "Lavar a roupa", TODAY_ISO, [["resident-1"]], { lastDone: "2030-01-12" }), record("louca", "Lavar a louça", TODAY_ISO, [["resident-1"]], { lastDone: "2030-01-14" })] },
+  ]),
   "voice-pick-task": replied("Limpei o banheiro.", [
     {
       kind: "choice",
       candidates: [
-        { kind: "accept", taskId: "task-pia", choreName: "Limpar a pia do banheiro" },
-        { kind: "take", taskId: "task-box", choreName: "Limpar o box" },
+        { kind: "accept", taskId: "task-hoje", choreName: "Limpar o banheiro", openedOn: TODAY_ISO },
+        { kind: "accept", taskId: "task-antes", choreName: "Limpar o banheiro", openedOn: "2030-01-13" },
       ],
     },
   ]),
+  "voice-partial": replied("Dobrei a roupa e passei a cozinha inteira.", [record("roupa", "Dobrar a roupa", TODAY_ISO, [["resident-1"]])], { status: "partial", notUnderstood: ["passei a cozinha inteira"] }),
   "voice-pick-person": replied("Passei o aspirador com alguém.", [record("aspirar", "Aspirar a sala", TODAY_ISO, [["resident-1", "resident-2"]])]),
   "voice-recorded": counting("Dobrei a roupa e lavei a louça.", [record("roupa", "Dobrar a roupa", TODAY_ISO, [["resident-1"]]), record("louca", "Lavar a louça", YESTERDAY, [["resident-1"]], { alreadyRecorded: true })]),
   "voice-past-day": counting("Ontem eu dobrei a roupa.", [record("roupa", "Dobrar a roupa", YESTERDAY, [["resident-1"]])]),
