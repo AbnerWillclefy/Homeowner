@@ -159,7 +159,7 @@ A pull request that changes `web/` gets its screens shot by the `ui-screenshots`
 theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as a Before (main) / After / Artboard table with the changed elements outlined in red under `### pt-BR`.
 Each row has a caption with the fake-data world and the state. Before is main's build opened by this pull request's capture, fakes and openers;
 an artboard main's `screens.ts` lacks is a new screen (After and Artboard only), and a state main cannot open says "state not on main". Rows past the
-description's size limit are left out and named in "N more states not shown". A visual difference never fails the check
+description's size limit are left out and named in "N more states not shown". A visual difference never fails the check; a measured one can (below)
 ([architecture](architecture/web.md#design-check)).
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. An artboard whose `view` prop draws more states of one screen
@@ -176,7 +176,7 @@ npm run build:e2e -w web
 PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
 ```
 
-The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, with `-<view>` after the artboard for a view, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
+The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, with `-<view>` after the artboard for a view, and `-measure.json` with the boxes of both sides, for reading a gap by hand) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
 
 Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only. For the Before column, build main in a worktree,
 serve it on port 4174 as the check does, and point the capture at it (an absolute path; `-before.png` and outlined `-after.png` join the PNGs):
@@ -191,8 +191,10 @@ git worktree remove --force /tmp/homeowner-main   # when done (stop the preview 
 ```
 
 Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a design selector with the `data-slot` Bedrock sets, the x, width,
-height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows,
-the measure file has the rest). The check never fails on a difference; it fails only if the measurement itself throws. See ADR 0030.
+height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows, the failure lines in the log have the rest). Main's app is measured against the same
+artboard, so each difference is labelled new, worse, on main or exempt. A new or worse one fails `ui-screenshots` after the description is written, naming the
+route, element, property and both values; one already on main does not fail. A run by hand has no Before, so it lists every difference. An unfixable gap goes
+in `MEASURE_EXEMPT` (`.github/scripts/artboards.mjs`) with its ticket; the list only shrinks. See ADR 0030 and ADR 0037.
 
 ### Artboard-only pull requests
 
