@@ -24,8 +24,11 @@ Compose starts Postgres 16 and the API; the API migrates on start
 docker compose up -d db
 cd backend
 go vet ./...
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...
 go test -race ./...
 ```
+
+The lint command checks formatting (`gofmt`) and a small set of linters, configured in `backend/.golangci.yml`. `backend-test` runs the same command. The version is pinned here and in `.github/workflows/backend-test.yml`: change both together when you bump it. Suppress a hit with `//nolint:<linter> // <why>` on the reported line; a suppression with no reason, with no linter named, or that silences nothing fails.
 
 Tests use `TEST_DATABASE_URL` (default
 `postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable`). They

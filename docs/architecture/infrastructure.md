@@ -138,7 +138,7 @@ flowchart TB
 ```mermaid
 flowchart LR
     PR["Pull request"] --> CH["a changes job per check: changed-apps.sh maps the diff to apps"]
-    CH --> BT["backend-test: go vet, go test -race, Postgres 16 service"]
+    CH --> BT["backend-test: go vet, golangci-lint, go test -race, Postgres 16 service"]
     CH --> WT["web-typecheck: npm ci, typecheck, build, bundle budget"]
     CH --> E2E["web-e2e: build with dummy config, Playwright on Chromium"]
     CH --> AT["admin-typecheck: typecheck, Vitest, build"]
