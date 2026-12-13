@@ -36,16 +36,29 @@ func (s *Store) DeleteBill(ctx context.Context, userID, id string) (bool, error)
 // when it was paid (the Bill's current one for payments made before that was
 // recorded), and a Bill is listed only from the month it was created. CardPaid
 // is true when the month's payment points to a credit card Transaction.
+// SpendingCategory is the category of the Transaction of the Bill's newest
+// bank payment that has one, from any month, or nil.
+//
+// shortcut: the category is derived, not stored, so a Bill paid only by hand or
+// never by the bank is nil, and removing the bank Item (which nulls
+// transaction_id) loses it; store finance_bills.spending_category once an
+// artboard draws a picker for it.
 func (s *Store) MonthBills(ctx context.Context, userID string, month time.Time) ([]MonthBill, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT b.id, b.name, COALESCE(p.expected_cents, b.expected_cents), b.due_day, p.paid_by,
 		       CASE p.paid_by WHEN 'bank' THEN COALESCE(-t.amount_cents, p.expected_cents, b.expected_cents)
 		                      WHEN 'hand' THEN COALESCE(p.expected_cents, b.expected_cents) END,
-		       COALESCE(cs.kind = 'credit_card', false)
+		       COALESCE(cs.kind = 'credit_card', false), sc.spending_category
 		FROM finance_bills b
 		LEFT JOIN finance_bill_payments p ON p.bill_id = b.id AND p.month = $2 AND p.undone_at IS NULL
 		LEFT JOIN finance_transactions t ON t.id = p.transaction_id
 		LEFT JOIN finance_sources cs ON cs.id = t.source_id
+		LEFT JOIN LATERAL (
+			SELECT st.spending_category FROM finance_bill_payments sp
+			JOIN finance_transactions st ON st.id = sp.transaction_id AND st.user_id = b.user_id
+			WHERE sp.bill_id = b.id AND sp.paid_by = 'bank' AND sp.undone_at IS NULL AND st.spending_category IS NOT NULL
+			ORDER BY sp.month DESC LIMIT 1
+		) sc ON true
 		WHERE b.user_id = $1 AND date_trunc('month', b.created_at AT TIME ZONE 'America/Sao_Paulo')::date <= $2::date ORDER BY b.due_day, b.name, b.id`, userID, month)
 	if err != nil {
 		return nil, err
@@ -54,7 +67,7 @@ func (s *Store) MonthBills(ctx context.Context, userID string, month time.Time) 
 	out := []MonthBill{}
 	for rows.Next() {
 		var m MonthBill
-		if err := rows.Scan(&m.ID, &m.Name, &m.ExpectedCents, &m.DueDay, &m.PaidBy, &m.PaidCents, &m.CardPaid); err != nil {
+		if err := rows.Scan(&m.ID, &m.Name, &m.ExpectedCents, &m.DueDay, &m.PaidBy, &m.PaidCents, &m.CardPaid, &m.SpendingCategory); err != nil {
 			return nil, err
 		}
 		m.Paid = m.PaidBy != nil

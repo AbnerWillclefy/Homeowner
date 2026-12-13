@@ -15,7 +15,7 @@ import { Shell } from "./Shell";
 vi.mock("../domains/bills/api", async (original) => ({ ...(await original<typeof import("../domains/bills/api")>()), getBills: vi.fn() }));
 vi.mock("../domains/sources/api", async (original) => ({ ...(await original<typeof import("../domains/sources/api")>()), getSources: vi.fn() }));
 
-const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, ...over });
+const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, spendingCategory: null, ...over });
 const status = (lastSyncedAt: string | null) => ({ sources: [], items: [], importing: false, lastSyncedAt });
 
 // Mid-January 2030 in São Paulo.

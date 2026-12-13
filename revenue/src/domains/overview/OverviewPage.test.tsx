@@ -28,7 +28,7 @@ const withIncome = {
   ...baseMonth, leftoverCents: 240000, dailyAllowanceCents: 15000,
   pace: { spentCents: [1000, 3000, 6000, 9000, 12000, 15000, 18000, 21000, 24000, 27000, 30000, 33000, 36000], lineEndCents: 160000 },
 };
-const bill = (id: string, name: string, dueDate: string, expectedCents: number) => ({ id, name, expectedCents, dueDay: Number(dueDate.slice(8)), dueDate, paid: false, paidCents: null });
+const bill = (id: string, name: string, dueDate: string, expectedCents: number, spendingCategory: string | null = null) => ({ id, name, expectedCents, dueDay: Number(dueDate.slice(8)), dueDate, paid: false, paidCents: null, spendingCategory });
 const luz = bill("b1", "Luz", "2026-11-20", 18000);
 const internet = bill("b2", "Internet", "2026-11-15", 12990);
 const tx = (id: string, type: string, amountCents: number, spendingCategory: string | null = null) => ({ id, postedOn: "2026-11-05", description: `desc ${id}`, type, amountCents, spendingCategory, categorySetBy: null });
@@ -269,6 +269,54 @@ describe("Overview", () => {
 
     await userEvent.click(within(panel).getByRole("button", { name: "Fechar" }));
     expect(await screen.findByRole("button", { name: /Contas do mês pagas/ })).toBeTruthy();
+  });
+
+  it("draws one tile per distinct category of the unpaid bills on the alert, at most three, and a tile per row in the panel", async () => {
+    matchMedia(true);
+    api({ bills: { status: 200, data: [
+      bill("b1", "Enel", "2026-11-14", 100, "household_bills"), bill("b2", "Vivo", "2026-11-15", 100, "subscriptions"), bill("b3", "Sabesp", "2026-11-16", 100, "household_bills"),
+    ] } });
+    page();
+    const alert = await screen.findByRole("button", { name: /3 contas a pagar/ });
+    expect(alert.querySelectorAll("[class*='bg-cat-']")).toHaveLength(2);
+    expect(alert.querySelector(".bg-cat-household-bills-soft")).toBeTruthy();
+    expect(alert.querySelector(".bg-cat-subscriptions-soft")).toBeTruthy();
+    expect(alert.querySelector("svg.lucide-receipt")).toBeNull();
+    await userEvent.click(alert);
+    const rows = within(screen.getByRole("dialog")).getAllByRole("listitem");
+    expect(rows.map((li) => li.querySelector("[class*='bg-cat-']")?.className.match(/bg-cat-[a-z-]+-soft/)?.[0])).toEqual(["bg-cat-household-bills-soft", "bg-cat-subscriptions-soft", "bg-cat-household-bills-soft"]);
+  });
+
+  it("caps the alert's tiles at three and draws a bill with no category as other", async () => {
+    api({ bills: { status: 200, data: [
+      bill("b1", "A", "2026-11-14", 100), bill("b2", "B", "2026-11-15", 100, "housing"), bill("b3", "C", "2026-11-16", 100, "pets"), bill("b4", "D", "2026-11-17", 100, "health"),
+    ] } });
+    page();
+    const alert = await screen.findByRole("button", { name: /4 contas a pagar/ });
+    expect([...alert.querySelectorAll("[class*='bg-cat-']")].map((e) => e.className.match(/bg-cat-[a-z-]+-soft/)?.[0])).toEqual(["bg-cat-other-soft", "bg-cat-housing-soft", "bg-cat-pets-soft"]);
+  });
+
+  it("keeps the neutral tile on the alert when every bill is paid", async () => {
+    api({ bills: { status: 200, data: [{ ...bill("b1", "Luz", "2026-11-20", 100, "housing"), paid: true }] } });
+    page();
+    const alert = await screen.findByRole("button", { name: /Contas do mês pagas/ });
+    expect(alert.querySelector("[class*='bg-cat-']")).toBeNull();
+    expect(alert.querySelector("svg.lucide-receipt")).toBeTruthy();
+  });
+
+  it("keeps the check on a paid bill's category tile on a phone sheet", async () => {
+    matchMedia(false);
+    api();
+    Object.assign(bills[0]!, { spendingCategory: "housing" }); // the fake keeps paid marks on its own list
+    page();
+    await heading("Você ainda pode gastar");
+    await userEvent.click(await screen.findByRole("button", { name: /2 contas a pagar/ }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Marcar as 2/ }));
+    await waitFor(() => expect(within(dialog).getAllByText("paga")).toHaveLength(2));
+    const row = within(dialog).getByText("Luz").closest("li")!;
+    expect(row.querySelector(".bg-cat-housing-soft")).toBeTruthy();
+    expect(row.querySelector("svg.lucide-check")).toBeTruthy();
   });
 
   it("undoes the marks from the panel", async () => {

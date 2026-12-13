@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { artboardPath, compareBoxes, heightFailures, leftoversIn, overflowOf, MAX_TABLE_ROWS, pairsMarkdown, roleSelectors, ROLES, serveArtboard, undersized } from "./artboards.mjs";
+import { artboardPath, compareBoxes, heightFailures, leftoversIn, measureBoxes, overflowOf, MAX_TABLE_ROWS, pairsMarkdown, roleSelectors, ROLES, serveArtboard, undersized } from "./artboards.mjs";
 
 const prefix = "https://example.test/";
 const images = {
@@ -201,6 +201,28 @@ test("each role maps a design selector to the data-slot Bedrock sets, and the se
   assert.match(roleSelectors("design").row, /\.br-listrow/);
   assert.match(roleSelectors("app").row, /\[data-slot=row\]/);
   assert.match(roleSelectors("app").row, /\[data-slot=list-row\]/);
+});
+
+test("Revenue's page headers and month pickers are measured through their rv-* layout classes", () => {
+  const design = roleSelectors("design");
+  for (const c of [".rv-head", ".rv-phone__head"]) assert.ok(design["page-header"].split(", ").includes(c), c);
+  for (const c of [".rv-period", ".rv-head .rv-tools > .br-btn:has(> .ri-calendar)"]) assert.ok(design.field.split(", ").includes(c), c);
+});
+
+test("a padded .rv-phone__head is measured by its content box, other elements by their border box", () => {
+  const el = (cls, rect) => ({ matches: (s) => s === `.${cls}`, checkVisibility: () => true, getClientRects: () => [1], getBoundingClientRect: () => rect });
+  const head = el("rv-phone__head", { left: 0, top: 0, right: 375, bottom: 148, width: 375, height: 148 });
+  const plain = el("rv-head", { left: 0, top: 0, right: 375, bottom: 148, width: 375, height: 148 });
+  globalThis.document = { querySelectorAll: (s) => (s === "head" ? [head] : [plain]) };
+  globalThis.getComputedStyle = () => ({ paddingLeft: "16px", paddingRight: "16px", paddingTop: "24px", paddingBottom: "8px" });
+  try {
+    const m = measureBoxes({ a: "head", b: "plain" });
+    assert.deepEqual(m.a, [{ x: 16, width: 343, height: 116, gap: null }]);
+    assert.deepEqual(m.b, [{ x: 0, width: 375, height: 148, gap: null }]);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.getComputedStyle;
+  }
 });
 
 test("the step-indicator selector matches the markup of the onboarding artboards, and their classes have CSS", () => {

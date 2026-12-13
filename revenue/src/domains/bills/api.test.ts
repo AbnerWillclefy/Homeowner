@@ -4,7 +4,7 @@ import { createApiClient } from "../../api/client";
 import { createSessionStore } from "../../api/client";
 import { deleteBill, dismissBillSuggestion, getBills, getBillSuggestions, saveBill, setBillPaid } from "./api";
 
-const BILL = { id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null };
+const BILL = { id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, spendingCategory: null };
 
 function setup(status: number, data: unknown, fail = false) {
   const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
@@ -32,6 +32,15 @@ describe("getBills", () => {
     await expect(getBills("2030-01", setup(200, { bills: [] }).client)).rejects.toThrow();
     await expect(getBills("2030-01", setup(200, [{ id: 1 }]).client)).rejects.toThrow();
     await expect(getBills("2030-01", setup(200, [{ ...BILL, paidBy: "magic" }]).client)).rejects.toThrow();
+    await expect(getBills("2030-01", setup(200, [{ ...BILL, spendingCategory: "caviar" }]).client)).rejects.toThrow();
+    await expect(getBills("2030-01", setup(200, [{ ...BILL, spendingCategory: "household-bills" }]).client)).rejects.toThrow();
+  });
+});
+
+describe("getBills spendingCategory", () => {
+  it("keeps a known category and reads a missing one as null", async () => {
+    expect(await getBills("2030-01", setup(200, [{ ...BILL, spendingCategory: "household_bills" }]).client)).toEqual([{ ...BILL, spendingCategory: "household_bills" }]);
+    expect(await getBills("2030-01", setup(200, [{ ...BILL, spendingCategory: undefined }]).client)).toEqual([BILL]);
   });
 });
 
