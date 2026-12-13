@@ -63,8 +63,8 @@ test("a screen with no Before (new, or a state main cannot open) is held to the 
 });
 
 test("a difference on the seeded exemption list does not fail", () => {
-  const header = { diffs: [{ role: "page-header", index: 0, prop: "x", app: 16, design: 0 }], small: 0 };
-  assert.deepEqual(rowsFrom([row("Main", "/", { measure: header, before: null })], prefix).measureFailures, []);
+  const card = { diffs: [{ role: "card", prop: "count", app: 0, design: 1 }], small: 0 };
+  assert.deepEqual(rowsFrom([row("Main", "/", { measure: card, before: null })], prefix).measureFailures, []);
 });
 
 const v = (impact) => ({ id: "color-contrast", impact, targets: [".muted", ".other"] });
