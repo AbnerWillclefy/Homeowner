@@ -17,7 +17,7 @@ The workflow gives you two files:
 
 - **threads**: one entry per pr-review comment on pull requests merged in the last 30 days, from
   `.github/scripts/review-outcomes.sh threads`. Each has `pr`, `path`, `area` (`backend`, `web`, `admin`,
-  `infra`, `other`), `kind`, `category`, `title`, `outcome` (`accepted` or `rejected`), `reply` (the rejection
+  `infra`, `revenue`, `other`), `kind`, `category`, `title`, `outcome` (`accepted` or `rejected`), `reply` (the rejection
   reason) and `first_round`.
 - **summary**: first-round accepted and rejected counts per ISO week and category.
 
@@ -27,7 +27,7 @@ enough to judge the pattern.
 ## Where lessons go
 
 - **Rules for engineers** go in the `CLAUDE.md` of the area the code lives in: `backend/CLAUDE.md`,
-  `web/CLAUDE.md`, `admin/CLAUDE.md` or `infra/CLAUDE.md`. Claude Code loads that file whenever an agent works
+  `web/CLAUDE.md`, `admin/CLAUDE.md`, `infra/CLAUDE.md` or `revenue/CLAUDE.md`. Claude Code loads that file whenever an agent works
   in the folder, and pr-review reads it too, so the same rule guides the writer and the reviewer. Create the file
   if it is missing, starting with `# <Area> rules` and one line saying these rules come from recurring review
   findings. An `other` lesson goes in the root `AGENTS.md` only if it applies to every area; otherwise skip it.

@@ -85,7 +85,7 @@ check_tier() {
 
 # Checks that report on every pull request into main, so each must be present: GitHub lists a check
 # only once its run exists. A check whose paths did not change shows as skipped and counts as passed.
-required_checks=(pr-risk backend-test web-typecheck web-e2e admin-typecheck infra-check bedrock-check revenue-check ui-screenshots claude-review)
+required_checks=(pr-risk backend-test web-typecheck web-e2e admin-typecheck infra-check bedrock-check revenue-check ui-screenshots stale-mentions claude-review)
 
 # Any pending run blocks (a queued run has no real start time). Otherwise only the latest run of
 # each check counts, since a superseded run shows as cancelled. gh exits non-zero while any check

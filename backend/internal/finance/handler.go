@@ -852,9 +852,9 @@ func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request) (apiKey s
 }
 
 // pluggyFailed answers a calm 502. The adapter's errors hold the operation
-// and the status only, so logging err is safe.
+// and the status only, so SafeErr keeps their text.
 func (h *Handler) pluggyFailed(w http.ResponseWriter, what string, err error) {
-	h.log.Error("finance: pluggy "+what, "error", err.Error())
+	h.log.Error("finance: pluggy "+what, "error", httpx.SafeErr(err))
 	httpx.WriteError(w, http.StatusBadGateway, "pluggy unavailable")
 }
 

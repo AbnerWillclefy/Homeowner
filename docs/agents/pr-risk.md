@@ -41,7 +41,7 @@ The check then labels the pull request `risk:low`, `risk:medium` or `risk:high`.
 
 `merge-by-risk.yml` runs when CI, Claude's review, the review fix or the `pr-risk` check finishes (the last one also runs on the maintainer's reviews), and each run checks every open agent pull request. It runs from `main`, so a pull request cannot change the rules that merge it, and it reads the tier again from scratch. It merges with the agents' token, so the push to `main` starts **Deploy staging**, and with `--match-head-commit`, so a push after the checks stops the merge. If Slack is set up, it posts each merge.
 
-`review-addressed` is taken off while `ui-screenshots` fails on the head (`ui-screenshots-fix.yml`), so an agent pull request waits for the fix.
+`review-addressed` is taken off while `ui-screenshots` fails on the head (`ui-screenshots-fix.yml`), so an agent pull request waits for the fix. A measured difference over 4px that is new or worse than on main fails `ui-screenshots` too (ADR 0037).
 
 To run it by hand: Actions, **Merge by risk**, Run workflow, optionally with a pull request number.
 

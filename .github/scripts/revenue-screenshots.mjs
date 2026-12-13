@@ -2,7 +2,7 @@
 // against revenue-fake-api.mjs, and prints the description with them under "### Mobile" and "### Desktop":
 // Before (main's build, answered by the same fake), After and the artboard, with the changed elements outlined in red
 // on Before and After (element-diff.mjs). A route main has no artboard for is new: After and Artboard only. A route
-// main fails to open says "state not on main". A visual difference never fails the check.
+// main fails to open says "state not on main". A measured difference over 4px that is new or worse than on main (measureFailures, ADR 0037) is written to $MEASURE_FAILURES for the workflow to fail on after the description is written; a visual one never fails the check.
 // Revenue's signed-out screens (sign-in, forgot password, no-access, sign-up, confirm, account created) have no URL, so STATES names a pseudo-route
 // for each, with whether a session is seeded and the clicks that reach it; every other route is shot signed in.
 // Usage: CHANGED=<files> BODY=<description> BASE_URL=<Revenue preview> API_URL=<the build's VITE_API_URL>
@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { diffElements, measureElements } from "./element-diff.mjs";
-import { compareBoxes, outline, PHONE_CSS, measureBoxes, measureOverflow, overflowOf, pairsMarkdown, roleSelectors, shootArtboard } from "./artboards.mjs";
+import { compareBoxes, MEASURE_EXEMPT, measureFailures, outline, PHONE_CSS, measureBoxes, measureOverflow, overflowOf, pairsMarkdown, reportMeasureFailures, roleSelectors, shootArtboard } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 import { DESCRIPTION_LIMIT, MARGIN } from "./web-screenshots.mjs";
 import { answer, cognitoAnswer, TODAY } from "./revenue-fake-api.mjs";
@@ -213,6 +213,7 @@ async function main([outDir, prefix]) {
   const mainCatalog = BEFORE_DIR ? readFileSync(join(BEFORE_DIR, "revenue/src/shared/i18n/catalogs.ts"), "utf8") : CATALOG;
   const beforeText = (key) => ptBR(key, mainCatalog);
   const overflowing = [];
+  const measureMessages = [];
   const browser = await chromium.launch();
   const images = {};
   for (const { heading, viewport } of widths) {
@@ -252,13 +253,14 @@ async function main([outDir, prefix]) {
       await page.setViewportSize(viewport);
       const artboard = ARTBOARDS[route]?.[heading];
       let measure;
+      let designBoxes;
       if (artboard) {
         // A second page of the same context, so the context's settings reach the artboard too.
         const designPage = await context.newPage();
         await shootArtboard(designPage, ARTBOARD_DIR, artboard, viewport, join(outDir, `${base}-design.png`), heading === "Mobile" ? PHONE_CSS.revenue : "");
-        const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
+        designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
         await designPage.close();
-        // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (design-pairs.sh).
+        // The raw boxes land beside the PNGs, to read a gap by hand (the description's table has the differences).
         writeFileSync(join(outDir, `${base}-measure.json`), JSON.stringify({ app: appBoxes, design: designBoxes }));
         measure = compareBoxes(appBoxes, designBoxes);
       }
@@ -266,6 +268,7 @@ async function main([outDir, prefix]) {
       let before;
       let note;
       let restoreBefore;
+      let beforeMeasure;
       if (BEFORE_URL) {
         before = null;
         if (isNewRoute(route, mainArtboards)) note = "new screen";
@@ -275,6 +278,8 @@ async function main([outDir, prefix]) {
             restoreBefore = await openRoute(beforePage, BEFORE_URL, route, apiUrl, beforeText);
             await beforePage.evaluate(() => document.fonts.ready);
             if (beforeError) throw beforeError;
+            // Measured before the viewports grow, like After's boxes.
+            if (designBoxes) beforeMeasure = compareBoxes(await beforePage.evaluate(measureBoxes, roleSelectors("app")), designBoxes);
             for (const p of [beforePage, page]) await p.setViewportSize({ ...viewport, height: await p.evaluate(() => document.documentElement.scrollHeight) });
             const diff = diffElements(await beforePage.evaluate(measureElements), await page.evaluate(measureElements));
             await outline(beforePage, [...diff.changed.map((c) => c.before), ...diff.removed]);
@@ -292,6 +297,11 @@ async function main([outDir, prefix]) {
       }
       await restore();
       await restoreBefore?.();
+      // No Before (a new route, a state main cannot open, no main build) holds the route to the full rule.
+      if (measure) {
+        measure = measureFailures(`revenue ${route}`, measure, before ? beforeMeasure : null, MEASURE_EXEMPT, viewport.width);
+        measureMessages.push(...measure.failures);
+      }
       images[heading].push(rowOf({ route, base, prefix, viewport, before, note, artboard, measure }));
     }
     await beforeContext?.close();
@@ -302,6 +312,7 @@ async function main([outDir, prefix]) {
   for (const request of mainUnmocked) console.error(`main made a request no fake answers: ${request}`);
   if (unmocked.size) throw new Error(`No fake answer in .github/scripts/revenue-fake-api.mjs for:\n${[...unmocked].join("\n")}`);
   if (overflowing.length) throw new Error(`Horizontal overflow at ${widths[0].viewport.width}px:\n${overflowing.join("\n")}`);
+  reportMeasureFailures(measureMessages);
   // GitHub caps a description at 65,536 characters: what is left once the old tables are out, less a margin, shared by both headings.
   const room = (DESCRIPTION_LIMIT - withScreenshots(process.env.BODY, prefix, { Mobile: [], Desktop: [] }).length - MARGIN) / widths.length;
   process.stdout.write(withScreenshots(process.env.BODY, prefix, pairsMarkdown(images, room)));

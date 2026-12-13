@@ -1,6 +1,6 @@
 # Measure design pairs by element box, matched through Bedrock's `data-slot`
 
-Amends [ADR 0028](0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md).
+Amends [ADR 0028](0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md). Amended by [ADR 0037](0037-ui-screenshots-fails-on-a-new-or-worse-measured-difference-amends-0030.md): a new or worse difference now fails the check and the reviewer no longer raises them; the two bullets below on reporting and the reviewer are replaced.
 
 ## Context
 

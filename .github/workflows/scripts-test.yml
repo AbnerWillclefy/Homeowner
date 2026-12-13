@@ -21,6 +21,8 @@ jobs:
         run: .github/scripts/pr-risk.test.sh
       - name: Test changed-apps.sh
         run: .github/scripts/changed-apps.test.sh
+      - name: Test stale-mentions.sh
+        run: .github/scripts/stale-mentions.test.sh
       - name: Test merge-by-risk.sh
         run: VERBOSE=1 .github/scripts/merge-by-risk.test.sh
       - name: Test review-outcomes.sh

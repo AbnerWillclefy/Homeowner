@@ -39,7 +39,7 @@ threads() {
       | map(. + {
           outcome: (if .reply then "rejected" else "accepted" end),
           first_round: (.commit == $first),
-          area: (.path | split("/")[0] | if IN("backend", "web", "admin", "infra") then . else "other" end),
+          area: (.path | split("/")[0] | if IN("backend", "web", "admin", "infra", "revenue") then . else "other" end),
           week: (.created | fromdateiso8601 | strftime("%G-W%V"))})
       | .[]'
   done | jq -s .
