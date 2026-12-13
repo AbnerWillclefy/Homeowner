@@ -29,7 +29,14 @@ export const STATES = [
   "other-done", // "Quem fez?" saved: the Task's step with the recorded banner
   "other-error", // "Quem fez?" saved and refused as already recorded: the Task's step with the alert
   "streak", // the Streak Sheet
-  "voice", // the voice Sheet
+  "voice", // the voice Sheet, listening
+  "voice-interpreting", // what was said is the bubble, and the answer has not come
+  "voice-chore", // a Chore to create, which always asks for Apply
+  "voice-applying", // three actions being sent
+  "voice-results", // the three sent, the second refused
+  "voice-error-model", // the interpret call timed out
+  "voice-error-limit", // the day's commands are used up
+  "voice-error-device", // the browser refused the microphone
   "start-choice", // the start choice, after joining through an Invite
   "invite-rating", // the rating page, after joining through an Invite
   "leave", // the Leave Home confirm
@@ -64,6 +71,8 @@ export interface Screen {
   state?: State;
   /** For "onboarding" data: the step already walked, so the Home exists and this screen is reachable. Absent: no Home yet. */
   stored?: string;
+  /** The artboard's `view` prop to shoot it with, when its default view is not the state this screen is shot in. */
+  view?: string;
   /** A browser to shoot with, when the screen depends on it: the iPhone Safari tab that needs the app installed before reminders. */
   userAgent?: string;
   /**
@@ -78,7 +87,7 @@ export interface NoScreen {
 }
 export type Entry = Screen | NoScreen;
 
-const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "views"> = {}): Screen => ({ path, domains, ...rest });
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "view" | "views"> = {}): Screen => ({ path, domains, ...rest });
 const none = (reason: string): NoScreen => ({ none: reason });
 
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
@@ -108,7 +117,21 @@ export const SCREENS: Record<string, Entry> = {
     },
   }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
-  VoiceSheet: at("/", ["voice"], { state: "voice" }),
+  // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
+  // Not paired yet: the views with the timer's footer, the three picks among them (#1098), and `partial`, whose quoted words the API does not send (#1109).
+  VoiceSheet: at("/", ["voice"], {
+    state: "voice",
+    view: "listening",
+    views: {
+      interpreting: { state: "voice-interpreting" },
+      "confirm-chore": { state: "voice-chore" },
+      applying: { state: "voice-applying" },
+      results: { state: "voice-results" },
+      "error-model": { state: "voice-error-model" },
+      "error-limit": { state: "voice-error-limit" },
+      "error-device": { state: "voice-error-device" },
+    },
+  }),
   StartChoice: at("/#invite=abc123", ["startchoice", "invite"], { data: "invite", state: "start-choice" }),
   // Afazeres
   Chores: at("/chores", ["chores"]),
@@ -158,9 +181,9 @@ export const SCREENS: Record<string, Entry> = {
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 
-/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`. `stored`, `userAgent` and `path` are setup, not state. */
+/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`, plus the artboard's `view` when it is set. `stored`, `userAgent` and `path` are setup, not state. */
 export function captionOf(entry: Screen): string {
-  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : ""].filter(Boolean);
+  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : "", entry.view ? `view=${entry.view}` : ""].filter(Boolean);
   return parts.length ? parts.join(" · ") : "default";
 }
 

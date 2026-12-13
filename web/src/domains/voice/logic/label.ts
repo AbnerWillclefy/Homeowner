@@ -3,6 +3,7 @@ import { choreWeekdays } from "../../chores/logic/facts";
 import { effortName } from "../../chores/logic/effortLevels";
 import { intervalText } from "../../chores/logic/intervalText";
 import { categoryLabel, importanceLabel, labelText } from "../../profile/logic/labels";
+import { dayHeading, dayHeadingText, daysApart } from "../../residents/logic/dayHeading";
 import type { ChangedField, VoiceAction } from "../api/api";
 import type { ChoreWire } from "../../chores/api/api";
 
@@ -28,25 +29,75 @@ function value(field: ChangedField, body: ChoreWire, t: Translate, locale: Local
 }
 
 /**
- * The words for an action, from the app's own text plus the Chore's name. The only text from the server that
- * appears is that name (a proposed one for a create); the model's own words never do.
+ * Who the words can name, all from the app's own residents query: a name for an id, or null for an id it does not hold.
+ * The model never supplies a name, so an unknown id is left out, never guessed. `today` is the Home's date.
  */
-export function actionLabel(action: VoiceAction, t: Translate, locale: Locale): string {
+export interface Who {
+  today: string;
+  you: string | null;
+  name: (id: string) => string | null;
+}
+
+const VERB = {
+  create_chore: "voice.verb.create",
+  edit_chore: "voice.verb.edit",
+  accept: "voice.verb.accept",
+  take: "voice.verb.take",
+  refuse: "voice.verb.refuse",
+  record: "voice.verb.record",
+} as const satisfies Record<Exclude<VoiceAction["kind"], "choice">, MessageKey>;
+
+const list = (names: string[], locale: Locale) => new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
+
+function recordDay(on: string, who: Who, t: Translate, locale: Locale): string[] {
+  const apart = daysApart(on, who.today);
+  if (apart === 0) return [];
+  if (apart === 1) return [t("voice.day.yesterday")];
+  if (apart === 2) return [t("voice.day.dayBefore")];
+  return [dayHeadingText(dayHeading(on, who.today), locale, { today: "", yesterday: "" }, who.today)];
+}
+
+function recordMeta(action: Extract<VoiceAction, { kind: "record" }>, who: Who, t: Translate, locale: Locale): string {
+  const named = action.people.flatMap((slot) => (slot.length === 1 ? [slot[0]!] : []));
+  // Alone, you are not named; with someone else (or two of you) everyone is. An id the query does not hold is never named.
+  const names = named.length === 1 && named[0] === who.you ? [] : named.flatMap((id) => who.name(id) ?? []);
+  const people = names.length === 0 ? [] : action.people.length === 1 ? [t("voice.for", { name: names[0]! })] : [list(names, locale)];
+  const held = action.heldBy.flatMap((id) => who.name(id) ?? []);
+  if (action.alreadyRecorded) return `${action.choreName} · ${t("voice.recorded", { day: recordDay(action.on, who, t, locale)[0] ?? t("voice.day.today") })}`;
+  return [action.choreName, ...recordDay(action.on, who, t, locale), ...people, ...(held.length > 0 ? [t("voice.heldBy", { names: list(held, locale) })] : [])].join(" · ");
+}
+
+/**
+ * The words for one action row: a verb, and what it acts on. The only text from the server that appears is a Chore's
+ * name (a proposed one for a create); the model's own words never do, and Residents are named from `who`.
+ */
+export function actionRow(action: Exclude<VoiceAction, { kind: "choice" }>, t: Translate, locale: Locale, who: Who): { verb: string; meta: string } {
+  const verb = t(VERB[action.kind]);
   switch (action.kind) {
     case "create_chore": {
       const weekdays = choreWeekdays(action.body, locale);
       const schedule = [interval(action.body, t), ...(weekdays ? [t("chores.item.weekdays", { days: weekdays })] : [])].join(", ");
-      return t("voice.action.create", { name: action.choreName, schedule });
+      return { verb, meta: `${action.choreName} · ${schedule}` };
     }
     case "edit_chore": {
       const changes = action.changed
         .map((field) => t("voice.change", { field: t(`voice.field.${field}` satisfies MessageKey), value: value(field, action.body, t, locale) }))
         .join(", ");
-      return t("voice.action.edit", { name: action.choreName, changes });
+      return { verb, meta: `${action.choreName} · ${changes}` };
     }
-    case "choice":
-      return t("voice.action.choice");
+    case "record":
+      return { verb, meta: recordMeta(action, who, t, locale) };
     default:
-      return t(`voice.action.${action.kind}`, { name: action.choreName });
+      return { verb, meta: action.choreName };
   }
 }
+
+/** One line for a row, for a screen reader and a pick: the verb then what it acts on. */
+export function actionLabel(action: Exclude<VoiceAction, { kind: "choice" }>, t: Translate, locale: Locale, who: Who): string {
+  const { verb, meta } = actionRow(action, t, locale, who);
+  return `${verb} ${meta}`;
+}
+
+/** The question over a choice's candidates: which Chore (they are records of different Chores) or which Task. */
+export const choiceAsk = (action: Extract<VoiceAction, { kind: "choice" }>): MessageKey =>
+  action.candidates.every((c) => c.kind === "record") ? "voice.ask.chore" : "voice.ask.task";

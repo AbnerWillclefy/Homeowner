@@ -15,6 +15,7 @@ import { catalogHandlers } from "../mocks/handlers/catalog";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
 import { homeHandlers } from "../mocks/handlers/home";
+import { tasksHandlers } from "../mocks/handlers/tasks";
 import { seedSession } from "../mocks/session";
 import { RESIDENT_EMAIL } from "../mocks/sampleHome";
 import { pairsHome } from "./data";
@@ -68,6 +69,7 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
   } else {
     fakeApi.use(signedInHandlers);
     fakeApi.use(catalogHandlers);
+    fakeApi.use(tasksHandlers);
   }
   if (data === "invite" || data === "signed-out-invite") {
     fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
@@ -186,8 +188,9 @@ for (const { name, label, entry, view } of jobs) {
       }
       held?.release();
 
+      const shown = view ?? entry.view;
       const designPage = await context.newPage();
-      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner, view ? { query: `?view=${view}` } : {});
+      await shootArtboard(designPage, ARTBOARDS, `${name}.dc.html`, VIEWPORT, join(OUT, `${base}-design.png`), PHONE_CSS.homeowner, shown ? { query: `?view=${shown}` } : {});
       const designBoxes = await designPage.evaluate(measureBoxes, roleSelectors("design"));
       await designPage.close();
       // The raw boxes land on the screenshots branch with the PNGs, for the reviewer (.github/scripts/design-pairs.sh).

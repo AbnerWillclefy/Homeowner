@@ -5,7 +5,8 @@ import type { PlainAction } from "../api/api";
 import { speechError } from "./errors";
 import { failureKey } from "./failure";
 
-const task: PlainAction = { kind: "complete", taskId: "t1", choreName: "Laundry" };
+const task: PlainAction = { kind: "take", taskId: "t1", choreName: "Laundry" };
+const record: PlainAction = { kind: "record", choreId: "c1", choreName: "Laundry", on: "2026-11-24", people: [["r1"]], heldBy: [], alreadyRecorded: false };
 const edit = { kind: "edit_chore", choreId: "c1", choreName: "Mop", changed: [], body: {} } as unknown as PlainAction;
 
 describe("failureKey", () => {
@@ -14,6 +15,12 @@ describe("failureKey", () => {
     [task, "conflict:something_new", "dayplan.conflict.unknown"],
     [task, "offline", "dayplan.action.failed.offline"],
     [task, "weird", "dayplan.action.failed.error"],
+    [record, "conflict:already_recorded", "dayplan.conflict.already_recorded"],
+    [record, "conflict:before_last_completion", "dayplan.conflict.before_last_completion"],
+    [record, "conflict:already_done", "dayplan.conflict.already_done"],
+    [record, "unknown_resident", "voice.result.unknownPerson"],
+    [record, "offline", "dayplan.action.failed.offline"],
+    [record, "invalid", "dayplan.action.failed.error"],
     [edit, "none", "chores.form.save.gone"],
     [edit, "invalid", "chores.field.unknown"],
     [edit, "weird", "chores.form.save.error"],

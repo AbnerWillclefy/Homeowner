@@ -6,21 +6,27 @@ import type { ChoreWire } from "../../chores/api/api";
 export type PlainAction =
   | { kind: "create_chore"; choreName: string; body: ChoreWire }
   | { kind: "edit_chore"; choreId: string; choreName: string; changed: ChangedField[]; body: ChoreWire }
-  | { kind: TaskKind; taskId: string; choreName: string };
+  | { kind: TaskKind; taskId: string; choreName: string }
+  /**
+   * A Completion to record: `on` is the Home-local day. Each slot of `people` is one person: one id is resolved, several
+   * or none are a pick the Resident makes. `heldBy` are the other Residents holding the Chore's open Task today.
+   */
+  | { kind: "record"; choreId: string; choreName: string; on: string; people: string[][]; heldBy: string[]; alreadyRecorded: boolean };
 
 export type VoiceAction =
   | PlainAction
   /** Several matches: the Resident picks one, which replaces this; until then it is never sent. */
   | { kind: "choice"; candidates: PlainAction[] };
 
-const TASK_KINDS = ["accept", "take", "refuse", "complete"] as const;
+const TASK_KINDS = ["accept", "take", "refuse"] as const;
 type TaskKind = (typeof TASK_KINDS)[number];
 
 const CHANGED_FIELDS = ["name", "category", "baseEffort", "importance", "intervalDays", "allowedWeekdays"] as const;
 export type ChangedField = (typeof CHANGED_FIELDS)[number];
 
 interface Interpretation {
-  status: "ok" | "nothing_understood" | "too_many";
+  /** `partial`: part of the sentence is no action; the actions that did come out are shown and Confirm is required. */
+  status: "ok" | "partial" | "nothing_understood" | "too_many";
   actions: VoiceAction[];
   remaining: number;
 }
@@ -73,6 +79,14 @@ function parseAction(raw: unknown, allowChoice: boolean): VoiceAction | null {
     if (!body || typeof choreId !== "string" || !Array.isArray(changed) || !changed.every((f) => oneOf(CHANGED_FIELDS, f))) return null;
     return { kind, choreId, choreName, changed: changed as ChangedField[], body };
   }
+  if (kind === "record") {
+    const { choreId, on, people } = raw;
+    const heldBy = raw.heldBy ?? [];
+    const recorded = raw.alreadyRecorded ?? false;
+    const slots = Array.isArray(people) && people.every((slot) => isList(slot, "string"));
+    if (typeof choreId !== "string" || typeof on !== "string" || !slots || !isList(heldBy, "string") || typeof recorded !== "boolean") return null;
+    return { kind, choreId, choreName, on, people: people as string[][], heldBy: heldBy as string[], alreadyRecorded: recorded };
+  }
   if (oneOf(TASK_KINDS, kind) && typeof raw.taskId === "string") return { kind, taskId: raw.taskId, choreName };
   return null;
 }
@@ -82,7 +96,7 @@ function parseAction(raw: unknown, allowChoice: boolean): VoiceAction | null {
 export function parseInterpretation(body: unknown): Interpretation | null {
   if (!isRecord(body) || !Array.isArray(body.actions) || typeof body.remaining !== "number") return null;
   const status = body.status;
-  if (status !== "ok" && status !== "nothing_understood" && status !== "too_many") return null;
+  if (status !== "ok" && status !== "partial" && status !== "nothing_understood" && status !== "too_many") return null;
   const actions = body.actions.map((a) => parseAction(a, true));
   if (actions.some((a) => a === null)) return null;
   return { status, actions: actions as VoiceAction[], remaining: body.remaining };
@@ -96,10 +110,31 @@ const FAILURES: Record<number, InterpretResult> = {
   504: { kind: "failed" },
 };
 
-/** Sends the transcript, as text, to be turned into proposals. Nothing is changed by this call. */
-export async function interpret(transcript: string, locale: Locale): Promise<InterpretResult> {
+/** An earlier turn of the conversation: the words, and the actions as they stand after the Resident's removals and picks. */
+export interface Turn {
+  transcript: string;
+  actions: VoiceAction[];
+}
+
+/** An action as the API sent it, the shape its history reads. A Chore keeps only its body: the route and method are the server's own. */
+function toWire(action: VoiceAction): unknown {
+  switch (action.kind) {
+    case "choice":
+      return { candidates: action.candidates.map(toWire) };
+    case "create_chore":
+      return { kind: action.kind, choreName: action.choreName, request: { body: action.body } };
+    case "edit_chore":
+      return { kind: action.kind, choreId: action.choreId, choreName: action.choreName, changed: action.changed, request: { body: action.body } };
+    default:
+      return action;
+  }
+}
+
+/** Sends the transcript, as text, and the earlier turns since the last apply, to be turned into proposals. Nothing is changed by this call. */
+export async function interpret(transcript: string, locale: Locale, history: Turn[]): Promise<InterpretResult> {
+  const turns = history.map((turn) => ({ transcript: turn.transcript, actions: turn.actions.map(toWire) }));
   try {
-    const result = await authedRequest({ url: "/home/voice/interpret", method: "POST", data: { transcript, locale } });
+    const result = await authedRequest({ url: "/home/voice/interpret", method: "POST", data: { transcript, locale, history: turns } });
     if (result.kind === "not-signed-in") return result;
     const { status, data } = result.response;
     if (status === 200) {

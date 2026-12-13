@@ -34,7 +34,7 @@ describe("the artboard mapping", () => {
 
   it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
     const withViews = screens.filter((s) => s.views);
-    expect(withViews.map((s) => s.name)).toEqual(["TaskSheet"]);
+    expect(withViews.map((s) => s.name)).toEqual(["TaskSheet", "VoiceSheet"]);
     for (const s of withViews) {
       const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
       const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];
@@ -118,6 +118,7 @@ describe("captionOf", () => {
     expect(captionOf(SCREENS["Main"] as Screen)).toBe("default");
     expect(captionOf(SCREENS["TaskSheet"] as Screen)).toBe("state=task");
     expect(captionOf({ path: "/", domains: [], data: "default" })).toBe("default");
+    expect(captionOf(SCREENS["VoiceSheet"] as Screen)).toBe("state=voice · view=listening");
   });
 
   it("gives every screen a caption", () => {

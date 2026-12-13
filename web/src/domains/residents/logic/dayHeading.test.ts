@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { dayHeading, dayHeadingText } from "./dayHeading";
+import { dayHeading, dayHeadingText, daysApart } from "./dayHeading";
 
 describe("dayHeading", () => {
   it("is today for the Home's date", () => {
@@ -76,5 +76,14 @@ describe("dayHeadingText with the Home's date", () => {
 
   it("leaves the year out in today's year", () => {
     expect(dayHeadingText({ kind: "weekday", day: "2030-01-12" }, "en-US", words, "2030-01-15")).toBe("Saturday, January 12");
+  });
+});
+
+describe("daysApart", () => {
+  it("counts calendar days across a month and a year, and is NaN for an unreadable day", () => {
+    expect(daysApart("2026-11-23", "2026-11-25")).toBe(2);
+    expect(daysApart("2025-12-31", "2026-01-02")).toBe(2);
+    expect(daysApart("2026-11-26", "2026-11-25")).toBe(-1);
+    expect(daysApart("soon", "2026-11-25")).toBeNaN();
   });
 });

@@ -61,6 +61,8 @@
 // - Removing an action while the timer runs stops it (view "stopped", same as Cancelar: actions kept). Removing the last one leaves "Falar de novo".
 // - Already recorded is a muted row with no remove button, out of the count. A pick open stops the timer: "O tempo espera você escolher".
 // - Confirm-only (setting on, Chore create or edit, part not understood) shows no timer and says why, tied to Apply.
+// - Applying: the rows lose their remove button, and nothing can be changed until the results are in.
+// - The AI failing (view "error-model"): "Tentar de novo" sends the same words again, without listening.
 // - Results: a failed row says why, and the conversation then goes back to listening with its history cleared.
 const COPY = {
   'pt-BR': {
@@ -121,9 +123,9 @@ class Component extends DCLogic {
       others: { w: t.wOthers, rows: [row('do', t.plant + ' · ' + t.forAna)], f: 'run' },
       together: { w: t.wTogether, rows: [row('do', t.litter + ' · ' + t.dayBefore + ' · ' + t.pair + ' · ' + t.heldBy)], f: 'run' },
       'already-recorded': { w: t.wRec, rows: [fold, row('skip', t.wash + ' · ' + t.recorded)], f: 'run', n: 1 },
-      applying: { w: t.w1, rows: main, f: 'busy' },
+      applying: { w: t.w1, rows: main.map((r) => ({ ...r, removable: false })), f: 'busy' },
       results: { w: t.w1, rows: [row('ok', t.fold + ' · ' + t.resDone), row('fail', t.wash + ' · ' + t.resFail), row('ok', t.trash + ' · ' + t.resRefused, t.refuse)], f: 'results', note: t.resNote },
-      'error-model': { w: t.w1, f: 'again', banner: t.eModel, note2: t.eModelNote },
+      'error-model': { w: t.w1, f: 'retry', banner: t.eModel, note2: t.eModelNote },
       'error-limit': { f: 'close', banner: t.eLimit, tone: 'warning', icon: 'ri-clock' },
       'error-device': { f: 'retry', banner: t.eDevice, note2: t.eDeviceNote },
       listening: { f: 'mic' }, interpreting: { w: t.w1, f: 'cancel' },
@@ -146,7 +148,7 @@ class Component extends DCLogic {
       pick: { l: t.wait, r: t.waitHint, rows: [pair(cancel, b('primary', t.apply + ' · 1', { off: true })), one(again)] },
       busy: { rows: [one(b('primary', t.applying, { busy: true, off: true }))] },
       results: { rows: [one(b('secondary', t.closeBtn)), one(again)] },
-      cancel: { rows: [one(cancel)] }, mic: { mic: true }, again: { rows: [one(b('primary', t.again, { mic: true }))] }, retry: { rows: [one(b('primary', t.retry))] }, close: { rows: [one(b('secondary', t.closeBtn))] },
+      cancel: { rows: [one(cancel)] }, mic: { mic: true }, retry: { rows: [one(b('primary', t.retry))] }, close: { rows: [one(b('secondary', t.closeBtn))] },
     }[v.f];
     return {
       theme: this.props.theme ?? 'dark', t,
