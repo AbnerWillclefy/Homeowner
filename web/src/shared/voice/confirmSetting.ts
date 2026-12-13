@@ -1,4 +1,4 @@
-export const VOICE_CONFIRM_KEY = "homeowner.voiceConfirm";
+const VOICE_CONFIRM_KEY = "homeowner.voiceConfirm";
 
 /** The storage the setting touches, injectable so the wrappers can be tested with a fake. */
 export interface ConfirmEnv {

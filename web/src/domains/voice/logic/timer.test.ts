@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { PlainAction, VoiceAction } from "../api/api";
-import { duration, factsOf, idle, timerReducer, usesNames, type Facts, type Timer, type TimerEvent } from "./timer";
+import { factsOf, idle, timerReducer, usesNames, type Facts, type Timer, type TimerEvent } from "./timer";
 
+// The rule under test, written out: 3 s for one action and 1 s for each extra one.
+const duration = (n: number) => 3000 + 1000 * (n - 1);
 const facts = (over: Partial<Facts> = {}): Facts => ({ sendable: 1, setting: false, chore: false, partial: false, pick: false, ...over });
 const run = (n: number, now = 0): Timer => ({ kind: "running", endsAt: now + duration(n), total: duration(n), left: duration(n) });
 const reply = (f: Partial<Facts>, now = 0): TimerEvent => ({ type: "reply", facts: facts(f), now });
@@ -127,7 +129,7 @@ describe("factsOf", () => {
   const accept: PlainAction = { kind: "accept", taskId: "t1", choreName: "Laundry" };
   const recorded: PlainAction = { kind: "record", choreId: "c", choreName: "Dishes", on: "2030-01-14", people: [["r1"]], heldBy: [], alreadyRecorded: true };
   const choice: VoiceAction = { kind: "choice", candidates: [accept, accept] };
-  const edit: VoiceAction = { kind: "edit_chore", choreId: "c", choreName: "x", request: { method: "PATCH", path: "/home/chores/c", body: {} } } as VoiceAction;
+  const edit = { kind: "edit_chore", choreId: "c", choreName: "x", changed: ["name"], body: {} } as unknown as VoiceAction;
 
   it("leaves already recorded actions out of the count", () => {
     expect(factsOf([accept, recorded], false, false, false).sendable).toBe(1);

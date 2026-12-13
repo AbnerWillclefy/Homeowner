@@ -23,7 +23,7 @@ export type TimerEvent =
 export const idle: Timer = { kind: "idle" };
 
 /** 3 seconds for one action and 1 more for each extra one. */
-export const duration = (n: number): number => 3000 + 1000 * (n - 1);
+const duration = (n: number): number => 3000 + 1000 * (n - 1);
 
 /** The pending list as the gate sees it. `needsNames`: a pick that cannot be shown yet because the Residents have not loaded. */
 export function factsOf(actions: VoiceAction[], partial: boolean, setting: boolean, needsNames: boolean): Facts {
