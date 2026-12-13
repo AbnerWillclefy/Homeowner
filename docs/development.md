@@ -148,12 +148,15 @@ npm run dev -w web          # http://localhost:5173 shows the API status
 
 ```sh
 npm run typecheck -w web
+npm run lint -w web          # the two react-hooks rules (see below)
 npm run knip -w web         # files and exports nothing in src/ imports (production mode)
 npm run build -w web        # typecheck, then a production build with the service worker
 npm run preview -w web      # serve the build to test the manifest and install
 ```
 
-CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run build` and `npm run check:bundle` on every pull request.
+CI runs `npm ci`, `npm run typecheck`, `npm run lint`, `npm run knip`, `npm test`, `npm run build` and `npm run check:bundle` on every pull request.
+
+Lint is oxlint, configured in `/.oxlintrc.json` for all four apps: only `react-hooks/exhaustive-deps` and `react-hooks/rules-of-hooks` are on, and later rules go in that file. A suppression needs a reason (`// eslint-disable-next-line react-hooks/exhaustive-deps -- why`) and must silence something: an unused one fails.
 The Cognito client and the password policy live in `shared/auth/`, shared with Revenue, so a change under `shared/` runs the web checks and redeploys the PWA too; their tests run from `web/` (`web/src/domains/auth/api/cognito.test.ts`, `web/src/domains/auth/logic/passwordPolicy.test.ts`).
 
 ### Design pairs
@@ -291,11 +294,12 @@ Sign in with the same account you use in the PWA. A user outside the group sees
 ```sh
 cd admin
 npm run typecheck
+npm run lint
 npm test                    # vitest, jsdom
 npm run build               # typecheck, then a production build
 ```
 
-CI (`admin-typecheck.yml`) runs `npm ci`, typecheck, tests and build when a pull
+CI (`admin-typecheck.yml`) runs `npm ci`, typecheck, lint, tests and build when a pull
 request changes `admin/`, `shared/` (or anything under `.github/workflows/` or `.github/scripts/`), and is skipped otherwise.
 
 ### Configuration
@@ -331,6 +335,7 @@ cp revenue/.env.example revenue/.env.local    # fill in the Cognito values and V
 npm ci
 npm run dev -w @homeowner/revenue             # http://localhost:5175 (strict port)
 npm run typecheck -w @homeowner/revenue
+npm run lint -w @homeowner/revenue
 npm test -w @homeowner/revenue                # vitest, jsdom, axe
 npm run build -w @homeowner/revenue           # typecheck, then a production build
 ```
@@ -338,7 +343,7 @@ npm run build -w @homeowner/revenue           # typecheck, then a production bui
 For the gate to open locally, set `FINANCE_ALLOWLIST` (your email) and
 `FINANCE_ENCRYPTION_KEY` in the root `.env`; Compose passes both to the API and
 allows `http://localhost:5175` in `CORS_ALLOWED_ORIGINS`. CI (`revenue-check.yml`)
-runs `npm ci`, typecheck, tests and build when a pull request changes `revenue/`,
+runs `npm ci`, typecheck, lint, tests and build when a pull request changes `revenue/`,
 `shared/`, `bedrock/`, the root package files, or anything under `.github/workflows/` or
 `.github/scripts/`, and is skipped otherwise.
 
@@ -367,6 +372,7 @@ npm ci
 npm run dev -w @homeowner/bedrock             # the showcase, http://localhost:5175 (strict port)
 npm test -w @homeowner/bedrock
 npm run typecheck -w @homeowner/bedrock
+npm run lint -w @homeowner/bedrock
 npm run build:showcase -w @homeowner/bedrock
 ```
 

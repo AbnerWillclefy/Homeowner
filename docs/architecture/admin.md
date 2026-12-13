@@ -24,7 +24,7 @@ The admin dashboard is how the maintainer sees whether Homeowner is working: how
   - **Calls** are the non-skip outcomes (`accepted`, `rejected_by_referee`, `invalid_response`, `timeout`, `error`) summed over the allocator, explainer, voice, receipt and chat services (the Categorizer is left out), the same rule as `llmAsked` on `/admin/flow`.
   - **Failure share definition.** `(timeout + error + skipped_cap)` over all attempts (every outcome, skips included), summed over the same five services. A cap skip is not a call, so calls cannot be the denominator. It is a rate delta with no badge.
   - **Referee rejection rate** is the allocator's `rejected_by_referee` over the allocator's calls.
-- **Checked on pull requests** by `admin-typecheck.yml` (typecheck, Vitest, build).
+- **Checked on pull requests** by `admin-typecheck.yml` (typecheck, lint, Vitest, build).
 
 | Page | Path | Calls |
 |---|---|---|

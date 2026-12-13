@@ -120,7 +120,7 @@ again. `entry-accent`, `entry-accent-soft` and `on-entry-accent` default to the 
 ## CI
 
 `bedrock-check` (`.github/workflows/bedrock-check.yml`) runs on pull requests that touch
-`bedrock/`, the root `package.json` or `package-lock.json`: `npm ci`, typecheck, tests, and the
+`bedrock/`, the root `package.json` or `package-lock.json`: `npm ci`, typecheck, lint, tests, and the
 showcase build. When the only UI files a pull request changes are in Bedrock's `src/` or
 `showcase/` and its description lacks screenshots, the `ui-screenshots` check takes the pt-BR
 and English ones itself from the built showcase: each changed section, or the whole page when a
