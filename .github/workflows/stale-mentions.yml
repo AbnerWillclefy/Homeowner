@@ -37,8 +37,8 @@ jobs:
               --jq '.data.repository.issue.parent.labels.nodes[].name' 2>/dev/null || true)
             grep -qx epic <<<"$labels" && flag=--epic
           fi
-          status=0
-          .github/scripts/stale-mentions.sh "$BASE" $flag | tee mentions.txt || status=$?
+          # no pipefail in the default shell: take the script's own status, not tee's
+          .github/scripts/stale-mentions.sh "$BASE" $flag | tee mentions.txt; status=${PIPESTATUS[0]}
           {
             echo "### Stale mentions ${flag:+(epic: docs/architecture only listed)}"
             if [ -s mentions.txt ]; then echo '```'; cat mentions.txt; echo '```'; else echo "None."; fi

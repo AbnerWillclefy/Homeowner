@@ -79,7 +79,8 @@ git diff -U0 --no-renames "$base" HEAD -- "${code[@]}" | awk '
 # shortcut: a basename another tracked file still has (api.ts, store.go) is skipped, since a doc cannot be told apart
 git diff --diff-filter=D --name-only --no-renames "$base" HEAD -- "${code[@]}" | while IFS= read -r f; do
   b=${f##*/}
-  git ls-files | grep -qE "(^|/)$(sed 's/[.[\*^$]/\\&/g' <<<"$b")$" || printf 'file\t%s\n' "$b"
+  # a pathspec, not `ls-files | grep -q`: grep exiting early SIGPIPEs ls-files and pipefail reports a miss
+  [ -n "$(git ls-files -- "$b" "*/$b")" ] || printf 'file\t%s\n' "$b"
 done >>"$tmp/names"
 sort -u -o "$tmp/names" "$tmp/names"
 [ -s "$tmp/names" ] || exit 0
