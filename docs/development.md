@@ -159,6 +159,62 @@ CI runs `npm ci`, `npm run typecheck`, `npm run lint`, `npm run knip`, `npm test
 Lint is oxlint, configured in `/.oxlintrc.json` for all four apps: only `react-hooks/exhaustive-deps` and `react-hooks/rules-of-hooks` are on, and later rules go in that file. A suppression needs a reason (`// eslint-disable-next-line react-hooks/exhaustive-deps -- why`) and must silence something: an unused one fails.
 The Cognito client and the password policy live in `shared/auth/`, shared with Revenue, so a change under `shared/` runs the web checks and redeploys the PWA too; their tests run from `web/` (`web/src/domains/auth/api/cognito.test.ts`, `web/src/domains/auth/logic/passwordPolicy.test.ts`).
 
+### Stale mentions
+
+The `stale-mentions` check (`.github/scripts/stale-mentions.sh`) fails a pull request that removes a name the docs still mention. A name
+is a camelCase or PascalCase identifier on a removed code line that no code uses any more, the basename of a deleted file that no other
+file has, or an i18n key removed from a catalog. A mention is a line in Markdown, an artboard under `docs/design/` or a code comment.
+ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's parent issue is an `epic`, mentions under
+`docs/architecture/` are only listed, because the epic's last ticket updates that folder. To keep a mention on purpose, write
+`mention-ok: <reason>` on its line (`<!-- mention-ok: kept as history -->`); without a reason it does not count. A false positive
+blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
+`.github/scripts/stale-mentions.test.sh`.
+
+### README screenshots
+
+The screenshots in `docs/screenshots/` come from the built app running against the
+end-to-end fakes (sample data, a 390x844 phone in the default dark theme, both locales). After a UI change,
+capture them again:
+
+```sh
+npm run build:e2e -w web
+npm exec -w web -- playwright test -c playwright.readme.config.ts  # rewrites docs/screenshots/*.png
+```
+
+The capture lives in `web/e2e/readme/`, outside the e2e suite, so CI never rewrites the images.
+
+### Look and feel
+
+Styling is Tailwind CSS v4 over semantic colour tokens (`bg-surface`, `text-muted`; raw
+palette classes do not compile and a test fails on them). The appearance is System,
+Light or Dark, chosen in the Settings section at the bottom of the home screen and
+remembered on the device under `homeowner.theme`. A new screen must be checked by hand
+in both themes and at the largest text size; see
+[The React PWA](architecture/web.md#ui-layer) and
+[ADR 0007](adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md).
+
+### Configuration
+
+`VITE_API_BASE_URL` (required) is the API's base URL. It is read at build time,
+so each environment is its own build. `npm run dev` uses `web/.env.development`
+(`http://localhost:8080`); override it in an untracked `web/.env.local`. See
+`web/.env.example`. The value is public in the bundle: never put secrets in it.
+The API must list the web origin in `CORS_ALLOWED_ORIGINS` (Compose already
+allows `http://localhost:5173`).
+
+## The ui-screenshots check
+
+The `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`) shoots every UI pull request's screens itself and writes them into the description. Nobody takes screenshots by hand and nobody fills these headings: leave them empty. What it shoots depends on what the pull request changes:
+
+| Change | Headings | Width | Locale, theme | Columns |
+|---|---|---|---|---|
+| `web/` | `### pt-BR` | 390x844 | pt-BR, dark | Before (main) / After / Artboard, changes outlined in red |
+| `revenue/` | `### Mobile`, `### Desktop` | 375, 1440 | pt-BR, dark | the same |
+| only `bedrock/src` or `bedrock/showcase` | `### pt-BR`, `### English` | 390x844 | both, light | the changed showcase sections, no Before |
+| only artboards in `docs/design/` | `### pt-BR` | the artboard's `$preview` | pt-BR, dark | Before / After per state its props declare |
+
+The spacing-grid guard runs on every UI change. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule).
+
 ### Design pairs
 
 A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
@@ -211,6 +267,14 @@ other enum value and flipped boolean of its props, one prop at a time (`artboard
 (`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
 An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
 
+### Revenue screens
+
+A pull request that changes `revenue/` gets the whole screen at 375px under `### Mobile` and 1440px under `### Desktop`, against the fake API in `.github/scripts/revenue-fake-api.mjs` with the clock frozen on its `TODAY`. It shoots each screen whose `revenue/src/domains/<screen>/` folder changed; a change under `revenue/src/app/` also shoots `/`, `/plan` and `/more`. Beside each screen it shoots its artboard (`ARTBOARDS` in `.github/scripts/revenue-screenshots.mjs`, rendered through the stand-in `.github/scripts/dc-runtime.js`), as Before (main's build, answered by the same fake) / After / Artboard, the changed elements outlined in red. A route missing from main's `ARTBOARDS` is new: After and Artboard only. At 375px the check fails when the page scrolls sideways and names the widest element; routes in `OVERFLOW_EXEMPT` only warn. A screen that reads a new endpoint needs its answer in the fake API (the artboards' household; the desktop artboards win where the phone ones disagree), or the check fails naming the request. A new route needs an `ARTBOARDS` entry, `null` on a side with no artboard (a `scripts-test` test checks it, but runs only when `.github/` changes). To run it by hand, see the usage comment at the top of `revenue-screenshots.mjs`.
+
+### Bedrock-only pull requests
+
+A pull request that changes only `bedrock/src` or `bedrock/showcase` gets the changed showcase sections (`.github/scripts/bedrock-screenshots.mjs`) at 390x844 in the light theme, in both locales: pt-BR under `### pt-BR` and English under `### English`. There is no Before column.
+
 ### Spacing grid
 
 The `ui-screenshots` check fails a pull request that adds an off-grid spacing class under `web/`, `revenue/` or `bedrock/`
@@ -222,49 +286,6 @@ leaves out for size fails too, naming the file: split the change.
 
 To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
 8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
-
-### Stale mentions
-
-The `stale-mentions` check (`.github/scripts/stale-mentions.sh`) fails a pull request that removes a name the docs still mention. A name
-is a camelCase or PascalCase identifier on a removed code line that no code uses any more, the basename of a deleted file that no other
-file has, or an i18n key removed from a catalog. A mention is a line in Markdown, an artboard under `docs/design/` or a code comment.
-ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's parent issue is an `epic`, mentions under
-`docs/architecture/` are only listed, because the epic's last ticket updates that folder. To keep a mention on purpose, write
-`mention-ok: <reason>` on its line (`<!-- mention-ok: kept as history -->`); without a reason it does not count. A false positive
-blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
-`.github/scripts/stale-mentions.test.sh`.
-
-### README screenshots
-
-The screenshots in `docs/screenshots/` come from the built app running against the
-end-to-end fakes (sample data, a 390x844 phone in the default dark theme, both locales). After a UI change,
-capture them again:
-
-```sh
-npm run build:e2e -w web
-npm exec -w web -- playwright test -c playwright.readme.config.ts  # rewrites docs/screenshots/*.png
-```
-
-The capture lives in `web/e2e/readme/`, outside the e2e suite, so CI never rewrites the images.
-
-### Look and feel
-
-Styling is Tailwind CSS v4 over semantic colour tokens (`bg-surface`, `text-muted`; raw
-palette classes do not compile and a test fails on them). The appearance is System,
-Light or Dark, chosen in the Settings section at the bottom of the home screen and
-remembered on the device under `homeowner.theme`. A new screen must be checked by hand
-in both themes and at the largest text size; see
-[The React PWA](architecture/web.md#ui-layer) and
-[ADR 0007](adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md).
-
-### Configuration
-
-`VITE_API_BASE_URL` (required) is the API's base URL. It is read at build time,
-so each environment is its own build. `npm run dev` uses `web/.env.development`
-(`http://localhost:8080`); override it in an untracked `web/.env.local`. See
-`web/.env.example`. The value is public in the bundle: never put secrets in it.
-The API must list the web origin in `CORS_ALLOWED_ORIGINS` (Compose already
-allows `http://localhost:5173`).
 
 ## Admin
 

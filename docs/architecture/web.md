@@ -49,7 +49,7 @@ The `web-e2e` workflow builds the app with `npm run build:e2e` (a production bui
 
 ## Design check
 
-A pull request that changes a web screen shows that screen three times: Before (main's build), After (the pull request's build) and the artboard in `docs/design/homeowner/`, with the elements that changed between Before and After outlined in red. The screen is also measured against its artboard, scanned with axe, and its new spacing classes are checked. It is the `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`), GitHub Actions and Playwright only, sharing its artboard code with [Revenue's design check](revenue.md#design-check) ([ADR 0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md), [ADR 0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md)).
+The `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`, GitHub Actions and Playwright only) shoots each changed screen beside its artboard, measures it against the artboard and scans it with axe; what it shoots and how to run it is in [development.md](../development.md#the-ui-screenshots-check) (Design pairs). It shares its artboard code with [Revenue's design check](revenue.md#design-check) ([ADR 0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md), [ADR 0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md)).
 
 ```mermaid
 flowchart LR
@@ -93,7 +93,7 @@ Two choices here a newcomer would not expect:
 - **The description and the review.** `web-screenshots.mjs` writes one Before / After / Artboard table under `### pt-BR` (`pairsMarkdown` in `artboards.mjs`). Each row has a caption from its entry (`captionOf` in `screens.ts`: the fake-data world and the state). GitHub caps a description at 65,536 characters, so the table gets what is left after the rest of the description less a 2,000-character margin; rows past that budget are left out and the table ends with "N more states not shown" and their names. In the Claude Code Review, `.github/scripts/design-pairs.sh` downloads only the clean `-app.png` and `-design.png` files of the head commit into `.design-pairs/`, never the outlined `-before.png` and `-after.png`, and none while the check is red; `REVIEW.md` has the reviewer raise one finding per visible difference only, because the check owns the measured ones.
 - **Run time.** Building main adds a second `npm ci` and build to the job, and each pair opens the screen twice. Locally, all 45 pairs took 2m28s with Before and 1m37s without; the slowest pair took about 3.5s, so the per-test timeout in `playwright.pairs.config.ts` is 60s. The job's `timeout-minutes` went from 15 to 30 for the extra install and build.
 
-To run it locally: `npm run build:e2e`, then `PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts`; for the Before column, serve main from a worktree as [development.md](../development.md) (Design pairs) shows.
+To run it locally, see [development.md](../development.md#design-pairs).
 
 ## Localization
 
