@@ -70,10 +70,10 @@ function transactions(month) {
 }
 
 const BILLS = [
-  { id: "b1", name: "Aluguel novembro", expectedCents: 350_000, dueDay: 5 },
-  { id: "b2", name: "Enel", expectedCents: 21_440, dueDay: 13 },
-  { id: "b3", name: "Vivo Fibra", expectedCents: 11_990, dueDay: 15 },
-  { id: "b4", name: "Sabesp", expectedCents: 14_155, dueDay: 18 },
+  { id: "b1", name: "Aluguel novembro", expectedCents: 350_000, dueDay: 5, spendingCategory: "housing" },
+  { id: "b2", name: "Enel", expectedCents: 21_440, dueDay: 13, spendingCategory: "household_bills" },
+  { id: "b3", name: "Vivo Fibra", expectedCents: 11_990, dueDay: 15, spendingCategory: "subscriptions" },
+  { id: "b4", name: "Sabesp", expectedCents: 14_155, dueDay: 18, spendingCategory: "household_bills" },
 ];
 const PACE_DAYS = [30_000, 22_000, 14_000, 17_939, 6_490, 21_250, 0, 18_000, 2_190, 9_800, 21_072];
 
@@ -146,7 +146,7 @@ function bills(month, today) {
   const current = month === today.slice(0, 7);
   const list = current ? BILLS : BILLS.slice(0, 1).map((b) => ({ ...b, name: "Aluguel" }));
   return list.map((b, n) => ({
-    id: b.id, name: b.name, expectedCents: b.expectedCents, dueDay: b.dueDay, dueDate: `${month}-${pad(b.dueDay)}`,
+    id: b.id, name: b.name, expectedCents: b.expectedCents, dueDay: b.dueDay, dueDate: `${month}-${pad(b.dueDay)}`, spendingCategory: b.spendingCategory,
     ...(current && n === 0 ? { paid: true, paidBy: "hand", paidCents: b.expectedCents } : { paid: false, paidCents: null }),
   }));
 }

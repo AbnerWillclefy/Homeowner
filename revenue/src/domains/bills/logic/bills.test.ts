@@ -4,7 +4,7 @@ import { billInputOf, billFieldErrorKey, readDay } from "./billForm";
 import { billState, filterBills, summarise, withPaid } from "./billState";
 
 const bill = (over: Partial<Bill> = {}): Bill => ({
-  id: "b1", name: "Aluguel", expectedCents: 100000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, ...over,
+  id: "b1", name: "Aluguel", expectedCents: 100000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, spendingCategory: null, ...over,
 });
 
 describe("billState", () => {
@@ -19,7 +19,7 @@ describe("billState", () => {
 
 describe("summarise and withPaid", () => {
   it("adds paid (what was paid) against still to pay (what is expected)", () => {
-    const s = summarise([bill({ paid: true, paidBy: "hand", paidCents: 90000 }), bill({ id: "b2", expectedCents: 5000 }), bill({ id: "b3", paid: true, paidBy: "bank", paidCents: null })]);
+    const s = summarise([bill({ paid: true, paidBy: "hand", paidCents: 90000 }), bill({ id: "b2", expectedCents: 5000 }), bill({ id: "b3", paid: true, paidBy: "bank", paidCents: null, spendingCategory: null })]);
     expect(s).toEqual({ paidCents: 190000, toPayCents: 5000, toPayCount: 1 });
   });
   it("marks by hand and undoes", () => {
