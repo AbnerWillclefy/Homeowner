@@ -192,8 +192,8 @@ export function measureBoxes(selectors) {
         .filter((el) => el.checkVisibility() && el.getClientRects().length > 0)
         .map((el) => {
           const r = el.getBoundingClientRect();
-          // .rv-phone__head carries the page inset as padding; the app's header sits inside it, so measure its content box.
-          const css = el.matches(".rv-phone__head") ? getComputedStyle(el) : null;
+          // .rv-phone__head and .hm-head carry the page inset as padding; the app's header sits inside it, so measure their content box.
+          const css = el.matches(".rv-phone__head, .hm-head") ? getComputedStyle(el) : null;
           const pad = (k) => (css ? parseFloat(css[k]) : 0);
           const box = { x: round(r.left + pad("paddingLeft")), width: round(r.width - pad("paddingLeft") - pad("paddingRight")), height: round(r.height - pad("paddingTop") - pad("paddingBottom")), gap: previous === null ? null : round(r.top - previous) };
           previous = r.bottom;
@@ -230,17 +230,13 @@ export const MAX_TABLE_ROWS = 20;
 
 /** Differences over 4px that cannot be fixed in the pull request that meets them, each naming its ticket. The key is `<app> <pair> <role> <prop>` (`web Today page-header x`); `*` for the pair is a gap every pair of the app shows. It may only shrink (MAX_MEASURE_EXEMPT): a concrete entry whose pair measures clean fails with "remove it". Never add to it to get a pull request through: fix the code, or have the artboard changed by a design ticket first. */
 export const MEASURE_EXEMPT = {
-  // Web's page header sits inset (x 16, width 358, height 52) where the artboard's spans the screen (0, 390, 84).
-  "web * page-header x": "#1128",
-  "web * page-header width": "#1128",
-  "web * page-header height": "#1128",
   // Web renders these without Bedrock, so each shows as a count mismatch.
   "web * dialog count": "#1129",
   "web * bottom-bar count": "#1129",
   "web * card count": "#1129",
   "revenue * list count": "#1130",
 };
-export const MAX_MEASURE_EXEMPT = 7;
+export const MAX_MEASURE_EXEMPT = 4;
 
 /** Rounding allowance: measureBoxes rounds to 0.1, so a delta this much larger than main's is not worse. */
 const ROUNDING = 0.5;

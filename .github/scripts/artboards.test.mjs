@@ -209,16 +209,18 @@ test("Revenue's page headers and month pickers are measured through their rv-* l
   for (const c of [".rv-period", ".rv-head .rv-tools > .br-btn:has(> .ri-calendar)"]) assert.ok(design.field.split(", ").includes(c), c);
 });
 
-test("a padded .rv-phone__head is measured by its content box, other elements by their border box", () => {
-  const el = (cls, rect) => ({ matches: (s) => s === `.${cls}`, checkVisibility: () => true, getClientRects: () => [1], getBoundingClientRect: () => rect });
+test("a padded .rv-phone__head or .hm-head is measured by its content box, other elements by their border box", () => {
+  const el = (cls, rect) => ({ matches: (s) => s.split(", ").includes(`.${cls}`), checkVisibility: () => true, getClientRects: () => [1], getBoundingClientRect: () => rect });
   const head = el("rv-phone__head", { left: 0, top: 0, right: 375, bottom: 148, width: 375, height: 148 });
   const plain = el("rv-head", { left: 0, top: 0, right: 375, bottom: 148, width: 375, height: 148 });
-  globalThis.document = { querySelectorAll: (s) => (s === "head" ? [head] : [plain]) };
+  const hm = el("hm-head", { left: 0, top: 0, right: 390, bottom: 84, width: 390, height: 84 });
+  globalThis.document = { querySelectorAll: (s) => (s === "head" ? [head] : s === "hm" ? [hm] : [plain]) };
   globalThis.getComputedStyle = () => ({ paddingLeft: "16px", paddingRight: "16px", paddingTop: "24px", paddingBottom: "8px" });
   try {
-    const m = measureBoxes({ a: "head", b: "plain" });
+    const m = measureBoxes({ a: "head", b: "plain", c: "hm" });
     assert.deepEqual(m.a, [{ x: 16, width: 343, height: 116, gap: null }]);
     assert.deepEqual(m.b, [{ x: 0, width: 375, height: 148, gap: null }]);
+    assert.deepEqual(m.c, [{ x: 16, width: 358, height: 52, gap: null }]);
   } finally {
     delete globalThis.document;
     delete globalThis.getComputedStyle;
