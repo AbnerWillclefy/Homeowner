@@ -21,7 +21,7 @@ ADR 0030 measures each pair and reports differences over 4px, "never enforced", 
 
 ## Consequences
 
-- While the check is red `design-pairs.sh` gives the reviewer no pairs, so visible-difference findings wait for the fix round.
+- While the check is red on anything but a measured difference `design-pairs.sh` gives the reviewer no pairs. When the only failure is a measured one (the screenshots commit says `measure: failed`) the reviewer still gets them, so the first review compares the screens by eye.
 - A pull request that changes only fakes changes both sides, so it cannot fail on data alone.
 - Index-keyed matching: a row added above others shifts the later ones, which then compare as new. That is the pull request's doing. The table is capped at 20 rows; the failure lines list them all.
 - A gap that needs the artboard changed cannot be fixed by the fix stage: it pushes nothing and the pull request goes to `needs-human`.
