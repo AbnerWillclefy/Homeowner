@@ -1,12 +1,11 @@
-import { Check, CircleCheck, CircleX, Info, Mic, Pencil, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { Check, Circle, CircleCheck, CircleX, Clock, Info, Mic, Pencil, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { Banner, Button, List, Sheet, Skeleton } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { RADIO_CARD } from "../../../shared/ui/radioCard";
 import { useOnline } from "../../../shared/useOnline";
 import type { Resident } from "../../residents/api/api";
 import { Avatar } from "../../residents/components/Avatar";
 import type { PlainAction } from "../api/api";
-import type { Voice, VoiceMessage, VoiceState } from "../hooks/useVoice";
+import type { Voice, VoiceMessage } from "../hooks/useVoice";
 import { canConfirm, isRecorded, openSlots, slotOptions, toSend } from "../logic/candidates";
 import { failureKey } from "../logic/failure";
 import { actionLabel, actionRow, choiceAsk } from "../logic/label";
@@ -20,6 +19,11 @@ const MESSAGE: Record<VoiceMessage, MessageKey> = {
   limit: "voice.limit",
   device: "voice.device",
   permission: "voice.permission",
+};
+// The banner's second line: what happened to the Home, or what to do about it.
+const NOTE: Partial<Record<VoiceMessage, MessageKey>> = {
+  failed: "voice.failed.note",
+  permission: "voice.permission.note",
 };
 // Speaking again cannot fix these: voice is off, used up, missing on this device, or retried with the same words.
 const NO_AGAIN: VoiceMessage[] = ["unavailable", "limit", "device", "failed"];
@@ -38,9 +42,10 @@ const ICONS: Record<PlainAction["kind"], LucideIcon> = {
 const TILE = "grid size-10 shrink-0 place-items-center rounded-md";
 const ROW = "flex min-h-16 items-start gap-4 px-4 py-2";
 // The Resident's words, right-aligned like a chat message; the reply below is a card with a square corner at its left.
-const BUBBLE = "max-w-[85%] self-end rounded-lg rounded-br-sm bg-brand px-4 py-2 text-on-brand [overflow-wrap:anywhere]";
+const BUBBLE = "max-w-[85%] self-end rounded-lg rounded-br-sm bg-brand px-4 py-2 body text-on-brand [overflow-wrap:anywhere]";
 const CARD = "self-stretch rounded-bl-sm";
-const PICK = `${RADIO_CARD} w-full text-left`;
+const PICK =
+  "body-strong flex min-h-control-lg w-full cursor-pointer items-center gap-4 rounded-md border border-border-strong bg-surface px-4 py-2 text-left outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * The voice Sheet as a conversation: what the Resident said is the bubble, the reply is the card of actions, and
@@ -71,9 +76,11 @@ export function VoicePanel({ voice }: { voice: Voice }) {
         : null;
   const showWords = voice.heard !== "" && (state.kind === "working" || state.kind === "review" || state.kind === "applying" || state.kind === "results" || (state.kind === "message" && ABOUT_WORDS.includes(state.message)));
 
+  // A refused microphone was never heard, so there is nothing to say "again".
+  const denied = state.kind === "message" && state.message === "permission";
   const again = (variant: "primary" | "ghost") => (
-    <Button size="lg" variant={variant} icon={Mic} onClick={voice.open}>
-      {t("voice.again")}
+    <Button size="lg" variant={variant} icon={denied ? undefined : Mic} onClick={voice.open}>
+      {t(denied ? "voice.retry" : "voice.again")}
     </Button>
   );
 
@@ -97,7 +104,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
       <>
         {reason && (
           <p id="voice-confirm-reason" className="caption m-0 flex items-start gap-2 text-text-muted">
-            <Info aria-hidden="true" className="size-4 shrink-0" />
+            <Info aria-hidden="true" className="size-3 shrink-0" />
             {t(reason)}
           </p>
         )}
@@ -168,7 +175,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
         )}
         {state.kind === "working" && (
           <>
-            <List className={CARD} role="status" aria-busy="true" aria-label={t("voice.working")}>
+            <List className={CARD} aria-hidden>
               <li className={`${ROW} items-center`}>
                 <Skeleton className="size-10 shrink-0" />
                 <span className="flex flex-1 flex-col gap-2">
@@ -177,7 +184,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
                 </span>
               </li>
             </List>
-            <p className="body my-0 text-text-muted">{t("voice.working")}</p>
+            <p role="status" className="body my-0 text-text-muted">{t("voice.working")}</p>
           </>
         )}
         {/* Polite, always in the page, so a change of state is read out without moving focus. */}
@@ -202,7 +209,8 @@ export function VoicePanel({ voice }: { voice: Voice }) {
                     {action.candidates.map((candidate, c) => (
                       // Buttons, not radios: an arrow key in a radio group would pick, and a pick cannot be switched.
                       <button key={c} type="button" className={PICK} onClick={() => voice.choose(index, c)}>
-                        <span className="min-w-0 [overflow-wrap:anywhere]">{label(candidate)}</span>
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label(candidate)}</span>
+                        <PickMark />
                       </button>
                     ))}
                   </Pick>
@@ -229,13 +237,11 @@ export function VoicePanel({ voice }: { voice: Voice }) {
                 return (
                   <li key={index} className={ROW}>
                     <span className={`${TILE} ${failed ? "bg-danger-soft text-danger" : "bg-brand-soft text-brand"}`}>
-                      {failed ? <TriangleAlert aria-hidden="true" className="size-5" /> : <Check aria-hidden="true" className="size-5" />}
+                      {failed ? <TriangleAlert aria-hidden="true" className="size-4" /> : <Check aria-hidden="true" className="size-4" />}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className={`body-strong [overflow-wrap:anywhere] ${failed ? "text-danger" : ""}`}>{words.verb}</span>
-                      <span className="caption text-text-muted [overflow-wrap:anywhere]">{words.meta}</span>
-                      <span className="caption text-text-muted">{t(failed ? "voice.result.failed" : "voice.result.ok")}</span>
-                      {failed && <span className="caption text-text-muted">{t(failureKey(action, failed.reason))}</span>}
+                      <span className="caption text-text-muted [overflow-wrap:anywhere]">{`${words.meta} · ${t(failed ? failureKey(action, failed.reason) : action.kind === "refuse" ? "voice.result.refused" : "voice.result.ok")}`}</span>
                     </span>
                   </li>
                 );
@@ -250,24 +256,33 @@ export function VoicePanel({ voice }: { voice: Voice }) {
             </p>
           </>
         )}
-        {state.kind === "message" && <MessageBanner state={state} text={t(MESSAGE[state.message])} />}
+        {state.kind === "message" && <MessageBanner message={state.message} />}
       </div>
     </Sheet>
   );
 }
 
-function MessageBanner({ state, text }: { state: Extract<VoiceState, { kind: "message" }>; text: string }) {
-  return <Banner tone={state.message === "limit" ? "warning" : "danger"}>{text}</Banner>;
+function MessageBanner({ message }: { message: VoiceMessage }) {
+  const { t } = useI18n();
+  const note = NOTE[message];
+  return (
+    <Banner tone={message === "limit" ? "warning" : "danger"} icon={message === "limit" ? Clock : undefined}>
+      {t(MESSAGE[message])}
+      {note && <span className="block text-text-muted">{t(note)}</span>}
+    </Banner>
+  );
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" onClick={onClick} className="self-center">
+    <Button variant="secondary" size="sm" onClick={onClick} className="size-control-sm! shrink-0 self-center rounded-full border-transparent bg-surface-hover px-0">
       <X className="size-4" aria-hidden />
       <span className="sr-only">{label}</span>
     </Button>
   );
 }
+
+const PickMark = () => <Circle aria-hidden className="size-5 shrink-0 text-text-muted" />;
 
 /** The question of a pick, then its options; the way out of the pick is the remove button. */
 function Pick({ ask, remove, children }: { ask: string; remove: React.ReactNode; children: React.ReactNode }) {
@@ -293,8 +308,9 @@ function PersonPick({ action, slot, people, onPick }: { action: Extract<PlainAct
       <div className="flex flex-col gap-2">
         {options.map((resident) => (
           <button key={resident.id} type="button" className={PICK} onClick={() => onPick(resident.id)}>
-            <Avatar resident={resident} size="sm" />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{resident.name}</span>
+            <Avatar resident={resident} />
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{resident.name}</span>
+            <PickMark />
           </button>
         ))}
       </div>
@@ -308,7 +324,7 @@ function ActionRow({ action, words, recorded, remove }: { action: PlainAction; w
   return (
     <div className={ROW}>
       <span aria-hidden className={`${TILE} ${tone}`}>
-        <Icon className="size-5" />
+        <Icon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={`body-strong [overflow-wrap:anywhere] ${recorded ? "text-text-muted" : ""}`}>{words.verb}</span>

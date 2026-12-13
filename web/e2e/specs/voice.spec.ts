@@ -95,7 +95,7 @@ test("tap, review, remove one, Apply sends only the other and the Chores screen 
   await dialog.getByRole("button", { name: "Remove: Create Chore Water the plants · Weekly" }).click();
   await expect(dialog.getByText("Water the plants · Weekly", { exact: true })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Apply · 1" }).click();
-  await expect(dialog.getByText("Done", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Sweep the porch · Weekly · done", { exact: true })).toBeVisible();
 
   const created = fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/chores");
   expect(created.map((r) => (r.body as { name: string }).name)).toEqual(["Sweep the porch"]);
@@ -202,7 +202,8 @@ test("microphone permission refused explains how to allow it, with no request", 
   await failingRecognition(page, "not-allowed");
   await launchApp(page, baseURL!);
   await mic(page).click();
-  await expect(page.getByRole("dialog").getByText(/Allow the microphone for this app/)).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Allow the microphone in your phone or browser settings.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Try again" })).toBeVisible();
   expect(fakeApi.requests.some((r) => r.path === "/home/voice/interpret")).toBe(false);
 });
 
@@ -253,9 +254,8 @@ test("one failed action does not stop the others and its reason is shown", async
   await mic(page).click();
   const dialog = page.getByRole("dialog", { name: "Voice command" });
   await dialog.getByRole("button", { name: "Apply · 3" }).click();
-  await expect(dialog.getByText("Did not work")).toHaveCount(1);
-  await expect(dialog.getByText("Done", { exact: true })).toHaveCount(2);
-  await expect(dialog.getByRole("listitem").filter({ hasText: "Dishes" })).toContainText("Did not work");
+  await expect(dialog.getByText(/ · done$/)).toHaveCount(2);
+  await expect(dialog.getByRole("listitem").filter({ hasText: "Dishes" })).toContainText("Dishes · That Task changed since you looked.");
   expect(fakeApi.requests.filter((r) => r.path.endsWith("/accept")).map((r) => r.path)).toEqual([
     "/home/tasks/task-a/accept",
     "/home/tasks/task-b/accept",
@@ -318,7 +318,8 @@ test("a 504 offers Try again, which sends the same words and changes nothing", a
   await launchApp(page, baseURL!);
   await mic(page).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Could not understand right now. Nothing was changed.")).toBeVisible();
+  await expect(dialog.getByText("I could not understand right now")).toBeVisible();
+  await expect(dialog.getByText("Nothing was changed. Try again.", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Try again" }).click();
   await expect.poll(() => fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").length).toBe(2);
   const bodies = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body);
@@ -447,7 +448,7 @@ test.describe("pt-BR", () => {
     await expect(apply).toHaveAccessibleDescription("Não entendi parte da frase. Confira antes de aplicar.");
     expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/chores")).toHaveLength(0);
     await apply.click();
-    await expect(sheet(page).getByText("Feito", { exact: true })).toBeVisible();
+    await expect(sheet(page).getByText(/ · feito$/)).toBeVisible();
   });
 
   test("a Chore action says it always asks, and Apply is described by it", async ({ page, baseURL }) => {
@@ -486,7 +487,7 @@ test.describe("pt-BR", () => {
     await fakeRecognition(page, "i did the dishes yesterday", "something new");
     await open(page, baseURL);
     await sheet(page).getByRole("button", { name: "Aplicar · 1" }).click();
-    await expect(sheet(page).getByText("Já existe uma conclusão desse afazer nesse dia.")).toBeVisible();
+    await expect(sheet(page).getByText(/ · Esta conclusão já foi registrada\. Veja no Histórico\.$/)).toBeVisible();
     await expect(sheet(page).getByText("Não foi possível: 1.", { exact: false })).toBeVisible();
     // Back to listening: the next words start a new conversation with no history.
     await sheet(page).getByRole("button", { name: "Falar de novo" }).click();
