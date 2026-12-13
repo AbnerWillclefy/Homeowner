@@ -46,7 +46,7 @@ runs() {
   ((${#out[@]})) && printf '%s\n' "${out[@]}" | jq -s '{check_runs:.}' || echo '{"check_runs":[]}'
 }
 done_ok=$(runs "completed success")
-run "pairs land, nothing else" "$done_ok" ok abc123 "auto-revenue-goals-mobile-app.png auto-revenue-goals-mobile-design.png auto-revenue-goals-mobile-measure.json auto-web-check-in-mobile-app.png auto-web-check-in-mobile-design.png "
+run "pairs land, nothing else (the measure file stays on the branch)" "$done_ok" ok abc123 "auto-revenue-goals-mobile-app.png auto-revenue-goals-mobile-design.png auto-web-check-in-mobile-app.png auto-web-check-in-mobile-design.png "
 [[ "$(cat "$tmp/w/.design-pairs/auto-revenue-goals-mobile-app.png")" == png:auto-revenue-goals-mobile-app.png ]] \
   || { echo "FAIL: stub bytes not written"; exit 1; }
 run "check never appears" "$(runs)" ok abc123 ""
@@ -54,5 +54,5 @@ run "check failed" "$(runs "completed failure")" ok abc123 ""
 run "no screenshots branch" "$done_ok" missing abc123 ""
 run "pairs from another commit" "$done_ok" ok def456 ""
 # Listed out of order on purpose: only sort_by(.started_at) makes the newer failure win
-run "newest check run decides" "$(runs "completed failure" "completed success" | jq -c '.check_runs |= reverse')" ok abc123 "auto-revenue-goals-mobile-app.png auto-revenue-goals-mobile-design.png auto-revenue-goals-mobile-measure.json auto-web-check-in-mobile-app.png auto-web-check-in-mobile-design.png "
+run "newest check run decides" "$(runs "completed failure" "completed success" | jq -c '.check_runs |= reverse')" ok abc123 "auto-revenue-goals-mobile-app.png auto-revenue-goals-mobile-design.png auto-web-check-in-mobile-app.png auto-web-check-in-mobile-design.png "
 run "newest run failed, older passed" "$(runs "completed success" "completed failure" | jq -c '.check_runs |= reverse')" ok abc123 ""
