@@ -566,6 +566,7 @@ test.describe("apply timer (pt-BR)", () => {
     await page.clock.runFor(10_000);
     await expect(sheet(page).getByText("Tempo parado")).toBeVisible();
     await expect(sheet(page).getByText("Wash the dishes · ontem", { exact: true })).toBeVisible();
+    await expect(sheet(page).getByRole("button", { name: "Falar de novo" })).toBeDisabled();
     expect(completions(fakeApi)).toHaveLength(0);
   });
 

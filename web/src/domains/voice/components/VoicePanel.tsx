@@ -121,7 +121,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
   // A refused microphone was never heard, so there is nothing to say "again".
   const denied = state.kind === "message" && state.message === "permission";
   const again = (variant: "primary" | "ghost") => (
-    <Button size="lg" variant={variant} icon={denied ? undefined : Mic} onClick={voice.open}>
+    <Button size="lg" variant={variant} icon={denied ? undefined : Mic} onClick={voice.open} disabled={!online}>
       {t(denied ? "voice.retry" : "voice.again")}
     </Button>
   );
