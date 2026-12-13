@@ -159,7 +159,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
         {showWords && <div className={BUBBLE}>{voice.heard}</div>}
         {state.kind === "listening" && (
           <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <Mic aria-hidden="true" className="size-8 text-brand" />
+            <Mic aria-hidden="true" className="size-6 text-brand" />
             <p role="status" className="body my-0">
               {t("voice.listening")}
             </p>
