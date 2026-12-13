@@ -203,6 +203,12 @@ test("each role maps a design selector to the data-slot Bedrock sets, and the se
   assert.match(roleSelectors("app").row, /\[data-slot=list-row\]/);
 });
 
+test("Revenue's page headers and month pickers are measured through their rv-* layout classes", () => {
+  const design = roleSelectors("design");
+  for (const c of [".rv-head", ".rv-phone__head"]) assert.ok(design["page-header"].split(", ").includes(c), c);
+  for (const c of [".rv-period", ".rv-head .rv-tools > .br-btn:has(> .ri-calendar)"]) assert.ok(design.field.split(", ").includes(c), c);
+});
+
 test("the step-indicator selector matches the markup of the onboarding artboards, and their classes have CSS", () => {
   const selector = roleSelectors("design")["step-indicator"];
   const css = readFileSync(new URL("../../docs/design/bedrock/components/bundle.css", import.meta.url), "utf8");
