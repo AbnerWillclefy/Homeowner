@@ -9,6 +9,7 @@
 # History is skipped (docs/adr/, CHANGELOG.md). Allow one mention on purpose with `mention-ok: <reason>` on its line.
 # Tested by stale-mentions.test.sh. Docs: docs/development.md, "Stale mentions".
 set -euo pipefail
+export LC_ALL=C # byte-order sort: the same output whatever the caller's locale
 
 base="${1:?usage: stale-mentions.sh <base-sha> [--epic]}"
 epic=false
