@@ -35,6 +35,9 @@ type scene struct {
 	// recorded are the Completions of the last 30 days; it feeds alreadyRecorded
 	// and never the prompt.
 	recorded map[recordedOn]bool
+	// lastDone is each Chore's latest Completion ever; it feeds lastDone on
+	// candidates and never the prompt.
+	lastDone map[string]allocation.Date
 }
 
 func dateString(d allocation.Date) string { return d.Time().Format(time.DateOnly) }

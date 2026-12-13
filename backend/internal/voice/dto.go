@@ -23,16 +23,20 @@ const kindRecord = "record"
 
 // Response is what the Resident is shown to confirm or, for a record, have
 // applied. Every field is fixed vocabulary, ids, Chore data or the Resident's
-// own words turned into a validated Chore: the model's free text is never
+// own words turned into a validated Chore, or spans of the Resident's own
+// transcript that Go checked (NotUnderstood): the model's free text is never
 // passed on. Names are never in it: the PWA names the Residents it already
 // holds. Actions replace the pending list the Resident held: a turn that
 // corrects an earlier one answers with the whole new list. Status is ok,
 // partial (a part of the command is no action), nothing_understood or
-// too_many (more than 5 proposals, none shown).
+// too_many (more than 5 proposals, none shown). NotUnderstood is present only
+// with partial: the words of this turn's transcript that asked for nothing,
+// byte for byte; they are never actions.
 type Response struct {
-	Status    string   `json:"status"`
-	Actions   []Action `json:"actions"`
-	Remaining int      `json:"remaining"`
+	Status        string   `json:"status"`
+	Actions       []Action `json:"actions"`
+	Remaining     int      `json:"remaining"`
+	NotUnderstood []string `json:"notUnderstood,omitempty"`
 }
 
 // Action is one proposal. With Candidates, Request and ChoreID are absent and
@@ -41,8 +45,10 @@ type Response struct {
 // of Resident ids per person, where one id is resolved and several or none
 // are a pick the Resident must make. Its Request is present only when every
 // slot is resolved and the day is not AlreadyRecorded. HeldBy are the other
-// Residents holding the Chore's open Task today. It lives in the response
-// only: the prompt never says who holds a Task.
+// Residents holding the Chore's open Task today. OpenedOn (a Task action's
+// day it opened) and LastDone (a record or edit_chore candidate's latest
+// Completion, absent when none) are YYYY-MM-DD. All three live in the
+// response only: the prompt never carries them.
 type Action struct {
 	Kind       string       `json:"kind"`
 	Request    *HTTPRequest `json:"request,omitempty"`
@@ -56,6 +62,8 @@ type Action struct {
 	People          [][]string `json:"people,omitempty"`
 	HeldBy          []string   `json:"heldBy,omitempty"`
 	AlreadyRecorded bool       `json:"alreadyRecorded,omitempty"`
+	OpenedOn        string     `json:"openedOn,omitempty"`
+	LastDone        string     `json:"lastDone,omitempty"`
 }
 
 // HTTPRequest is the exact call the browser makes when the Resident confirms.

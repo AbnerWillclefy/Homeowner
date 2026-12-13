@@ -125,6 +125,29 @@ func (s *Store) residents(ctx context.Context, homeID string) ([]resident, error
 	return out, rows.Err()
 }
 
+// lastDone maps each Chore of the Home that has a Completion to its latest
+// Home-local day, all-time: recordedSince's 30 days would hide older ones.
+func (s *Store) lastDone(ctx context.Context, homeID string) (map[string]allocation.Date, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT t.chore_id, max(k.completed_on) FROM completions k
+		JOIN tasks t ON t.id = k.task_id JOIN chores c ON c.id = t.chore_id
+		WHERE c.home_id = $1 GROUP BY t.chore_id`, homeID)
+	if err != nil {
+		return nil, fmt.Errorf("read voice last completions: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]allocation.Date{}
+	for rows.Next() {
+		var id string
+		var on time.Time
+		if err := rows.Scan(&id, &on); err != nil {
+			return nil, fmt.Errorf("read voice last completions: %w", err)
+		}
+		out[id] = allocation.DateOf(on)
+	}
+	return out, rows.Err()
+}
+
 // recordedSince lists the Chores of the Home with a Completion on or after
 // from, by Home-local day, for alreadyRecorded.
 func (s *Store) recordedSince(ctx context.Context, homeID string, from allocation.Date) (map[recordedOn]bool, error) {

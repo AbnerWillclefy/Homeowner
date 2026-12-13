@@ -20,6 +20,7 @@ type taskRef struct {
 	id, choreID, choreName, relation string
 	people                           int
 	partnerCommitted                 bool
+	openedOn                         string // the window start, YYYY-MM-DD; response only
 }
 
 // taskRefs derives each open Task's relation to the caller from their Day
@@ -41,7 +42,7 @@ func taskRefs(v dayplan.View) []taskRef {
 	add := func(t dayplan.TaskView, rel string) {
 		if !seen[t.ID] {
 			seen[t.ID] = true
-			out = append(out, taskRef{t.ID, t.ChoreID, t.ChoreName, rel, t.People, byPartner[t.ID]})
+			out = append(out, taskRef{t.ID, t.ChoreID, t.ChoreName, rel, t.People, byPartner[t.ID], t.WindowStart})
 		}
 	}
 	for _, t := range v.Mine {
@@ -98,7 +99,8 @@ func taskAction(tool string, raw json.RawMessage, byID map[string]taskRef) *Acti
 		done[id] = true
 		if verb := taskVerb(tool, t); verb != "" {
 			found = append(found, Action{Kind: verb, TaskID: t.id, ChoreID: t.choreID, ChoreName: t.choreName,
-				Request: &HTTPRequest{Method: "POST", Path: "/home/tasks/" + t.id + "/" + verb}})
+				OpenedOn: t.openedOn,
+				Request:  &HTTPRequest{Method: "POST", Path: "/home/tasks/" + t.id + "/" + verb}})
 		}
 	}
 	switch len(found) {
