@@ -3,13 +3,14 @@ import { Amount } from "@homeowner/bedrock/finance";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { Totals } from "../logic/totals";
+import { BODY_GRID } from "../../../shared/grid";
 
 /** The month's totals (never the filtered rows'). "Sem categoria" has a badge that filters the list to those Expenses. */
 export function TotalsRow({ totals, reviewing, onReview }: { totals: Totals; reviewing: boolean; onReview(): void }) {
   const { t, locale } = useI18n();
   const hidden = useHiddenProps();
   return (
-    <section aria-label={t("tx.totals.label")} className="grid gap-6 desktop:col-span-12 desktop:grid-cols-12">
+    <section aria-label={t("tx.totals.label")} className={`${BODY_GRID} desktop:col-span-12`}>
       <Card variant="compact" className="desktop:col-span-4">
         <CardLabel>{t("tx.total.spent")}</CardLabel>
         <Amount cents={totals.spentCents} size="md" locale={locale} {...hidden} />

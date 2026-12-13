@@ -7,6 +7,7 @@ import { CredentialsCard } from "./components/CredentialsCard";
 import { DeleteDataCard } from "./components/DeleteDataCard";
 import { NotificationsCard } from "./components/NotificationsCard";
 import { PlanningCard } from "./components/PlanningCard";
+import { BODY_GRID } from "../../shared/grid";
 
 // MORE.path in app/screens.tsx; importing it would make a cycle, since that file imports this page.
 const MORE_PATH = "/more";
@@ -18,7 +19,7 @@ export function SettingsPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title={t("nav.settings")} subtitle={t("settings.subtitle")} back={{ to: MORE_PATH, label: t("nav.back") }} />
-      <div className="grid gap-6 desktop:grid-cols-12" data-testid="settings-grid">
+      <div className={BODY_GRID} data-testid="settings-grid">
         {/* 8 of 12 columns is the artboard's 880px column; each card sits in its own spanned cell. */}
         <div className="desktop:col-span-8">
           <PlanningCard />

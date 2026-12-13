@@ -15,6 +15,7 @@ import { BillSuggestions } from "./components/BillSuggestions";
 import { BillSummary } from "./components/BillSummary";
 import { useBills, useBillSuggestions, useNextMonthBills } from "./hooks/useBills";
 import { filterBills, summarise, type StatusFilter } from "./logic/billState";
+import { BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -88,7 +89,7 @@ export function BillsPage() {
       ) : failed || !data ? (
         <EmptyState icon={CalendarCheck} kind="no-results" title={t("bills.error.title")} message={t("bills.error.message")} action={{ label: t("bills.error.retry"), onClick: reload }} />
       ) : (
-        <div className="grid gap-6 desktop:grid-cols-12">
+        <div className={BODY_GRID}>
           <Card variant={desktop ? "default" : "compact"} className="desktop:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className={desktop ? "section-title" : "sr-only"}>{current ? t("bills.thisMonth") : label}</h2>

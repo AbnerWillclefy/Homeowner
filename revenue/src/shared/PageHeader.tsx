@@ -13,7 +13,7 @@ const DESKTOP = "(min-width: 1024px)";
  * `MonthSelect` (the period), `hideValues` the hide-values eye (last), `back` a phone-only link to the parent
  * screen (a fixed `to`, not history-back: a deep link or a push has no history to go back to). The layout lives in Bedrock.
  *
- * Grid convention for the body: `grid gap-6 desktop:grid-cols-12` with `desktop:col-span-{3,4,5,6,7,8,12}` on the cells;
+ * Grid convention for the body: `BODY_GRID` from `shared/grid.ts` (`BODY_COLUMN` for a cell holding several cards) with `desktop:col-span-{3,4,5,6,7,8,12}` on the cells;
  * below 1024px it is one column. See `revenue/CLAUDE.md`.
  */
 export function PageHeader({ month, hideValues, back, ...props }: Omit<PageHeaderProps, "period" | "trailing" | "back"> & { month?: boolean; hideValues?: boolean; back?: { to: string; label: string } }) {

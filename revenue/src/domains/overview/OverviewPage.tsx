@@ -21,6 +21,7 @@ import { SpendingShare } from "./components/SpendingShare";
 import { SpendingCard } from "./components/SpendingCard";
 import { useCommitments, useHistory } from "./hooks/useOverviewData";
 import { formatDay, monthName } from "./logic/month";
+import { BODY_COLUMN, BODY_GRID } from "../../shared/grid";
 
 const DESKTOP = "(min-width: 1024px)";
 const TABS = ["result", "cats", "worth"] as const;
@@ -85,13 +86,13 @@ export function OverviewPage() {
         hideValues
       />
       {desktop ? (
-        <div className="grid gap-6 desktop:grid-cols-12">
-          <div className="flex flex-col gap-6 desktop:col-span-5">
+        <div className={BODY_GRID}>
+          <div className={`${BODY_COLUMN} desktop:col-span-5`}>
             {hero}
             {billsAlert}
             {result}
           </div>
-          <div className="flex flex-col gap-6 desktop:col-span-7">
+          <div className={`${BODY_COLUMN} desktop:col-span-7`}>
             {split}
             <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,16.25rem),1fr))]">
               {worth}
