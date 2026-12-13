@@ -112,7 +112,7 @@ The allocator and the explanations send the model only ids, numbers and fixed vo
 
 Voice commands, in short ([ADR 0035](../adr/0035-voice-actions-may-apply-after-a-visible-timer-amends-0020.md) holds the lists; [Voice commands](backend.md#voice-commands) shows how the API builds the prompt):
 
-- **Sent**, only when a Resident speaks a command and only for their own Home: what they said (at most 500 characters), today's date and weekday in the Home's zone, the Home's Residents (id, display name or null, and which one is speaking), the Home's Chores (title and settings), today's open Tasks (ids, people and their relation to the speaker), and up to 4 earlier turns since the last apply (each transcript and its pending actions, as ids, days and people).
+- **Sent**, only when a Resident speaks a command and only for their own Home: what they said (at most 500 characters), today's date and weekday in the Home's zone, the Home's Residents (id, display name or null, and which one is speaking), the Home's Chores (title and settings), today's open Tasks (ids, people and their relation to the speaker), and up to 4 earlier turns since the last apply (each transcript and its pending actions, as ids, days and people, and for a Chore create or edit its validated body, name included).
 - **Never sent:** emails, Energy, Restrictions, Preferences, Check-ins, who holds a Task, past Completions, and anything of another Home. The audio stays with the browser's speech service.
 - **Nothing is kept:** the conversation lives in the browser until it is applied or the Sheet closes; transcripts are neither stored nor logged. The database holds a daily count (`voice_calls`) and number-only `llm_call_events` rows.
 
