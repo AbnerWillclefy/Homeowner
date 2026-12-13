@@ -86,7 +86,7 @@ func (s *Syncer) categorizeUser(ctx context.Context, userID string, now, deadlin
 		ev := event{now: now, day: day, usage: usage, latency: time.Since(start), called: true, sent: len(batch), outcome: outcomeOf(err)}
 		if err != nil {
 			s.recordEvent(ctx, ev)
-			return nil // the next run tries again; hammering a failing model helps nobody
+			return nil //nolint:nilerr // the next run tries again; hammering a failing model helps nobody
 		}
 		ev.accepted = len(got)
 		s.recordEvent(ctx, ev)
