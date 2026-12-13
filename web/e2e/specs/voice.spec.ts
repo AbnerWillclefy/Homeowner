@@ -450,6 +450,28 @@ test.describe("pt-BR", () => {
     await expect(sheet(page).getByText("Feito", { exact: true })).toBeVisible();
   });
 
+  test("a Chore action says it always asks, and Apply is described by it", async ({ page, baseURL }) => {
+    await fakeRecognition(page);
+    await open(page, baseURL);
+    const reason = "Criar ou editar um Afazer sempre pede confirmação.";
+    await expect(sheet(page).getByText(reason)).toBeVisible();
+    await expect(sheet(page).getByRole("button", { name: "Aplicar · 2" })).toHaveAccessibleDescription(reason);
+  });
+
+  test("a failed residents read shows Retry and keeps Apply off until it succeeds", async ({ page, baseURL, fakeApi }) => {
+    await fakeRecognition(page, "i did the dishes yesterday");
+    await launchApp(page, baseURL!);
+    // After launch, so the failure lands on the read the open Sheet makes and not on one the page made.
+    fakeApi.override("GET /home/residents", json(500, { error: "internal error" }), { once: true });
+    await page.getByRole("button", { name: "Comando de voz" }).click();
+    const apply = sheet(page).getByRole("button", { name: "Aplicar · 1" });
+    await expect(sheet(page).getByRole("alert")).toContainText("Não deu para carregar os moradores do lar.");
+    await expect(apply).toBeDisabled();
+    await sheet(page).getByRole("alert").getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(apply).toBeEnabled();
+    expect(fakeApi.requests.filter((r) => r.path.endsWith("/completions"))).toHaveLength(0);
+  });
+
   test("a Resident the app does not hold fails the action, with no name and no request", async ({ page, baseURL, fakeApi }) => {
     await fakeRecognition(page, "stranger");
     await open(page, baseURL);
