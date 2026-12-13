@@ -28,7 +28,7 @@ var tools = []tool{{
 	name: "month",
 	description: "One month of the User's finances: spending by category, what is committed, the spending limits, " +
 		"the Leftover of the income, the planned spending still to come and every Transaction of the month. " +
-		"Amounts are in cents; negative is money out.",
+		"Amounts are in cents; each Transaction's amountCents is signed (negative is money out), while spentCents, in total and by category, is positive for money spent and negative when refunds exceed it.",
 	schema: map[string]any{
 		"type":                 "object",
 		"properties":           map[string]any{"month": map[string]any{"type": "string", "description": "The month as YYYY-MM"}},
