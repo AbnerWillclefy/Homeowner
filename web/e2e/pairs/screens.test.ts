@@ -34,13 +34,19 @@ describe("the artboard mapping", () => {
 
   it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
     const withViews = screens.filter((s) => s.views);
-    expect(withViews.map((s) => s.name)).toEqual(["TaskSheet", "VoiceSheet"]);
-    for (const s of withViews) {
+    expect(withViews.map((s) => s.name)).toEqual(["TaskSheet", "VoiceSheet", "Me"]);
+    for (const s of withViews.filter((v) => v.name !== "Me")) {
       const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
       const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];
       expect(Object.keys(s.views!).length).toBeGreaterThan(0);
       for (const view of Object.keys(s.views!)) expect(declared, `${s.name}: ${view}`).toContain(view);
     }
+  });
+
+  it("shoots Me a second time with the artboard's voiceConfirm prop on", () => {
+    const source = readFileSync(new URL("Me.dc.html", ARTBOARD_DIR), "utf8");
+    expect(Object.keys(JSON.parse(/data-props='([^']*)'/.exec(source)![1]!)), "Me declares voiceConfirm").toContain("voiceConfirm");
+    expect((SCREENS["Me"] as Screen).views).toMatchObject({ "voice-confirm-on": { props: "voiceConfirm=true", state: "me-voice-confirm" } });
   });
 
   it("gives every Sheet artboard a state with an opener", () => {

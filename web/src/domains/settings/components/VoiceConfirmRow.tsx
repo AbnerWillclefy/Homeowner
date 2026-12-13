@@ -18,7 +18,7 @@ export function VoiceConfirmRow() {
   const [on, setOn] = useState(readVoiceConfirm);
   if (micHidden || !recognitionCtor(window)) return null;
   return (
-    <li className="px-4">
+    <li data-slot="row" className="m-0 px-4">
       <Switch
         label={t("settings.voiceConfirm.label")}
         caption={t("settings.voiceConfirm.caption")}

@@ -255,10 +255,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
             {actions.map((action, index) => (
               <li key={index} className={action.kind === "choice" || (action.kind === "record" && openSlots(action).length > 0) ? "flex flex-col" : undefined}>
                 {action.kind === "choice" ? (
-                  <Pick
-                    ask={t(choiceAsk(action))}
-                    remove={<RemoveButton label={t("voice.remove", { action: t(choiceAsk(action)) })} onClick={() => voice.remove(index)} />}
-                  >
+                  <Pick ask={t(choiceAsk(action))}>
                     {action.candidates.map((candidate, c) => (
                       // Buttons, not radios: an arrow key in a radio group would pick, and a pick cannot be switched.
                       <button key={c} type="button" className={PICK} onClick={() => voice.choose(index, c)}>
@@ -268,12 +265,12 @@ export function VoicePanel({ voice }: { voice: Voice }) {
                     ))}
                   </Pick>
                 ) : (
-                  <>
+                  // The Completion of an open person is only the question, as "Com quem?" is drawn.
+                  action.kind === "record" && openSlots(action).length > 0 ? (
+                    <PersonPick action={action} slot={openSlots(action)[0]!} people={people} onPick={(id) => voice.choosePerson(index, openSlots(action)[0]!, id)} />
+                  ) : (
                     <ActionRow action={action} words={row(action)} recorded={isRecorded(action)} remove={isRecorded(action) ? null : <RemoveButton label={t("voice.remove", { action: label(action) })} onClick={() => voice.remove(index)} />} />
-                    {action.kind === "record" && openSlots(action).length > 0 && (
-                      <PersonPick action={action} slot={openSlots(action)[0]!} people={people} onPick={(id) => voice.choosePerson(index, openSlots(action)[0]!, id)} />
-                    )}
-                  </>
+                  )
                 )}
               </li>
             ))}
@@ -337,15 +334,12 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
 
 const PickMark = () => <Circle aria-hidden className="size-5 shrink-0 text-text-muted" />;
 
-/** The question of a pick, then its options; the way out of the pick is the remove button. */
-function Pick({ ask, remove, children }: { ask: string; remove: React.ReactNode; children: React.ReactNode }) {
+/** The question of a pick, then its options. As on the artboard it has no remove button: speaking again or Cancelar is the way out. */
+function Pick({ ask, children }: { ask: string; children: React.ReactNode }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-4">
       <legend className="sr-only">{ask}</legend>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="body-strong my-0">{ask}</p>
-        {remove}
-      </div>
+      <p className="body-strong mt-0 mb-2">{ask}</p>
       <div className="flex flex-col gap-2">{children}</div>
     </fieldset>
   );
@@ -356,8 +350,9 @@ function PersonPick({ action, slot, people, onPick }: { action: Extract<PlainAct
   const { t } = useI18n();
   const options = slotOptions(action, slot, people.map((r) => r.id)).flatMap((id) => people.find((r) => r.id === id) ?? []);
   return (
-    <fieldset className="m-0 min-w-0 border-0 px-4 pb-4">
-      <legend className="body-strong mb-2 p-0">{t("voice.ask.person")}</legend>
+    <fieldset className="m-0 min-w-0 border-0 p-4">
+      <legend className="sr-only">{t("voice.ask.person")}</legend>
+      <p aria-hidden className="body-strong mt-0 mb-2">{t("voice.ask.person")}</p>
       <div className="flex flex-col gap-2">
         {options.map((resident) => (
           <button key={resident.id} type="button" className={PICK} onClick={() => onPick(resident.id)}>

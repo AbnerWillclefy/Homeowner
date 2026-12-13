@@ -240,14 +240,14 @@ test("the Resident is asked which Task, and Apply stays off until one is picked"
   expect(fakeApi.requests.some((r) => r.path.startsWith("/home/tasks/"))).toBe(false);
 });
 
-test("removing the ambiguous action leaves nothing to apply", async ({ page, baseURL }) => {
+test("an open pick has no remove button, and speaking again is the way out", async ({ page, baseURL }) => {
   await fakeRecognition(page, "complete the laundry");
   await launchApp(page, baseURL!);
   await mic(page).click();
   const dialog = page.getByRole("dialog", { name: "Voice command" });
-  await dialog.getByRole("button", { name: /^Remove/ }).click();
-  await expect(dialog.getByText("No actions. Speak again.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /^Apply/ })).toHaveCount(0);
+  await expect(dialog.getByText("Accept Laundry")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Say it again" })).toBeVisible();
 });
 
 test("one failed action does not stop the others and its reason is shown", async ({ page, baseURL, fakeApi }) => {
