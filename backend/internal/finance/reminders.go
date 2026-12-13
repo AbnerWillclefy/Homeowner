@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
 )
 
@@ -196,7 +197,7 @@ func (r *Reminders) send(ctx context.Context, devices []push.Subscription, p pus
 		cancel()
 		got := "delivered"
 		if err != nil {
-			r.log.Warn("finance reminders: send failed", "error", err.Error())
+			r.log.Warn("finance reminders: send failed", "error", httpx.SafeErr(err))
 			got = "failed"
 			if errors.Is(err, push.ErrGone) {
 				got = "gone"
@@ -219,7 +220,7 @@ func (r *Reminders) record(ctx context.Context, c claim, outcome string) {
 		UPDATE finance_bill_reminders SET outcome = $4 WHERE bill_id = $1 AND month = $2 AND kind = $3`,
 		c.BillID, c.month, c.Ledger, outcome)
 	if err != nil {
-		r.log.Warn("finance reminders: outcome update failed", "error", safeErr(err))
+		r.log.Warn("finance reminders: outcome update failed", "error", httpx.SafeErr(err))
 	}
 }
 

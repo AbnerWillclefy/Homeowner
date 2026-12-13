@@ -16,8 +16,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5/pgconn"
-
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/identity"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/nfce"
@@ -105,16 +103,8 @@ func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
 	case errors.As(err, &bad):
 		h.badDate(w, string(bad))
 	default:
-		httpx.InternalError(w, h.log, what, errors.New(safeErr(err)))
+		httpx.InternalError(w, h.log, what, err)
 	}
-}
-
-func safeErr(err error) string {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		return "database error " + pg.Code
-	}
-	return err.Error()
 }
 
 // itemID is the {id} path value, or "" after answering 404 for a non-uuid.

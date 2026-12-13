@@ -8,9 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
-
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy"
 )
 
@@ -93,14 +92,14 @@ func (s *Syncer) Run(ctx context.Context, now time.Time) (Summary, error) {
 		}
 		if err := failedAuth[it.UserID]; err != nil {
 			sum.Failed++
-			s.log.Error("finance sync failed", "user", it.UserID, "step", "auth", "error", safeErr(err))
+			s.log.Error("finance sync failed", "user", it.UserID, "step", "auth", "error", httpx.SafeErr(err))
 			continue
 		}
 		finished, err := s.syncItem(ctx, it, keys[it.UserID], now, today, deadline, &sum)
 		switch {
 		case err != nil:
 			sum.Failed++
-			s.log.Error("finance sync failed", "user", it.UserID, "step", "transactions", "error", safeErr(err))
+			s.log.Error("finance sync failed", "user", it.UserID, "step", "transactions", "error", httpx.SafeErr(err))
 		case finished:
 			sum.Synced++
 			synced[it.UserID] = true
@@ -113,7 +112,7 @@ func (s *Syncer) Run(ctx context.Context, now time.Time) (Summary, error) {
 	from := time.Date(today.Year(), today.Month()-1, 1, 0, 0, 0, 0, time.UTC) // the previous and the current month
 	for userID := range synced {
 		if err := s.store.PayBillsFromBank(ctx, userID, from, from.AddDate(0, 2, 0), now); err != nil {
-			s.log.Error("finance sync failed", "user", userID, "step", "bills", "error", safeErr(err))
+			s.log.Error("finance sync failed", "user", userID, "step", "bills", "error", httpx.SafeErr(err))
 		}
 	}
 	// After the imports, and for every User with a fallback Expense, not only
@@ -147,10 +146,10 @@ func (s *Syncer) syncItem(ctx context.Context, it DueItem, apiKey string, now, t
 	if item, err := s.pluggy.GetItem(ctx, apiKey, it.PluggyItemID); err == nil {
 		err = s.store.SetItemStatus(ctx, it.ID, item)
 		if err != nil {
-			s.log.Error("finance sync failed", "user", it.UserID, "step", "item status", "error", safeErr(err))
+			s.log.Error("finance sync failed", "user", it.UserID, "step", "item status", "error", httpx.SafeErr(err))
 		}
 	} else {
-		s.log.Error("finance sync failed", "user", it.UserID, "step", "item status", "error", safeErr(err))
+		s.log.Error("finance sync failed", "user", it.UserID, "step", "item status", "error", httpx.SafeErr(err))
 	}
 	// Fills the bill days of a card that has none, such as a Source connected before they were kept; days the User typed stay.
 	accounts, err := s.pluggy.ListAccounts(ctx, apiKey, it.PluggyItemID)
@@ -165,7 +164,7 @@ func (s *Syncer) syncItem(ctx context.Context, it DueItem, apiKey string, now, t
 	}
 	// A balance never fails the Transactions import: log and go on.
 	if err := s.store.UpsertBalances(ctx, it.ID, accounts, today); err != nil {
-		s.log.Error("finance sync failed", "user", it.UserID, "step", "balances", "error", safeErr(err))
+		s.log.Error("finance sync failed", "user", it.UserID, "step", "balances", "error", httpx.SafeErr(err))
 	}
 	sources, err := s.store.SyncSources(ctx, it.ID)
 	if err != nil {
@@ -181,7 +180,7 @@ func (s *Syncer) syncItem(ctx context.Context, it DueItem, apiKey string, now, t
 			err = s.store.UpsertCardBills(ctx, it.UserID, src.ID, bills)
 		}
 		if err != nil {
-			s.log.Error("finance sync failed", "user", it.UserID, "step", "card bills", "error", safeErr(err))
+			s.log.Error("finance sync failed", "user", it.UserID, "step", "card bills", "error", httpx.SafeErr(err))
 		}
 	}
 	s.syncInvestments(ctx, it, apiKey, now)
@@ -267,7 +266,7 @@ func (s *Syncer) syncInvestments(ctx context.Context, it DueItem, apiKey string,
 			return
 		}
 	}
-	s.log.Error("finance sync failed", "user", it.UserID, "step", "investments", "error", safeErr(err))
+	s.log.Error("finance sync failed", "user", it.UserID, "step", "investments", "error", httpx.SafeErr(err))
 }
 
 // syncWindow stores every page of one Source's window, then moves its cursor.
@@ -443,17 +442,6 @@ func moveInstallment(tx pluggy.Transaction, lowest map[installmentGroup]int) tim
 		return day
 	}
 	return DueDate(day.Year(), day.Month()+time.Month(n-lowest[g]), day.Day())
-}
-
-// safeErr is an error text fit for the logs: the adapter's errors hold the
-// operation and status only, and a database error could quote a row, so only
-// its code is kept.
-func safeErr(err error) string {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		return "database error " + pg.Code
-	}
-	return err.Error()
 }
 
 // restartIf restarts the User's import when do is true.
