@@ -39,5 +39,6 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run typecheck -w @homeowner/revenue
+      - run: npm run lint -w @homeowner/revenue
       - run: npm test -w @homeowner/revenue
       - run: npm run build -w @homeowner/revenue

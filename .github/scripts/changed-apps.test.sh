@@ -42,6 +42,7 @@ commit backend/x;                  expect "backend only" "$base" "$(keys backend
 commit bedrock/x;                  expect "bedrock runs bedrock, revenue and web" "$base" "$(keys bedrock revenue web)"
 commit package-lock.json;          expect "root package-lock.json" "$base" "$(keys bedrock revenue web)"
 commit package.json;               expect "root package.json" "$base" "$(keys bedrock revenue web)"
+commit .oxlintrc.json;          expect "the lint config" "$base" "$(keys admin bedrock revenue web)"
 commit .github/workflows/x.yml;    expect "a workflow runs everything" "$base" "$all"
 commit .github/scripts/x.sh;       expect "a script runs everything" "$base" "$all"
 commit web/src/a.tsx;              expect "web source runs web only" "$base" "$(keys web)"
