@@ -222,6 +222,8 @@ test("Safari with Siri off says voice is unavailable and the mic is gone once th
 });
 
 test("the Resident is asked which Task, and Apply stays off until one is picked", async ({ page, baseURL, fakeApi }) => {
+  // The fake opens the Tasks around 2030-01-15, so the day words are the same on any run.
+  await page.clock.setFixedTime(new Date("2030-01-15T10:30:00-03:00"));
   await fakeRecognition(page, "complete the laundry");
   await launchApp(page, baseURL!);
   await mic(page).click();
@@ -241,6 +243,8 @@ test("the Resident is asked which Task, and Apply stays off until one is picked"
 });
 
 test("an open pick has no remove button, and speaking again is the way out", async ({ page, baseURL }) => {
+  // The fake opens the Tasks around 2030-01-15, so the day words are the same on any run.
+  await page.clock.setFixedTime(new Date("2030-01-15T10:30:00-03:00"));
   await fakeRecognition(page, "complete the laundry");
   await launchApp(page, baseURL!);
   await mic(page).click();
@@ -460,11 +464,11 @@ test.describe("pt-BR", () => {
     await fakeRecognition(page, "partial");
     await open(page, baseURL);
     await expect(sheet(page).getByText("Não entendi", { exact: true })).toBeVisible();
-    await expect(sheet(page).getByText("“partial”")).toBeVisible();
+    await expect(sheet(page).getByText("“partial”", { exact: true })).toBeVisible();
     const apply = sheet(page).getByRole("button", { name: APPLY_1 });
     await expect(apply).toBeVisible();
     await sheet(page).getByRole("button", { name: "Remover: Não entendi “partial”" }).click();
-    await expect(sheet(page).getByText("“partial”")).toHaveCount(0);
+    await expect(sheet(page).getByText("“partial”", { exact: true })).toHaveCount(0);
     await expect(sheet(page).getByText("Não entendi parte da frase. Confira antes de aplicar.")).toBeVisible();
     await expect(apply).toBeVisible();
     await apply.click();
