@@ -466,6 +466,9 @@ func TestThePromptAndTheMonthToolSayWhichAmountsAreSigned(t *testing.T) {
 			}
 		}
 	}
+	if !strings.Contains(req.System, "savedCents") {
+		t.Errorf("system prompt does not say what a negative savedCents means: %s", req.System)
+	}
 	if !strings.Contains(req.System, "negative Leftover") {
 		t.Errorf("system prompt does not say what a negative Leftover means: %s", req.System)
 	}
