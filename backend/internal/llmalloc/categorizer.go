@@ -136,7 +136,7 @@ func decodeCategories(raw json.RawMessage, asked map[int]bool) (map[int]string, 
 	dec.DisallowUnknownFields()
 	var a categorizeAnswer
 	if err := dec.Decode(&a); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidResponse, err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalidResponse, err)
 	}
 	if err := dec.Decode(&json.RawMessage{}); err != io.EOF {
 		return nil, fmt.Errorf("%w: data after the answer", ErrInvalidResponse)

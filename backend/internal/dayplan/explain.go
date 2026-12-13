@@ -310,7 +310,7 @@ func (p *Planner) storeExplanations(ctx context.Context, runID string, texts map
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 	for _, id := range slices.Sorted(maps.Keys(texts)) {
 		t := texts[id]
 		if _, err := tx.Exec(ctx, `

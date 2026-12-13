@@ -18,7 +18,6 @@ export const chunkRecovery = createChunkRecovery({
  * to the nearest `ChunkErrorBoundary`. Declare it at module level, never inside a component.
  */
 // `any` props, as React's own `lazy` has: the component's props are kept by T.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 /** @internal used only by tests or e2e/ */
 export function lazyWithReload<T extends ComponentType<any>>(importer: () => Promise<{ default: T }>) {
   return lazy(() => chunkRecovery.load(importer));
@@ -28,7 +27,6 @@ export function lazyWithReload<T extends ComponentType<any>>(importer: () => Pro
  * `lazyWithReload` for a module with a named export instead of a default one:
  * `lazyNamed(() => import("./X"), "X")`. With `lazyWithReload`, the only way to declare a lazy screen.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function lazyNamed<K extends string, T extends ComponentType<any>>(importer: () => Promise<Record<K, T>>, name: K) {
   return lazyWithReload(() => importer().then((module) => ({ default: module[name] })));
 }

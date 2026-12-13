@@ -13,7 +13,7 @@ func (s *Store) Leave(ctx context.Context, residentID, homeID string) error {
 	if err != nil {
 		return fmt.Errorf("leave home: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 
 	if err := LeaveTx(ctx, tx, residentID, homeID); err != nil {
 		return err

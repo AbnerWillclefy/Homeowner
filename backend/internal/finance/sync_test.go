@@ -359,8 +359,12 @@ func TestEventsHandlerRunsOnlyOnAScheduledEvent(t *testing.T) {
 		t.Errorf("rows = %d after the scheduled event, want %d", n, fixtureRows)
 	}
 	res, err := http.Get(srv.URL + "/healthz")
-	if err != nil || res.StatusCode != http.StatusOK {
-		t.Errorf("GET /healthz = %v %v, want 200", res, err)
+	if err != nil {
+		t.Fatalf("GET /healthz: %v", err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Errorf("GET /healthz = %d, want 200", res.StatusCode)
 	}
 }
 

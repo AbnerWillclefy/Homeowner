@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useRef, useState } from "react";
 
 type Handlers = Record<string, (...args: any[]) => unknown>;
 
@@ -11,11 +11,11 @@ type Handlers = Record<string, (...args: any[]) => unknown>;
 export function useStableHandlers<T extends Handlers>(handlers: T): T {
   const latest = useRef(handlers);
   latest.current = handlers;
-  return useMemo(
+  const [stable] = useState(
     () =>
       Object.fromEntries(
         Object.keys(handlers).map((key) => [key, (...args: unknown[]) => latest.current[key](...args)]),
       ) as T,
-    [],
   );
+  return stable;
 }

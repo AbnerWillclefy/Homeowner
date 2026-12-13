@@ -14,6 +14,7 @@
     "dev": "vite",
     "build:showcase": "vite build",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../.oxlintrc.json --report-unused-disable-directives-severity=error src",
     "test": "vitest run --passWithNoTests"
   },
   "peerDependencies": {
@@ -41,6 +42,7 @@
     "@vitejs/plugin-react": "^6.1.0",
     "axe-core": "^4.10.0",
     "jsdom": "^30.0.0",
+    "oxlint": "1.97.0",
     "radix-ui": "^1.4.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

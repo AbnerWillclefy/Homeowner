@@ -21,6 +21,7 @@ map_path() {
     docs/design/*) mark scripts ;;
     admin/*) mark admin ;;
     infra/*) mark infra ;;
+    .oxlintrc.json) mark admin bedrock revenue web ;;
     bedrock/* | package.json | package-lock.json) mark bedrock revenue web ;;
     revenue/*) mark revenue scripts ;;
     shared/*) mark admin revenue web ;;

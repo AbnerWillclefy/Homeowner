@@ -463,7 +463,7 @@ func (p *Planner) planHome(ctx, llmCtx context.Context, homeID string, now time.
 		if err != nil {
 			return fmt.Errorf("plan home: %w", err)
 		}
-		defer sp.Rollback(ctx) //nolint:errcheck
+		defer sp.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 		id, err := store(ctx, sp, homeID, date, now, run)
 		if err != nil {
 			var pgErr *pgconn.PgError

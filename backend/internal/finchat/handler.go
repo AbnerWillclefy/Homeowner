@@ -164,9 +164,9 @@ func (h *Handler) Ask(w http.ResponseWriter, r *http.Request) {
 			ev.outcome = "error"
 		case len(turn.ToolUses) == 0 && utf8.RuneCountInString(turn.Text) > maxAnswer:
 			// The browser sends it back as an earlier answer, so a longer one would fail validation.
-			err, ev.outcome = llmalloc.ErrInvalidResponse, "invalid_response"
+			ev.outcome = "invalid_response"
 		case len(turn.ToolUses) > 0 && round == MaxRounds:
-			err, ev.outcome, status = errors.New("tool round limit"), "invalid_response", http.StatusGatewayTimeout
+			ev.outcome, status = "invalid_response", http.StatusGatewayTimeout
 		}
 		record(ctx, h.store.db, h.log, h.name, ev)
 		if ev.outcome != "accepted" {

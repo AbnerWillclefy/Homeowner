@@ -69,7 +69,7 @@ func (s *Store) Refresh(ctx context.Context, homeID string, now time.Time) error
 	if err != nil {
 		return fmt.Errorf("refresh tasks: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 
 	today, loc, err := homeToday(ctx, tx, homeID, now)
 	if err != nil {
