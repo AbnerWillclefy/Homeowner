@@ -38,7 +38,7 @@ func (s *Store) Create(ctx context.Context, homeID, residentID string, now time.
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("create invite: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 
 	// Serialise creators for this Home so the cap holds; joiners are not
 	// blocked (NO KEY UPDATE does not conflict with their foreign key checks).
@@ -110,7 +110,7 @@ func (s *Store) Accept(ctx context.Context, userID, token string, confirmLeave b
 	if err != nil {
 		return homes.Membership{}, fmt.Errorf("accept invite: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 
 	// The claim is the single-use guard: of two simultaneous accepts, exactly
 	// one updates the row.

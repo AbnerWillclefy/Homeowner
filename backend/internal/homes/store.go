@@ -51,7 +51,7 @@ func (s *Store) Create(ctx context.Context, userID, name, timezone, allocationTi
 	if err != nil {
 		return Home{}, fmt.Errorf("create home: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 
 	h := Home{Name: name, Timezone: timezone, AllocationTime: allocationTime}
 	err = tx.QueryRow(ctx, `

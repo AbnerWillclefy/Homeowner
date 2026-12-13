@@ -149,11 +149,11 @@ func TestCorrectingResidentsRejectsWhatIsNotAValidSetAndChangesNothing(t *testin
 		ids  []string
 		code string
 	}{
-		"empty":       {[]string{}, "wrong_resident_count"},
-		"duplicates":  {[]string{a, a}, "wrong_resident_count"},
-		"unknown":     {[]string{unknownID}, "not_a_resident"},
-		"other home":  {[]string{ownID(t, outsider)}, "not_a_resident"},
-		"malformed":   {[]string{"not-a-uuid"}, "not_a_resident"},
+		"empty":      {[]string{}, "wrong_resident_count"},
+		"duplicates": {[]string{a, a}, "wrong_resident_count"},
+		"unknown":    {[]string{unknownID}, "not_a_resident"},
+		"other home": {[]string{ownID(t, outsider)}, "not_a_resident"},
+		"malformed":  {[]string{"not-a-uuid"}, "not_a_resident"},
 	} {
 		wantMoveError(t, correct(cs[1], id, map[string]any{"residentIds": tc.ids}), http.StatusBadRequest, tc.code)
 		// a valid time next to bad ids: one transaction, neither changes

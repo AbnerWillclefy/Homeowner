@@ -1,0 +1,27 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - errorlint
+    - govet
+    - ineffassign
+    - nilerr
+    - nolintlint
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      checks: ["SA*"]
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+formatters:
+  enable:
+    - gofmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
