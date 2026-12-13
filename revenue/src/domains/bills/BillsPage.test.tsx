@@ -17,7 +17,7 @@ vi.mock("./api", async (original) => ({
 }));
 vi.mock("../sources/api", async (original) => ({ ...(await original<typeof import("../sources/api")>()), getSources: vi.fn() }));
 
-const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, ...over });
+const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, spendingCategory: null, ...over });
 const OVERDUE = bill({});
 const PENDING = bill({ id: "b2", name: "Internet", expectedCents: 12990, dueDay: 25, dueDate: "2030-01-25" });
 const PAID = bill({ id: "b3", name: "Condomínio", expectedCents: 85000, dueDay: 12, dueDate: "2030-01-12", paid: true, paidBy: "hand", paidCents: 85000 });
@@ -58,6 +58,14 @@ describe("layout and states", () => {
     const names = within(list).getAllByRole("listitem").map((r) => r.querySelector(".body-strong")!.textContent);
     expect(names[0]).toBe("Aluguel");
     expect(names[2]).toBe("Internet");
+  });
+
+  it("draws each bill's own category tile, and Other when it has none", async () => {
+    width(true);
+    serve([bill({ spendingCategory: "household_bills" }), PENDING]);
+    open();
+    const rows = within(await screen.findByRole("list", { name: "Bills to pay of January 2030" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.querySelector("[class*='bg-cat-']")?.className.match(/bg-cat-[a-z-]+-soft/)?.[0])).toEqual(["bg-cat-household-bills-soft", "bg-cat-other-soft"]);
   });
 
   it("puts the list on eight columns and the summary and suggestions on four, in one grid", async () => {

@@ -1,5 +1,6 @@
 import type { AxiosInstance } from "axios";
 import { apiClient } from "../../api/client";
+import { SPENDING_CATEGORIES, type SpendingCategory } from "../transactions/logic/categories";
 import { saveRow, send, writeResult, type SaveResult, type WriteResult } from "../../api/write";
 
 export type { FieldCodes, SaveResult, WriteResult } from "../../api/write";
@@ -17,6 +18,8 @@ export interface Bill {
   paidBy: "hand" | "bank" | null;
   /** What was paid, which may differ from `expectedCents`. Null while unpaid. */
   paidCents: number | null;
+  /** What the Transaction that paid it was filed under; null when none did, which the screens draw as Other. */
+  spendingCategory: SpendingCategory | null;
 }
 
 export interface BillInput {
@@ -38,12 +41,13 @@ const isInt = (v: unknown): v is number => Number.isInteger(v);
 
 function parseBill(v: unknown): Bill | null {
   if (!isRecord(v)) return null;
-  const { id, name, expectedCents, dueDay, dueDate, paid, paidBy, paidCents } = v;
+  const { id, name, expectedCents, dueDay, dueDate, paid, paidBy, paidCents, spendingCategory } = v;
   if (![id, name, dueDate].every((s) => typeof s === "string") || typeof paid !== "boolean") return null;
   if (!isInt(expectedCents) || !isInt(dueDay)) return null;
   if (paidBy !== undefined && paidBy !== null && paidBy !== "hand" && paidBy !== "bank") return null;
   if (paidCents !== undefined && paidCents !== null && !isInt(paidCents)) return null;
-  return { id, name, expectedCents, dueDay, dueDate, paid, paidBy: paidBy ?? null, paidCents: paidCents ?? null } as Bill;
+  if (spendingCategory !== undefined && spendingCategory !== null && !SPENDING_CATEGORIES.includes(spendingCategory as SpendingCategory)) return null;
+  return { id, name, expectedCents, dueDay, dueDate, paid, paidBy: paidBy ?? null, paidCents: paidCents ?? null, spendingCategory: spendingCategory ?? null } as Bill;
 }
 
 function parseSuggestion(v: unknown): BillSuggestion | null {
