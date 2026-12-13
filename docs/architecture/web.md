@@ -466,7 +466,7 @@ flowchart TD
 - The review reuses `ChoreForm` (and its `form.ts`, `fieldErrors.ts`, `suggestion.ts`). `ChoreForm` takes the starting values, a mode (create or edit) and an id key, so it serves an existing Chore, a Catalog entry and a suggestion. In review, "saving" an edit is `keepLocally`; every other check is the API's, at creation. The API's keys `chores.N.field` are mapped back to the Nth item sent (`splitSaveErrors`), shown on that item, and the form opens with them.
 - A 409 on create loads the existing Home and says the reviewed Chores were not added.
 - "Do Catálogo" in the Chores tab's "+" menu opens `CatalogFlow` in a dialog (`AppDialog`): the same questions, then a review of the suggested Chores, each saved through `createChore`. There is no link back to the Catalog: adding the same entry twice gives two Chores.
-- Pure modules with vitest tests: `domains/catalog/api/api.ts`, `domains/catalog/logic/answers.ts` (answers to request body, bounds), `domains/catalog/logic/name.ts`, `domains/catalog/logic/review.ts`, `domains/chores/logic/facts.ts`, `domains/chores/logic/effortLevels.ts`, `domains/chores/logic/intervalPresets.ts`, `domains/dayplan/logic/taskEffort.ts`. The components and hooks are checked by hand.
+- Pure modules with vitest tests: `domains/catalog/api/api.ts`, `domains/catalog/logic/answers.ts` (answers to request body, bounds), `domains/catalog/logic/name.ts`, `domains/catalog/logic/review.ts`, `domains/chores/logic/facts.ts`, `domains/chores/logic/effortLevels.ts`, `domains/dayplan/logic/taskEffort.ts`. The components and hooks are checked by hand.
 
 ## Chores
 
