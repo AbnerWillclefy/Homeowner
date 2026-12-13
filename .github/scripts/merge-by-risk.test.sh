@@ -116,6 +116,10 @@ reset; addmig 0063_x.sql; "$here/merge-by-risk.sh" 7 2>&1 | grep -q 'migration 0
 reset; set_tier medium; review APPROVED "$head"; addmig 0061_x.sql; expect kept "a migration numbered below main's newest"
 reset; set_tier medium; review APPROVED "$head"; addmig 0064_x.sql; expect merged "a migration numbered above main's newest"
 reset; echo '[{"filename":"backend/internal/x.go","status":"modified"}]' >"$fix/files.json"; expect merged "a pull request with no migration"
+mig() { reset; set_tier high; echo "[{\"filename\":\"backend/migrations/$1\",\"status\":\"$2\"}]" >"$fix/files.json"; "$here/merge-by-risk.sh" 7 2>&1 | grep -q "not above" && echo clash || echo clear; }
+# high tier keeps both rows unmerged, so they read the clash message instead of the outcome
+[ "$(mig 0063_y.sql renamed)" = clash ] && echo "ok   a renamed migration equal to main's newest" || { echo "FAIL a renamed migration should clash"; failures=$((failures + 1)); }
+[ "$(mig 0050_x.sql modified)" = clear ] && echo "ok   a modified old migration is not a new number" || { echo "FAIL a modified migration should not clash"; failures=$((failures + 1)); }
 reset; echo '[{"name":"0009_a.sql"}]' >"$fix/main-migrations.json"; set_tier medium; review APPROVED "$head"; addmig 0010_x.sql; expect merged "leading zeros compare as base 10"
 reset; echo 'not json' >"$fix/main-migrations.json"; addmig 0064_x.sql; expect kept "main's migrations unreadable"
 reset; echo 'not json' >"$fix/main-migrations.json"; addmig 0064_x.sql
