@@ -56,7 +56,7 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
           {hint && <span className={HINT}>{hint}</span>}
           {messages.map((m) => (
             <span key={m.field} id={`${idPrefix}-${m.field}-error`} className="caption flex items-start gap-1 pt-1 text-danger">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <CircleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
               {m.text}
             </span>
           ))}
@@ -148,7 +148,7 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
       {group(
         t("catalog.habits.legend"),
         [["habits.cooking"]],
-        <div className="flex flex-col gap-3 pt-3">
+        <div className="flex flex-col gap-2 pt-2">
           <div className="flex flex-col gap-2">
             <span className="body">{cooking}</span>
             <SegmentedControl
