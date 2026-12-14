@@ -1,4 +1,4 @@
-import { Badge, Button, Sheet } from "@homeowner/bedrock";
+import { Badge, Button, List, Sheet } from "@homeowner/bedrock";
 import { Amount, formatAmount } from "@homeowner/bedrock/finance";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -56,7 +56,7 @@ export function PurchaseRows({ prices, unitKind, busy, desktop, fixing, onFix, s
 
   return (
     <>
-      <ul aria-label={t("pantry.history.title")} className="divide-y divide-border">
+      <List aria-label={t("pantry.history.title")} className="overflow-visible rounded-none border-0 bg-transparent">
         {prices.map((p) => (
           <li key={fixId(p)}>
             <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 py-2">
@@ -85,7 +85,7 @@ export function PurchaseRows({ prices, unitKind, busy, desktop, fixing, onFix, s
             {desktop && same(fixing, p) && <div className="pb-4">{form(p, true)}</div>}
           </li>
         ))}
-      </ul>
+      </List>
       {!desktop && target && (
         <Sheet
           open

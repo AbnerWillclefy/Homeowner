@@ -1,4 +1,4 @@
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@homeowner/bedrock";
+import { List, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@homeowner/bedrock";
 import { CategoryTag } from "@homeowner/bedrock/finance";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
@@ -79,18 +79,22 @@ export function TransactionsTable({ rows, caption, onEdit }: RowsProps) {
   );
 }
 
-/** Phone width: a list per day. Bedrock's ListRow truncates, which this screen must not, so the row is laid out here. */
+/**
+ * Phone width: one Bedrock List for the month, as the artboard's single `br-list`, with an item per day: the day's heading and
+ * its rows. Bedrock's ListRow truncates, which this screen must not, so the row is laid out here.
+ */
 export function TransactionsList({ rows, caption, onEdit }: RowsProps) {
   const { t, locale } = useI18n();
   const meta = useMeta();
   return (
-    <div>
+    <List aria-label={caption} className="divide-y-0 overflow-visible rounded-none border-0 bg-transparent">
       {groupByDay(rows).map((group) => {
         const day = formatDay(group.day, locale);
         return (
-          <section key={group.day}>
+          <li key={group.day}>
             <h2 className="label pt-4 pb-2 text-text-muted">{day}</h2>
-            <ul aria-label={`${caption}, ${day}`} className="divide-y divide-border">
+            {/* A plain ul, not a List: a second `data-slot=list` per day would make the screen's list count 1 + days. */}
+            <ul aria-label={`${caption}, ${day}`} className="m-0 list-none divide-y divide-border p-0">
               {group.rows.map((tx) => (
                 <li key={tx.id}>
                   <button
@@ -112,9 +116,9 @@ export function TransactionsList({ rows, caption, onEdit }: RowsProps) {
                 </li>
               ))}
             </ul>
-          </section>
+          </li>
         );
       })}
-    </div>
+    </List>
   );
 }

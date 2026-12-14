@@ -157,7 +157,7 @@ export function measureOverflow() {
   return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, offenders };
 }
 
-/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control, dialog, bottom-bar, card; Revenue: list) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). */
+/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control, dialog, bottom-bar, card) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). */
 export const ROLES = [
   { role: "list", design: ".hm-list, .br-list", app: "[data-slot=list]", bedrock: true },
   { role: "row", design: ".hm-item, .br-listrow", app: "[data-slot=row], [data-slot=list-row]", bedrock: true },
@@ -234,9 +234,8 @@ export const MEASURE_EXEMPT = {
   "web * dialog count": "#1129",
   "web * bottom-bar count": "#1129",
   "web * card count": "#1129",
-  "revenue * list count": "#1130",
 };
-export const MAX_MEASURE_EXEMPT = 4;
+export const MAX_MEASURE_EXEMPT = 3;
 
 /** Rounding allowance: measureBoxes rounds to 0.1, so a delta this much larger than main's is not worse. */
 const ROUNDING = 0.5;

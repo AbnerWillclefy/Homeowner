@@ -1,4 +1,4 @@
-import { Banner, Button, Sheet } from "@homeowner/bedrock";
+import { Banner, Button, List, Sheet } from "@homeowner/bedrock";
 import { Amount, CategoryIcon, formatAmount, ListRow } from "@homeowner/bedrock/finance";
 import { Check, ChevronRight, Receipt } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -130,7 +130,7 @@ export function BillsAlert({ bills, today, setPaid, notice }: Props) {
     >
       <div className="flex flex-col gap-4">
         {notice && <Banner tone="danger">{t(notice === "gone" ? "bills.gone" : "bills.failed")}</Banner>}
-        <ul className="divide-y divide-border">
+        <List className="overflow-visible rounded-none border-0 bg-transparent">
           {rows.map((b) => {
             const bill = live(b);
             const overdue = today !== null && !bill.paid && bill.dueDate < today;
@@ -151,7 +151,7 @@ export function BillsAlert({ bills, today, setPaid, notice }: Props) {
               </li>
             );
           })}
-        </ul>
+        </List>
         <p className="caption text-text-muted">{t("overview.bills.note")}</p>
       </div>
     </Sheet>

@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card } from "@homeowner/bedrock";
+import { Badge, Banner, Button, Card, List } from "@homeowner/bedrock";
 import { Check, ChevronLeft, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { BankLogo } from "../../../shared/BankLogo";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -21,13 +21,13 @@ export function BanksStep({ onBack, onNext, onSkip, onCredentials }: { onBack():
         {items.length === 0 ? (
           <p className="body text-text-muted">{t("onboarding.banks.none")}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <List className="overflow-visible rounded-none border-0 bg-transparent">
             {items.map((item) => {
               const name = item.bankName ?? t("onboarding.banks.unnamed");
               // `importing` is one flag for the whole connection set, so while any bank imports every healthy row says so.
               const importing = item.status === "ok" && data?.importing;
               return (
-                <li key={item.id} className="flex items-center gap-2">
+                <li key={item.id} className="flex items-center gap-2 py-2">
                   <BankLogo name={name} />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="body-strong">{name}</span>
@@ -45,7 +45,7 @@ export function BanksStep({ onBack, onNext, onSkip, onCredentials }: { onBack():
                 </li>
               );
             })}
-          </ul>
+          </List>
         )}
         <Button variant="secondary" className="w-full" icon={Plus} loading={connecting} onClick={() => void connect()}>
           {t(items.length === 0 ? "onboarding.banks.connect" : "onboarding.banks.connectAnother")}

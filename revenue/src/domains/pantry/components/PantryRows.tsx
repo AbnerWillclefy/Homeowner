@@ -1,4 +1,4 @@
-import { Button } from "@homeowner/bedrock";
+import { Button, List } from "@homeowner/bedrock";
 import { PackageX } from "lucide-react";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { PantryItem } from "../api";
@@ -38,7 +38,7 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
   const { t } = useI18n();
   const meta = useMeta();
   return (
-    <ul aria-label={caption} className="divide-y divide-border">
+    <List aria-label={caption} className="overflow-visible rounded-none border-0 bg-transparent">
       {rows.map((item) => {
         const line = meta(item, today);
         return (
@@ -72,6 +72,6 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }

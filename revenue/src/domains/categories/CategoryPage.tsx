@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, Sheet, Skeleton } from "@homeowner/bedrock";
+import { Button, Card, EmptyState, List, Sheet, Skeleton } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { ChevronLeft, Pencil, Tags } from "lucide-react";
 import { useState } from "react";
@@ -83,7 +83,7 @@ function Detail({ category }: { category: SpendingCategory }) {
               {rows.length === 0 ? (
                 <p className="text-text-muted">{t("categories.transactions.empty")}</p>
               ) : (
-                <ul className="divide-y divide-border">
+                <List className="overflow-visible rounded-none border-0 bg-transparent">
                   {rows.map((tx) => (
                     <li key={tx.id} className="flex items-center justify-between gap-4 py-2">
                       <span className="flex min-w-0 flex-col">
@@ -93,7 +93,7 @@ function Detail({ category }: { category: SpendingCategory }) {
                       <Amount cents={-tx.amountCents} size="sm" locale={locale} {...hidden} />
                     </li>
                   ))}
-                </ul>
+                </List>
               )}
             </Card>
           </div>
