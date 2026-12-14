@@ -25,15 +25,15 @@
 <button class="rv-chip" aria-pressed="{{seg.all}}" onClick="{{showAll}}">Todas</button>
 <button class="rv-chip" aria-pressed="{{seg.out}}" onClick="{{showOut}}">Saídas</button>
 <button class="rv-chip" aria-pressed="{{seg.in}}" onClick="{{showIn}}">Entradas</button>
-<button class="rv-chip" aria-pressed="false">Sem categoria · 2</button>
+<button class="rv-chip" aria-pressed="false">Sem categoria · 1</button>
 </div>
 <div class="br-list">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
 <span class="br-sidebar__overline" style="padding: 16px 0 8px">{{g.day}}</span>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
-<button class="br-listrow" onClick="{{r.open}}" style="width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: transparent; color: inherit; font: inherit; text-align: left; margin: 0">
+<button class="br-listrow" onClick="{{r.open}}" style="width: 100%; border-left: 0; border-right: 0; border-bottom: 0; border-top: {{r.line}}; background: transparent; color: inherit; font: inherit; text-align: left; margin: 0; padding: 8px 0">
 <span class="br-cat__icon" style="background: var(--{{r.tone}}-soft); color: var(--{{r.tone}})"><i class="ri {{r.icon}}" aria-hidden="true"></i></span>
-<span class="br-listrow__main"><span class="br-listrow__title">{{r.title}}</span><span class="br-listrow__meta">{{r.category}} · {{r.account}}</span></span>
+<span class="br-listrow__main"><span class="br-listrow__title">{{r.title}}</span><span class="br-listrow__meta" style="white-space: normal; overflow-wrap: anywhere">{{r.category}} · {{r.account}}{{r.extra}}</span></span>
 <span class="br-amount br-amount--sm {{r.amountClass}}"><span class="br-amount__value">{{r.amount}}</span></span>
 </button>
 </sc-for>
@@ -69,20 +69,32 @@ class Component extends DCLogic {
   renderVals() {
     const data = [
       { day: 'Hoje · 11 nov', rows: [
-        { id: 1, title: 'Pão de Açúcar', note: 'Compras da semana', category: 'Mercado', tone: 'cat-groceries', icon: 'ri-cart', account: 'Nubank', amount: 'R$ 187,32', kind: 'out', when: '11/11, 18:42' },
-        { id: 2, title: 'Uber', category: 'Transporte', tone: 'cat-transport', icon: 'ri-car', account: 'Nubank', amount: 'R$ 23,40', kind: 'out', when: '11/11, 08:15' } ] },
+        { id: 1, title: 'Pão de Açúcar', note: 'Compras da semana', category: 'Mercado', tone: 'cat-groceries', icon: 'ri-cart', account: 'Nubank Ultravioleta', amount: 'R$ 187,32', kind: 'out', when: '11/11, 18:42' },
+        { id: 2, title: 'Uber', category: 'Transporte', tone: 'cat-transport', icon: 'ri-car', account: 'Nubank Ultravioleta', amount: 'R$ 23,40', kind: 'out', when: '11/11, 08:15' } ] },
       { day: 'Ontem · 10 nov', rows: [
-        { id: 3, title: 'iFood', category: 'Restaurantes', tone: 'cat-eating-out', icon: 'ri-utensils', account: 'Nubank', amount: 'R$ 64,90', kind: 'out', when: '10/11, 20:31' },
-        { id: 4, title: 'Drogasil', category: 'Saúde', tone: 'cat-health', icon: 'ri-heart', account: 'Itaú', amount: 'R$ 98,00', kind: 'out', when: '10/11, 12:02' } ] },
+        { id: 3, title: 'iFood', category: 'Restaurantes', tone: 'cat-eating-out', icon: 'ri-utensils', account: 'Nubank Ultravioleta', amount: 'R$ 64,90', kind: 'out', when: '10/11, 20:31' },
+        { id: 4, title: 'Drogasil', category: 'Saúde', tone: 'cat-health', icon: 'ri-heart', account: 'Itaú Click', amount: 'R$ 98,00', kind: 'out', when: '10/11, 12:02' } ] },
       { day: '9 nov', rows: [
-        { id: 5, title: 'Netflix', category: 'Assinaturas', tone: 'cat-subscriptions', icon: 'ri-repeat', account: 'Itaú', amount: 'R$ 44,90', kind: 'out', when: '09/11' } ] },
+        { id: 5, title: 'Netflix', category: 'Assinaturas', tone: 'cat-subscriptions', icon: 'ri-repeat', account: 'Itaú Click', amount: 'R$ 44,90', kind: 'out', when: '09/11' } ] },
       { day: '8 nov', rows: [
         { id: 6, title: 'Acme Design', category: 'Entrada', tone: 'brand', icon: 'ri-in', account: 'Nubank', amount: '+R$ 1.500,00', kind: 'in', when: '08/11, 10:20' },
-        { id: 7, title: 'Outback', category: 'Restaurantes', tone: 'cat-eating-out', icon: 'ri-utensils', account: 'Nubank', amount: 'R$ 212,50', kind: 'out', when: '08/11, 21:47' } ] },
+        { id: 7, title: 'Outback', category: 'Restaurantes', tone: 'cat-eating-out', icon: 'ri-utensils', account: 'Nubank Ultravioleta', amount: 'R$ 212,50', kind: 'out', when: '08/11, 21:47' } ] },
+      { day: '7 nov', rows: [
+        { id: 8, title: 'Shell', category: 'Transporte', tone: 'cat-transport', icon: 'ri-car', account: 'Itaú', amount: 'R$ 180,00', kind: 'out', when: '07/11, 09:10' } ] },
+      { day: '5 nov', rows: [
+        { id: 9, title: 'Salário', category: 'Entrada', tone: 'brand', icon: 'ri-in', account: 'Nubank', amount: '+R$ 8.300,00', kind: 'in', when: '05/11, 07:02' },
+        { id: 10, title: 'Aluguel novembro', category: 'Moradia', tone: 'cat-housing', icon: 'ri-house', account: 'Nubank', amount: 'R$ 3.500,00', kind: 'out', when: '05/11, 09:30' },
+        { id: 11, title: 'Aporte reserva', category: 'Economia', tone: 'brand', icon: 'ri-shield', account: 'Nubank', amount: 'R$ 600,00', kind: 'save', when: '05/11, 09:31' } ] },
+      { day: '4 nov', rows: [
+        { id: 12, title: 'Notebook Dell', installment: '3 de 10', category: 'Compras', tone: 'cat-shopping', icon: 'ri-card', account: 'Nubank Ultravioleta', amount: 'R$ 450,00', kind: 'out', when: '04/11' },
+        { id: 13, title: 'Passagem LATAM', installment: '2 de 6', category: 'Lazer', tone: 'cat-leisure', icon: 'ri-ticket', account: 'Nubank Ultravioleta', amount: 'R$ 500,00', kind: 'out', when: '04/11' } ] },
+      { day: '3 nov', rows: [
+        { id: 14, title: 'Amazon', category: 'Compras', tone: 'cat-shopping', icon: 'ri-card', account: 'Itaú Click', amount: 'R$ 289,90', kind: 'out', when: '03/11' },
+        { id: 15, title: 'PIX Pagamento 8841', category: 'Sem categoria', tone: 'cat-other', icon: 'ri-circle-more', account: 'Itaú', amount: 'R$ 45,00', kind: 'out', when: '03/11' } ] },
     ];
     const kind = this.state.kind;
     const keep = (r) => kind === 'all' || (kind === 'in' ? r.kind === 'in' : r.kind !== 'in');
-    const groups = data.map((g) => ({ day: g.day, rows: g.rows.filter(keep).map((r) => ({ ...r, amountClass: r.kind === 'in' ? 'br-amount--in' : '', open: () => this.setState({ selected: r.id }) })) })).filter((g) => g.rows.length);
+    const groups = data.map((g) => ({ day: g.day, rows: g.rows.filter(keep).map((r, i) => ({ ...r, line: i === 0 ? '0' : '1px solid var(--border)', extra: r.installment ? ' · parcela ' + r.installment : '', amountClass: r.kind === 'in' ? 'br-amount--in' : '', open: () => this.setState({ selected: r.id }) })) })).filter((g) => g.rows.length);
     const all = data.flatMap((g) => g.rows);
     const found = all.find((r) => r.id === this.state.selected) || all[0];
     return {
