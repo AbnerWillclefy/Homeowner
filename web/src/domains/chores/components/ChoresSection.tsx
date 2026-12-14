@@ -2,9 +2,8 @@ import { ChoreIcon } from "@homeowner/bedrock/home";
 import { List, Menu, EmptyState, SearchField, SectionHeading } from "@homeowner/bedrock";
 import { Library, ListChecks, Plus, SearchX } from "lucide-react";
 import { useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { createChore, updateChore, type Chore } from "../api/api";
-import { CatalogFlow } from "../../catalog/components/CatalogFlow";
 import { useToast } from "../../../shared/ui/useToast";
 import { useI18n } from "../../../shared/i18n";
 import { Button } from "../../../shared/ui/Button";
@@ -13,6 +12,7 @@ import { categoryLabel, labelText } from "../../profile/logic/labels";
 import { TabBody } from "../../../app/components/TabBody";
 import { TabHeader } from "../../../app/components/TabHeader";
 import { useShell } from "../../../app/components/ShellContext";
+import { CHORES_CATALOG_PATH } from "../../../app/logic/routes";
 import { ChoreForm, type ResponsibleProps } from "./ChoreForm";
 import { ChoresSkeleton } from "./ChoresSkeleton";
 import { ChoreItem } from "./ChoreItem";
@@ -27,16 +27,16 @@ import { useChores } from "../hooks/useChores";
 /** The query parameter that opens a Chore's edit form on arrival. */
 export const EDIT_PARAM = "edit";
 
-/** Which Sheet is open: none, a new Chore, the Chore with this id, or the Catalog's questions and review. */
-type Editing =
-  | { kind: "none" }
-  | { kind: "new" }
-  | { kind: "edit"; id: string }
-  | { kind: "catalog" };
+/** Which Sheet is open: none, a new Chore, or the Chore with this id. */
+type Editing = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string };
+
+/** The ids of what opens the Catalog page, which Chores puts focus back on when it returns (see `useFocusFromState`). */
+const ADD_ID = "chores-add";
+const EMPTY_ID = "chores-empty";
 
 /**
  * A Home's Chores: a search, Category chips, then the Chores grouped by Category. "+" adds one by hand or from the
- * Catalog (questions, then a review of suggested Chores); a tap on a row opens its Sheet, where it is edited or deleted (with Desfazer). Search and chip are
+ * Catalog (a page of its own, `CatalogPage`); a tap on a row opens its Sheet, where it is edited or deleted (with Desfazer). Search and chip are
  * local: they start over each time the tab opens. Rendered inside the Home section, so it only exists while the
  * signed-in User has a Home.
  */
@@ -44,6 +44,7 @@ export function ChoresSection() {
   const { t } = useI18n();
   const toast = useToast();
   const { residents } = useShell();
+  const navigate = useNavigate();
   const { state, refreshing, reload, upsert, destroy } = useChores();
   // The page's one status announces the wait; the skeleton shows after 300ms. Only the first load and a Retry load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
@@ -71,8 +72,10 @@ export function ChoresSection() {
     requestAnimationFrame(() => (addRef.current?.querySelector("button") ?? headingRef.current)?.focus());
   }
 
+  const openCatalog = (focusId: string) => void navigate(CHORES_CATALOG_PATH, { state: { focusId } });
+
   const close = () => {
-    if (editing.kind === "new" || editing.kind === "catalog") focusAdd();
+    if (editing.kind === "new") focusAdd();
     setEditing({ kind: "none" });
     if (params.has(EDIT_PARAM)) setParams({}, { replace: true });
   };
@@ -114,7 +117,7 @@ export function ChoresSection() {
         tools={
           ready &&
           state.chores.length > 0 && (
-            <div ref={addRef}>
+            <div id={ADD_ID} ref={addRef}>
               <Menu
                 primary
                 icon={Plus}
@@ -122,7 +125,7 @@ export function ChoresSection() {
                 closeLabel={t("chores.sheet.close")}
                 items={[
                   { label: t("chores.menu.new"), icon: Plus, onSelect: () => setEditing({ kind: "new" }) },
-                  { label: t("chores.menu.catalog"), icon: Library, onSelect: () => setEditing({ kind: "catalog" }) },
+                  { label: t("chores.menu.catalog"), icon: Library, onSelect: () => openCatalog(ADD_ID) },
                 ]}
               />
             </div>
@@ -149,13 +152,15 @@ export function ChoresSection() {
       {ready && (
         <>
           {state.chores.length === 0 ? (
-            <EmptyState
-              icon={ListChecks}
-              title={t("chores.empty.title")}
-              message={t("chores.empty.message")}
-              action={{ label: t("chores.empty.suggest"), icon: Library, onClick: () => setEditing({ kind: "catalog" }) }}
-              secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new" }) }}
-            />
+            <div id={EMPTY_ID}>
+              <EmptyState
+                icon={ListChecks}
+                title={t("chores.empty.title")}
+                message={t("chores.empty.message")}
+                action={{ label: t("chores.empty.suggest"), icon: Library, onClick: () => openCatalog(EMPTY_ID) }}
+                secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new" }) }}
+              />
+            </div>
           ) : (
             <>
               <SearchField
@@ -207,7 +212,6 @@ export function ChoresSection() {
 
           {editing.kind === "new" && (
             <ChoreForm
-              inDialog
               initial={emptyForm()}
               mode="create"
               idKey="new"
@@ -220,21 +224,9 @@ export function ChoresSection() {
             />
           )}
 
-          {editing.kind === "catalog" && (
-            <CatalogFlow
-              onCreated={upsert}
-              onDone={(count) => {
-                if (count > 0) toast.show({ messageKey: "chores.catalog.saved", params: { count }, tone: "success" });
-                close();
-              }}
-              onClose={close}
-            />
-          )}
-
           {editedChore && (
             <ChoreForm
               key={editedChore.id}
-              inDialog
               initial={formFromChore(editedChore)}
               mode="edit"
               idKey={editedChore.id}

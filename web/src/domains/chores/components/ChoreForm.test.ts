@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWithI18n } from "../../../shared/ui/testing";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
@@ -40,7 +39,12 @@ function props(over: Record<string, unknown> = {}) {
   };
 }
 
-beforeEach(() => vi.resetAllMocks());
+// The form is always a Sheet, which reads the viewport (a phone) and draws in a portal on the body.
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+});
+const container = () => document.body;
 
 const keydown = (el: Element, key: string) => act(() => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
 
@@ -61,7 +65,7 @@ function pick(trigger: HTMLElement, option: string) {
 }
 
 describe("ChoreForm Responsible field", () => {
-  const { render, container } = mountWithI18n();
+  const { render } = mountWithI18n();
   const select = () => combo(container(), "Responsible");
   const submit = () => act(async () => void container().querySelector("form")!.requestSubmit());
   const choose = (name: string) => pick(select(), name);
@@ -197,14 +201,14 @@ describe("ChoreForm Responsible field", () => {
 });
 
 describe("ChoreForm Responsible field in pt-BR", () => {
+  const { render } = mountWithI18n();
+
   it("is labelled Responsável and carries the Resident-can-still-take hint", () => {
     const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
     const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) => translate("pt-BR", key, params);
-    const html = renderToStaticMarkup(
-      createElement(I18nContext.Provider, { value: { locale: "pt-BR", setLocale: () => {}, t } }, createElement(ChoreForm, props())),
-    );
-    expect(html).toContain(">Responsável<");
-    expect(html).toContain("Qualquer morador ainda pode pegar ou concluir.");
+    render(createElement(I18nContext.Provider, { value: { locale: "pt-BR", setLocale: () => {}, t } }, createElement(ChoreForm, props())));
+    expect(document.body.textContent).toContain("Responsável");
+    expect(document.body.textContent).toContain("Qualquer morador ainda pode pegar ou concluir.");
   });
 });
 
@@ -214,8 +218,7 @@ describe("ChoreForm in a Sheet", () => {
   const button = (name: string) => [...sheet().querySelectorAll("button")].find((b) => b.textContent?.includes(name))!;
   const closeButton = () => button("Close");
   const open = (over: Record<string, unknown> = {}) => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-    render(createElement(ChoreForm, { ...props(over), inDialog: true }));
+    render(createElement(ChoreForm, props(over)));
   };
 
   it("is a dialog named by the heading, with Save pinned outside the form and tied to it", () => {
@@ -266,7 +269,7 @@ describe("ChoreForm in a Sheet", () => {
 });
 
 describe("ChoreForm fields", () => {
-  const { render, container } = mountWithI18n();
+  const { render } = mountWithI18n();
   const open = (initial: Partial<ReturnType<typeof emptyForm>> = {}, over: Record<string, unknown> = {}) => {
     const p = props({ ...over, initial: { ...emptyForm(), name: "Lavar a louça", category: "kitchen", ...initial } });
     render(createElement(ChoreForm, p));

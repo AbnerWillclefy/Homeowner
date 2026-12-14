@@ -4,7 +4,6 @@ import type { FailureReason, FieldCodes, Home, HomeSettings } from "../api/api";
 import { initialAnswers, toRequestBody, type AnswersState } from "../../catalog/logic/answers";
 import {
   afterQuestions,
-  errorsStillApply,
   itemsFromProposals,
   type ReviewItem,
   type Reviewed,
@@ -21,7 +20,7 @@ export type Step = "settings" | "questions" | "review";
 export type SuggestStatus =
   | { kind: "idle" }
   | { kind: "working" }
-  /** Changed answers would discard edits; waiting for the Resident to say so. */
+  /** Changed answers would discard what was unchecked; waiting for the Resident to say so. */
   | { kind: "confirming" }
   | { kind: "invalid"; fields: FieldCodes }
   | { kind: "failed"; reason: FailureReason };
@@ -113,7 +112,6 @@ export function useCreateHomeFlow(initial: HomeSettings, { onSaved, onRecovered 
   const canSkip = reviewed === null || reviewed.proposedFor === null;
 
   function changeItems(next: ReviewItem[]) {
-    setItemErrors((errors) => errorsStillApply(errors, items, next));
     setItems(next);
     setReviewed((current) => (current ? { ...current, edited: true } : current));
   }

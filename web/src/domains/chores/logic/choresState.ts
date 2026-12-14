@@ -6,11 +6,6 @@ export type ChoresState =
   | { kind: "failed"; reason: Failure["kind"] }
   | { kind: "ready"; chores: Chore[]; categories: string[]; demands: string[] };
 
-export type ChoreListsState =
-  | { kind: "loading" }
-  | { kind: "failed"; reason: Failure["kind"] }
-  | { kind: "ready"; categories: string[]; demands: string[] };
-
 type Combined = { kind: "loading" } | { kind: "failed"; reason: Failure["kind"] } | { kind: "ready" };
 
 /** Loading while any view is loading; otherwise the first failure in order; otherwise ready. */
@@ -39,15 +34,4 @@ export function choresStateOf(
     categories: categories.data,
     demands: demands.data,
   };
-}
-
-/** The same for the two lists the Chore form offers, for forms shown before the Home has Chores. */
-export function choreListsStateOf(
-  categories: QueryViewState<string[]>,
-  demands: QueryViewState<string[]>,
-): ChoreListsState {
-  const combined = combineViews([categories, demands]);
-  if (combined.kind !== "ready") return combined;
-  if (categories.kind !== "ready" || demands.kind !== "ready") return { kind: "loading" };
-  return { kind: "ready", categories: categories.data, demands: demands.data };
 }

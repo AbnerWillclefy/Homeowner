@@ -2,6 +2,7 @@ import { screenFromId, type OnboardingScreen } from "../../domains/onboarding/lo
 
 export const TODAY_PATH = "/";
 export const CHORES_PATH = "/chores";
+export const CHORES_CATALOG_PATH = "/chores/catalog";
 export const HOME_PATH = "/home";
 export const ME_PATH = "/me";
 export const ME_EDIT_PATH = "/me/edit";
@@ -28,7 +29,12 @@ export const SHELL_PATHS = [TODAY_PATH, CHORES_PATH, HOME_PATH, ME_PATH] as cons
  * prefix: an unknown path under a tab must still go to Today, never render a blank outlet. A screen with an id in
  * its path (a Resident under Home) is matched by `residentIdFromPath` in `isShellPath` instead.
  */
-const SHELL_SUBPATHS = [ME_EDIT_PATH] as const;
+const SHELL_SUBPATHS = [ME_EDIT_PATH, CHORES_CATALOG_PATH] as const;
+
+/** The sub-pages whose artboards draw no tab bar. */
+const NO_BAR_PATHS = [ME_EDIT_PATH, CHORES_CATALOG_PATH] as const;
+
+export const hasTabBar = (path: string): boolean => !(NO_BAR_PATHS as readonly string[]).includes(normalizePath(path));
 
 /** The full-screen signed-out screens. */
 /** @internal used only by tests or e2e/ */
