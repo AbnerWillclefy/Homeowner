@@ -49,9 +49,9 @@
 </sc-for>
 <fieldset class="br-card br-card--compact" style="gap: 12px; margin: 0">
 <legend class="hm-label" style="float: left; width: 100%; padding-bottom: 8px">Hábitos</legend>
-<div class="hm-stack" style="gap: 8px" role="group" aria-labelledby="cook-l">
+<div class="hm-stack" style="gap: 8px">
 <span id="cook-l">Com que frequência você cozinha em casa?</span>
-<div class="br-seg br-seg--block">
+<div class="br-seg br-seg--block" role="radiogroup" aria-labelledby="cook-l">
 <sc-for list="{{cooking}}" as="c" hint-placeholder-count="3"><button type="button" style="padding: 0 8px" role="radio" aria-checked="{{c.on}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}">{{c.name}}</button></sc-for>
 </div>
 </div>
@@ -80,7 +80,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["idle","offline","error","invalid","confirm"],"default":"idle"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { bedrooms: 2, bathrooms: 1, kitchens: 1, livingRooms: 1, laundryAreas: 1, balcony: 1, yard: 0, garden: 0, pets: ['cat'], trash: [1, 4], recycling: [3], cooking: 'sometimes', dishwasher: false, washer: true }; }
+constructor(props) { super(props); this.state = { bedrooms: 2, bathrooms: 1, kitchens: 1, livingRooms: 1, laundryAreas: 1, balcony: 1, yard: 0, garden: 0, pets: [], trash: [], recycling: [], cooking: 'sometimes', dishwasher: false, washer: false }; }
 renderVals() {
 const s = this.state;
 const view = this.props.view ?? 'idle';
