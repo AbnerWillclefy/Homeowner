@@ -94,7 +94,6 @@ export function MultiSegmentedControl({ label, options, value, onValueChange, bl
           key={o.value}
           value={o.value}
           disabled={disabled}
-          aria-label={o.ariaLabel}
           className={cn(
             "touch-target body-strong h-control-sm min-w-0 rounded-full px-0 text-text-muted outline-none",
             !compact && "max-tablet:h-[38px]",
@@ -104,7 +103,15 @@ export function MultiSegmentedControl({ label, options, value, onValueChange, bl
             block && "flex-1",
           )}
         >
-          {o.label}
+          {/* The full name is text, not aria-label: axe's label-content-name-mismatch fails "segunda-feira" read for "seg". */}
+          {o.ariaLabel ? (
+            <>
+              <span aria-hidden>{o.label}</span>
+              <span className="sr-only">{o.ariaLabel}</span>
+            </>
+          ) : (
+            o.label
+          )}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

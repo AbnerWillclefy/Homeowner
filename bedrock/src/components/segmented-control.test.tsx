@@ -95,6 +95,8 @@ it("MultiSegmentedControl presses several options and releases one", () => {
     />,
   );
   expect(screen.getByRole("button", { name: "Alpha" }).getAttribute("aria-pressed")).toBe("true");
+  // The name is text, so axe's label-content-name-mismatch does not compare it with the short label.
+  expect(screen.getByRole("button", { name: "Alpha" }).hasAttribute("aria-label")).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "B" }));
   expect(onValueChange).toHaveBeenLastCalledWith(["a", "b"]);
   fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
