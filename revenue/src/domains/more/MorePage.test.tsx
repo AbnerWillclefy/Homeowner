@@ -122,3 +122,10 @@ describe("Mais", () => {
     expect((await axe.run(document.body, AXE)).violations).toEqual([]);
   });
 });
+
+describe("Bedrock lists", () => {
+  it("draws the two cards as two Bedrock Lists, as the artboard's br-lists", () => {
+    open();
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(2);
+  });
+});

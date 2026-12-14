@@ -41,8 +41,10 @@ function SavedRow({ desktop, onManage }: { desktop: boolean; onManage(): void })
       </div>
     );
   return (
-    <List className="-mx-4 rounded-none border-0 bg-transparent">
+    <List className="overflow-visible rounded-none border-0 bg-transparent">
+      {/* The row bleeds 8px past the list into the card's padding, as `.br-listrow` does, so its hover and focus ring reach past the text. */}
       <Row
+        className="-mx-2 px-2"
         leading={
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
             <Lock className="size-4" />
@@ -116,7 +118,7 @@ export function CredentialsCard() {
     </form>
   );
   return (
-    <Card className="gap-4">
+    <Card variant={desktop ? "default" : "compact"} className="gap-4">
       <h2 className="section-title">{t("settings.creds.title")}</h2>
       {failed ? (
         <Banner tone="danger">{t("settings.creds.loadFailed")}</Banner>

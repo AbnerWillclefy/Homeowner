@@ -598,3 +598,13 @@ describe("accessibility", () => {
     });
   });
 });
+
+describe("Bedrock lists", () => {
+  it.each([true, false])("draws the rows as one Bedrock List, as the artboard's br-list (desktop %s)", async (desktop) => {
+    width(desktop);
+    serve();
+    open();
+    await screen.findByRole("list", { name: "Transactions of Nubank in January 2030" });
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(1);
+  });
+});

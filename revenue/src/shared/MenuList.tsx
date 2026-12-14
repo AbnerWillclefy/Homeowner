@@ -1,4 +1,4 @@
-import { Card } from "@homeowner/bedrock";
+import { Card, List } from "@homeowner/bedrock";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -13,7 +13,7 @@ const TONES = {
 export function MenuCard({ children }: { children: ReactNode }) {
   return (
     <Card variant="compact">
-      <ul className="divide-y divide-border">{children}</ul>
+      <List className="overflow-visible rounded-none border-0 bg-transparent">{children}</List>
     </Card>
   );
 }

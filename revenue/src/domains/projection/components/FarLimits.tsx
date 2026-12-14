@@ -1,4 +1,4 @@
-import { Card, CardLabel } from "@homeowner/bedrock";
+import { Card, CardLabel, List } from "@homeowner/bedrock";
 import { CategoryIcon } from "@homeowner/bedrock/finance";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { SPENDING_CATEGORIES, type SpendingCategory } from "../../overview/logic/spendingCategories";
@@ -15,7 +15,7 @@ export function FarLimits({ limits }: { limits: Commitments["limits"] }) {
   return (
     <Card variant="compact" role="region" aria-labelledby="projection-limits" className="min-w-0 self-start desktop:col-span-6 desktop:p-6">
       <CardLabel id="projection-limits">{t("projection.limits")}</CardLabel>
-      <ul className="divide-y divide-border">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {limits.map((l) => (
           // Not ListRow: it always draws an amount, and the artboard's rows have none. The meta wraps instead of truncating: pt-BR figures are long (revenue/CLAUDE.md).
           <li key={l.category} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 py-2">
@@ -26,7 +26,7 @@ export function FarLimits({ limits }: { limits: Commitments["limits"] }) {
             </span>
           </li>
         ))}
-      </ul>
+      </List>
     </Card>
   );
 }

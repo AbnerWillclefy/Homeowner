@@ -468,3 +468,13 @@ describe("accessibility", () => {
     });
   });
 });
+
+describe("Bedrock lists", () => {
+  it.each([[true, 2], [false, 3]])("has the artboard's br-list count: months on a phone only, limits and plans always (desktop %s)", async (desktop, count) => {
+    width(desktop);
+    vi.mocked(api.getCommitments).mockResolvedValue(PLANS);
+    open();
+    await loaded();
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(count);
+  });
+});

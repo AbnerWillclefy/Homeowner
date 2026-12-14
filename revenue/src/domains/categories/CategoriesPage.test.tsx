@@ -388,3 +388,13 @@ describe("the drill-down", () => {
     expect(screen.getByText("Mercado Central")).toBeTruthy();
   });
 });
+
+describe("Bedrock lists", () => {
+  it.each([true, false])("draws the uncategorised rows as one Bedrock List, as the artboard's br-list (desktop %s)", async (desktop) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
+    list();
+    await screen.findByText("Pix 8841");
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(1);
+    vi.unstubAllGlobals();
+  });
+});

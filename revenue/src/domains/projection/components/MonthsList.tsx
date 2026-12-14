@@ -1,4 +1,4 @@
-import { Badge, Card } from "@homeowner/bedrock";
+import { Badge, Card, List } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -18,7 +18,7 @@ export function MonthsList({ rows, from, series, selected, onSelect }: { rows: P
   return (
     <Card variant="compact" role="region" aria-labelledby="projection-months" className="desktop:col-span-12">
       <h2 id="projection-months" className="card-label text-text-muted">{t("projection.heading")}</h2>
-      <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
+      <List className="overflow-visible rounded-none border-0 bg-transparent">
         {rows.map((r) => {
           const cents = seriesCents(r, series);
           return (
@@ -36,8 +36,8 @@ export function MonthsList({ rows, from, series, selected, onSelect }: { rows: P
             </li>
           );
         })}
-      </ul>
-      <p className="caption text-text-muted">{t("projection.footnote")}</p>
+      </List>
+      <p className="caption text-text-muted">{t("projection.footnotePhone")}</p>
     </Card>
   );
 }
