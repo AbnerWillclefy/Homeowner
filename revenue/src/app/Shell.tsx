@@ -13,8 +13,8 @@ import { BILLS, CHAT, MORE, MORE_ROWS, NAV_FOOTER, NAV_GROUPS, OVERVIEW, PANTRY_
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
-// The Ask button is 48px (control-lg), fixed: 16px from the right, 16px above the BottomBar (its 48px row, 1px border and 16px padding, plus the safe area) on the phone, 32px from the corner on desktop.
-const ASK_ABOVE_BAR = "bottom-[calc(5.0625rem+env(safe-area-inset-bottom))]";
+// The Ask button is 48px (control-lg), fixed: 16px from the right, 16px above the BottomBar (its 1px border, 8px top padding, 48px row and 24px bottom padding, or 16px plus the safe area) on the phone, 32px from the corner on desktop.
+const ASK_ABOVE_BAR = "bottom-[calc(4.5625rem+max(1.5rem,1rem+env(safe-area-inset-bottom)))]";
 // Room for it under the last row, owned here so no screen needs its own: button 48px + gap + air (the artboards' 96px phone, 112px desktop).
 const ASK_ROOM = "pb-24 desktop:pb-28";
 

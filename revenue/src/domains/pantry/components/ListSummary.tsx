@@ -66,13 +66,13 @@ export function OverWarning({ list }: { list: ShoppingList }) {
 
 /**
  * Phone: the same two lines pinned above the BottomBar, in thumb reach. `sticky`, not `fixed`, so it never covers the last row.
- * 5.0625rem is the BottomBar's height, as in the Shell.
+ * 3.5625rem plus its bottom padding is the BottomBar's height, as in the Shell.
  */
 export function ListDock({ list }: { list: ShoppingList }) {
   const { t } = useI18n();
   const { items, noLimit, unpricedNote } = useSummary(list);
   return (
-    <section aria-label={t("list.summaryHead")} className="sticky bottom-[calc(5.0625rem+env(safe-area-inset-bottom))] z-(--z-sticky) -mx-4 flex flex-col gap-1 border-t border-border bg-surface-raised px-4 py-3">
+    <section aria-label={t("list.summaryHead")} className="sticky bottom-[calc(3.5625rem+max(1.5rem,1rem+env(safe-area-inset-bottom)))] z-(--z-sticky) -mx-4 flex flex-col gap-1 border-t border-border bg-surface-raised px-4 py-3">
       <DescriptionList items={items} />
       {unpricedNote}
       {noLimit}
