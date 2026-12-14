@@ -47,7 +47,8 @@ describe("Questionnaire", () => {
   it("presses several collection days, in the week's own order, and releases one", () => {
     render(createElement(Harness));
     const group = container().querySelector<HTMLElement>('[data-slot=segmented-control][aria-label="Trash collection days"]')!;
-    const day = (name: string) => group.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+    // The day's full name is its sr-only text, so match the button by that text.
+    const day = (name: string) => [...group.querySelectorAll<HTMLElement>("button")].find((b) => b.querySelector(".sr-only")?.textContent === name)!;
     press(day("Friday"));
     press(day("Monday"));
     expect(latest.collection.trash.slice().sort()).toEqual([1, 5]);
