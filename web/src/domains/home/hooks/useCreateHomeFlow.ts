@@ -4,6 +4,7 @@ import type { FailureReason, FieldCodes, Home, HomeSettings } from "../api/api";
 import { initialAnswers, toRequestBody, type AnswersState } from "../../catalog/logic/answers";
 import {
   afterQuestions,
+  checkedItems,
   itemsFromProposals,
   type ReviewItem,
   type Reviewed,
@@ -113,6 +114,7 @@ export function useCreateHomeFlow(initial: HomeSettings, { onSaved, onRecovered 
 
   function changeItems(next: ReviewItem[]) {
     setItems(next);
+    setTooMany(false);
     setReviewed((current) => (current ? { ...current, edited: true } : current));
   }
 
@@ -139,7 +141,8 @@ export function useCreateHomeFlow(initial: HomeSettings, { onSaved, onRecovered 
   );
   const submit = () => submitter();
 
-  const hasItemErrors = tooMany || Object.keys(itemErrors).length > 0;
+  // Only checked items: an unchecked one hides its refusal, so it must not keep the summary up.
+  const hasItemErrors = tooMany || checkedItems(items).some((item) => itemErrors[item.key] !== undefined);
 
   return {
     step,

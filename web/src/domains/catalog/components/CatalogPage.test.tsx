@@ -213,6 +213,14 @@ describe("CatalogPage", () => {
     expect(button("Chores")).toBeDefined();
   });
 
+  it("leads back to Chores when every Chore saved on the first try", async () => {
+    await toReview("A", "B");
+    create.mockImplementation((wire) => Promise.resolve(ok(wire.name)));
+    await press(button("Add 2 Chores"));
+    expect(button("Questions")).toBeUndefined();
+    expect(button("Chores")).toBeDefined();
+  });
+
   it("warns and disables the button while offline", async () => {
     await toReview("A");
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);

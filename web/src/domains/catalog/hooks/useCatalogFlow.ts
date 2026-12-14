@@ -113,9 +113,9 @@ export function useCatalogFlow({ onCreated }: Handlers) {
         const report = await saveReviewed(current, createChore);
         for (const { chore } of report.saved) stable.onCreated(chore);
         const total = stable.getSaved() + report.saved.length;
+        setAlreadySaved(total);
         if (report.failed.length === 0) return setSave({ kind: "saved", count: total });
         const rest = unsaved(current, report);
-        setAlreadySaved(total);
         setItems(rest.items);
         setItemErrors(rest.errors);
         const kinds = report.failed.map((f) => f.result.kind);
