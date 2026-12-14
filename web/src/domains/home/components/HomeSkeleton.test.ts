@@ -18,6 +18,14 @@ describe("TodaySkeleton", () => {
     expect(markup.match(/h-6 w-34/g)).toHaveLength(1);
   });
 
+  it("counts two Bedrock cards, as TodayLoading draws, and the hero placeholder is no card", () => {
+    const markup = render();
+    expect(markup.match(/data-slot="card"/g)).toHaveLength(2);
+    const hero = markup.slice(markup.indexOf('data-testid="hero-skeleton"'), markup.indexOf('data-testid="day-plan-skeleton"'));
+    expect(hero).toContain("hero-skeleton");
+    expect(hero).not.toContain('data-slot="card"');
+  });
+
   it("reserves the hero card's box between the header and the Task cards, so they do not jump", () => {
     const markup = render();
     expect(markup.match(/data-testid="hero-skeleton"/g)).toHaveLength(1);

@@ -82,14 +82,16 @@ for (const l of LOCALES) {
         await expect(page.getByRole("heading", { level: 1, name: "Nome e foto" })).toBeVisible();
       });
 
-      test("keeps Me highlighted on the edit screen and Back returns without saving", async ({ page, baseURL, fakeApi }) => {
+      test("shows no tab bar on the edit screen, and Back returns to Me highlighted without saving", async ({ page, baseURL, fakeApi }) => {
         await openMe(page, baseURL);
         await headerLink(page).click();
         await expect(page).toHaveURL(/\/me\/edit$/);
-        await expect(nav(page, l.me)).toHaveAttribute("aria-current", "page");
+        await expect(page.getByRole("heading", { level: 1, name: "Nome e foto" })).toBeVisible();
+        await expect(page.getByRole("navigation")).toHaveCount(0);
         await page.getByLabel(l.nameLabel, { exact: true }).fill("Someone else");
         await back(page, l.back).click();
         await expect(page).toHaveURL(/\/me$/);
+        await expect(nav(page, l.me)).toHaveAttribute("aria-current", "page");
         await expect(page.getByText("Abner Lima", { exact: true })).toBeVisible();
         // Back returns focus to the row that opened the screen.
         await expect(headerLink(page)).toBeFocused();
