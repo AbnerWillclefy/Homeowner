@@ -9,9 +9,11 @@ const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const RUNTIME = here("./dc-runtime.js");
 const BEDROCK = here("../../docs/design/bedrock");
 
-/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. */
+/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. A Homeowner frame with an open overlay keeps its phone height: the app shoots a Sheet or Dialog at the viewport, and its scrim covers only that. */
 export const PHONE_CSS = {
-  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
+  homeowner:
+    ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}" +
+    ".hm-phone:has(>.hm-overlay){height:100vh;min-height:0;overflow:hidden}.hm-phone:has(>.hm-overlay) .hm-scroll{overflow-y:auto;flex:1}",
   revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
 };
 

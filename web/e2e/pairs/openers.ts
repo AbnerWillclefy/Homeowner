@@ -172,8 +172,35 @@ async function suggested(page: Page, waiting: string): Promise<void> {
   await page.getByText(waiting).waitFor();
 }
 
-/** The questions answered as they open, then the review of the suggested Chores. */
+/** A suggested Chore of the review: one plain row (no demands, so its caption stays one line). */
+const proposal = (catalogId: string, category: string, intervalDays: number, baseEffort: number, instance: number | null = null) => ({
+  catalogId,
+  instance,
+  name: catalogId,
+  category,
+  demands: [],
+  baseEffort,
+  importance: "normal",
+  people: 1,
+  intervalDays,
+  allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
+  buildsUp: false,
+});
+
+/** The CatalogReview artboard's groups and rows: 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
+const ARTBOARD_PROPOSALS = [
+  proposal("wash_dishes", "kitchen", 1, 2),
+  proposal("clean_fridge", "kitchen", 3, 3),
+  proposal("clean_oven", "kitchen", 30, 4),
+  proposal("clean_bathroom", "bathroom", 7, 2, 1),
+  proposal("clean_bathroom", "bathroom", 7, 4, 2),
+  proposal("change_bed_linen", "bedroom", 7, 3),
+  proposal("clean_litter_box", "pets", 2, 2),
+];
+
+/** The questions answered as they open, then the review of the artboard's suggested Chores. */
 async function review(page: Page): Promise<void> {
+  await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
   await button(page, ptBR["catalog.questions.submit"]).click();
   await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
 }
@@ -426,8 +453,8 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "catalog-review-saved": saved(async () => {}, /adicionados\. Ver lista$/),
   "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
   "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
-  // The first saves, the second is refused and the rest fail: the page keeps those, checked, with the reason on the refused one.
-  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n === 1 ? null : n === 2 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 1\./),
+  // As the artboard: the first 4 save, the 5th (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
+  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 4\./),
   "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
   "catalog-review-empty": async (page) => {
     await reply(page, "**/catalog/proposals", 200, { proposals: [] });

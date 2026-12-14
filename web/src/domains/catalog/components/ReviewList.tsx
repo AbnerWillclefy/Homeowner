@@ -64,7 +64,7 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props
                     onCheckedChange={(on) => onChange(items.map((other) => (other.key === item.key ? { ...other, checked: on === true } : other)))}
                   />
                   {refusals.length > 0 && (
-                    <div role="alert" className="flex flex-col gap-1 pb-2 ps-10">
+                    <div role="alert" className="-mt-2 flex flex-col gap-1 ps-10">
                       {refusals.map(([field, code]) => (
                         <span key={field} className="caption flex items-start gap-1 text-danger">
                           <CircleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />

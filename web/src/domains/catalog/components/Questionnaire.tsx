@@ -148,7 +148,8 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
       {group(
         t("catalog.habits.legend"),
         [["habits.cooking"]],
-        <div className="flex flex-col gap-2 pt-2">
+        // 12px between the parts, as the artboard draws them: an 8px gap plus a 4px top margin keeps to the grid.
+        <div className="flex flex-col gap-2 pt-2 [&>*]:mt-1">
           <div className="flex flex-col gap-2">
             <span className="body">{cooking}</span>
             <SegmentedControl
@@ -166,11 +167,13 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
             checked={value.habits.dishwasher}
             onCheckedChange={(on) => onChange({ ...value, habits: { ...value.habits, dishwasher: on } })}
           />
-          <Switch
-            label={t("catalog.habits.washingMachine")}
-            checked={value.habits.washingMachine}
-            onCheckedChange={(on) => onChange({ ...value, habits: { ...value.habits, washingMachine: on } })}
-          />
+          <div className="border-t border-border">
+            <Switch
+              label={t("catalog.habits.washingMachine")}
+              checked={value.habits.washingMachine}
+              onCheckedChange={(on) => onChange({ ...value, habits: { ...value.habits, washingMachine: on } })}
+            />
+          </div>
         </div>,
       )}
     </>
