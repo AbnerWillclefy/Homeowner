@@ -157,7 +157,7 @@ export function measureOverflow() {
   return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, offenders };
 }
 
-/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control, dialog, bottom-bar, card; Revenue: list) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). */
+/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control, and the Catalog's cards; Revenue: list) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). The bottom-bar app selector skips a page with a scrim: none of the Sheet or Dialog artboards draws the bar behind its overlay, while the app keeps it mounted. shortcut: only bottom-bar skips the page behind a modal; extend it when another role's page-behind count stops being on main. */
 export const ROLES = [
   { role: "list", design: ".hm-list, .br-list", app: "[data-slot=list]", bedrock: true },
   { role: "row", design: ".hm-item, .br-listrow", app: "[data-slot=row], [data-slot=list-row]", bedrock: true },
@@ -168,7 +168,7 @@ export const ROLES = [
   { role: "toast", design: ".hm-toast, .br-toast", app: "[data-slot=toast]", bedrock: true },
   { role: "field", design: ".hm-field, .br-field, .rv-period, .rv-head .rv-tools > .br-btn:has(> .ri-calendar)", app: "[data-slot=field]", bedrock: true },
   { role: "segmented-control", design: ".hm-seg, .br-seg", app: "[data-slot=segmented-control]", bedrock: true },
-  { role: "bottom-bar", design: ".br-bottombar", app: "[data-slot=bottom-bar]", bedrock: true },
+  { role: "bottom-bar", design: ".br-bottombar", app: ":root:not(:has([data-slot=scrim])) [data-slot=bottom-bar]", bedrock: true },
   { role: "choice-group", design: ".br-choices", app: "[data-slot=choice-group]", bedrock: true },
   { role: "step-indicator", design: ".br-step-indicator", app: "[data-slot=step-indicator]", bedrock: true },
   { role: "card", design: ".br-card", app: "[data-slot=card]", bedrock: true },
@@ -230,13 +230,11 @@ export const MAX_TABLE_ROWS = 20;
 
 /** Differences over 4px that cannot be fixed in the pull request that meets them, each naming its ticket. The key is `<app> <pair> <role> <prop>` (`web Today page-header x`); `*` for the pair is a gap every pair of the app shows. It may only shrink (MAX_MEASURE_EXEMPT): a concrete entry whose pair measures clean fails with "remove it". Never add to it to get a pull request through: fix the code, or have the artboard changed by a design ticket first. */
 export const MEASURE_EXEMPT = {
-  // Web renders these without Bedrock, so each shows as a count mismatch.
-  "web * dialog count": "#1129",
-  "web * bottom-bar count": "#1129",
-  "web * card count": "#1129",
+  // Web renders the Catalog's question cards without Bedrock, so it shows as a count mismatch.
+  "web CatalogQuestions card count": "#1142",
   "revenue * list count": "#1130",
 };
-export const MAX_MEASURE_EXEMPT = 4;
+export const MAX_MEASURE_EXEMPT = 2;
 
 /** Rounding allowance: measureBoxes rounds to 0.1, so a delta this much larger than main's is not worse. */
 const ROUNDING = 0.5;

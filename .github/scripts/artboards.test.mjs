@@ -195,12 +195,18 @@ test("roles stay separate: a list box never matches a row box", () => {
 
 test("each role maps a design selector to the data-slot Bedrock sets, and the selectors per side are keyed by role", () => {
   assert.ok(ROLES.length >= 10);
-  assert.ok(ROLES.every(({ role, design, app, bedrock }) => role && design && /^\[data-slot=/.test(app) && typeof bedrock === "boolean"));
+  assert.ok(ROLES.every(({ role, design, app, bedrock }) => role && design && /\[data-slot=/.test(app) && typeof bedrock === "boolean"));
   assert.equal(new Set(ROLES.map((r) => r.role)).size, ROLES.length);
   assert.match(roleSelectors("design").row, /\.hm-item/);
   assert.match(roleSelectors("design").row, /\.br-listrow/);
   assert.match(roleSelectors("app").row, /\[data-slot=row\]/);
   assert.match(roleSelectors("app").row, /\[data-slot=list-row\]/);
+});
+
+test("the bottom bar is counted only on a page with no scrim", () => {
+  const selector = roleSelectors("app")["bottom-bar"];
+  assert.match(selector, /:not\(:has\(\[data-slot=scrim\]\)\)/);
+  assert.match(selector, /\[data-slot=bottom-bar\]$/);
 });
 
 test("Revenue's page headers and month pickers are measured through their rv-* layout classes", () => {
@@ -352,7 +358,7 @@ test("a pair measured clean fails nothing and keeps its small count", () => {
 });
 
 test("the exemptions name a ticket each and can only shrink", () => {
-  assert.ok(Object.keys(MEASURE_EXEMPT).length <= MAX_MEASURE_EXEMPT);
+  assert.equal(Object.keys(MEASURE_EXEMPT).length, MAX_MEASURE_EXEMPT);
   for (const [key, ticket] of Object.entries(MEASURE_EXEMPT)) {
     assert.match(ticket, /^#\d+$/, key);
     assert.equal(key.split(" ").length, 4, key);
