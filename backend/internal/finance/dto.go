@@ -344,13 +344,16 @@ type BillResponse struct {
 }
 
 // MonthBill is a Bill with its due date and paid state in one month. PaidBy is
-// null, "hand" or "bank"; PaidCents is null when unpaid.
+// null, "hand" or "bank"; PaidCents is null when unpaid. SpendingCategory is
+// read through the newest bank payment's Transaction.
 type MonthBill struct {
 	BillResponse
 	DueDate   string  `json:"dueDate"`
 	Paid      bool    `json:"paid"`
 	PaidBy    *string `json:"paidBy"`
 	PaidCents *int64  `json:"paidCents"`
+	// SpendingCategory is null or one of llmalloc.SpendingCategories; the key is always present.
+	SpendingCategory *string `json:"spendingCategory"`
 	// CardPaid is set when the month's payment points to a credit card Transaction.
 	CardPaid bool `json:"-"`
 }

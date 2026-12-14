@@ -1,7 +1,7 @@
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { SegmentedControl } from "./segmented-control";
+import { MultiSegmentedControl, SegmentedControl } from "./segmented-control";
 
 // Vitest globals are off, so testing-library does not clean up on its own.
 afterEach(cleanup);
@@ -79,4 +79,34 @@ it("disabled makes every item inert and keeps the selection", () => {
   fireEvent.click(b);
   expect(onValueChange).not.toHaveBeenCalled();
   expect(screen.getByRole("radio", { name: "A" }).getAttribute("aria-checked")).toBe("true");
+});
+
+it("MultiSegmentedControl presses several options and releases one", () => {
+  const onValueChange = vi.fn();
+  render(
+    <MultiSegmentedControl
+      label="Days"
+      value={["a"]}
+      onValueChange={onValueChange}
+      options={[
+        { value: "a", label: "A", ariaLabel: "Alpha" },
+        { value: "b", label: "B" },
+      ]}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Alpha" }).getAttribute("aria-pressed")).toBe("true");
+  // The name is text, so axe's label-content-name-mismatch does not compare it with the short label.
+  expect(screen.getByRole("button", { name: "Alpha" }).hasAttribute("aria-label")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "B" }));
+  expect(onValueChange).toHaveBeenLastCalledWith(["a", "b"]);
+  fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
+  expect(onValueChange).toHaveBeenLastCalledWith([]);
+});
+
+it("compact keeps the items 32px on a phone, the default sizes them to 48px overall", () => {
+  const options = [{ value: "a", label: "A" }, { value: "b", label: "B" }];
+  const { rerender } = render(<SegmentedControl label="L" value="a" onValueChange={() => {}} options={options} />);
+  expect(screen.getByRole("radio", { name: "A" }).className).toContain("max-tablet:h-[38px]");
+  rerender(<SegmentedControl label="L" value="a" onValueChange={() => {}} options={options} compact />);
+  expect(screen.getByRole("radio", { name: "A" }).className).not.toContain("max-tablet:h-[38px]");
 });

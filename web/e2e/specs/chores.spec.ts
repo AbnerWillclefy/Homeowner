@@ -59,13 +59,14 @@ test("a row starts with the Chore's name, under the heading that names its Categ
   await expect(kitchen.getByRole("button", { name: /^Wash the dishes/ })).not.toContainText("Kitchen");
 });
 
-test("the + menu offers a new Chore and the Catalog, and focus comes back to + when the Sheet closes", async ({ page }) => {
+test("the + menu offers a new Chore and the Catalog, and focus comes back to + from the Catalog page and from a Sheet", async ({ page }) => {
   const add = page.getByRole("button", { name: "Add a Chore" });
   await add.click();
   await expect(page.getByRole("menuitem")).toHaveText(["New Chore", "From the Catalog"]);
   await page.getByRole("menuitem", { name: "From the Catalog" }).click();
-  await expect(page.getByRole("dialog", { name: "Add from the Catalog" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "About your Home" })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("link", { name: "Chores", exact: true }).click();
   await expect(add).toBeFocused();
 
   await add.click();
@@ -139,11 +140,13 @@ test("a Home with no Chores shows the first-use state with a way to add one", as
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a Chore", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Suggest Chores" }).click();
-  await expect(page.getByRole("dialog", { name: "Add from the Catalog" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "About your Home" })).toBeVisible();
+  await page.getByRole("link", { name: "Skip and add Chores later" }).click();
+  await expect(page.getByRole("button", { name: "Suggest Chores" })).toBeFocused();
   await page.getByRole("button", { name: "Start from scratch" }).click();
   await expect(page.getByRole("dialog", { name: "Add a Chore" })).toBeVisible();
-  expect(deletes(fakeApi.requests)).toBe(2);
+  // Opening the Catalog page leaves the tab, which sends the delete still held for Desfazer.
+  expect(deletes(fakeApi.requests)).toBe(3);
 });
 
 // The same screen on a 390px phone in pt-BR, where "+" and the Sheets open as bottom drawers and the words are longest.

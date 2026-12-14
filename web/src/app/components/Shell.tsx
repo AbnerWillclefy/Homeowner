@@ -1,6 +1,7 @@
 import { useCallback, useRef } from "react";
+import { BottomBar } from "@homeowner/bedrock";
 import { useQueryClient } from "@tanstack/react-query";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import { ShellCheckInDialog } from "../../domains/checkin/components/ShellCheckInDialog";
 import { homeJoined } from "../../domains/home/api/queries";
 import { useHome } from "../../domains/home/hooks/useHome";
@@ -12,14 +13,14 @@ import { useInvite } from "../../domains/invite/components/PendingInviteProvider
 import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
 import { StartChoice } from "../../domains/startchoice/components/StartChoice";
 import { lazyNamed } from "../lazyWithReload";
-import { BottomNav } from "./BottomNav";
 import { LazyDialog } from "./LazyPage";
 import { dialogToShow } from "../logic/dialogToShow";
 import { PageFrame } from "./PageFrame";
 import { RatingPage } from "./RatingPage";
 import { useSession } from "./SessionProvider";
 import { ShellContext } from "./ShellContext";
-import { TODAY_PATH } from "../logic/routes";
+import { isCurrent, NAV_ITEMS } from "../logic/navItems";
+import { hasTabBar, TODAY_PATH } from "../logic/routes";
 import { useFocusOnNavigate } from "../hooks/useFocusOnNavigate";
 import { useShellCheckIn } from "../hooks/useShellCheckIn";
 
@@ -27,8 +28,8 @@ import { useShellCheckIn } from "../hooks/useShellCheckIn";
 const JoinInvite = lazyNamed(() => import("../../domains/invite/components/JoinInvite"), "JoinInvite");
 
 /**
- * The app once onboarding is done: the current tab, the bottom nav, and the dialogs over Today. Right after a join
- * the rating page takes the place of the tab and the nav. The Home loads
+ * The app once onboarding is done: the current tab, the bottom bar, and the dialogs over Today. Right after a join
+ * the rating page takes the place of the tab and the bar. The Home loads
  * here, not above the welcome routes, so it is fresh when the walk ends and never a stale "no Home".
  */
 export function Shell() {
@@ -41,6 +42,7 @@ export function Shell() {
   const { checkIn, note, energy, openCheckIn, openFor, closeCheckIn, latchCheckIn, heroRef, returnFocusRef, chosenLevel } = useShellCheckIn(hasHome);
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const invite = useInvite();
   const session = useSession();
 
@@ -95,7 +97,22 @@ export function Shell() {
               <Outlet />
             </div>
           </PageFrame>
-          <BottomNav />
+          {/* Editar nome and the Catalog are sub-pages that draw no tab bar (their artboards). */}
+          {hasTabBar(pathname) && (
+            <div className="sticky bottom-0 z-(--z-sticky) mx-auto w-full max-w-[32rem]">
+              <BottomBar
+                label={t("nav.label")}
+                items={NAV_ITEMS.map(({ path, labelKey, icon }) => ({
+                  href: path,
+                  label: t(labelKey),
+                  icon,
+                  current: isCurrent(path, pathname),
+                }))}
+                // A tap on the current tab replaces the entry, so Back does not land on the same page twice.
+                onNavigate={(href) => void navigate(href, { replace: href === pathname })}
+              />
+            </div>
+          )}
         </div>
       )}
       {dialog === "join" && invite.token !== null && (

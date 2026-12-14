@@ -21,6 +21,7 @@ import { useManualCards } from "./hooks/useManualCards";
 import type { ManualCard } from "./api";
 import { useConnectBanks, useSources } from "./hooks/useSources";
 import { FAILURE_KEY } from "./logic/failureMessages";
+import { BODY_COLUMN, BODY_GRID } from "../../shared/grid";
 
 const DESKTOP = "(min-width: 1024px)";
 
@@ -101,8 +102,8 @@ export function SourcesPage() {
       ) : failed || !data ? (
         <EmptyState icon={Landmark} kind="no-results" title={t("sources.loadFailed.title")} message={t("sources.loadFailed.message")} action={{ label: t("sources.loadFailed.retry"), onClick: reload }} />
       ) : (
-        <div className="grid gap-6 desktop:grid-cols-12">
-          <div className="flex flex-col gap-6 desktop:col-span-8">
+        <div className={BODY_GRID}>
+          <div className={`${BODY_COLUMN} desktop:col-span-8`}>
             {data.sources.length === 0 && <EmptyState icon={Landmark} title={t("nav.sources")} message={t("sources.none")} action={{ label: t("sources.connect"), onClick: () => void connect() }} />}
             {accounts.length > 0 && <AccountsCard sources={accounts} desktop={desktop} />}
             <Block label={t("investments.title")} failed={t("sources.failed.investments")} state={savings}>
@@ -125,7 +126,7 @@ export function SourcesPage() {
               onRetryManual={manual.reload}
             />
           </div>
-          <div className="flex flex-col gap-6 desktop:col-span-4">
+          <div className={`${BODY_COLUMN} desktop:col-span-4`}>
             {data.items.length > 0 && <BanksCard desktop={desktop} items={data.items} sources={data.sources} reconnect={desktop ? { connecting, run: (id) => void connect(id) } : undefined} />}
             <Card>
               <div className="flex items-start gap-2">

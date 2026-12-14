@@ -122,6 +122,11 @@ describe("signIn", () => {
     expect(await signIn("a@example.com", "pw")).toEqual({ kind: "error" });
   });
 
+  it("treats a sign-in with no refresh token as an error", async () => {
+    stubFetch(Response.json({ AuthenticationResult: { IdToken: "id", ExpiresIn: 3600 } }));
+    expect(await signIn("a@example.com", "pw")).toEqual({ kind: "error" });
+  });
+
   it("maps wrong credentials and unconfirmed people", async () => {
     stubFetch(cognitoError("NotAuthorizedException"));
     expect(await signIn("a@example.com", "bad")).toEqual({ kind: "not-authorized" });

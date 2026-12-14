@@ -8,13 +8,13 @@ type Props = {
   onNavigate?: (href: string) => void;
 };
 
-// The app positions the bar (fixed bars use z-(--z-sticky)). env() is 0 unless the viewport meta has viewport-fit=cover.
+// The app positions the bar (fixed bars use z-(--z-sticky)). Padding is 8px top and sides, and 24px at the bottom or 16px plus the safe area, whichever is larger. env() is 0 unless the viewport meta has viewport-fit=cover.
 export function BottomBar({ label, items, onNavigate }: Props) {
   return (
     <nav
       data-slot="bottom-bar"
       aria-label={label}
-      className="border-t border-border bg-surface pb-[calc(var(--space-16)+env(safe-area-inset-bottom))]"
+      className="border-t border-border bg-surface px-2 pt-2 pb-[max(var(--space-24),calc(var(--space-16)+env(safe-area-inset-bottom)))]"
     >
       <ul className="grid grid-flow-col auto-cols-fr">
         {items.map((item) => (

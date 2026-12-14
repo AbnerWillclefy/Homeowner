@@ -1,4 +1,4 @@
-import { Badge, Button, Card } from "@homeowner/bedrock";
+import { Badge, Button, Card, List } from "@homeowner/bedrock";
 import { CategoryIcon, ListRow } from "@homeowner/bedrock/finance";
 import { Link } from "react-router";
 import { useHiddenProps } from "../../../shared/HideValues";
@@ -24,7 +24,7 @@ export function CardRows({ rows, caption, limit, moreHref, desktop }: { desktop:
       ) : rows.length === 0 ? (
         <p className="caption text-text-muted">{t("cardBills.rows.none")}</p>
       ) : (
-        <ul aria-label={caption} className="divide-y divide-border">
+        <List aria-label={caption} className="overflow-visible rounded-none border-0 bg-transparent">
           {rows.slice(0, limit).map((r) => {
             const category = categoryOf(r.spendingCategory);
             return (
@@ -41,7 +41,7 @@ export function CardRows({ rows, caption, limit, moreHref, desktop }: { desktop:
               </li>
             );
           })}
-        </ul>
+        </List>
       )}
       {rows && limit !== undefined && moreHref && rows.length > limit && (
         <Button asChild variant="ghost" className="w-full"><Link to={moreHref}>{t("cardBills.rows.more", { count: rows.length })}</Link></Button>

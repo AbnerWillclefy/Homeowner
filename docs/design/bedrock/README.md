@@ -190,6 +190,7 @@ Charts are part of the visual system, not a style of their own:
 | Sidebar | Core | stable |
 | BottomBar | Core | stable |
 | PageHeader | Core | stable |
+| EntryLayout | Core | draft (#1077) |
 | DescriptionList | Core | stable |
 | ChartContainer | Core | stable |
 | Avatar | Core | stable |

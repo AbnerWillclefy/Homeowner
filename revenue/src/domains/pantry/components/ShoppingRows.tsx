@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Stepper } from "@homeowner/bedrock";
+import { Button, Checkbox, List, Dialog, Stepper } from "@homeowner/bedrock";
 import { Amount, formatAmount } from "@homeowner/bedrock/finance";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -60,7 +60,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
   const hiddenProps = useHiddenProps();
   const money = (cents: number) => (hidden ? t("hide.label") : formatAmount(cents, { locale }));
   return (
-    <ul aria-label={t("list.itemsCaption")} className="divide-y divide-border">
+    <List aria-label={t("list.itemsCaption")} className="overflow-visible rounded-none border-0 bg-transparent">
       {rows.map((item) => {
         const on = checked.has(item.itemId);
         const { step, min } = stepFor(item.unit);
@@ -76,7 +76,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
             <Amount cents={item.priceCents} size="sm" locale={locale} className={on ? "text-text-muted line-through" : undefined} {...hiddenProps} />
           );
         const name = <span className={on ? "body-strong truncate text-text-muted line-through" : "body-strong truncate"}>{item.name}</span>;
-        const check = <Checkbox label={t("list.check", { name: item.name })} hideLabel checked={on} onCheckedChange={(v) => onCheck(item.itemId, v === true)} />;
+        const check = <Checkbox label={t("list.check", { name: item.name })} hideLabel compact={desktop} checked={on} onCheckedChange={(v) => onCheck(item.itemId, v === true)} />;
         return desktop ? (
           <li key={item.itemId} data-item={item.itemId} className="grid grid-cols-[auto_minmax(0,1fr)_auto_7rem_auto] items-center gap-x-4 py-2">
             {check}
@@ -119,6 +119,6 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }

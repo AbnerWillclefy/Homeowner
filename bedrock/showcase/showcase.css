@@ -7,3 +7,14 @@ html {
   color: var(--text);
   font-family: var(--font-sans);
 }
+
+/* An app's override of the entry tokens, by primitive, as revenue/ or web/ would write it. */
+.entry-blue {
+  --entry-accent: var(--blue-74);
+  --entry-accent-soft: var(--brand-soft);
+  --on-entry-accent: var(--neutral-5);
+}
+[data-theme="light"] .entry-blue {
+  --entry-accent: var(--blue-41);
+  --on-entry-accent: var(--neutral-100);
+}

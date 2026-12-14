@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/clock"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 )
 
 const maxEventBody = 64 * 1024
@@ -41,7 +42,7 @@ func EventsHandler(s *Syncer, rem *Reminders, clk clock.Clock, log *slog.Logger)
 		// Reminders run even when the sync failed: the Bills are already stored.
 		if rem != nil {
 			if err := rem.Run(r.Context(), clk.Now()); err != nil {
-				log.Error("finance reminders failed", "error", safeErr(err))
+				log.Error("finance reminders failed", "error", httpx.SafeErr(err))
 			}
 		}
 		if s == nil {
@@ -49,7 +50,7 @@ func EventsHandler(s *Syncer, rem *Reminders, clk clock.Clock, log *slog.Logger)
 			return
 		}
 		if syncErr != nil {
-			log.Error("finance sync failed", "error", safeErr(syncErr))
+			log.Error("finance sync failed", "error", httpx.SafeErr(syncErr))
 			http.Error(w, "finance sync failed", http.StatusInternalServerError)
 			return
 		}

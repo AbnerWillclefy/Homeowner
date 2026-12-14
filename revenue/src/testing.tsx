@@ -10,11 +10,11 @@ import { ThemeProvider } from "./shared/theme/ThemeProvider";
 import { THEME_STORAGE_KEY } from "./shared/theme/theme";
 
 /** Renders a screen the way main.tsx does, in a locale and theme. Returns the auth spies. */
-export function renderApp(node: ReactNode, options: { locale?: Locale; theme?: "light" | "dark"; path?: string; signedIn?: boolean; seed?: (client: QueryClient) => void } = {}) {
-  const { locale = "pt-BR", theme = "dark", path = "/", signedIn = true, seed } = options;
+export function renderApp(node: ReactNode, options: { locale?: Locale; theme?: "light" | "dark"; path?: string; signedIn?: boolean; email?: string | null; seed?: (client: QueryClient) => void } = {}) {
+  const { locale = "pt-BR", theme = "dark", path = "/", signedIn = true, email = null, seed } = options;
   localStorage.setItem(LOCALE_STORAGE_KEY, locale);
   localStorage.setItem(THEME_STORAGE_KEY, theme);
-  const auth: Auth = { signedIn, signIn: vi.fn(async () => null), signOut: vi.fn() };
+  const auth: Auth = { signedIn, email, signIn: vi.fn(async () => null), signOut: vi.fn() };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   seed?.(client);
   const view = render(

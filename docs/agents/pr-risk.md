@@ -19,10 +19,8 @@ When unsure between two tiers, pick the higher one. A pull request labelled `nee
 Some changes are risky whatever the description says, so the changed paths set a floor the tier cannot go under. The exact list is `floor_for` in `.github/scripts/pr-risk.sh`, the one place the rules live; each `pr-risk` run prints the floor it found and why. In short:
 
 - **high**: CI and the pipeline (`.github/`, `.claude/`), the agents' instructions (any `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`), Terraform (`infra/`), operations scripts, sign-in (`web/src/domains/auth/`, `revenue/src/auth/`, `shared/auth/`), accounts and invites, the API's authentication middleware and CORS policy, a non-SQL file in `backend/migrations/`, and a migration that edits an old one or drops, renames or rewrites data. Test files there count too.
-- **medium**: a new migration, the allocator and its referee (ADR 0004), how the API starts or is wired, dependencies, and the service worker.
+- **medium**: a new migration, the allocator and its referee (ADR 0004), how the API starts or is wired, dependencies, the service worker, and an artboard in `docs/design/homeowner/` or `docs/design/revenue/` (the whole folder: the maintainer approves the design, [ADR 0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md)).
 - Anything else has no floor. A renamed file counts under its old and new paths, and a migration GitHub returns no diff for counts as high.
-
-Until #703 (Revenue screens match the approved design) closes, a pull request that changes how a Revenue screen looks is at least `medium`, so the maintainer compares it with its artboard before it merges. It is a rule for the engineer, not a floor in `pr-risk.sh`; drop this paragraph when #703 closes.
 
 A path with no floor can still be medium or high: the engineer judges it against the tiers above. Change `floor_for` and `.github/scripts/pr-risk.test.sh` together.
 
@@ -43,11 +41,13 @@ The check then labels the pull request `risk:low`, `risk:medium` or `risk:high`.
 
 `merge-by-risk.yml` runs when CI, Claude's review, the review fix or the `pr-risk` check finishes (the last one also runs on the maintainer's reviews), and each run checks every open agent pull request. It runs from `main`, so a pull request cannot change the rules that merge it, and it reads the tier again from scratch. It merges with the agents' token, so the push to `main` starts **Deploy staging**, and with `--match-head-commit`, so a push after the checks stops the merge. If Slack is set up, it posts each merge.
 
-`review-addressed` is taken off while `ui-screenshots` fails on the head (`ui-screenshots-fix.yml`), so an agent pull request waits for the fix.
+`review-addressed` is taken off while `ui-screenshots` fails on the head (`ui-screenshots-fix.yml`), so an agent pull request waits for the fix. A measured difference over 4px that is new or worse than on main fails `ui-screenshots` too (ADR 0037).
 
 To run it by hand: Actions, **Merge by risk**, Run workflow, optionally with a pull request number.
 
 A Claude thread blocks the merge while it is unresolved, and a `(design)` finding (a screen that differs from its artboard) also blocks once anyone but Claude replied to it with anything but "Fixed: …", resolved or not: a design finding is fixed, never rejected, so a reply hands the merge to the maintainer (`claude-open-threads.sh`).
+
+A new migration whose number is not above `main`'s newest at that moment blocks the merge (`check_migration_order` in `merge-by-risk.sh`), and on a `high` pull request it shows as a failing `migration-order` commit status.
 
 What counts as a Claude finding is defined twice: in `.github/scripts/claude-findings.sh` and in the gate of `agent-review-fix.yml`, which only a human may edit. Keep the two the same; when that workflow is next edited, it should call the script instead.
 

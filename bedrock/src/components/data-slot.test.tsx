@@ -6,6 +6,7 @@ import { BottomBar } from "./bottom-bar";
 import { Card } from "./card";
 import { Choice, ChoiceGroup } from "./choice-group";
 import { Dialog } from "./dialog";
+import { EntryLayout } from "./entry-layout";
 import { Input } from "./input";
 import { List, Row } from "./list";
 import { PageHeader } from "./page-header";
@@ -35,6 +36,7 @@ const cases: [string, ReactElement][] = [
   ["toast", <ToastProvider key="x" label="n"><Toast open onOpenChange={noop} tone="neutral" title="t" closeLabel="c" /></ToastProvider>],
   ["choice-group", <ChoiceGroup key="x" label="l" value="a" onValueChange={noop}><Choice value="a" label="A" /></ChoiceGroup>],
   ["step-indicator", <StepIndicator key="x" label="Passo 1 de 5" current={1} total={5} />],
+  ["entry-layout", <EntryLayout key="x" illustration={null} title="t">x</EntryLayout>],
   ["card", <Card key="x">x</Card>],
   ["bottom-bar", <BottomBar key="x" label="n" items={[{ href: "/", label: "Home", icon: Check }]} />],
 ];

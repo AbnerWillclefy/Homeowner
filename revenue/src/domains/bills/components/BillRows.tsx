@@ -6,6 +6,7 @@ import { useI18n } from "../../../shared/i18n/I18nProvider";
 import { formatDay } from "../../../shared/month/month";
 import type { Bill } from "../api";
 import { billState, type BillState } from "../logic/billState";
+import { tagOf } from "../../transactions/logic/categories";
 import { BillStatus } from "./BillStatus";
 
 interface RowsProps {
@@ -67,7 +68,7 @@ export function BillRows({ rows, caption, today, busy, onPaid, onEdit, onDelete,
         const row = (
           <ListRow
             asChild={today !== null}
-            leading={<CategoryIcon category="other" />}
+            leading={<CategoryIcon category={tagOf(bill.spendingCategory)} />}
             title={bill.name}
             subtitle={subtitle}
             cents={bill.expectedCents}
@@ -110,7 +111,7 @@ export function NextMonthRows({ rows, caption, desktop }: { rows: Bill[]; captio
     <List aria-label={caption} className="overflow-visible rounded-none border-0 bg-transparent">
       {rows.map((bill) => (
         <li key={bill.id}>
-          <ListRow leading={<CategoryIcon category="other" />} title={bill.name} cents={bill.expectedCents} {...(desktop ? { end: <Badge>{formatDay(bill.dueDate, locale)}</Badge> } : { subtitle: t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }) })} locale={locale} {...hidden} />
+          <ListRow leading={<CategoryIcon category={tagOf(bill.spendingCategory)} />} title={bill.name} cents={bill.expectedCents} {...(desktop ? { end: <Badge>{formatDay(bill.dueDate, locale)}</Badge> } : { subtitle: t("bills.dueOn", { date: formatDay(bill.dueDate, locale) }) })} locale={locale} {...hidden} />
         </li>
       ))}
     </List>

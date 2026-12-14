@@ -4,7 +4,7 @@ import type { MenuItem } from "@homeowner/bedrock";
 import { Check } from "lucide-react";
 import type { Explanation, PlanTask } from "../api/api";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { actionsFor, type TaskAction, type TaskRole } from "../logic/actions";
+import { actionsFor, planActions, type TaskAction, type TaskRole } from "../logic/actions";
 import { categoryLabel, labelText } from "../../profile/logic/labels";
 import { useTaskFacts } from "../hooks/useTaskFacts";
 import { TaskSheet } from "./TaskSheet";
@@ -85,11 +85,11 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
           setOpen(true);
         }}
         menu={
-          menu.length > 0
+          planActions(menu).length > 0
             ? {
                 label: t("dayplan.task.menu", { task: task.choreName }),
                 closeLabel: t("dayplan.task.sheet.close"),
-                items: menu.map(menuItem),
+                items: planActions(menu).map(menuItem),
               }
             : undefined
         }

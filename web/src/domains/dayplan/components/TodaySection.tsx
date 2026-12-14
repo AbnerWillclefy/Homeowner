@@ -55,7 +55,6 @@ export function TodaySection({
   // The page's one status announces the wait; the skeleton shows after 300ms and only for a first load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   const section = useRef<HTMLElement>(null);
-  const heading = headingRef;
 
   // A Task that leaves its list takes its button with it, so focus would fall to <body>. Bring it back to the
   // section's heading, unless focus is still on something inside the section. `preventScroll`: the heading is at
@@ -64,9 +63,9 @@ export function TodaySection({
     if (changed === 0) return;
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === section.current || !section.current?.contains(active)) {
-      heading.current?.focus({ preventScroll: true });
+      headingRef.current?.focus({ preventScroll: true });
     }
-  }, [changed]);
+  }, [changed, headingRef]);
 
   return (
     <section ref={section} aria-labelledby={headingId} className="mt-0">
@@ -94,6 +93,7 @@ export function TodaySection({
           acting={acting}
           onAccept={acceptAll}
           onAction={run}
+          headingRef={headingRef}
         />
       )}
     </section>
@@ -153,6 +153,7 @@ function PlanView({
   acting,
   onAccept,
   onAction,
+  headingRef,
 }: {
   plan: DayPlan;
   note: EnergyNote | null;
@@ -161,6 +162,7 @@ function PlanView({
   acting: Acting;
   onAccept(): void;
   onAction(action: TaskAction, task: PlanTask): void;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t, locale } = useI18n();
   // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
@@ -234,7 +236,7 @@ function PlanView({
 
       <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} />
 
-      {plan.planned && <OthersList rows={others} timeZone={timeZone} />}
+      {plan.planned && <OthersList rows={others} timeZone={timeZone} today={plan.date} busy={busy} headingRef={headingRef} />}
 
       <PoolList
         pool={plan.pool}

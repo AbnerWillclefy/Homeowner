@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionsFor, pendingAction } from "./actions";
+import { actionsFor, pendingAction, planActions, type TaskRole } from "./actions";
 
 const TASK = { people: 1, committed: false };
 
@@ -26,10 +26,18 @@ describe("actionsFor", () => {
     expect(actionsFor({ people: 2, committed: false }, "pool")).toEqual({ primary: [], menu: [], committed: false });
   });
 
-  it("gives another Resident's Task nothing, Committed or not", () => {
-    const none = { primary: [], menu: [], committed: false };
-    expect(actionsFor(TASK, "other")).toEqual(none);
-    expect(actionsFor({ people: 1, committed: true }, "other")).toEqual(none);
+  it("gives another Resident's Task no button, and the quiet markDone in its menu, Committed or not, one person or two", () => {
+    const quiet = { primary: [], menu: ["markDone"], committed: false };
+    expect(actionsFor(TASK, "other")).toEqual(quiet);
+    expect(actionsFor({ people: 1, committed: true }, "other")).toEqual(quiet);
+    expect(actionsFor({ people: 2, committed: false }, "other")).toEqual(quiet);
+  });
+
+  it.each<[TaskRole, boolean]>([["mine", false], ["pool", false], ["other", true]])("gives %s markDone: %s", (role, has) => {
+    for (const task of [{ people: 1, committed: false }, { people: 1, committed: true }, { people: 2, committed: false }]) {
+      const { primary, menu } = actionsFor(task, role);
+      expect([...primary, ...menu].includes("markDone" as never)).toBe(has);
+    }
   });
 
   it("gives a two-person Task of your own the same actions as a one-person one", () => {
@@ -55,5 +63,12 @@ describe("pendingAction", () => {
 
   it("gives nothing when no action runs", () => {
     expect(pendingAction(null, "a")).toBeNull();
+  });
+});
+
+describe("planActions", () => {
+  it("keeps the Day Plan actions of a menu and drops markDone", () => {
+    expect(planActions(["done", "markDone"])).toEqual(["done"]);
+    expect(planActions(["markDone"])).toEqual([]);
   });
 });

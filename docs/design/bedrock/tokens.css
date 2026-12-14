@@ -17,6 +17,9 @@
   --on-hero: var(--green-98);
   --on-hero-muted: var(--green-87);
   --hero-line: var(--green-82);
+  --entry-accent: var(--brand);
+  --entry-accent-soft: var(--brand-soft);
+  --on-entry-accent: var(--on-brand);
   --positive: var(--green-77);
   --positive-soft: var(--green-21);
   --warning: var(--amber-77);
@@ -76,6 +79,9 @@
   --on-hero: var(--neutral-100);
   --on-hero-muted: var(--green-91);
   --hero-line: var(--green-89);
+  --entry-accent: var(--brand);
+  --entry-accent-soft: var(--brand-soft);
+  --on-entry-accent: var(--on-brand);
   --positive: var(--green-45);
   --positive-soft: var(--green-94);
   --warning: var(--amber-42);

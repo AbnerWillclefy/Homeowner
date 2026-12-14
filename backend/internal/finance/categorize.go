@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 )
 
 const (
@@ -35,7 +36,7 @@ func (s *Syncer) WithCategorizer(c *llmalloc.Categorizer, model string) *Syncer 
 func (s *Syncer) categorize(ctx context.Context, now, deadline time.Time) {
 	users, err := s.store.FallbackUsers(ctx)
 	if err != nil {
-		s.log.Error("finance categorize failed", "step", "users", "error", safeErr(err))
+		s.log.Error("finance categorize failed", "step", "users", "error", httpx.SafeErr(err))
 		return
 	}
 	for _, u := range users {
@@ -43,7 +44,7 @@ func (s *Syncer) categorize(ctx context.Context, now, deadline time.Time) {
 			continue
 		}
 		if err := s.categorizeUser(ctx, u.ID, now, deadline); err != nil {
-			s.log.Error("finance categorize failed", "user", u.ID, "error", safeErr(err))
+			s.log.Error("finance categorize failed", "user", u.ID, "error", httpx.SafeErr(err))
 		}
 	}
 }
@@ -85,7 +86,7 @@ func (s *Syncer) categorizeUser(ctx context.Context, userID string, now, deadlin
 		ev := event{now: now, day: day, usage: usage, latency: time.Since(start), called: true, sent: len(batch), outcome: outcomeOf(err)}
 		if err != nil {
 			s.recordEvent(ctx, ev)
-			return nil // the next run tries again; hammering a failing model helps nobody
+			return nil //nolint:nilerr // the next run tries again; hammering a failing model helps nobody
 		}
 		ev.accepted = len(got)
 		s.recordEvent(ctx, ev)
@@ -151,6 +152,6 @@ func (s *Syncer) recordEvent(ctx context.Context, e event) {
 		VALUES ($1, $2, 'categorizer', $3, $4, $5, $6, $7, $8, $9, $10)`,
 		e.now, e.day, model, e.outcome, latency, in, out, cost, e.sent, accepted)
 	if err != nil {
-		s.log.Warn("llm call event not recorded", "service", "categorizer", "outcome", e.outcome, "error", safeErr(err))
+		s.log.Warn("llm call event not recorded", "service", "categorizer", "outcome", e.outcome, "error", httpx.SafeErr(err))
 	}
 }

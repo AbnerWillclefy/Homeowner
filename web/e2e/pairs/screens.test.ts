@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OPENERS } from "./openers";
 import { AXE_EXEMPT, captionOf, changedArtboards, MAX_AXE_EXEMPT, MAX_EXEMPT, OVERFLOW_EXEMPT, SCREENS, STATES, type Screen } from "./screens";
@@ -10,13 +10,13 @@ const screens = Object.entries(SCREENS).flatMap(([name, entry]) => ("domains" in
 
 describe("the artboard mapping", () => {
   it("covers every artboard file, and names only files that exist", () => {
-    expect(files).toHaveLength(47);
+    expect(files).toHaveLength(51);
     expect(Object.keys(SCREENS).sort()).toEqual([...files].sort());
   });
 
   it("gives every state an opener, and uses only known states", () => {
     expect(Object.keys(OPENERS).sort()).toEqual([...STATES].sort());
-    const used = screens.flatMap((s) => (s.state ? [s.state] : []));
+    const used = screens.flatMap((s) => [...(s.state ? [s.state] : []), ...Object.values(s.views ?? {}).flatMap((v) => (v.state ? [v.state] : []))]);
     expect(used.length).toBeGreaterThan(0);
     for (const state of used) expect(STATES).toContain(state);
   });
@@ -30,6 +30,23 @@ describe("the artboard mapping", () => {
     for (const name of ["EditCompletionSheet", "EditCompletionPair", "HistoryToast"]) {
       expect(SCREENS[name], name).toMatchObject({ path: "/home", domains: ["residents", "home"], state: expect.any(String) });
     }
+  });
+
+  it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
+    const withViews = screens.filter((s) => s.views);
+    expect(withViews.map((s) => s.name)).toEqual(["TaskSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "Me"]);
+    for (const s of withViews.filter((v) => v.name !== "Me")) {
+      const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
+      const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];
+      expect(Object.keys(s.views!).length).toBeGreaterThan(0);
+      for (const view of Object.keys(s.views!)) expect(declared, `${s.name}: ${view}`).toContain(view);
+    }
+  });
+
+  it("shoots Me a second time with the artboard's voiceConfirm prop on", () => {
+    const source = readFileSync(new URL("Me.dc.html", ARTBOARD_DIR), "utf8");
+    expect(Object.keys(JSON.parse(/data-props='([^']*)'/.exec(source)![1]!)), "Me declares voiceConfirm").toContain("voiceConfirm");
+    expect((SCREENS["Me"] as Screen).views).toMatchObject({ "voice-confirm-on": { props: "voiceConfirm=true", state: "me-voice-confirm" } });
   });
 
   it("gives every Sheet artboard a state with an opener", () => {
@@ -107,6 +124,7 @@ describe("captionOf", () => {
     expect(captionOf(SCREENS["Main"] as Screen)).toBe("default");
     expect(captionOf(SCREENS["TaskSheet"] as Screen)).toBe("state=task");
     expect(captionOf({ path: "/", domains: [], data: "default" })).toBe("default");
+    expect(captionOf(SCREENS["VoiceSheet"] as Screen)).toBe("state=voice · view=listening");
   });
 
   it("gives every screen a caption", () => {

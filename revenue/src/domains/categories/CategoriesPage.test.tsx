@@ -26,7 +26,7 @@ const HISTORY: History = { months: [
   { month: "2029-12", spentCents: 170000, categories: [{ category: "groceries", spentCents: 150000 }, { category: "eating_out", spentCents: 20000 }] },
   { month: "2030-01", spentCents: 212000, categories: [{ category: "groceries", spentCents: 180000 }] },
 ] };
-const BILL = { id: "b1", name: "Aluguel", expectedCents: 350000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null };
+const BILL = { id: "b1", name: "Aluguel", expectedCents: 350000, dueDay: 5, dueDate: "2030-01-05", paid: false, paidBy: null, paidCents: null, spendingCategory: null };
 // jsdom has no layout, so it cannot check contrast (Bedrock's tokens.test.ts does); the page is not a whole document, so no landmarks.
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
 
@@ -386,5 +386,15 @@ describe("the drill-down", () => {
     expect(screen.getByText(nb("R$200.00 under the limit"))).toBeTruthy();
     expect(screen.getByRole("button", { name: "Edit limit" })).toBeTruthy();
     expect(screen.getByText("Mercado Central")).toBeTruthy();
+  });
+});
+
+describe("Bedrock lists", () => {
+  it.each([true, false])("draws the uncategorised rows as one Bedrock List, as the artboard's br-list (desktop %s)", async (desktop) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener() {}, removeEventListener() {} }));
+    list();
+    await screen.findByText("Pix 8841");
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(1);
+    vi.unstubAllGlobals();
   });
 });

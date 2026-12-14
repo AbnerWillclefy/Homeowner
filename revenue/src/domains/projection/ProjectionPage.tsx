@@ -16,6 +16,7 @@ import { farLimits } from "./logic/farLimits";
 import { plansInProgress } from "./logic/plansInProgress";
 import { shortfall } from "./logic/shortfall";
 import { projectionRow, type Series, seriesCents } from "./logic/projectionRow";
+import { BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -52,7 +53,7 @@ export function ProjectionPage() {
       ) : failed || !data || !selected ? (
         <EmptyState icon={LineChart} kind="no-results" title={t("projection.error.title")} message={t("projection.error.message")} action={{ label: t("projection.error.retry"), onClick: reload }} />
       ) : (
-        <div className="grid gap-6 desktop:grid-cols-12">
+        <div className={BODY_GRID}>
           {income === null ? (
             <div className="flex flex-col items-start gap-3 desktop:col-span-12">
               <p>{t("projection.noIncome")}</p>

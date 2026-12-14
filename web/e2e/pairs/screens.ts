@@ -9,6 +9,8 @@ export type Data =
   | "no-chores" // a Home with no Chores
   | "no-history" // a Home that completed nothing yet
   | "two-people" // Lavar a louça takes two people and was done by Ana and Abner today
+  | "other-task" // Ana holds Lavar a louça, and Bia is the third Resident of the Home (TaskSheet's "other" views)
+  | "other-task-two" // Lavar a louça takes two people and Ana and Bia hold it
   | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
   | "offline" // the network goes away and a refocus reads the plan again, which fails
   | "signed-out" // no session
@@ -21,8 +23,33 @@ export const STATES = [
   "check-in", // the Check-in Sheet (it opens by itself on an unchecked day)
   "check-in-later", // the Check-in Sheet closed with its ✕, so the hero asks the question
   "task", // the Sheet of the first Task card
+  "other-menu", // the Sheet of Ana's open Task in "Dos outros", with its ⋯ menu open
+  "other-picker", // the same Sheet's "Quem fez?" step, as it opens
+  "other-picker-blocked", // "Quem fez?" of a two-person Task with one of the two unchecked, so Salvar waits
+  "other-done", // "Quem fez?" saved: the Task's step with the recorded banner
+  "other-error", // "Quem fez?" saved and refused as already recorded: the Task's step with the alert
   "streak", // the Streak Sheet
-  "voice", // the voice Sheet
+  "voice", // the voice Sheet, listening
+  "voice-interpreting", // what was said is the bubble, and the answer has not come
+  "voice-running", // three actions with the countdown running
+  "voice-paused", // a tap on the list paused the countdown
+  "voice-stopped", // Cancelar stopped the countdown and kept the actions
+  "voice-confirm-setting", // "Confirmar comandos de voz" is on: Apply and no countdown
+  "voice-partial", // one action, and the words not understood quoted beside it
+  "voice-pick-chore", // a Completion that fits two Chores
+  "voice-pick-task", // an action that fits two Tasks
+  "voice-pick-person", // a Completion with no one named
+  "voice-recorded", // one action and one already recorded
+  "voice-past-day", // a Completion for yesterday
+  "voice-held-by", // a Chore that another Resident holds
+  "voice-others", // a Completion for another Resident
+  "voice-together", // a Completion by two Residents, a day before yesterday
+  "voice-chore", // a Chore to create, which always asks for Apply
+  "voice-applying", // three actions being sent
+  "voice-results", // the three sent, the second refused
+  "voice-error-model", // the interpret call timed out
+  "voice-error-limit", // the day's commands are used up
+  "voice-error-device", // the browser refused the microphone
   "start-choice", // the start choice, after joining through an Invite
   "invite-rating", // the rating page, after joining through an Invite
   "leave", // the Leave Home confirm
@@ -35,14 +62,25 @@ export const STATES = [
   "edit-completion-pair", // the same for a two-person entry, with one of the two unchecked and the wrong-count error
   "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
-  "forgot-code", // the second step of Forgot password, with the rule error on the new password
+  "confirm-done", // Account created: sign up through the form, then confirm the code
+  "forgot-code", // the second step of Forgot password, a new password half typed against the rules
   "me-baseline", // the Baseline Sheet, from its row on Me
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
   "me-appearance", // the Appearance and language Sheet
+  "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
   "me-account", // the Account Sheet, with Sign out
-  "catalog-questions", // the Catalog's questions, from the Chores screen's + menu
+  "catalog-questions-offline", // the questions' "Sugerir afazeres" pressed with no connection
+  "catalog-questions-error", // the questions' "Sugerir afazeres" pressed and the service failing
+  "catalog-questions-invalid", // the questions' "Sugerir afazeres" pressed and two answers refused
+  "catalog-questions-confirm", // answers changed after unchecking a suggestion: the confirm before suggesting again
   "catalog-review", // the suggested Chores, after answering with the first questions' defaults
+  "catalog-review-saved", // every checked Chore saved: the button is the link to the list
+  "catalog-review-offline", // "Adicionar" pressed with no connection
+  "catalog-review-error", // "Adicionar" pressed and the service failing
+  "catalog-review-partial", // the first Chores saved, the rest failed, one of them refused
+  "catalog-review-refused", // every Chore refused
+  "catalog-review-empty", // the Catalog suggested nothing
 ] as const;
 export type State = (typeof STATES)[number];
 
@@ -56,8 +94,17 @@ export interface Screen {
   state?: State;
   /** For "onboarding" data: the step already walked, so the Home exists and this screen is reachable. Absent: no Home yet. */
   stored?: string;
+  /** The artboard's `view` prop to shoot it with, when its default view is not the state this screen is shot in. */
+  view?: string;
   /** A browser to shoot with, when the screen depends on it: the iPhone Safari tab that needs the app installed before reminders. */
   userAgent?: string;
+  /**
+   * More states of the same artboard, by the value of its `view` prop (`?view=other`): each is shot beside the artboard
+   * at that view, with these in place of `data` and `state`. The entry's own `data` and `state` are the artboard's default view.
+   */
+  views?: Record<string, Pick<Screen, "data" | "state" | "props">>;
+  /** The artboard's props other than `view`, as a query ("voiceConfirm=true"): set on a view of an artboard whose states are not a `view`. */
+  props?: string;
 }
 /** An artboard with nothing to shoot yet: why, and the ticket that removes the entry when it names one. */
 export interface NoScreen {
@@ -65,7 +112,7 @@ export interface NoScreen {
 }
 export type Entry = Screen | NoScreen;
 
-const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent"> = {}): Screen => ({ path, domains, ...rest });
+const at = (path: string, domains: string[], rest: Pick<Screen, "data" | "state" | "stored" | "userAgent" | "view" | "views" | "props"> = {}): Screen => ({ path, domains, ...rest });
 const none = (reason: string): NoScreen => ({ none: reason });
 
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
@@ -82,16 +129,70 @@ export const SCREENS: Record<string, Entry> = {
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
   CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
-  TaskSheet: at("/", TODAY, { state: "task" }),
+  TaskSheet: at("/", TODAY, {
+    state: "task",
+    // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
+    views: {
+      other: { data: "other-task", state: "other-menu" },
+      "other-picker": { data: "other-task", state: "other-picker" },
+      "other-picker-two": { data: "other-task-two", state: "other-picker" },
+      "other-picker-blocked": { data: "other-task-two", state: "other-picker-blocked" },
+      "other-done": { data: "other-task", state: "other-done" },
+      "other-error": { data: "other-task", state: "other-error" },
+    },
+  }),
   StreakSheet: at("/", ["streak"], { state: "streak" }),
-  VoiceSheet: at("/", ["voice"], { state: "voice" }),
+  // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
+  VoiceSheet: at("/", ["voice"], {
+    state: "voice",
+    view: "listening",
+    views: {
+      interpreting: { state: "voice-interpreting" },
+      running: { state: "voice-running" },
+      paused: { state: "voice-paused" },
+      stopped: { state: "voice-stopped" },
+      "confirm-setting": { state: "voice-confirm-setting" },
+      "confirm-chore": { state: "voice-chore" },
+      partial: { state: "voice-partial" },
+      "pick-chore": { state: "voice-pick-chore" },
+      "pick-task": { state: "voice-pick-task" },
+      "pick-person": { state: "voice-pick-person" },
+      "past-day": { state: "voice-past-day" },
+      "held-by": { state: "voice-held-by" },
+      others: { state: "voice-others" },
+      together: { state: "voice-together" },
+      "already-recorded": { state: "voice-recorded" },
+      applying: { state: "voice-applying" },
+      results: { state: "voice-results" },
+      "error-model": { state: "voice-error-model" },
+      "error-limit": { state: "voice-error-limit" },
+      "error-device": { state: "voice-error-device" },
+    },
+  }),
   StartChoice: at("/#invite=abc123", ["startchoice", "invite"], { data: "invite", state: "start-choice" }),
   // Afazeres
   Chores: at("/chores", ["chores"]),
   ChoreSheet: at("/chores?edit=louca", ["chores"]),
   ChoresEmpty: at("/chores", ["chores"], { data: "no-chores" }),
-  CatalogQuestions: at("/chores", ["catalog", "chores"], { state: "catalog-questions" }),
-  CatalogReview: at("/chores", ["catalog", "chores"], { state: "catalog-review" }),
+  CatalogQuestions: at("/chores/catalog", ["catalog", "chores"], {
+    views: {
+      offline: { state: "catalog-questions-offline" },
+      error: { state: "catalog-questions-error" },
+      invalid: { state: "catalog-questions-invalid" },
+      confirm: { state: "catalog-questions-confirm" },
+    },
+  }),
+  CatalogReview: at("/chores/catalog", ["catalog", "chores"], {
+    state: "catalog-review",
+    views: {
+      saved: { state: "catalog-review-saved" },
+      offline: { state: "catalog-review-offline" },
+      error: { state: "catalog-review-error" },
+      partial: { state: "catalog-review-partial" },
+      refused: { state: "catalog-review-refused" },
+      empty: { state: "catalog-review-empty" },
+    },
+  }),
   // Lar
   Home: at("/home", ["home", "residents"]),
   Resident: at("/home/residents/resident-2", ["residents"]),
@@ -106,7 +207,8 @@ export const SCREENS: Record<string, Entry> = {
   EditCompletionPair: at("/home", ["residents", "home"], { data: "two-people", state: "edit-completion-pair" }),
   HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
-  Me: at("/me", ["profile", "settings", "residents", "push"]),
+  // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
+  Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
   NameEdit: at("/me/edit", ["profile"]),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
@@ -117,6 +219,8 @@ export const SCREENS: Record<string, Entry> = {
   SignIn: at("/signin", ["auth"], { data: "signed-out" }),
   SignUp: at("/signup", ["auth"], { data: "signed-out" }),
   Confirm: at("/signup", ["auth"], { data: "signed-out", state: "confirm-email" }),
+  SignUpDone: at("/signup", ["auth"], { data: "signed-out", state: "confirm-done" }),
+  ForgotPasswordEmail: at("/forgot-password", ["auth"], { data: "signed-out" }),
   ForgotPassword: at("/forgot-password", ["auth"], { data: "signed-out", state: "forgot-code" }),
   OnboardHome: onboard("home", ["home"]),
   OnboardBaseline: onboard("baseline", ["profile"], "home"),
@@ -125,15 +229,17 @@ export const SCREENS: Record<string, Entry> = {
   OnboardReminders: onboard("finish", ["push"], "preferences", IPHONE_SAFARI),
   // The signed-out visitor with an Invite link is sent to /invite.
   InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
+  JoinInvite: none("Not built yet: #1143."),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
+  EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 
-/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`. `stored`, `userAgent` and `path` are setup, not state. */
+/** A one-line caption from the entry's data and state, defaults left out: `data=no-history · state=home-history`, plus the artboard's `view` when it is set. `stored`, `userAgent` and `path` are setup, not state. */
 export function captionOf(entry: Screen): string {
-  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : ""].filter(Boolean);
+  const parts = [entry.data && entry.data !== "default" ? `data=${entry.data}` : "", entry.state ? `state=${entry.state}` : "", entry.view ? `view=${entry.view}` : ""].filter(Boolean);
   return parts.length ? parts.join(" · ") : "default";
 }
 

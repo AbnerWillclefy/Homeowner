@@ -115,3 +115,10 @@ describe("Planejar", () => {
     expect((await axe.run(document.body, AXE)).violations).toEqual([]);
   });
 });
+
+describe("Bedrock lists", () => {
+  it("draws the four rows as one Bedrock List, as the artboard's br-list", () => {
+    open();
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(1);
+  });
+});

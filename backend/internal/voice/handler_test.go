@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -273,7 +274,7 @@ func TestMoreThanFiveToolCallsIsTooManyAndStillCounts(t *testing.T) {
 	}
 }
 
-func TestNotUnderstoodDoesNotCountTowardTheFiveAndYieldsNothing(t *testing.T) {
+func TestNotUnderstoodDoesNotCountTowardTheFiveYieldsNothingAlongAndPartialBesideActions(t *testing.T) {
 	app, me := setup(t)
 	say(app, call{"not_understood", map[string]any{}})
 	if r := interpret(me, "mumble"); r.Body["status"] != "nothing_understood" {
@@ -281,7 +282,7 @@ func TestNotUnderstoodDoesNotCountTowardTheFiveAndYieldsNothing(t *testing.T) {
 	}
 	say(app, create(trash()), create(trash()), call{"not_understood", map[string]any{}},
 		call{"not_understood", map[string]any{}}, call{"not_understood", map[string]any{}}, call{"not_understood", map[string]any{}})
-	if r := interpret(me, "trash"); r.Body["status"] != "ok" || len(actions(t, r)) != 1 {
+	if r := interpret(me, "trash"); r.Body["status"] != "partial" || len(actions(t, r)) != 1 {
 		t.Fatalf("one action beside not_understood = %s", r.Raw)
 	}
 	names := map[string]bool{}
@@ -443,6 +444,7 @@ func TestThePromptCarriesOnlyTheTranscriptLocaleAndChoreBasics(t *testing.T) {
 	me.Put("/me/preferences/bathroom", map[string]any{"level": "dislike"})
 	me.Put("/home/chores/"+id+"/preference", map[string]any{"level": "dislike"})
 	other := apitest.HomeWithResident(t, app, "b@example.com")
+	other.Put("/me/name", map[string]any{"name": "Yoko Other"})
 	stored(t, other, "Home B chore")
 	say(app)
 	interpret(me, "hello")
@@ -450,6 +452,9 @@ func TestThePromptCarriesOnlyTheTranscriptLocaleAndChoreBasics(t *testing.T) {
 	var msg struct {
 		Locale, Transcript string
 		Chores             []map[string]any
+		Today              map[string]string
+		Residents          []map[string]any
+		History            []any
 	}
 	user := app.Voice.LastRequest().User
 	if err := json.Unmarshal([]byte(user), &msg); err != nil {
@@ -458,9 +463,17 @@ func TestThePromptCarriesOnlyTheTranscriptLocaleAndChoreBasics(t *testing.T) {
 	var top map[string]any
 	_ = json.Unmarshal([]byte(user), &top)
 	for k := range top {
-		if k != "locale" && k != "transcript" && k != "chores" && k != "tasks" {
+		if !slices.Contains([]string{"locale", "transcript", "chores", "tasks", "today", "residents", "history"}, k) {
 			t.Errorf("top-level key %q is not allowed", k)
 		}
+	}
+	if len(top) != 7 || msg.Today["date"] != "2026-03-04" || msg.Today["weekday"] != "Wednesday" || len(msg.Today) != 2 {
+		t.Errorf("top-level keys = %d, today = %v", len(top), msg.Today)
+	}
+	// residents[].name is the only new personal datum: the display name, never the email.
+	if len(msg.Residents) != 1 || len(msg.Residents[0]) != 3 || msg.Residents[0]["id"] != apitest.ResidentID(t, me) ||
+		msg.Residents[0]["name"] != "Zelda Hyrule" || msg.Residents[0]["you"] != true || msg.History == nil || len(msg.History) != 0 {
+		t.Errorf("residents = %v, history = %v", msg.Residents, msg.History)
 	}
 	allowed := map[string]bool{"id": true, "title": true, "category": true, "effort": true, "importance": true,
 		"people": true, "interval_days": true, "allowed_weekdays": true}
@@ -473,7 +486,7 @@ func TestThePromptCarriesOnlyTheTranscriptLocaleAndChoreBasics(t *testing.T) {
 		}
 	}
 	lower := strings.ToLower(user)
-	for _, banned := range []string{userID(t, me), "zelda", "energy", "restriction", "preference", "check", "demands", "home b"} {
+	for _, banned := range []string{userID(t, me), "a@example.com", "yoko", "energy", "restriction", "preference", "check", "demands", "home b"} {
 		if strings.Contains(lower, strings.ToLower(banned)) {
 			t.Errorf("the prompt contains %q: %s", banned, user)
 		}
@@ -505,13 +518,77 @@ func TestTheModelsTextNeverReachesTheResponse(t *testing.T) {
 	chatty := trash()
 	chatty["note"] = "MODELTEXT"
 	say(app, create(trash()), call{"say", map[string]any{"text": "MODELTEXT"}}, create(chatty),
+		call{"not_understood", map[string]any{"words": "MODELTEXT"}},
 		edit(map[string]any{"chore_ids": []string{}, "name": "MODELTEXT"}))
 
 	r := interpret(me, "x")
-	if r.Body["status"] != "ok" || len(actions(t, r)) != 1 || strings.Contains(string(r.Raw), "MODELTEXT") {
+	if r.Body["status"] != "partial" || len(actions(t, r)) != 1 || strings.Contains(string(r.Raw), "MODELTEXT") {
 		t.Fatalf("response = %s", r.Raw)
 	}
 }
+
+func TestNotUnderstoodQuotesOnlyTheResidentsWords(t *testing.T) {
+	const said = "I folded the laundry and mopped the whole kitchen"
+	nu := func(words ...any) []call {
+		cs := []call{create(trash())}
+		for _, w := range words {
+			in := map[string]any{}
+			if w != nil {
+				in["words"] = w
+			}
+			cs = append(cs, call{"not_understood", in})
+		}
+		return cs
+	}
+	const mopped = "mopped the whole kitchen"
+	for _, c := range []struct {
+		name  string
+		calls []call
+		want  []any // nil: the field is absent
+	}{
+		{"exact span", nu(mopped), []any{mopped}},
+		{"trimmed of quotes and punctuation", nu("\u201c" + mopped + ".\u201d"), []any{mopped}},
+		{"model text", nu("MODELTEXT"), nil},
+		{"re-cased words", nu("Mopped the whole kitchen"), nil},
+		{"empty", nu(""), nil},
+		{"punctuation only", nu(" .\u201d "), nil},
+		{"no words", nu(nil), nil},
+		{"the same words twice", nu(mopped, mopped, "\""+mopped+"\""), []any{mopped}},
+		{"two spans", nu("folded the laundry", mopped), []any{"folded the laundry", mopped}},
+		{"only a history turn's words", nu("hung the curtains"), nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			app, me := setup(t)
+			say(app, c.calls...)
+			r := interpretWith(me, said, map[string]any{"transcript": "hung the curtains", "actions": []any{}})
+			if r.Body["status"] != "partial" || len(actions(t, r)) != 1 {
+				t.Fatalf("response = %s", r.Raw)
+			}
+			if got, has := r.Body["notUnderstood"]; !reflect.DeepEqual(c.want, got) && !(c.want == nil && !has) {
+				t.Fatalf("notUnderstood = %v, want %v: %s", got, c.want, r.Raw)
+			}
+		})
+	}
+	t.Run("at most five", func(t *testing.T) {
+		app, me := setup(t)
+		words := []any{"I", "folded", "the", "laundry", "and", "mopped"}
+		say(app, nu(words...)...)
+		r := interpret(me, said)
+		if got, _ := r.Body["notUnderstood"].([]any); len(got) != maxQuotes {
+			t.Fatalf("notUnderstood = %v, want %d", got, maxQuotes)
+		}
+	})
+	t.Run("alone it is nothing understood and sends no field", func(t *testing.T) {
+		app, me := setup(t)
+		say(app, call{"not_understood", map[string]any{"words": mopped}})
+		r := interpret(me, said)
+		if _, has := r.Body["notUnderstood"]; r.Body["status"] != "nothing_understood" || has {
+			t.Fatalf("response = %s", r.Raw)
+		}
+	})
+}
+
+const maxQuotes = 5
 
 func TestAnEditNamesTheChoreFromTheStoreNotTheModel(t *testing.T) {
 	app, me := setup(t)

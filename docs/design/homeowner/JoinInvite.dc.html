@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar em um lar, com o convite</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<header class="hm-head"><div class="hm-head__text"><span class="hm-title">Hoje</span><span class="hm-sub">Terça, 25 de novembro</span></div></header>
+<div class="hm-scroll"><div class="br-skel" style="height: 152px; border-radius: 24px; animation: none"></div></div>
+<div class="hm-overlay">
+<section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="ji-title" aria-describedby="ji-desc" aria-busy="{{busy}}">
+<span class="hm-sheet__grab" aria-hidden="true"></span>
+<div class="hm-stack-16" style="align-items: center; padding-top: 8px">
+<span class="{{tileClass}}" style="width: 56px; height: 56px"><i class="{{iconClass}}" aria-hidden="true"></i></span>
+<div class="hm-stack hm-center" style="gap: 8px">
+<h1 id="ji-title" class="hm-sheet__title">{{title}}</h1>
+<p id="ji-desc" class="hm-muted">{{body}}</p>
+</div>
+</div>
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+<div class="hm-stack" role="status" aria-busy="true"><span class="br-skel" style="height: 16px; width: 100%; animation: none"></span><span class="br-skel" style="height: 16px; width: 60%; animation: none"></span></div>
+</sc-if>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}">
+<div class="br-banner br-banner--danger" role="alert"><i class="ri ri-alert" aria-hidden="true" style="color: var(--danger)"></i><span class="br-banner__text">{{failure}}</span></div>
+</sc-if>
+<div class="hm-sheet__foot">
+<sc-if value="{{hasPrimary}}" hint-placeholder-val="{{ true }}">
+<button class="{{primaryClass}}" aria-busy="{{busy}}"><i class="ri ri-refresh br-spin" aria-hidden="true" style="{{spinStyle}}"></i>{{primary}}</button>
+</sc-if>
+<sc-if value="{{hasSecond}}" hint-placeholder-val="{{ true }}">
+<button class="{{secondClass}}" disabled="{{busy}}">{{second}}</button>
+</sc-if>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["ready","loading","offline","error","not-signed-in","dead-not-found","dead-used","dead-expired","ready-failed","joining","warning","warning-failed","warning-joining"],"default":"ready"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const v = this.props.view ?? 'ready';
+const P = 'br-btn br-btn--primary br-btn--lg br-btn--block', D = 'br-btn br-btn--danger br-btn--lg br-btn--block';
+const S = 'br-btn br-btn--secondary br-btn--lg br-btn--block', G = 'br-btn br-btn--ghost br-btn--lg br-btn--block';
+const join = { title: 'Entrar em um lar', body: 'Você recebeu um convite. Ao entrar, você divide os afazeres com quem mora lá.', icon: 'ri-home', tone: 'brand', primary: 'Entrar neste lar', pc: P, second: 'Agora não', sc: G };
+const warn = { title: 'Entrar significa sair do seu lar', body: 'Entrar neste lar significa sair do atual (Nosso lar). Suas preferências e restrições para os afazeres dele são apagadas. Se você for o último morador, o lar e seus afazeres também são apagados.', icon: 'ri-log-out', tone: 'danger', primary: 'Sair do meu lar e entrar neste', pc: D, second: 'Ficar no meu lar', sc: S };
+const offline = 'O Homeowner não consegue acessar o serviço, então você ainda não entrou. Seu convite foi guardado; verifique sua conexão e tente de novo.';
+const error = 'Algo deu errado e você ainda não entrou. Seu convite foi guardado; tente de novo em instantes.';
+const retry = (o) => ({ title: 'Não deu para abrir o convite', body: o, icon: 'ri-alert', tone: 'neutral', primary: 'Tentar de novo', pc: P, second: 'Fechar', sc: G });
+const dead = (b) => ({ title: 'Esse convite não vale mais', body: b, icon: 'ri-circle-x', tone: 'neutral', primary: 'Continuar', pc: P, second: null });
+const views = {
+ready: join,
+loading: { ...join, title: 'Preparando seu convite...', body: '', primary: null },
+offline: retry(offline),
+error: retry(error),
+'not-signed-in': { title: 'Entre de novo', body: 'Você não está mais conectado. Entre de novo para continuar.', icon: 'ri-lock', tone: 'neutral', primary: null, second: 'Fechar', sc: S },
+'dead-not-found': dead('Este link de convite não é válido. Ele pode ter sido copiado errado. Peça um novo convite ao morador.'),
+'dead-used': dead('Este convite já foi usado. Um convite funciona só uma vez, então peça um novo ao morador.'),
+'dead-expired': dead('Este convite expirou. Um convite dura sete dias, então peça um novo ao morador.'),
+'ready-failed': { ...join, failure: offline },
+joining: { ...join, primary: 'Entrando...', busy: true },
+warning: warn,
+'warning-failed': { ...warn, failure: error },
+'warning-joining': { ...warn, primary: 'Saindo e entrando...', busy: true }
+};
+const s = views[v];
+const tile = { brand: 'hm-icotile hm-icotile--brand', danger: 'hm-icotile hm-icotile--danger', neutral: 'hm-icotile' }[s.tone];
+return {
+theme: this.props.theme ?? 'dark',
+title: s.title, body: s.body, iconClass: 'ri ri-lg ' + s.icon, tileClass: tile,
+loading: v === 'loading', failed: !!s.failure, failure: s.failure ?? '',
+busy: !!s.busy, hasPrimary: !!s.primary, hasSecond: !!s.second, primary: s.primary ?? '', primaryClass: s.pc ?? P,
+spinStyle: s.busy ? 'margin-right: 8px' : 'display: none',
+second: s.second ?? '', secondClass: s.sc ?? G
+};
+}
+}
+</script>
+</body>
+</html>

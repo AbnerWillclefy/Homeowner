@@ -81,11 +81,11 @@ func TestTaskToolsByRelationMatrix(t *testing.T) {
 	}
 	// "" means dropped.
 	want := map[string]map[string]string{
-		"proposed":  {"commit_task": "accept", "refuse_task": "refuse", "complete_task": "complete"},
-		"committed": {"commit_task": "", "refuse_task": "", "complete_task": "complete"},
-		"pool":      {"commit_task": "take", "refuse_task": "", "complete_task": "complete"},
-		"pool2":     {"commit_task": "", "refuse_task": "", "complete_task": ""},
-		"other":     {"commit_task": "", "refuse_task": "", "complete_task": ""},
+		"proposed":  {"commit_task": "accept", "refuse_task": "refuse"},
+		"committed": {"commit_task": "", "refuse_task": ""},
+		"pool":      {"commit_task": "take", "refuse_task": ""},
+		"pool2":     {"commit_task": "", "refuse_task": ""},
+		"other":     {"commit_task": "", "refuse_task": ""},
 	}
 	for rel, tools := range want {
 		for tool, verb := range tools {
@@ -120,11 +120,6 @@ func TestEveryProposedTaskRequestIsAcceptedByItsEndpoint(t *testing.T) {
 			t.Fatalf("POST %v = %d %s, want 200", req["path"], p.Status, p.Raw)
 		}
 	}
-	say(app, taskTool("complete_task", ids["One"]))
-	req := first(t, interpret(a, "done"))["request"].(map[string]any)
-	if p := a.Post(req["path"].(string), req["body"]); p.Status != http.StatusOK {
-		t.Fatalf("complete = %d %s, want 200", p.Status, p.Raw)
-	}
 }
 
 func TestTwoMatchingTasksAreCandidatesEachWithItsOwnKind(t *testing.T) {
@@ -139,6 +134,28 @@ func TestTwoMatchingTasksAreCandidatesEachWithItsOwnKind(t *testing.T) {
 	}
 	if c := cs[1].(map[string]any); c["kind"] != "take" || c["taskId"] != ids["Five"] {
 		t.Fatalf("candidate 1 = %v", c)
+	}
+}
+
+func TestEveryTaskActionCarriesTheDayItOpened(t *testing.T) {
+	app, a, _, ids := planned(t)
+	opened := map[string]any{}
+	for _, key := range []string{"mine", "pool"} {
+		for _, tk := range apitest.TaskList(t, apitest.DayPlan(t, a).Body[key]) {
+			opened[tk["id"].(string)] = tk["windowStart"]
+		}
+	}
+	if opened[ids["One"]] == nil || opened[ids["One"]] == "" {
+		t.Fatalf("setup: windowStart = %v", opened)
+	}
+	say(app, taskTool("commit_task", ids["One"], ids["Five"]), taskTool("refuse_task", ids["Two"]))
+	as := actions(t, interpret(a, "go"))
+	cs := as[0].(map[string]any)["candidates"].([]any)
+	got := []map[string]any{cs[0].(map[string]any), cs[1].(map[string]any), as[1].(map[string]any)}
+	for i, task := range []string{ids["One"], ids["Five"], ids["Two"]} {
+		if got[i]["taskId"] != task || got[i]["openedOn"] != opened[task] {
+			t.Errorf("action %d = %v, want openedOn %v", i, got[i], opened[task])
+		}
 	}
 }
 

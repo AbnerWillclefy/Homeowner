@@ -1,5 +1,6 @@
 // Renders design artboards (docs/design/**/*.dc.html) outside the design canvas and pairs them with the app's screenshots.
 // Nothing here knows about one app: the caller passes the artboard directory, its files and its viewport.
+import { appendFileSync } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,10 +9,12 @@ const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const RUNTIME = here("./dc-runtime.js");
 const BEDROCK = here("../../docs/design/bedrock");
 
-/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. */
+/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. A Homeowner frame with an open overlay keeps its phone height: the app shoots a Sheet or Dialog at the viewport, and its scrim covers only that. */
 export const PHONE_CSS = {
-  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}",
-  revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}",
+  homeowner:
+    ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}" +
+    ".hm-phone:has(>.hm-overlay){height:100vh;min-height:0;overflow:hidden}.hm-phone:has(>.hm-overlay) .hm-scroll{overflow-y:auto;flex:1}",
+  revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
 };
 
 /** The file on disk behind a URL path of the artboard origin, or null for a path outside the allowed directories. `bedrock` is where `ds/bedrock/` is read from. */
@@ -156,18 +159,18 @@ export function measureOverflow() {
   return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, offenders };
 }
 
-/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control, dialog, bottom-bar, card; Revenue: list, field) show as count mismatches until those screens move to Bedrock (ADR 0030). */
+/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). The bottom-bar app selector skips a page with a scrim: none of the Sheet or Dialog artboards draws the bar behind its overlay, while the app keeps it mounted. shortcut: only bottom-bar skips the page behind a modal; extend it when another role's page-behind count stops being on main. */
 export const ROLES = [
   { role: "list", design: ".hm-list, .br-list", app: "[data-slot=list]", bedrock: true },
   { role: "row", design: ".hm-item, .br-listrow", app: "[data-slot=row], [data-slot=list-row]", bedrock: true },
-  { role: "page-header", design: ".hm-head", app: "[data-slot=page-header]", bedrock: true },
+  { role: "page-header", design: ".hm-head, .rv-head, .rv-phone__head", app: "[data-slot=page-header]", bedrock: true },
   { role: "search-field", design: ".br-search__box", app: "[data-slot=search-field]", bedrock: true },
   { role: "sheet", design: ".hm-sheet, .br-sheet", app: "[data-slot=sheet]", bedrock: true },
   { role: "dialog", design: ".hm-dialog, .br-dialog", app: "[data-slot=dialog]", bedrock: true },
   { role: "toast", design: ".hm-toast, .br-toast", app: "[data-slot=toast]", bedrock: true },
-  { role: "field", design: ".hm-field, .br-field", app: "[data-slot=field]", bedrock: true },
+  { role: "field", design: ".hm-field, .br-field, .rv-period, .rv-head .rv-tools > .br-btn:has(> .ri-calendar)", app: "[data-slot=field]", bedrock: true },
   { role: "segmented-control", design: ".hm-seg, .br-seg", app: "[data-slot=segmented-control]", bedrock: true },
-  { role: "bottom-bar", design: ".br-bottombar", app: "[data-slot=bottom-bar]", bedrock: true },
+  { role: "bottom-bar", design: ".br-bottombar", app: ":root:not(:has([data-slot=scrim])) [data-slot=bottom-bar]", bedrock: true },
   { role: "choice-group", design: ".br-choices", app: "[data-slot=choice-group]", bedrock: true },
   { role: "step-indicator", design: ".br-step-indicator", app: "[data-slot=step-indicator]", bedrock: true },
   { role: "card", design: ".br-card", app: "[data-slot=card]", bedrock: true },
@@ -188,10 +191,13 @@ export function measureBoxes(selectors) {
     Object.entries(selectors).map(([role, selector]) => {
       let previous = null;
       const boxes = [...document.querySelectorAll(selector)]
-        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => el.checkVisibility() && el.getClientRects().length > 0)
         .map((el) => {
           const r = el.getBoundingClientRect();
-          const box = { x: round(r.left), width: round(r.width), height: round(r.height), gap: previous === null ? null : round(r.top - previous) };
+          // .rv-phone__head and .hm-head carry the page inset as padding; the app's header sits inside it, so measure their content box.
+          const css = el.matches(".rv-phone__head, .hm-head") ? getComputedStyle(el) : null;
+          const pad = (k) => (css ? parseFloat(css[k]) : 0);
+          const box = { x: round(r.left + pad("paddingLeft")), width: round(r.width - pad("paddingLeft") - pad("paddingRight")), height: round(r.height - pad("paddingTop") - pad("paddingBottom")), gap: previous === null ? null : round(r.top - previous) };
           previous = r.bottom;
           return box;
         });
@@ -200,7 +206,7 @@ export function measureBoxes(selectors) {
   );
 }
 
-/** Compares measured boxes ({role: [{x, width, height, gap}]}) role by role and index. `diffs` holds every difference strictly over `threshold` px, and a different count as {role, prop: "count", app, design}; `small` counts the other non-zero ones. A gap that is null on either side (the first element) is not compared. */
+/** Compares measured boxes ({role: [{x, width, height, gap}]}) role by role and index (measureFailures then tells main's differences from new ones). `diffs` holds every difference strictly over `threshold` px, and a different count as {role, prop: "count", app, design}; `small` counts the other non-zero ones. A gap that is null on either side (the first element) is not compared. */
 export function compareBoxes(app, design, threshold = 4) {
   const diffs = [];
   let small = 0;
@@ -221,16 +227,56 @@ export function compareBoxes(app, design, threshold = 4) {
   return { diffs, small };
 }
 
-/** Most rows of one pair's table: GitHub caps a description at 65,536 characters, and a drifted frame can differ everywhere. The measure file keeps them all. */
+/** Most rows of one pair's table: GitHub caps a description at 65,536 characters, and a drifted frame can differ everywhere. The failure file keeps them all. */
 export const MAX_TABLE_ROWS = 20;
 
-/** The differences of a pair as one table row of `columns` cells, on the pair's own line. `measure` is compareBoxes' answer; "" without any. */
+/** Differences over 4px that cannot be fixed in the pull request that meets them, each naming its ticket. The key is `<app> <pair> <role> <prop>` (`web Today page-header x`); `*` for the pair is a gap every pair of the app shows. It may only shrink (MAX_MEASURE_EXEMPT): a concrete entry whose pair measures clean fails with "remove it". Never add to it to get a pull request through: fix the code, or have the artboard changed by a design ticket first. */
+export const MEASURE_EXEMPT = {};
+export const MAX_MEASURE_EXEMPT = 0;
+
+/** Rounding allowance: measureBoxes rounds to 0.1, so a delta this much larger than main's is not worse. */
+const ROUNDING = 0.5;
+const deltaOf = (d) => Math.abs(d.app - d.design);
+const sameDiff = (a, b) => a.role === b.role && a.prop === b.prop && a.index === b.index;
+const nameOf = (d) => (d.index === undefined ? d.role : `${d.role} #${d.index + 1}`);
+
+/** Classifies the differences of one pair against main's. `key` is "<app> <pair>" (`web Today`, `revenue /goals`), `now` and `before` are compareBoxes' answers for this pull request's app and main's app against the same artboard; `before` is undefined or null when main has no such pair, so every difference is new. `exempt` is MEASURE_EXEMPT. Each difference gets a `status`: "exempt" (with its `ticket`), "on-main" (main has it, as large or larger, or an improvement), "worse" (main's is smaller) or "new"; `main` is main's `app` value. `failures` holds one message per new or worse difference, plus one per concrete exempt entry of this pair that no longer shows. */
+export function measureFailures(key, now, before, exempt, width) {
+  const app = key.slice(0, key.indexOf(" "));
+  const pair = key.slice(key.indexOf(" ") + 1);
+  const diffs = now.diffs.map((d) => {
+    const ticket = exempt[`${app} ${pair} ${d.role} ${d.prop}`] ?? exempt[`${app} * ${d.role} ${d.prop}`];
+    if (ticket) return { ...d, status: "exempt", ticket };
+    const was = before?.diffs.find((b) => sameDiff(b, d));
+    if (!was) return { ...d, status: "new" };
+    return { ...d, status: deltaOf(d) > deltaOf(was) + ROUNDING ? "worse" : "on-main", main: was.app };
+  });
+  const failures = diffs
+    .filter((d) => d.status === "new" || d.status === "worse")
+    .map((d) => `${key} ${width}: ${nameOf(d)} ${d.prop} app ${d.app} design ${d.design} (${d.status === "new" ? "new" : `main ${d.main}`})`);
+  for (const entry of Object.keys(exempt)) {
+    const [entryApp, entryPair, role, prop] = entry.split(" ");
+    if (entryApp !== app || entryPair !== pair) continue;
+    if (!now.diffs.some((d) => d.role === role && d.prop === prop)) failures.push(`${key} ${width}: ${role} ${prop} measures clean, remove "${entry}" from MEASURE_EXEMPT`);
+  }
+  return { diffs, small: now.small, failures };
+}
+
+/** Appends `messages` to the file the workflow reads after it has written the description (`$MEASURE_FAILURES`), and to stderr. A no-op for none; without the variable (a run by hand) they only go to stderr. */
+export function reportMeasureFailures(messages, file = process.env.MEASURE_FAILURES) {
+  if (!messages.length) return;
+  for (const m of messages) console.error(`measure: ${m}`);
+  if (file) appendFileSync(file, messages.map((m) => `${m}\n`).join(""));
+}
+
+/** The differences of a pair as one table row of `columns` cells, on the pair's own line. `measure` is measureFailures' answer (diffs with a status); "" without any. */
 function measureRow({ diffs, small }, columns) {
   if (!diffs.length && !small) return "";
   const n = diffs.length;
-  const rows = diffs.slice(0, MAX_TABLE_ROWS).map((d) => `<tr><td>${d.index === undefined ? d.role : `${d.role} #${d.index + 1}`}</td><td>${d.prop}</td><td>${d.app}</td><td>${d.design}</td></tr>`).join("");
-  const more = n > MAX_TABLE_ROWS ? `<p>${n - MAX_TABLE_ROWS} more in the measure file</p>` : "";
-  const table = n ? `<table><tr><th>Element</th><th>Property</th><th>App</th><th>Design</th></tr>${rows}</table>${more}` : "";
+  const status = (d) => (d.status === "exempt" ? `exempt (${d.ticket})` : d.status === "on-main" ? "on main" : (d.status ?? ""));
+  const rows = diffs.slice(0, MAX_TABLE_ROWS).map((d) => `<tr><td>${nameOf(d)}</td><td>${d.prop}</td><td>${d.app}</td><td>${d.design}</td><td>${d.main ?? ""}</td><td>${status(d)}</td></tr>`).join("");
+  const more = n > MAX_TABLE_ROWS ? `<p>${n - MAX_TABLE_ROWS} more in the check's log</p>` : "";
+  const table = n ? `<table><tr><th>Element</th><th>Property</th><th>App</th><th>Design</th><th>Main</th><th>Status</th></tr>${rows}</table>${more}` : "";
   return `<tr><td colspan="${columns}"><details><summary>${n} difference${n === 1 ? "" : "s"} over 4px, ${small} smaller</summary>${table}</details></td></tr>`;
 }
 
@@ -245,7 +291,7 @@ export async function outline(page, boxes) {
   }, boxes);
 }
 
-/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name" (a row's caption follows its name). `measure` is compareBoxes' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
+/** One HTML table per heading with Before, After and Artboard side by side. `images` is { Mobile: [{ route, caption?, before?, after, design?, note?, measure? }] } with URLs. A column shows only when some row of the heading defines its field (`before`, `design`); `before: null` prints `note` (default "new screen"), `design: null` prints "no artboard". `caption` follows the route in the row above the images. `budget` is the most characters of one heading's table: rows that would pass it are left out and the table ends, on the same line, with "N more states not shown: Name, Name" (a row's caption follows its name). `measure` is measureFailures' answer and adds a collapsed table of the differences under the pair. One line per heading, so withScreenshots drops it whole on a re-run: the details stay on that line. */
 export function pairsMarkdown(images, budget = Infinity) {
   return Object.fromEntries(
     Object.entries(images).map(([heading, rows]) => {

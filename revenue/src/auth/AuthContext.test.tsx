@@ -33,13 +33,6 @@ function setup() {
 }
 
 describe("AuthProvider", () => {
-  it("fails and saves nothing when sign-in returns no refresh token", async () => {
-    cognito.mockResolvedValue({ kind: "ok", tokens: { idToken: "id", expiresInSeconds: 3600 } });
-    const { session, seen } = setup();
-    expect(await seen.auth!.signIn("a@b.c", "pw")).toEqual({ kind: "error" });
-    expect(session.load()).toBeNull();
-  });
-
   it("saves the session with its expiry and flips signedIn", async () => {
     cognito.mockResolvedValue({ kind: "ok", tokens: { idToken: "id", refreshToken: "r", expiresInSeconds: 60 } });
     const { session, seen } = setup();

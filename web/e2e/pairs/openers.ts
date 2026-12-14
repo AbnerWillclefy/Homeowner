@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ptBR } from "../../src/shared/i18n/catalogs/pt-BR";
+import { CONFIRMATION_CODE } from "../mocks/cognito";
 import type { State } from "./screens";
 
 // Each opener takes the loaded screen to its state, by role and by the pt-BR catalog's own words, so a reworded
@@ -59,6 +60,92 @@ async function openHistory(page: Page): Promise<void> {
   await opened(page);
 }
 
+/** Ana's open Task in "Dos outros": its row opens the Task's Sheet. */
+async function openOthersTask(page: Page): Promise<void> {
+  await page.getByRole("listitem").filter({ hasText: "Lavar a louça" }).getByRole("button").first().click();
+  await opened(page);
+}
+
+/** The Task's ⋯ menu, and its "Registrar conclusão": the Sheet's "Quem fez?" step. */
+async function openWhoDidIt(page: Page): Promise<void> {
+  await openOthersTask(page);
+  await page.getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].split("{")[0]}`) }).click();
+  await page.getByRole("menuitem", { name: ptBR["dayplan.action.markDone"], exact: true }).click();
+  await dialog(page).getByRole("heading", { name: ptBR["dayplan.markDone.who"] }).waitFor();
+  await opened(page);
+}
+
+/** "Salvar" in "Quem fez?": back on the Task's step, with what happened in the footer. */
+async function saveWhoDidIt(page: Page): Promise<void> {
+  await button(page, ptBR["dayplan.markDone.save"]).click();
+  await dialog(page).getByRole("heading", { name: "Lavar a louça" }).waitFor();
+  await opened(page);
+}
+
+const completion = (choreId: string, choreName: string) => ({ kind: "record", choreId, choreName, on: "2030-01-15", people: [["resident-1"]] });
+/** VoiceSheet.dc.html's main sentence and its three actions. */
+const SPOKEN = "Dobrei a roupa e lavei a louça, e não vou tirar o lixo hoje.";
+const THREE = [
+  completion("roupa", "Dobrar a roupa"),
+  completion("louca", "Lavar a louça"),
+  { kind: "refuse", taskId: "task-lixo", choreName: "Tirar o lixo", request: { method: "POST", path: "/home/tasks/task-lixo/refuse" } },
+];
+
+/** Opens the voice Sheet with a microphone that hears `words` at once, or fails with the browser's `error`. The page's own recognition hears nothing. */
+async function speak(page: Page, heard: { words: string } | { error: string }): Promise<void> {
+  await page.evaluate((said) => {
+    class Heard {
+      lang = "";
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          if ("error" in said) return this.onerror?.(said);
+          this.onresult?.({ results: [[{ transcript: said.words }]] });
+          this.onend?.();
+        });
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Heard, webkitSpeechRecognition: Heard });
+  }, heard);
+  await button(page, ptBR["voice.mic"]).click();
+}
+
+/** Answers the next interpret calls, as the API would. */
+const answer = (page: Page, status: number, body: unknown) =>
+  page.route("**/home/voice/interpret", (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
+
+/** The voice Sheet's reply to `words`: these actions, with the footer's "Falar de novo" in. */
+const replied = (words: string, actions: unknown[], extra: { status?: string; notUnderstood?: string[] } = {}) => async (page: Page) => {
+  await answer(page, 200, { status: "ok", actions, remaining: 4, ...extra });
+  await speak(page, { words });
+  await button(page, ptBR["voice.again"]).waitFor();
+  await opened(page);
+};
+
+/** "Aplicar agora · 3": the countdown is running, so the button says now. */
+const apply = (page: Page) => button(page, ptBR["voice.now"].replace("{count}", "3")).click();
+
+/** Holds the time the countdown reads (`performance.now`) where it stands, so every shot shows the same seconds and nothing is ever applied. The page's other timers keep running, which axe and the shot need. */
+const freeze = (page: Page) =>
+  page.evaluate(() => {
+    const now = performance.now();
+    performance.now = () => now;
+  });
+
+const record = (choreId: string, choreName: string, on: string, people: string[][], extra: object = {}) => ({ kind: "record", choreId, choreName, on, people, heldBy: [], alreadyRecorded: false, ...extra });
+const TODAY_ISO = "2030-01-15";
+const YESTERDAY = "2030-01-14";
+
+/** A reply with the countdown running, frozen. */
+const counting = (words: string, actions: unknown[]) => async (page: Page) => {
+  await replied(words, actions)(page);
+  await freeze(page);
+};
+
 /** The Corrigir conclusão Sheet of one entry of the open Histórico. */
 async function openEdit(page: Page, chore: string): Promise<void> {
   await dialog(page).getByRole("button", { name: new RegExp(`^${chore}`) }).click();
@@ -72,13 +159,74 @@ async function choreFilter(page: Page): Promise<void> {
   await page.getByRole("option", { name: "Lavar a louça" }).click();
 }
 
-/** The Chores screen's "+" menu, then "Do Catálogo": the Catalog's questions. */
-async function questions(page: Page): Promise<void> {
-  await button(page, ptBR["chores.add"]).click();
-  // On a phone the menu is a drawer of buttons, on a desktop a menu of menuitems.
-  await page.getByRole("menuitem", { name: ptBR["chores.menu.catalog"] }).or(dialog(page).getByRole("button", { name: ptBR["chores.menu.catalog"] })).click();
-  await opened(page);
+/** The Catalog page's counter that adds one: named by the catalog, as the screen reader hears it. */
+const more = (page: Page, label: string) => button(page, ptBR["catalog.counter.more"].replace("{label}", label));
+
+/** Answers a request of the app with `status` and `body`. */
+const reply = (page: Page, url: string, status: number, body: unknown) =>
+  page.route(url, (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
+
+/** The questions with "Sugerir afazeres" pressed, then `waiting` for what the press shows. */
+async function suggested(page: Page, waiting: string): Promise<void> {
+  await button(page, ptBR["catalog.questions.submit"]).click();
+  await page.getByText(waiting).waitFor();
 }
+
+/** A suggested Chore of the review: one plain row (no demands, so its caption stays one line). */
+const proposal = (catalogId: string, category: string, intervalDays: number, baseEffort: number, instance: number | null = null) => ({
+  catalogId,
+  instance,
+  name: catalogId,
+  category,
+  demands: [],
+  baseEffort,
+  importance: "normal",
+  people: 1,
+  intervalDays,
+  allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
+  buildsUp: false,
+});
+
+/** The CatalogReview artboard's groups and rows: 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
+const ARTBOARD_PROPOSALS = [
+  proposal("wash_dishes", "kitchen", 1, 2),
+  proposal("clean_fridge", "kitchen", 3, 3),
+  proposal("clean_oven", "kitchen", 30, 4),
+  proposal("clean_bathroom", "bathroom", 7, 2, 1),
+  proposal("clean_bathroom", "bathroom", 7, 4, 2),
+  proposal("change_bed_linen", "bedroom", 7, 3),
+  proposal("clean_litter_box", "pets", 2, 2),
+];
+
+/** The questions answered as they open, then the review of the artboard's suggested Chores. */
+async function review(page: Page): Promise<void> {
+  await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
+  await button(page, ptBR["catalog.questions.submit"]).click();
+  await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
+}
+
+/** "Adicionar N afazeres", pressed. */
+const add = (page: Page) => button(page, /^Adicionar \d+ afazeres$/).click();
+
+/** The review page, with `POST /home/chores` answered by `respond`, then "Adicionar" and `waiting` for what it shows. */
+const saved = (respond: (page: Page) => Promise<unknown>, waiting: string | RegExp) => async (page: Page) => {
+  await review(page);
+  await respond(page);
+  await add(page);
+  await page.getByText(waiting).first().waitFor();
+};
+
+/** Answers only the writes of Chores: the list's own reads go on to the fake. */
+const choreWrites = (page: Page, respond: (count: number) => { status: number; body: unknown } | null) => {
+  let count = 0;
+  return page.route("**/home/chores", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const answered = respond(++count);
+    return answered ? route.fulfill({ status: answered.status, contentType: "application/json", body: JSON.stringify(answered.body) }) : route.fallback();
+  });
+};
+
+const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "out_of_range" } } };
 
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "check-in": opened,
@@ -92,12 +240,121 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await page.locator("article h3 button").first().click();
     await opened(page);
   },
+  // The ⋯ menu open, as the artboard draws it.
+  "other-menu": async (page) => {
+    await openOthersTask(page);
+    await page.getByRole("button", { name: new RegExp(`^${ptBR["dayplan.task.menu"].split("{")[0]}`) }).click();
+    // The open menu hides the Sheet behind it from the accessibility tree, so `opened` cannot see the dialog: wait for the item, then for the Sheet to stop.
+    await page.getByRole("menuitem", { name: ptBR["dayplan.action.markDone"], exact: true }).waitFor();
+    await page.evaluate(settle);
+  },
+  "other-picker": openWhoDidIt,
+  // Bia is unchecked: one of the two the Chore takes, so Salvar waits and says so.
+  "other-picker-blocked": async (page) => {
+    await openWhoDidIt(page);
+    await dialog(page).getByRole("checkbox", { name: /^Bia/ }).click();
+    await dialog(page).getByText(ptBR["dayplan.markDone.more"].replace("{n}", "1")).waitFor();
+    await opened(page);
+  },
+  "other-done": async (page) => {
+    await openWhoDidIt(page);
+    await saveWhoDidIt(page);
+  },
+  // The record route answers already_recorded, as when someone else got there first.
+  "other-error": async (page) => {
+    await page.route("**/home/chores/*/completions", (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "already_recorded" }) }));
+    await openWhoDidIt(page);
+    await saveWhoDidIt(page);
+  },
   streak: async (page) => {
     await button(page, /^Sequência: /).click();
     await opened(page);
   },
   voice: async (page) => {
     await button(page, ptBR["voice.mic"]).click();
+    await opened(page);
+  },
+  "voice-interpreting": async (page) => {
+    await page.route("**/home/voice/interpret", () => {}); // never answered
+    await speak(page, { words: SPOKEN });
+    await dialog(page).getByText(SPOKEN).waitFor();
+    await opened(page);
+  },
+  "voice-running": counting(SPOKEN, THREE),
+  "voice-paused": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await dialog(page).getByText("Dobrar a roupa", { exact: false }).first().click();
+    await button(page, ptBR["voice.resume"]).waitFor();
+    await page.mouse.move(0, 0);
+    await opened(page);
+  },
+  "voice-stopped": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await button(page, ptBR["voice.cancel"]).click();
+    await dialog(page).getByText(ptBR["voice.timer.stoppedNote"]).waitFor();
+    await opened(page);
+  },
+  "voice-confirm-setting": async (page) => {
+    await page.evaluate(() => localStorage.setItem("homeowner.voiceConfirm", "on"));
+    await replied(SPOKEN, THREE)(page);
+  },
+  "voice-pick-chore": replied("Lavei a roupa.", [
+    { kind: "choice", candidates: [record("lavar", "Lavar a roupa", TODAY_ISO, [["resident-1"]], { lastDone: "2030-01-12" }), record("louca", "Lavar a louça", TODAY_ISO, [["resident-1"]], { lastDone: "2030-01-14" })] },
+  ]),
+  "voice-pick-task": replied("Limpei o banheiro.", [
+    {
+      kind: "choice",
+      candidates: [
+        { kind: "accept", taskId: "task-hoje", choreName: "Limpar o banheiro", openedOn: TODAY_ISO },
+        { kind: "accept", taskId: "task-antes", choreName: "Limpar o banheiro", openedOn: "2030-01-13" },
+      ],
+    },
+  ]),
+  "voice-partial": replied("Dobrei a roupa e passei a cozinha inteira.", [record("roupa", "Dobrar a roupa", TODAY_ISO, [["resident-1"]])], { status: "partial", notUnderstood: ["passei a cozinha inteira"] }),
+  "voice-pick-person": replied("Passei o aspirador com alguém.", [record("aspirar", "Aspirar a sala", TODAY_ISO, [["resident-1", "resident-2"]])]),
+  "voice-recorded": counting("Dobrei a roupa e lavei a louça.", [record("roupa", "Dobrar a roupa", TODAY_ISO, [["resident-1"]]), record("louca", "Lavar a louça", YESTERDAY, [["resident-1"]], { alreadyRecorded: true })]),
+  "voice-past-day": counting("Ontem eu dobrei a roupa.", [record("roupa", "Dobrar a roupa", YESTERDAY, [["resident-1"]])]),
+  "voice-held-by": counting("Limpei a caixa de areia.", [record("areia", "Limpar a caixa de areia", TODAY_ISO, [["resident-1"]], { heldBy: ["resident-2"] })]),
+  "voice-others": counting("A Ana regou as plantas.", [record("plantas", "Regar as plantas", TODAY_ISO, [["resident-2"]])]),
+  "voice-together": counting("Anteontem a Ana e o Abner limparam a caixa de areia, que estava com a Ana.", [record("areia", "Limpar a caixa de areia", "2030-01-13", [["resident-2"], ["resident-1"]], { heldBy: ["resident-2"] })]),
+  "voice-chore": replied("Cria o Afazer regar as plantas, toda semana.", [
+    {
+      kind: "create_chore",
+      choreName: "Regar as plantas",
+      request: { method: "POST", path: "/home/chores", body: { name: "Regar as plantas", category: "outdoor", demands: [], baseEffort: 2, importance: "normal", people: 1, intervalDays: 7, allowedWeekdays: [], buildsUp: false } },
+    },
+  ]),
+  "voice-applying": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await page.route("**/home/chores/*/completions", () => {}); // never answered
+    await apply(page);
+    await button(page, ptBR["voice.applying"]).waitFor();
+    await opened(page);
+  },
+  // The second is refused, so the card shows a done row, a failed one with its reason and a done one.
+  "voice-results": async (page) => {
+    await replied(SPOKEN, THREE)(page);
+    await page.route("**/home/chores/louca/completions", (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "before_last_completion" }) }));
+    await apply(page);
+    await dialog(page).getByText(ptBR["voice.results.restart"]).waitFor();
+    await page.mouse.move(0, 0); // off "Fechar", which took the place of "Aplicar"
+    await opened(page);
+  },
+  "voice-error-model": async (page) => {
+    await answer(page, 504, { error: "timeout" });
+    await speak(page, { words: SPOKEN });
+    await dialog(page).getByText(ptBR["voice.failed"]).waitFor();
+    await opened(page);
+  },
+  "voice-error-limit": async (page) => {
+    await answer(page, 429, { error: "voice_daily_limit" });
+    await speak(page, { words: SPOKEN });
+    await dialog(page).getByText(ptBR["voice.limit"]).waitFor();
+    await opened(page);
+  },
+  "voice-error-device": async (page) => {
+    await speak(page, { error: "not-allowed" });
+    await dialog(page).getByText(ptBR["voice.permission"]).waitFor();
     await opened(page);
   },
   "invite-rating": join,
@@ -115,6 +372,10 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "me-restrictions": row(ptBR["profile.restrictions.heading"]),
   "me-appearance": row(ptBR["settings.appearanceLanguage.label"]),
   "me-account": row(ptBR["me.account.title"]),
+  "me-voice-confirm": async (page) => {
+    await page.getByRole("switch", { name: ptBR["settings.voiceConfirm.label"] }).click();
+    await page.mouse.move(0, 0);
+  },
   "invite-sheet": async (page) => {
     await button(page, new RegExp(`^${ptBR["invite.share.heading"]}`)).click();
     await opened(page);
@@ -159,21 +420,55 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await opened(page);
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
-  // The artboard is step 2 with the rule error: ask for the code, type it and a weak password, and save.
+  // The artboard is step 2 mid-typing: the code in, a password meeting some rules on the checklist, no error yet.
   "forgot-code": async (page) => {
     await page.getByLabel(ptBR["signIn.emailLabel"]).fill("ana@example.test");
     await button(page, ptBR["forgot.send"]).click();
     await page.getByLabel(ptBR["confirm.codeLabel"]).fill("193027");
     await page.getByLabel(ptBR["forgot.newPasswordLabel"], { exact: true }).fill("casa");
-    await button(page, ptBR["forgot.submit"]).click();
-    await page.getByRole("alert").filter({ hasText: ptBR["forgot.weakPassword"].replace("{rules}", "") }).waitFor();
   },
-  "catalog-questions": questions,
-  "catalog-review": async (page) => {
-    await questions(page);
-    await dialog(page).getByRole("button", { name: ptBR["catalog.questions.submit"], exact: true }).click();
-    await dialog(page).getByRole("heading", { name: ptBR["catalog.review.heading"] }).waitFor();
+  // The Catalog is a page: each opener waits for the words its state shows, not for a dialog.
+  "catalog-questions-offline": async (page) => {
+    await page.route("**/catalog/proposals", (route) => route.abort("internetdisconnected"));
+    await suggested(page, ptBR["catalog.questions.offline"]);
+  },
+  "catalog-questions-error": async (page) => {
+    await reply(page, "**/catalog/proposals", 500, { error: "internal error" });
+    await suggested(page, ptBR["catalog.questions.error"]);
+  },
+  "catalog-questions-invalid": async (page) => {
+    await reply(page, "**/catalog/proposals", 400, { fields: { "rooms.kitchens": "out_of_range", "collection.trash": "invalid" } });
+    await suggested(page, ptBR["catalog.questions.invalid"]);
+  },
+  // A suggestion unchecked, back to the questions, one more bedroom, and suggest again: the answers changed over a changed list.
+  "catalog-questions-confirm": async (page) => {
+    await review(page);
+    await page.getByRole("checkbox").first().click();
+    await button(page, ptBR["catalog.review.back"]).click();
+    await more(page, ptBR["catalog.rooms.bedrooms"]).click();
+    await button(page, ptBR["catalog.questions.submit"]).click();
     await opened(page);
+  },
+  "catalog-review": review,
+  "catalog-review-saved": saved(async () => {}, /adicionados\. Ver lista$/),
+  "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
+  "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
+  // As the artboard: the first 4 save, the 5th (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
+  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 4\./),
+  "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
+  "catalog-review-empty": async (page) => {
+    await reply(page, "**/catalog/proposals", 200, { proposals: [] });
+    await button(page, ptBR["catalog.questions.submit"]).click();
+    await page.getByText(ptBR["catalog.review.empty"]).waitFor();
+  },
+  // The Cognito fake knows only users that signed up, so go through the form: sign up, then confirm with the fake's code.
+  "confirm-done": async (page) => {
+    await page.getByLabel(ptBR["signUp.emailLabel"]).fill("ana@example.test");
+    await page.getByLabel(ptBR["signUp.passwordLabel"], { exact: true }).fill("Casalimpa7x1");
+    await button(page, ptBR["signUp.submit"]).click();
+    await page.getByLabel(ptBR["confirm.codeLabel"]).fill(CONFIRMATION_CODE);
+    await button(page, ptBR["confirm.submit"]).click();
+    await page.getByRole("heading", { level: 1, name: ptBR["confirm.done.heading"] }).waitFor();
   },
   "confirm-email": async (page) => {
     await page.evaluate(() => {

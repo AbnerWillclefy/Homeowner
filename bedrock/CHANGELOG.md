@@ -4,6 +4,16 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `SegmentedControl` and `MultiSegmentedControl` take `compact` (items stay 32px on a phone, 42px overall with a 48px hit area, as the Catalog's artboards draw them inside a Card) and `SectionHeading` takes `leading` (a tile before the title, inside the heading's row) (#1142).
+
+- Core: `Stepper` (`Counter`) takes `showLabel` (the label at the start of a full-width 48px row, still the group's one name), `Checkbox` takes `caption` (a muted second line read with the label, wrapped) and `MultiSegmentedControl` is new: a `SegmentedControl` where any number of options is pressed, for the weekdays of the Catalog's collection questions (#1142).
+
+- Core: `BottomBar` pads 8px on top and at the sides and `max(24px, 16px + safe area)` at the bottom, as the artboards draw it (81px with no safe area, it was 65px). Revenue and web both follow (#1129).
+
+- Core: `EntryLayout` takes `overline` (a line in the accent above the title) and `hero` (`tall`, `medium` or `short`, the phone hero's height, default `medium` 320px), rounds its hero 24px (it was square: `rounded-3xl` is not on the scale), top-aligns the panel on a phone and draws no focus ring on the `<h1>` it focuses. `Input` draws `icon` together with `end` (#1079).
+
+- Core: new `EntryLayout` (`data-slot="entry-layout"`): the page of the sign-in, sign-up and confirmation screens, with an illustration slot, title, subtitle, footer, an optional `stepKey` (a step transition behind `motion-safe:`, and focus on the new `<h1>`) and `celebrate` (a check badge). New tokens `entry-accent`, `entry-accent-soft` and `on-entry-accent`, defaulting to the brand colours, for an app to override. Core also exports `contrastRatio` (#1077).
+
 - Finance: `ListRow` bleeds 8px past its list on each side (−8px margin, 8px padding), like `.br-listrow`, so its hover reaches past the content. On a row with an `action` the wrapper bleeds and the button lines up with the list's edge. The end column stacks with a 4px gap. The container needs at least 8px of inline padding (#1047).
 
 - Core: `PageHeader` takes `back` (a control before the title in the same row; `shrink-0` is the caller's), for a phone's back link (#862).

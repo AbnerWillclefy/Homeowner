@@ -1,17 +1,24 @@
 import type { Proposal } from "../api/api";
-import type { ChoreInput, ChoreWire, SaveChoreResult } from "../../chores/api/api";
+import type { ChoreInput, ChoreWire } from "../../chores/api/api";
 import type { FieldCodes } from "../../home/api/api";
 import type { Translate } from "../../../shared/i18n";
 import { formFromChore, toChoreInput, type ChoreFormState } from "../../chores/logic/form";
 import { catalogName } from "./name";
 
-/** A suggested Chore under review. Edits and removals are local until the Home is created. */
+/** A suggested Chore under review. Unchecking is local; only the checked ones are created. */
 export interface ReviewItem {
-  /** Stable for the life of the review, so an edit or a removal never confuses one item for another. */
+  /** Stable for the life of the review, so a toggle never confuses one item for another. */
   key: number;
   catalogId: string;
   instance: number | null;
   form: ChoreFormState;
+  /** Whether the Resident keeps it; the Chore is created only when it is. */
+  checked: boolean;
+}
+
+/** The items the Resident kept, in list order. */
+export function checkedItems(items: readonly ReviewItem[]): ReviewItem[] {
+  return items.filter((item) => item.checked);
 }
 
 /** The review list for the proposals, with each name built in the app's language. */
@@ -20,6 +27,7 @@ export function itemsFromProposals(proposals: readonly Proposal[], t: Translate)
     key,
     catalogId: proposal.catalogId,
     instance: proposal.instance,
+    checked: true,
     form: {
       ...formFromChore({ id: "", ...proposal }),
       name: catalogName(proposal.catalogId, proposal.instance, proposal.name, t),
@@ -27,31 +35,16 @@ export function itemsFromProposals(proposals: readonly Proposal[], t: Translate)
   }));
 }
 
-/** The API's refusals that still apply after the list changed: an item that was edited or removed has answered its own. */
-export function errorsStillApply(
-  errors: Readonly<Record<number, FieldCodes>>,
-  before: readonly ReviewItem[],
-  after: readonly ReviewItem[],
-): Record<number, FieldCodes> {
-  const kept: Record<number, FieldCodes> = {};
-  for (const item of after) {
-    const old = before.find((b) => b.key === item.key);
-    const itemErrors = errors[item.key];
-    if (old && old.form === item.form && itemErrors) kept[item.key] = itemErrors;
-  }
-  return kept;
-}
-
 export interface Reviewed {
   /** The request body the list was proposed for, as text; null when the list did not come from answers. */
   proposedFor: string | null;
-  /** Whether the Resident has edited or removed anything since. */
+  /** Whether the Resident has unchecked or checked anything since. */
   edited: boolean;
 }
 
 /**
  * What continuing from the questionnaire does. The same answers keep the list as reviewed; changed answers
- * regenerate it, which throws away edits, so that asks first.
+ * regenerate it, which throws away what was unchecked, so that asks first.
  */
 export function afterQuestions(answersKey: string, reviewed: Reviewed | null): "propose" | "confirm" | "review" {
   if (reviewed === null || reviewed.proposedFor === null) return "propose";
@@ -99,13 +92,4 @@ export function splitSaveErrors(fields: FieldCodes, items: readonly ReviewItem[]
     }
   }
   return result;
-}
-
-/**
- * The "save" of an edit during review: nothing is sent, the edit is kept. Only a non-numeric interval is
- * refused here, because the Chore must be shaped like one; every other check is the API's, at creation.
- */
-export function keepLocally(key: string, input: ChoreWire): SaveChoreResult {
-  if (typeof input.intervalDays === "string") return { kind: "invalid", fields: { intervalDays: "invalid" } };
-  return { kind: "ok", chore: { id: key, ...input, intervalDays: input.intervalDays, responsibleResidentId: null } };
 }

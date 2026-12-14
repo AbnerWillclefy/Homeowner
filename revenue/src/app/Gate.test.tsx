@@ -16,13 +16,13 @@ vi.mock("../api/client", () => ({
 
 vi.mock("../domains/settings/api", () => ({ getMonthlyIncome: vi.fn() }));
 
-const gate = (reply: () => Promise<Reply>, locale: "pt-BR" | "en" = "en") => {
+const gate = (reply: () => Promise<Reply>, locale: "pt-BR" | "en" = "en", email: string | null = null) => {
   get.mockImplementation(reply);
   return renderApp(
     <Gate>
       <p>the app</p>
     </Gate>,
-    { locale },
+    { locale, email },
   );
 };
 
@@ -41,16 +41,28 @@ describe("Gate", () => {
 
   it("shows no access on a 403, mounts nothing else, has no link, and signs out from its button", async () => {
     const { auth, container } = gate(async () => ({ status: 403 }), "pt-BR");
-    expect(await screen.findByRole("heading", { name: "Sem acesso" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Seu acesso ainda não foi liberado" })).toBeTruthy();
+    expect(screen.getByText(/o administrador libera/)).toBeTruthy();
     expect(screen.queryByText("the app")).toBeNull();
     expect(container.querySelector("a")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Sair" }));
     expect(auth.signOut).toHaveBeenCalled();
   });
 
-  it("says No access in English", async () => {
+  it("says that the administrator grants access, in English", async () => {
     gate(async () => ({ status: 403 }));
-    expect(await screen.findByRole("heading", { name: "No access" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Your access is not granted yet" })).toBeTruthy();
+    expect(screen.getByText(/the administrator approves/)).toBeTruthy();
+  });
+
+  it("names the signed-in email on no access, and asks again when the button says it was approved", async () => {
+    gate(async () => ({ status: 403 }), "pt-BR", "ana@exemplo.com");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
+    expect(screen.getByText("AN")).toBeTruthy();
+    get.mockImplementation(async () => ({ status: 200 }));
+    await userEvent.click(screen.getByRole("button", { name: "Já liberaram, tentar de novo" }));
+    expect(await screen.findByText("the app")).toBeTruthy();
   });
 
   it("signs out on a 401", async () => {
@@ -62,7 +74,7 @@ describe("Gate", () => {
   it("offers Retry on a 503, not no access", async () => {
     gate(async () => ({ status: 503, data: { error: "finance not configured" } }));
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(screen.queryByText("No access")).toBeNull();
+    expect(screen.queryByText("Your access is not granted yet")).toBeNull();
     expect(screen.queryByText("the app")).toBeNull();
   });
 

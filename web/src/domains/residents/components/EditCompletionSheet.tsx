@@ -1,5 +1,5 @@
-import { Button, Choice, ChoiceGroup, Input, List, Row, Sheet } from "@homeowner/bedrock";
-import { Check, TriangleAlert } from "lucide-react";
+import { Button, Choice, ChoiceGroup, Input, Sheet } from "@homeowner/bedrock";
+import { TriangleAlert } from "lucide-react";
 import { useId, useState, type FormEvent, type RefObject } from "react";
 import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
@@ -10,6 +10,7 @@ import { completionBounds, parsePicked, toLocalInput } from "../logic/completion
 import { correctionBody, residentChoiceProblem, undoBody, type CompletionFields } from "../logic/correction";
 import { moveFailureKey, pickedProblemKey } from "../logic/moveFailures";
 import { Avatar } from "./Avatar";
+import { ResidentChecklist } from "./ResidentChecklist";
 import { ResidentsError } from "./ResidentsError";
 
 /**
@@ -168,7 +169,7 @@ function EditForm({
   );
 }
 
-/** One person: radios, as Bedrock draws a single choice. Two: a list of checkbox rows (Bedrock has no checkbox with a face, so the row is the control). Each row has the face. */
+/** One person: radios, as Bedrock draws a single choice. Two: a checklist of rows (`ResidentChecklist`). */
 function RosterChoice({
   labelledBy,
   describedBy,
@@ -195,28 +196,5 @@ function RosterChoice({
       </ChoiceGroup>
     );
   }
-  // The group wraps the list, so the <ul> keeps its list role and its rows stay list items.
-  return (
-    <div role="group" aria-labelledby={labelledBy} aria-describedby={describedBy}>
-      <List>
-        {residents.map((resident) => {
-          const on = selected.includes(resident.id);
-          return (
-            <Row key={resident.id} asChild leading={<Avatar resident={resident} />} title={nameOf(resident)} trailing={<Box checked={on} />}>
-              <button type="button" role="checkbox" aria-checked={on} onClick={() => onChange(on ? selected.filter((rid) => rid !== resident.id) : [...selected, resident.id])} />
-            </Row>
-          );
-        })}
-      </List>
-    </div>
-  );
-}
-
-/** The box at the end of a Resident's row, drawn as Bedrock's Checkbox; the row's button is the control. */
-function Box({ checked }: { checked: boolean }) {
-  return (
-    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-sm border ${checked ? "border-brand bg-brand text-on-brand" : "border-border-strong bg-surface-sunken"}`}>
-      {checked && <Check className="size-4" strokeWidth={3} />}
-    </span>
-  );
+  return <ResidentChecklist labelledBy={labelledBy} describedBy={describedBy} residents={residents} selected={selected} onChange={onChange} nameOf={nameOf} />;
 }

@@ -20,6 +20,7 @@ type taskRef struct {
 	id, choreID, choreName, relation string
 	people                           int
 	partnerCommitted                 bool
+	openedOn                         string // the window start, YYYY-MM-DD; response only
 }
 
 // taskRefs derives each open Task's relation to the caller from their Day
@@ -41,7 +42,7 @@ func taskRefs(v dayplan.View) []taskRef {
 	add := func(t dayplan.TaskView, rel string) {
 		if !seen[t.ID] {
 			seen[t.ID] = true
-			out = append(out, taskRef{t.ID, t.ChoreID, t.ChoreName, rel, t.People, byPartner[t.ID]})
+			out = append(out, taskRef{t.ID, t.ChoreID, t.ChoreName, rel, t.People, byPartner[t.ID], t.WindowStart})
 		}
 	}
 	for _, t := range v.Mine {
@@ -70,13 +71,11 @@ func taskRefs(v dayplan.View) []taskRef {
 func taskVerb(tool string, t taskRef) string {
 	switch {
 	case t.relation == relProposed && t.partnerCommitted:
-		return map[string]string{toolCommitTask: "accept", toolCompleteTask: "complete"}[tool]
+		return map[string]string{toolCommitTask: "accept"}[tool]
 	case t.relation == relProposed:
-		return map[string]string{toolCommitTask: "accept", toolRefuseTask: "refuse", toolCompleteTask: "complete"}[tool]
-	case t.relation == relCommitted && tool == toolCompleteTask:
-		return "complete"
+		return map[string]string{toolCommitTask: "accept", toolRefuseTask: "refuse"}[tool]
 	case t.relation == relPool && t.people == 1:
-		return map[string]string{toolCommitTask: "take", toolCompleteTask: "complete"}[tool]
+		return map[string]string{toolCommitTask: "take"}[tool]
 	}
 	return ""
 }
@@ -100,7 +99,8 @@ func taskAction(tool string, raw json.RawMessage, byID map[string]taskRef) *Acti
 		done[id] = true
 		if verb := taskVerb(tool, t); verb != "" {
 			found = append(found, Action{Kind: verb, TaskID: t.id, ChoreID: t.choreID, ChoreName: t.choreName,
-				Request: &HTTPRequest{Method: "POST", Path: "/home/tasks/" + t.id + "/" + verb}})
+				OpenedOn: t.openedOn,
+				Request:  &HTTPRequest{Method: "POST", Path: "/home/tasks/" + t.id + "/" + verb}})
 		}
 	}
 	switch len(found) {
@@ -110,4 +110,15 @@ func taskAction(tool string, raw json.RawMessage, byID map[string]taskRef) *Acti
 		return &found[0]
 	}
 	return &Action{Kind: tool, Candidates: found}
+}
+
+// heldBy maps each Chore to the other Residents holding its open Task today.
+func heldBy(v dayplan.View) map[string][]string {
+	out := map[string][]string{}
+	for _, o := range v.Others {
+		for _, t := range o.Tasks {
+			out[t.ChoreID] = append(out[t.ChoreID], o.ResidentID)
+		}
+	}
+	return out
 }

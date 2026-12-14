@@ -123,11 +123,23 @@ func correct(c *apitest.Client, id string, body map[string]any) apitest.Response
 	return c.Do(http.MethodPatch, "/home/completions/"+id, body, nil)
 }
 
+func TestCorrectingResidentsAcceptsMoreThanTheChoreTakes(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	cs := dailyHome(t, app, "a@example.com", "b@example.com")
+	task := doneOn(t, app, cs[0], apitest.MondayAt(9))
+	id := completionOf(t, app, task)
+	apitest.ExpectStatus(t, correct(cs[1], id, map[string]any{"residentIds": []string{ownID(t, cs[0]), ownID(t, cs[1])}}), http.StatusOK)
+	if got := residentsOf(t, app, id); strings.Count(got, ",") != 1 {
+		t.Fatalf("residents = %q, want two", got)
+	}
+}
+
 func TestCorrectingResidentsRejectsWhatIsNotAValidSetAndChangesNothing(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	cs := dailyHome(t, app, "a@example.com", "b@example.com")
-	a, b := ownID(t, cs[0]), ownID(t, cs[1])
+	a := ownID(t, cs[0])
 	outsider := apitest.HomeWithResident(t, app, "other@example.com")
 	task := doneOn(t, app, cs[0], apitest.MondayAt(9))
 	id := completionOf(t, app, task)
@@ -137,12 +149,11 @@ func TestCorrectingResidentsRejectsWhatIsNotAValidSetAndChangesNothing(t *testin
 		ids  []string
 		code string
 	}{
-		"empty":       {[]string{}, "wrong_resident_count"},
-		"two for one": {[]string{a, b}, "wrong_resident_count"},
-		"duplicates":  {[]string{a, a}, "wrong_resident_count"},
-		"unknown":     {[]string{unknownID}, "not_a_resident"},
-		"other home":  {[]string{ownID(t, outsider)}, "not_a_resident"},
-		"malformed":   {[]string{"not-a-uuid"}, "not_a_resident"},
+		"empty":      {[]string{}, "wrong_resident_count"},
+		"duplicates": {[]string{a, a}, "wrong_resident_count"},
+		"unknown":    {[]string{unknownID}, "not_a_resident"},
+		"other home": {[]string{ownID(t, outsider)}, "not_a_resident"},
+		"malformed":  {[]string{"not-a-uuid"}, "not_a_resident"},
 	} {
 		wantMoveError(t, correct(cs[1], id, map[string]any{"residentIds": tc.ids}), http.StatusBadRequest, tc.code)
 		// a valid time next to bad ids: one transaction, neither changes

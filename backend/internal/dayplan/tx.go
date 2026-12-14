@@ -23,7 +23,7 @@ func (p *Planner) inHomeTx(ctx context.Context, homeID string, now time.Time, na
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 
 	clock, err := lockHome(ctx, tx, homeID, now)
 	if err != nil {

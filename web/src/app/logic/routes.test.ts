@@ -3,6 +3,7 @@ import { ONBOARDING_SCREENS } from "../../domains/onboarding/logic/screens";
 import {
   authState,
   confirmNeedsEmail,
+  hasTabBar,
   isShellPath,
   isWelcomePath,
   normalizePath,
@@ -121,6 +122,11 @@ describe("isShellPath", () => {
     expect(isShellPath("/me/edit/?a=1#b")).toBe(true);
   });
 
+  it("accepts the Catalog under Chores", () => {
+    expect(isShellPath("/chores/catalog")).toBe(true);
+    expect(isShellPath("/chores/catalog/?a=1")).toBe(true);
+  });
+
   it.each(["/me/other", "/me/completions", "/finances", "/finances/gastos", "/me/edit/more", "/chores/edit", "/signin", "/welcome/home", "/nope", "/mex"])("rejects %s", (path) => {
     expect(isShellPath(path)).toBe(false);
   });
@@ -164,5 +170,15 @@ describe("the Resident page path", () => {
 
   it("is kept as the wanted path, so a deep link survives sign-in", () => {
     expect(safeWantedPath("/home/residents/abc")).toBe("/home/residents/abc");
+  });
+});
+
+describe("hasTabBar", () => {
+  it.each(["/", "/chores", "/home", "/me", "/home/residents/abc"])("draws the bar on %s", (path) => {
+    expect(hasTabBar(path)).toBe(true);
+  });
+
+  it.each(["/me/edit", "/me/edit/", "/chores/catalog", "/chores/catalog?x=1"])("draws no bar on %s", (path) => {
+    expect(hasTabBar(path)).toBe(false);
   });
 });

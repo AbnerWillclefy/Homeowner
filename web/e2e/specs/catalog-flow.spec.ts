@@ -7,8 +7,8 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
-// What this covers: a Home with no Chores gets suggested Chores from the Chores tab: the Catalog's questions, the
-// review, then one POST /home/chores per kept Chore. A creation that fails is named, and Retry sends only it.
+// What this covers: a Home with no Chores gets suggested Chores from the Chores tab: the Catalog's questions page, the
+// review page, then one POST /home/chores per checked Chore. A creation that fails is named, and Retry sends only it.
 
 test.use({ fakeState: { ...signedInResident(), chores: [] } });
 
@@ -24,60 +24,59 @@ test.beforeEach(async ({ page, baseURL, fakeApi }) => {
   await page.getByRole("navigation").getByRole("link").nth(1).click();
   await expect(tabs.chores.empty(page)).toBeVisible();
   await page.getByRole("button", { name: "Suggest Chores" }).click();
-  await expect(page.getByRole("dialog", { name: "Add from the Catalog" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Suggest Chores", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Review your Chores" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "About your Home" })).toBeVisible();
+  await page.getByRole("button", { name: "Suggest Chores", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Suggested Chores" })).toBeVisible();
 });
 
 test("the questions, the review and saving create the suggested Chores", async ({ page, fakeApi }) => {
-  const dialog = page.getByRole("dialog");
-  for (const name of PROPOSED) await expect(dialog.getByText(name, { exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: "Add 4 Chores" }).click();
+  for (const name of PROPOSED) await expect(page.getByRole("checkbox", { name, checked: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add 4 Chores" }).click();
 
-  await expect(dialog).toHaveCount(0);
+  await page.getByRole("link", { name: "4 Chores added. See the list" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Chores" })).toBeVisible();
   for (const name of PROPOSED) await expect(tabs.chores.chore(page, name)).toBeVisible();
   expect(posts(fakeApi.requests)).toHaveLength(4);
   expect(posts(fakeApi.requests).map((r) => (r.body as { name: string }).name)).toEqual(PROPOSED);
 });
 
-test("a Chore removed in the review is not created", async ({ page, fakeApi }) => {
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Remove Clean the kitchen" }).click();
-  await dialog.getByRole("button", { name: "Yes, remove" }).click();
-  await dialog.getByRole("button", { name: "Add 3 Chores" }).click();
-  await expect(dialog).toHaveCount(0);
+test("a Chore unchecked in the review is not created", async ({ page, fakeApi }) => {
+  await page.getByRole("checkbox", { name: "Clean the kitchen" }).click();
+  await page.getByRole("button", { name: "Add 3 Chores" }).click();
+  await page.getByRole("link", { name: "3 Chores added. See the list" }).click();
   await expect(tabs.chores.chore(page, "Clean the kitchen")).toHaveCount(0);
   expect(posts(fakeApi.requests)).toHaveLength(3);
 });
 
-test("when one creation fails, the message names it and Retry creates only that one", async ({ page, fakeApi }) => {
+test("when one creation fails, the page names it and Retry creates only that one", async ({ page, fakeApi }) => {
   // The first POST fails; the other three save.
   fakeApi.override("POST /home/chores", { status: 500, body: { error: "internal error" } }, { once: true });
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Add 4 Chores" }).click();
+  await page.getByRole("button", { name: "Add 4 Chores" }).click();
 
-  await expect(dialog.getByRole("alert").filter({ hasText: "1 Chore was not saved: Change the bed linen." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "We added 3. 1 is left: Change the bed linen." })).toBeVisible();
   // Only the one that failed is left to retry.
-  await expect(dialog.getByText("Clean the bathroom", { exact: true })).toHaveCount(0);
-  // Going back would propose the saved Chores again.
-  await expect(dialog.getByRole("button", { name: "Back" })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "Clean the bathroom" })).toHaveCount(0);
+  // Going back would propose the saved Chores again, so the way back leads to Chores.
+  await expect(page.getByRole("button", { name: "Questions" })).toHaveCount(0);
   expect(posts(fakeApi.requests)).toHaveLength(4);
 
-  await dialog.getByRole("button", { name: "Try again" }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("4 Chores added.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("link", { name: "4 Chores added. See the list" })).toBeVisible();
   expect(posts(fakeApi.requests)).toHaveLength(5);
   expect(posts(fakeApi.requests).map((r) => (r.body as { name: string }).name).slice(4)).toEqual(["Change the bed linen"]);
+  await page.getByRole("link", { name: "4 Chores added. See the list" }).click();
   for (const name of PROPOSED) await expect(tabs.chores.chore(page, name)).toBeVisible();
   expect(fakeApi.state.chores.map((c) => c.name).sort()).toEqual([...PROPOSED].sort());
 });
 
-test("when every creation is refused, the review says so and nothing is added", async ({ page, fakeApi }) => {
+test("when every creation is refused, the page says so, and unchecking them lets the rest be saved", async ({ page, fakeApi }) => {
   fakeApi.override("POST /home/chores", fieldErrors({ name: "required" }));
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Add 4 Chores" }).click();
+  await page.getByRole("button", { name: "Add 4 Chores" }).click();
 
-  await expect(dialog.getByRole("alert").filter({ hasText: "No Chore was saved. Fix the ones marked and try again." })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Back" })).toBeEnabled();
+  await expect(page.getByRole("alert").filter({ hasText: "Some Chores were not accepted. Uncheck them to add the rest." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Questions" })).toBeEnabled();
   expect(fakeApi.state.chores).toHaveLength(0);
+
+  for (const name of PROPOSED.slice(1)) await page.getByRole("checkbox", { name }).click();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled();
 });

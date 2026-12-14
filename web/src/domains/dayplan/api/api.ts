@@ -300,6 +300,43 @@ export const takeTask = (id: string) => post(taskPath(id, "take"));
 /** Records the Completion of one of the caller's Tasks. */
 export const completeTask = (id: string, options?: KeepAlive) => post(taskPath(id, "complete"), options);
 
+/** The 400 codes `POST /home/chores/{id}/completions` refuses with (backend/internal/dayplan/handler_actions.go). */
+const RECORD_INVALID = ["invalid_on", "in_future", "too_old", "wrong_resident_count", "not_a_resident"] as const;
+/** Its 409 codes: the Chore is already recorded that day, a later Completion exists, or a one-off Chore is done. */
+const RECORD_CONFLICTS = ["already_recorded", "before_last_completion", "already_done"] as const;
+
+export type RecordResult =
+  | { kind: "ok"; completionId: string }
+  | { kind: "conflict"; code: (typeof RECORD_CONFLICTS)[number] }
+  | { kind: "invalid"; code: (typeof RECORD_INVALID)[number] }
+  /** 404: the Chore is not in the Home. */
+  | { kind: "none" }
+  | Failure;
+
+const known = <T extends readonly string[]>(codes: T, code: string | null): code is T[number] => codes.some((c) => c === code);
+
+/**
+ * Records a Completion of a Chore on `on` ("YYYY-MM-DD", the Home's day) by the named Residents, whoever holds
+ * its Task. It sends at once and has nothing to undo: it is corrected from the Home history. A code the app does
+ * not know, or a 201 without its id, is an error.
+ */
+export async function recordCompletion(choreId: string, body: { on: string; residentIds: string[] }): Promise<RecordResult> {
+  try {
+    const result = await authedRequest({ url: `/home/chores/${encodeURIComponent(choreId)}/completions`, method: "POST", data: body });
+    if (result.kind === "not-signed-in") return result;
+    const { response } = result;
+    const code = errorCode(response);
+    if (response.status === 404) return { kind: "none" };
+    if (response.status === 400) return known(RECORD_INVALID, code) ? { kind: "invalid", code } : { kind: "error" };
+    if (response.status === 409) return known(RECORD_CONFLICTS, code) ? { kind: "conflict", code } : { kind: "error" };
+    if (response.status !== 201) return { kind: "error" };
+    const id = isRecord(response.data) ? response.data.completionId : undefined;
+    return typeof id === "string" && id !== "" ? { kind: "ok", completionId: id } : { kind: "error" };
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
 /** A read: a 409 is not something a read can get, so it counts as an error. */
 async function dayPlanCall(path: string, init?: AxiosRequestConfig): Promise<DayPlanResult> {
   const result = await send(path, init);

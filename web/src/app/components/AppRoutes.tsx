@@ -7,13 +7,14 @@ import { Guard } from "./Guard";
 import { LazyPage } from "./LazyPage";
 import { MeEditFallback, MeFallback, ResidentFallback } from "./lazyFallbacks";
 import { TodayPage } from "./pages";
-import { CHORES_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, HOME_PATH, INVITE_PATH, ME_EDIT_PATH, ME_PATH, RESIDENT_PATH, SIGN_IN_PATH, SIGN_UP_PATH, TODAY_PATH, WELCOME_PREFIX } from "../logic/routes";
+import { CHORES_CATALOG_PATH, CHORES_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, HOME_PATH, INVITE_PATH, ME_EDIT_PATH, ME_PATH, RESIDENT_PATH, SIGN_IN_PATH, SIGN_UP_PATH, TODAY_PATH, WELCOME_PREFIX } from "../logic/routes";
 import { Shell } from "./Shell";
 import { WelcomeLayout } from "./WelcomeLayout";
 
 // Every screen but Today loads on demand. Declared at module level: a lazy() inside a component would be a new
 // component type on every render and remount the screen.
 const ChoresPage = lazyNamed(() => import("./pages/ChoresPage"), "ChoresPage");
+const CatalogPage = lazyNamed(() => import("../../domains/catalog/components/CatalogPage"), "CatalogPage");
 const HomePage = lazyNamed(() => import("./pages/HomePage"), "HomePage");
 const ResidentRoute = lazyNamed(() => import("./pages/ResidentRoute"), "ResidentRoute");
 const MePage = lazyNamed(() => import("./pages/MePage"), "MePage");
@@ -45,6 +46,14 @@ export function AppRoutes() {
             element={
               <LazyPage key="chores" message="chores.loading" skeleton={<ChoresPageSkeleton />}>
                 <ChoresPage />
+              </LazyPage>
+            }
+          />
+          <Route
+            path={CHORES_CATALOG_PATH}
+            element={
+              <LazyPage key="catalog" message="chores.loading" skeleton={<ChoresPageSkeleton />}>
+                <CatalogPage />
               </LazyPage>
             }
           />

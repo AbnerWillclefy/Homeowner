@@ -115,12 +115,12 @@ and spacing, `@theme static` for radius, easing and `font-sans`, breakpoints, an
 utilities. `src/tokens.test.ts` checks that every custom property of the spec is declared, and
 that the dark, light and primitive blocks have the spec's exact values (radius, ease and
 `font-sans` excepted, as they moved to `@theme static`). After changing the spec, copy the blocks
-again.
+again. `entry-accent`, `entry-accent-soft` and `on-entry-accent` default to the brand colours; an app overrides them with a primitive in light and dark.
 
 ## CI
 
 `bedrock-check` (`.github/workflows/bedrock-check.yml`) runs on pull requests that touch
-`bedrock/`, the root `package.json` or `package-lock.json`: `npm ci`, typecheck, tests, and the
+`bedrock/`, the root `package.json` or `package-lock.json`: `npm ci`, typecheck, lint, tests, and the
 showcase build. When the only UI files a pull request changes are in Bedrock's `src/` or
 `showcase/` and its description lacks screenshots, the `ui-screenshots` check takes the pt-BR
 and English ones itself from the built showcase: each changed section, or the whole page when a

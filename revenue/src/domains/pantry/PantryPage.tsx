@@ -14,6 +14,7 @@ import { ItemSheet } from "./components/ItemSheet";
 import { PantryRows } from "./components/PantryRows";
 import { usePantry } from "./hooks/usePantry";
 import { groupItems } from "./logic/pantry";
+import { BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -96,7 +97,7 @@ export function PantryPage() {
 
         {notice && <Banner tone="danger">{t(notice === "gone" ? "pantry.gone" : "pantry.failed")}</Banner>}
 
-        <div className="grid gap-4 desktop:grid-cols-12 desktop:items-start desktop:gap-6">
+        <div className={`${BODY_GRID} desktop:items-start`}>
           {loading ? (
             <>
               <Card aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-5">

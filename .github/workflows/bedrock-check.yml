@@ -39,5 +39,6 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run typecheck -w @homeowner/bedrock
+      - run: npm run lint -w @homeowner/bedrock
       - run: npm test -w @homeowner/bedrock
       - run: npm run build:showcase -w @homeowner/bedrock

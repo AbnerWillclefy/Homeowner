@@ -41,12 +41,25 @@ test("a Revenue table already in the description survives the web table, and an 
   assert.ok(out.includes("auto-web-new.png"));
 });
 
-test("a pair with differences over 4px carries them into its row and does not fail the check", () => {
-  const measure = { diffs: [{ role: "row", index: 0, prop: "height", app: 72, design: 64 }], small: 2 };
-  const { rows, overflowing } = rowsFrom([row("Main", "/", { measure })], prefix);
-  assert.deepEqual(overflowing, []);
-  assert.deepEqual(rows[0].measure, measure);
+const diff = { role: "row", index: 0, prop: "height", app: 72, design: 64 };
+const measure = { diffs: [diff], small: 2 };
+
+test("a difference main also has is listed in its row and does not fail", () => {
+  const { rows, overflowing, measureFailures } = rowsFrom([row("Main", "/", { measure, before: "b.png", beforeMeasure: measure })], prefix);
+  assert.deepEqual([overflowing, measureFailures], [[], []]);
+  assert.equal(rows[0].measure.diffs[0].status, "on-main");
   assert.match(pairsMarkdown({ "pt-BR": rows })["pt-BR"][0], /1 difference over 4px, 2 smaller/);
+});
+
+test("a difference missing from main's measure fails with its message", () => {
+  const { measureFailures } = rowsFrom([row("Main", "/", { measure, before: "b.png", beforeMeasure: { diffs: [], small: 0 } })], prefix);
+  assert.deepEqual(measureFailures, ["web Main 390: row #1 height app 72 design 64 (new)"]);
+});
+
+test("a screen with no Before (new, or a state main cannot open) is held to the full rule", () => {
+  for (const extra of [{ before: null, note: "new screen" }, { before: null, note: "state not on main", beforeMeasure: measure }, {}]) {
+    assert.equal(rowsFrom([row("Main", "/", { measure, ...extra })], prefix).measureFailures.length, 1, JSON.stringify(extra));
+  }
 });
 
 const v = (impact) => ({ id: "color-contrast", impact, targets: [".muted", ".other"] });

@@ -25,7 +25,7 @@ func RefreshStatementTimeout(ctx context.Context, db *pgxpool.Pool, homeID strin
 	if err != nil {
 		return "", "", err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck // a no-op after Commit
 	if local != "" {
 		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '"+local+"'"); err != nil {
 			return "", "", err

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { artboardPath, compareBoxes, heightFailures, leftoversIn, overflowOf, MAX_TABLE_ROWS, pairsMarkdown, roleSelectors, ROLES, serveArtboard, undersized } from "./artboards.mjs";
+import { artboardPath, compareBoxes, heightFailures, leftoversIn, MAX_MEASURE_EXEMPT, MEASURE_EXEMPT, measureBoxes, measureFailures, overflowOf, reportMeasureFailures, MAX_TABLE_ROWS, pairsMarkdown, roleSelectors, ROLES, serveArtboard, undersized } from "./artboards.mjs";
 
 const prefix = "https://example.test/";
 const images = {
@@ -195,7 +195,7 @@ test("roles stay separate: a list box never matches a row box", () => {
 
 test("each role maps a design selector to the data-slot Bedrock sets, and the selectors per side are keyed by role", () => {
   assert.ok(ROLES.length >= 10);
-  assert.ok(ROLES.every(({ role, design, app, bedrock }) => role && design && /^\[data-slot=/.test(app) && typeof bedrock === "boolean"));
+  assert.ok(ROLES.every(({ role, design, app, bedrock }) => role && design && /\[data-slot=/.test(app) && typeof bedrock === "boolean"));
   assert.equal(new Set(ROLES.map((r) => r.role)).size, ROLES.length);
   assert.match(roleSelectors("design").row, /\.hm-item/);
   assert.match(roleSelectors("design").row, /\.br-listrow/);
@@ -203,10 +203,40 @@ test("each role maps a design selector to the data-slot Bedrock sets, and the se
   assert.match(roleSelectors("app").row, /\[data-slot=list-row\]/);
 });
 
+test("the bottom bar is counted only on a page with no scrim", () => {
+  const selector = roleSelectors("app")["bottom-bar"];
+  assert.match(selector, /:not\(:has\(\[data-slot=scrim\]\)\)/);
+  assert.match(selector, /\[data-slot=bottom-bar\]$/);
+});
+
+test("Revenue's page headers and month pickers are measured through their rv-* layout classes", () => {
+  const design = roleSelectors("design");
+  for (const c of [".rv-head", ".rv-phone__head"]) assert.ok(design["page-header"].split(", ").includes(c), c);
+  for (const c of [".rv-period", ".rv-head .rv-tools > .br-btn:has(> .ri-calendar)"]) assert.ok(design.field.split(", ").includes(c), c);
+});
+
+test("a padded .rv-phone__head or .hm-head is measured by its content box, other elements by their border box", () => {
+  const el = (cls, rect) => ({ matches: (s) => s.split(", ").includes(`.${cls}`), checkVisibility: () => true, getClientRects: () => [1], getBoundingClientRect: () => rect });
+  const head = el("rv-phone__head", { left: 0, top: 0, right: 375, bottom: 148, width: 375, height: 148 });
+  const plain = el("rv-head", { left: 0, top: 0, right: 375, bottom: 148, width: 375, height: 148 });
+  const hm = el("hm-head", { left: 0, top: 0, right: 390, bottom: 84, width: 390, height: 84 });
+  globalThis.document = { querySelectorAll: (s) => (s === "head" ? [head] : s === "hm" ? [hm] : [plain]) };
+  globalThis.getComputedStyle = () => ({ paddingLeft: "16px", paddingRight: "16px", paddingTop: "24px", paddingBottom: "8px" });
+  try {
+    const m = measureBoxes({ a: "head", b: "plain", c: "hm" });
+    assert.deepEqual(m.a, [{ x: 16, width: 343, height: 116, gap: null }]);
+    assert.deepEqual(m.b, [{ x: 0, width: 375, height: 148, gap: null }]);
+    assert.deepEqual(m.c, [{ x: 16, width: 358, height: 52, gap: null }]);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.getComputedStyle;
+  }
+});
+
 test("the step-indicator selector matches the markup of the onboarding artboards, and their classes have CSS", () => {
   const selector = roleSelectors("design")["step-indicator"];
   const css = readFileSync(new URL("../../docs/design/bedrock/components/bundle.css", import.meta.url), "utf8");
-  for (const name of ["OnboardHome", "OnboardBaseline", "OnboardRestrictions", "OnboardPreferences", "OnboardReminders", "ForgotPassword"]) {
+  for (const name of ["OnboardHome", "OnboardBaseline", "OnboardRestrictions", "OnboardPreferences", "OnboardReminders"]) {
     const html = readFileSync(new URL(`../../docs/design/homeowner/${name}.dc.html`, import.meta.url), "utf8");
     const classes = selector.match(/\.[\w-]+/g).map((c) => c.slice(1));
     assert.ok(classes.length > 0);
@@ -235,14 +265,14 @@ test("a pair with only small differences says how many, and one with none shows 
   assert.doesNotMatch(pairsMarkdown(images).Mobile[0], /details/);
 });
 
-test("a long table is cut at the cap and says how many are in the measure file", () => {
+test("a long table is cut at the cap and says how many are in the log", () => {
   const diffs = Array.from({ length: MAX_TABLE_ROWS + 7 }, (_, i) => ({ role: "row", index: i, prop: "height", app: 80, design: 64 }));
   const line = pairsMarkdown({ Mobile: [{ ...images.Mobile[0], measure: { diffs, small: 0 } }] }).Mobile[0];
   assert.equal(line.match(/<td>row #/g).length, MAX_TABLE_ROWS);
-  assert.match(line, /7 more in the measure file/);
+  assert.match(line, /7 more in the check's log/);
   assert.match(line, new RegExp(`${MAX_TABLE_ROWS + 7} differences over 4px`));
   const exact = pairsMarkdown({ Mobile: [{ ...images.Mobile[0], measure: { diffs: diffs.slice(0, MAX_TABLE_ROWS), small: 0 } }] }).Mobile[0];
-  assert.doesNotMatch(exact, /more in the measure file/);
+  assert.doesNotMatch(exact, /more in the check's log/);
 });
 
 test("shooting again with differences replaces the whole pair instead of piling up", () => {
@@ -258,4 +288,96 @@ test("the note for rows left out names each state by its caption", () => {
   const rows = ["Empty", "Full"].map((caption) => ({ route: "/goals", caption, after: `${prefix}a.png` }));
   const [line] = pairsMarkdown({ Mobile: rows }, 1).Mobile;
   assert.match(line, /1 more state not shown: \/goals Full/);
+});
+
+// measureFailures: one row per case. `d` builds a compareBoxes answer with the given differences.
+const d = (role, prop, app, design, index = 0) => ({ role, index, prop, app, design });
+const result = (...diffs) => ({ diffs, small: 0 });
+const check = (now, before, exempt = {}) => measureFailures("web Today", now, before, exempt, 390);
+
+test("a difference main does not have is new and fails, naming the route, width, element, property and both values", () => {
+  const { failures, diffs } = check(result(d("row", "height", 72, 64)), result());
+  assert.deepEqual(failures, ["web Today 390: row #1 height app 72 design 64 (new)"]);
+  assert.equal(diffs[0].status, "new");
+});
+
+test("a difference larger than on main is worse and fails, with main's value", () => {
+  const { failures, diffs } = check(result(d("row", "height", 80, 64)), result(d("row", "height", 72, 64)));
+  assert.deepEqual(failures, ["web Today 390: row #1 height app 80 design 64 (main 72)"]);
+  assert.equal(diffs[0].status, "worse");
+});
+
+test("the same difference as on main is listed and does not fail; rounding does not make it worse", () => {
+  for (const app of [72, 72.4]) {
+    const { failures, diffs } = check(result(d("row", "height", app, 64)), result(d("row", "height", 72, 64)));
+    assert.deepEqual(failures, []);
+    assert.deepEqual([diffs[0].status, diffs[0].main], ["on-main", 72]);
+  }
+});
+
+test("a smaller difference than on main passes", () => {
+  const { failures, diffs } = check(result(d("row", "height", 69, 64)), result(d("row", "height", 80, 64)));
+  assert.deepEqual(failures, []);
+  assert.equal(diffs[0].status, "on-main");
+});
+
+test("main's difference is matched by role, index and property, not by value alone", () => {
+  const { failures } = check(result(d("row", "height", 72, 64, 1), d("row", "x", 72, 64, 0)), result(d("row", "height", 72, 64, 0)));
+  assert.equal(failures.length, 2);
+});
+
+test("a count mismatch is new, worse when it grew, and on main when it did not", () => {
+  const count = (app, design) => ({ role: "card", prop: "count", app, design });
+  assert.deepEqual(check(result(count(0, 2)), result()).failures, ["web Today 390: card count app 0 design 2 (new)"]);
+  assert.deepEqual(check(result(count(0, 3)), result(count(0, 2))).failures, ["web Today 390: card count app 0 design 3 (main 0)"]);
+  assert.deepEqual(check(result(count(0, 2)), result(count(0, 2))).failures, []);
+});
+
+test("an exempt difference does not fail and names its ticket, for its pair or for every pair of the app", () => {
+  for (const key of ["web Today page-header x", "web * page-header x"]) {
+    const { failures, diffs } = check(result(d("page-header", "x", 16, 0)), result(), { [key]: "#1128" });
+    assert.deepEqual(failures, [], key);
+    assert.deepEqual([diffs[0].status, diffs[0].ticket], ["exempt", "#1128"]);
+  }
+  assert.equal(check(result(d("page-header", "x", 16, 0)), result(), { "revenue * page-header x": "#1" }).failures.length, 1);
+});
+
+test("a concrete exempt entry that no longer shows fails with remove it; a wildcard one and another pair's do not", () => {
+  assert.deepEqual(check(result(), result(), { "web Today page-header x": "#1128" }).failures, ['web Today 390: page-header x measures clean, remove "web Today page-header x" from MEASURE_EXEMPT']);
+  assert.deepEqual(check(result(), result(), { "web * page-header x": "#1128", "web Chores page-header x": "#1128" }).failures, []);
+});
+
+test("with no Before (null or undefined) every difference over 4px fails", () => {
+  for (const before of [null, undefined]) {
+    assert.equal(check(result(d("row", "height", 72, 64), d("list", "gap", 20, 8)), before).failures.length, 2, String(before));
+  }
+});
+
+test("a pair measured clean fails nothing and keeps its small count", () => {
+  assert.deepEqual(check({ diffs: [], small: 3 }, null), { diffs: [], small: 3, failures: [] });
+});
+
+test("the exemptions name a ticket each and can only shrink", () => {
+  assert.equal(Object.keys(MEASURE_EXEMPT).length, MAX_MEASURE_EXEMPT);
+  for (const [key, ticket] of Object.entries(MEASURE_EXEMPT)) {
+    assert.match(ticket, /^#\d+$/, key);
+    assert.equal(key.split(" ").length, 4, key);
+  }
+});
+
+test("the failure file gets one line per message, and nothing without any or without a file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "measure-"));
+  const file = join(dir, "failures.txt");
+  reportMeasureFailures([], file);
+  reportMeasureFailures(["a"], file);
+  reportMeasureFailures(["b", "c"], file);
+  assert.equal(readFileSync(file, "utf8"), "a\nb\nc\n");
+});
+
+test("the table lists each difference with main's value and its status", () => {
+  const diffs = [{ ...d("row", "height", 72, 64), status: "on-main", main: 72 }, { ...d("card", "x", 8, 0), status: "exempt", ticket: "#1129" }, { ...d("list", "gap", 20, 8), status: "new" }];
+  const line = pairsMarkdown({ Mobile: [{ ...images.Mobile[0], measure: { diffs, small: 0 } }] }).Mobile[0];
+  assert.match(line, /<td>row #1<\/td><td>height<\/td><td>72<\/td><td>64<\/td><td>72<\/td><td>on main<\/td>/);
+  assert.match(line, /<td>exempt \(#1129\)<\/td>/);
+  assert.match(line, /<td>list #1<\/td><td>gap<\/td><td>20<\/td><td>8<\/td><td><\/td><td>new<\/td>/);
 });

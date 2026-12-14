@@ -19,6 +19,7 @@ import { changePercent, dayProgress, previousMonth } from "./logic/change";
 import { dailySpend, limitPace } from "./logic/daily";
 import { categoryRows } from "./logic/rows";
 import { uncategorised } from "./logic/uncategorised";
+import { BODY_COLUMN, BODY_GRID } from "../../shared/grid";
 
 /** "Categorias de gasto" at `/categories`: what each Spending Category took in the month, against its limit (`?month=YYYY-MM`). */
 export function CategoriesPage() {
@@ -73,7 +74,7 @@ export function CategoriesPage() {
       ) : rows.length === 0 && unsorted.length === 0 ? (
         <EmptyState icon={Tags} title={t("categories.empty.title")} message={t("categories.empty.message")} />
       ) : (
-        <div className="grid items-start gap-6 desktop:grid-cols-12">
+        <div className={`${BODY_GRID} items-start`}>
           <Card className="desktop:col-span-12">
             <span className="label text-text-muted">{t("categories.total.label", { month: label })}</span>
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
@@ -94,7 +95,7 @@ export function CategoriesPage() {
             </div>
             <CategoryRows rows={rows} search={search} previous={previous} />
           </Card>
-          <div className="flex flex-col gap-6 desktop:col-span-4">
+          <div className={`${BODY_COLUMN} desktop:col-span-4`}>
             <UncategorisedCard rows={unsorted} month={month} />
             <FixedBillsCard bills={bills} search={search} />
           </div>

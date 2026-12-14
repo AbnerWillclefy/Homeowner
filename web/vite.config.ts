@@ -2,7 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { parsePolicy } from "./src/domains/auth/logic/passwordPolicy.ts";
+import { parsePolicy } from "../shared/auth/passwordPolicy.ts";
 
 /** Fails `vite build` when the password policy is unset or malformed, instead of shipping an app that throws on load. */
 function requirePasswordPolicy(): Plugin {

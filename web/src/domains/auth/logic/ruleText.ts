@@ -1,5 +1,5 @@
 import type { MessageKey, Translate } from "../../../shared/i18n";
-import type { ClauseId, RuleDescription, RuleResult } from "./passwordPolicy";
+import type { ClauseId, RuleDescription, RuleResult } from "../../../../../shared/auth/passwordPolicy";
 import type { RuleChange } from "./ruleAnnouncement";
 
 const LABEL: Record<Exclude<RuleResult["id"], "length">, MessageKey> = {

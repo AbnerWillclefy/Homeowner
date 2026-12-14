@@ -145,7 +145,8 @@ for (const l of LOCALES) {
       await expect(pool.getByRole("button", { name: l.done(TRASH) })).toHaveCount(0);
       await openPool(page, TRASH).click();
       await page.getByRole("dialog", { name: TRASH }).getByRole("button", { name: l.more(TRASH) }).click();
-      await expect(page.getByRole("dialog", { name: l.more(TRASH) }).getByRole("button", { name: l.doneItem, exact: true })).toBeVisible();
+      // The Sheet's menu is a dropdown, as its artboard draws it, not a second Sheet.
+      await expect(page.getByRole("menuitem", { name: l.doneItem, exact: true })).toBeVisible();
     });
 
     test("a pool Task's Sheet is headed without \"for you\"", async ({ page, baseURL }) => {

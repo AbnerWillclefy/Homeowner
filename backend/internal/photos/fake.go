@@ -24,13 +24,12 @@ type Presigned struct {
 
 // Fake is an in-memory ObjectStore for tests. Safe for concurrent use.
 type Fake struct {
-	mu       sync.Mutex
-	objects  map[string]StoredObject
-	presign  []Presigned
-	failDel  map[string]bool
-	failSign bool
-	version  int
-	before   func()
+	mu      sync.Mutex
+	objects map[string]StoredObject
+	presign []Presigned
+	failDel map[string]bool
+	version int
+	before  func()
 }
 
 // put stores o under key with a fresh ETag. The caller holds the lock.

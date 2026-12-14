@@ -1,4 +1,4 @@
-import type { MessageKey, Translate } from "../../../shared/i18n";
+import type { Locale, MessageKey, Translate } from "../../../shared/i18n";
 
 // The Catalog ids the app has a name for. The API sends an id with every entry and proposal; a Chore's
 // stored name is text, so the app builds it in the Resident's language (ADR 0006). An id missing from the
@@ -47,4 +47,9 @@ export const CATALOG_IDS: readonly string[] = Object.keys(NAME_KEYS);
 export function catalogName(catalogId: string, instance: number | null, fallback: string, t: Translate): string {
   const base = Object.hasOwn(NAME_KEYS, catalogId) ? t(NAME_KEYS[catalogId as keyof typeof NAME_KEYS]) : fallback;
   return instance === null ? base : `${base} ${instance}`;
+}
+
+/** Names as a sentence part in the locale: "A, B e C" in pt-BR, "A, B, and C" in English. */
+export function joinNames(names: readonly string[], locale: Locale): string {
+  return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
 }

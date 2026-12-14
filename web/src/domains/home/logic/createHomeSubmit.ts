@@ -1,6 +1,6 @@
 import type { FailureReason, Home, HomeSettings } from "../api/api";
 import type { ChoreWire } from "../../chores/api/api";
-import { splitSaveErrors, toWire, type ReviewItem, type SplitErrors } from "../../catalog/logic/review";
+import { checkedItems, splitSaveErrors, toWire, type ReviewItem, type SplitErrors } from "../../catalog/logic/review";
 import { guardOnce } from "../../../shared/ui/guardOnce";
 import type { CreateOutcome } from "./createOrLoad";
 
@@ -28,7 +28,8 @@ interface Deps {
  */
 export function createHomeSubmitter({ create, getSettings, getItems, onStatus, onInvalid, onSaved, onRecovered }: Deps) {
   return guardOnce(async () => {
-    const items = getItems();
+    // Only the checked items are sent, and the API's `chores.N` positions are in that list.
+    const items = checkedItems(getItems());
     onStatus({ kind: "saving" });
     const outcome = await create(getSettings(), toWire(items));
     if (outcome.kind === "ok") return onSaved(outcome.home);

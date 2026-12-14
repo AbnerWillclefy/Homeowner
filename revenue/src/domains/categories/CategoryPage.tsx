@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, Sheet, Skeleton } from "@homeowner/bedrock";
+import { Button, Card, EmptyState, List, Sheet, Skeleton } from "@homeowner/bedrock";
 import { Amount } from "@homeowner/bedrock/finance";
 import { ChevronLeft, Pencil, Tags } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { useHistory, useLimit, useSpending } from "./hooks/useCategories";
 import { spendingKey, type SpendingCategory } from "./logic/categories";
 import { categoryOf } from "./logic/route";
 import { ofCategory } from "./logic/uncategorised";
+import { BODY_COLUMN, BODY_GRID } from "../../shared/grid";
 
 /** `/categories/:category`. An id that is not a Spending Category is "not found", never a crash. */
 export function CategoryPage() {
@@ -70,8 +71,8 @@ function Detail({ category }: { category: SpendingCategory }) {
       ) : spending.failed || !spending.data ? (
         <EmptyState icon={Tags} kind="no-results" title={t("categories.error.title")} message={t("categories.error.message")} action={{ label: t("categories.error.retry"), onClick: spending.reload }} />
       ) : (
-        <div className="grid items-start gap-6 desktop:grid-cols-12">
-          <div className="flex flex-col gap-6 desktop:col-span-8">
+        <div className={`${BODY_GRID} items-start`}>
+          <div className={`${BODY_COLUMN} desktop:col-span-8`}>
             <Card>
               <h2 className="section-title">{t("categories.spent.heading")}</h2>
               <p><Amount cents={spent} size="lg" locale={locale} {...hidden} /></p>
@@ -82,7 +83,7 @@ function Detail({ category }: { category: SpendingCategory }) {
               {rows.length === 0 ? (
                 <p className="text-text-muted">{t("categories.transactions.empty")}</p>
               ) : (
-                <ul className="divide-y divide-border">
+                <List className="overflow-visible rounded-none border-0 bg-transparent">
                   {rows.map((tx) => (
                     <li key={tx.id} className="flex items-center justify-between gap-4 py-2">
                       <span className="flex min-w-0 flex-col">
@@ -92,7 +93,7 @@ function Detail({ category }: { category: SpendingCategory }) {
                       <Amount cents={-tx.amountCents} size="sm" locale={locale} {...hidden} />
                     </li>
                   ))}
-                </ul>
+                </List>
               )}
             </Card>
           </div>

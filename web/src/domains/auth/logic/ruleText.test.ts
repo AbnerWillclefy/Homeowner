@@ -3,7 +3,7 @@ import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import type { Locale } from "../../../shared/i18n/locales";
 import { createTranslate } from "../../../shared/i18n/translate";
-import { describeRules, evaluate, parsePolicy, type PasswordPolicy } from "./passwordPolicy";
+import { describeRules, evaluate, parsePolicy, type PasswordPolicy } from "../../../../../shared/auth/passwordPolicy";
 import { announcementText, ruleLabel, ruleSentence, ruleStatus } from "./ruleText";
 import { ruleChange } from "./ruleAnnouncement";
 

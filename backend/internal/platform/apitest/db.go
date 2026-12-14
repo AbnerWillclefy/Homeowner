@@ -97,7 +97,7 @@ func buildTemplate(t testing.TB) (string, error) {
 	if _, err := admin.Exec(ctx, `SELECT pg_advisory_lock($1)`, advisoryKey); err != nil {
 		return "", err
 	}
-	defer admin.Exec(ctx, `SELECT pg_advisory_unlock($1)`, advisoryKey) //nolint:errcheck
+	defer admin.Exec(ctx, `SELECT pg_advisory_unlock($1)`, advisoryKey) //nolint:errcheck // closing the session drops the lock anyway
 
 	name := "homeowner_template_" + migrationsHash()
 	var exists bool
@@ -145,7 +145,7 @@ func createDatabase(t testing.TB, template string) string {
 		if _, err := admin.Exec(ctx, `SELECT pg_advisory_lock($1)`, advisoryKey); err != nil {
 			t.Fatalf("apitest: lock: %v", err)
 		}
-		defer admin.Exec(ctx, `SELECT pg_advisory_unlock($1)`, advisoryKey) //nolint:errcheck
+		defer admin.Exec(ctx, `SELECT pg_advisory_unlock($1)`, advisoryKey) //nolint:errcheck // closing the session drops the lock anyway
 	}
 	if _, err := admin.Exec(ctx, stmt); err != nil {
 		t.Fatalf("apitest: create database: %v", err)

@@ -24,7 +24,7 @@ vi.mock("../sources/api", async (original) => ({ ...(await original<typeof impor
 const NOW = new Date("2030-01-10T15:00:00Z");
 const AXE = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
 
-const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 29, dueDate: "2030-01-29", paid: false, paidBy: null, paidCents: null, ...over });
+const bill = (over: Partial<Bill>): Bill => ({ id: "b1", name: "Aluguel", expectedCents: 320000, dueDay: 29, dueDate: "2030-01-29", paid: false, paidBy: null, paidCents: null, spendingCategory: null, ...over });
 const item = (over: Partial<PantryItem>): PantryItem => ({ id: "p1", name: "Arroz", preferredBrand: null, fixed: false, state: "ran_out", ranOutOn: "2030-01-08", unitKind: null, ...over });
 const tx = (id: string, categorySetBy: string) =>
   ({ id, postedOn: "2030-01-05", description: "Pix", sourceName: "Nubank", amountCents: -4500, type: "expense", spendingCategory: "other", categorySetBy }) as categoriesApi.Spending["transactions"][number];
@@ -120,5 +120,12 @@ describe("Mais", () => {
     open();
     await waitFor(() => expect(row("Despensa").textContent).toContain("acabando"));
     expect((await axe.run(document.body, AXE)).violations).toEqual([]);
+  });
+});
+
+describe("Bedrock lists", () => {
+  it("draws the two cards as two Bedrock Lists, as the artboard's br-lists", () => {
+    open();
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(2);
   });
 });

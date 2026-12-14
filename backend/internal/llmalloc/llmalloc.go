@@ -374,7 +374,7 @@ func decode(raw json.RawMessage, st allocation.State, goPooled []allocation.Pool
 	dec.DisallowUnknownFields()
 	var a answer
 	if err := dec.Decode(&a); err != nil {
-		return allocation.Result{}, fmt.Errorf("%w: %v", ErrInvalidResponse, err)
+		return allocation.Result{}, fmt.Errorf("%w: %w", ErrInvalidResponse, err)
 	}
 	if err := dec.Decode(&json.RawMessage{}); err != io.EOF {
 		return allocation.Result{}, fmt.Errorf("%w: data after the answer", ErrInvalidResponse)

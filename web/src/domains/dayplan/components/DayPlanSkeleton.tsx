@@ -35,11 +35,11 @@ export function DayPlanSkeleton() {
   );
 }
 
-/** The checked-in hero card's box (9.5rem, as on the TodayLoading artboard) and the 16px the tab body leaves below it, so the card takes its place without moving the Task cards. */
+/** The checked-in hero card's box (9.5rem, a bare block as on the TodayLoading artboard) and the 16px the tab body leaves below it, so the card takes its place without moving the Task cards. */
 export function HeroSkeleton() {
   return (
     <div aria-hidden="true" data-testid="hero-skeleton" className="mb-4">
-      <SkeletonCard className="h-38 rounded-xl" />
+      <SkeletonBar className="h-38 w-full rounded-xl" />
     </div>
   );
 }

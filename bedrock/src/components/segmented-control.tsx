@@ -16,9 +16,11 @@ export type SegmentedControlProps = {
   iconOnly?: boolean;
   /** Every item is inert; the selection stays as it was. */
   disabled?: boolean;
+  /** Items stay 32px tall on a phone too (42px overall, still a 48px hit area), for a control inside a Card. */
+  compact?: boolean;
 };
 
-export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly, disabled }: SegmentedControlProps) {
+export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly, disabled, compact }: SegmentedControlProps) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -41,7 +43,8 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
           // Phone: 38 + 4px padding + 1px border on each side = 48 overall.
           // shortcut: active pill fades instead of sliding, add a measured sliding indicator if design asks
           className={cn(
-            "touch-target body-strong h-control-sm max-tablet:h-[38px] rounded-full px-4 text-text-muted outline-none",
+            "touch-target body-strong h-control-sm rounded-full px-4 text-text-muted outline-none",
+            !compact && "max-tablet:h-[38px]",
             "motion-safe:transition-colors duration-(--duration-base) ease-standard",
             "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
             "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
@@ -53,6 +56,62 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
         >
           {o.icon && <o.icon aria-hidden className="size-4 shrink-0" />}
           {!(iconOnly && o.icon) && o.label}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}
+
+export type MultiSegmentedControlProps = {
+  /** The group's accessible name. */
+  label: string;
+  /** `ariaLabel` is the item's name when its text is short ("seg" for "segunda-feira"). */
+  options: { value: string; label: string; ariaLabel?: string }[];
+  /** The pressed options; none is allowed. */
+  value: string[];
+  onValueChange: (value: string[]) => void;
+  /** Full width, items share the space. */
+  block?: boolean;
+  disabled?: boolean;
+  /** See `SegmentedControl`'s `compact`. */
+  compact?: boolean;
+};
+
+/** A SegmentedControl where any number of options is pressed, for a choice such as the weekdays of a collection. Items are toggle buttons (`aria-pressed`). */
+export function MultiSegmentedControl({ label, options, value, onValueChange, block, disabled, compact }: MultiSegmentedControlProps) {
+  return (
+    <ToggleGroup.Root
+      type="multiple"
+      loop
+      data-slot="segmented-control"
+      aria-label={label}
+      value={value}
+      onValueChange={onValueChange}
+      className={cn("inline-flex items-center gap-1 rounded-full border border-transparent bg-surface-sunken p-1", block && "flex w-full")}
+    >
+      {options.map((o) => (
+        <ToggleGroup.Item
+          key={o.value}
+          value={o.value}
+          disabled={disabled}
+          className={cn(
+            "touch-target body-strong h-control-sm min-w-0 rounded-full px-0 text-text-muted outline-none",
+            !compact && "max-tablet:h-[38px]",
+            "motion-safe:transition-colors duration-(--duration-base) ease-standard",
+            "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
+            "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
+            block && "flex-1",
+          )}
+        >
+          {/* The full name is text, not aria-label: axe's label-content-name-mismatch fails "segunda-feira" read for "seg". */}
+          {o.ariaLabel ? (
+            <>
+              <span aria-hidden>{o.label}</span>
+              <span className="sr-only">{o.ariaLabel}</span>
+            </>
+          ) : (
+            o.label
+          )}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

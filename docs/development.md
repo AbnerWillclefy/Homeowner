@@ -24,8 +24,11 @@ Compose starts Postgres 16 and the API; the API migrates on start
 docker compose up -d db
 cd backend
 go vet ./...
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...
 go test -race ./...
 ```
+
+The lint command checks formatting (`gofmt`) and a small set of linters, configured in `backend/.golangci.yml`. `backend-test` runs the same command. The version is pinned here and in `.github/workflows/backend-test.yml`: change both together when you bump it. Suppress a hit with `//nolint:<linter> // <why>` on the reported line; a suppression with no reason, with no linter named, or that silences nothing fails.
 
 Tests use `TEST_DATABASE_URL` (default
 `postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable`). They
@@ -145,73 +148,27 @@ npm run dev -w web          # http://localhost:5173 shows the API status
 
 ```sh
 npm run typecheck -w web
+npm run lint -w web          # the two react-hooks rules (see below)
 npm run knip -w web         # files and exports nothing in src/ imports (production mode)
 npm run build -w web        # typecheck, then a production build with the service worker
 npm run preview -w web      # serve the build to test the manifest and install
 ```
 
-CI runs `npm ci`, `npm run typecheck`, `npm run knip`, `npm test`, `npm run build` and `npm run check:bundle` on every pull request.
+CI runs `npm ci`, `npm run typecheck`, `npm run lint`, `npm run knip`, `npm test`, `npm run build` and `npm run check:bundle` on every pull request.
 
-### Design pairs
+Lint is oxlint, configured in `/.oxlintrc.json` for all four apps: only `react-hooks/exhaustive-deps` and `react-hooks/rules-of-hooks` are on, and later rules go in that file. A suppression needs a reason (`// eslint-disable-next-line react-hooks/exhaustive-deps -- why`) and must silence something: an unused one fails.
+The Cognito client and the password policy live in `shared/auth/`, shared with Revenue, so a change under `shared/` runs the web checks and redeploys the PWA too; their tests run from `web/` (`web/src/domains/auth/api/cognito.test.ts`, `web/src/domains/auth/logic/passwordPolicy.test.ts`).
 
-A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
-theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as a Before (main) / After / Artboard table with the changed elements outlined in red under `### pt-BR`.
-Each row has a caption with the fake-data world and the state. Before is main's build opened by this pull request's capture, fakes and openers;
-an artboard main's `screens.ts` lacks is a new screen (After and Artboard only), and a state main cannot open says "state not on main". Rows past the
-description's size limit are left out and named in "N more states not shown". A visual difference never fails the check
-([architecture](architecture/web.md#design-check)).
-Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
-(`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. A screen at 390px that scrolls sideways fails the check
-and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
-Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
-check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too, and a test fails when an
-exempt screen has none left). Moderate and minor violations do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
+### Stale mentions
 
-To shoot them yourself (all artboards with `PAIRS_ALL=1`, otherwise the files in `CHANGED`, one per line):
-
-```sh
-npm run build:e2e -w web
-PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
-```
-
-The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, and `-measure.json` with the boxes of both sides) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
-
-Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only. For the Before column, build main in a worktree,
-serve it on port 4174 as the check does, and point the capture at it (an absolute path; `-before.png` and outlined `-after.png` join the PNGs):
-
-```sh
-git fetch origin main
-git worktree add --detach /tmp/homeowner-main origin/main
-(cd /tmp/homeowner-main && npm ci && npm run build:e2e -w web)
-(cd /tmp/homeowner-main/web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
-PAIRS_BEFORE_URL=http://127.0.0.1:4174 PAIRS_BEFORE_DIR=/tmp/homeowner-main PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
-git worktree remove --force /tmp/homeowner-main   # when done (stop the preview first)
-```
-
-Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a design selector with the `data-slot` Bedrock sets, the x, width,
-height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows,
-the measure file has the rest). The check never fails on a difference; it fails only if the measurement itself throws. See ADR 0030.
-
-### Artboard-only pull requests
-
-A pull request that changes only `docs/design/homeowner/` or `docs/design/revenue/` artboards (no `web/`, `revenue/` or `bedrock/` UI file) gets
-`.github/scripts/artboard-screenshots.mjs`: Before (main's copy, served from a worktree of `HEAD^1`) and After of each changed artboard under `### pt-BR`,
-in pt-BR and dark mode at the artboard's `$preview` size, with the changed elements outlined in red. Each artboard is shot in its default state, then once per
-other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
-(`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
-An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
-
-### Spacing grid
-
-The `ui-screenshots` check fails a pull request that adds an off-grid spacing class under `web/`, `revenue/` or `bedrock/`
-(`.github/scripts/spacing-grid.mjs`). It reads only the lines the pull request adds, so existing off-grid classes do not block
-unrelated work. On padding, margin, gap, space between, inset and the four sides (negatives included) it fails odd steps other than
-`1` (`gap-3`, `p-5`), fractional steps (`mt-0.5`) and arbitrary px values other than 4 that are not a multiple of 8 (`px-[12px]`). Step `1`
-(4px) passes everywhere, because a static check cannot tell outer spacing from spacing inside a component. A file whose diff GitHub
-leaves out for size fails too, naming the file: split the change.
-
-To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
-8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+The `stale-mentions` check (`.github/scripts/stale-mentions.sh`) fails a pull request that removes a name the docs still mention. A name
+is a camelCase or PascalCase identifier on a removed code line that no code uses any more, the basename of a deleted file that no other
+file has, or an i18n key removed from a catalog. A mention is a line in Markdown, an artboard under `docs/design/` or a code comment.
+ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's parent issue is an `epic`, mentions under
+`docs/architecture/` are only listed, because the epic's last ticket updates that folder. To keep a mention on purpose, write
+`mention-ok: <reason>` on its line (`<!-- mention-ok: kept as history -->`); without a reason it does not count. A false positive
+blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
+`.github/scripts/stale-mentions.test.sh`.
 
 ### README screenshots
 
@@ -245,6 +202,91 @@ so each environment is its own build. `npm run dev` uses `web/.env.development`
 The API must list the web origin in `CORS_ALLOWED_ORIGINS` (Compose already
 allows `http://localhost:5173`).
 
+## The ui-screenshots check
+
+The `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`) shoots every UI pull request's screens itself and writes them into the description. Nobody takes screenshots by hand and nobody fills these headings: leave them empty. What it shoots depends on what the pull request changes:
+
+| Change | Headings | Width | Locale, theme | Columns |
+|---|---|---|---|---|
+| `web/` | `### pt-BR` | 390x844 | pt-BR, dark | Before (main) / After / Artboard, changes outlined in red |
+| `revenue/` | `### Mobile`, `### Desktop` | 375, 1440 | pt-BR, dark | the same |
+| only `bedrock/src` or `bedrock/showcase` | `### pt-BR`, `### English` | 390x844 | both, light | the changed showcase sections, no Before |
+| only artboards in `docs/design/` | `### pt-BR` | the artboard's `$preview` | pt-BR, dark | Before / After per state its props declare |
+
+The spacing-grid guard runs on every UI change. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule).
+
+### Design pairs
+
+A pull request that changes `web/` gets its screens shot by the `ui-screenshots` check: each screen at 390px, in pt-BR and dark
+theme, against the end-to-end fakes, next to its artboard in `docs/design/homeowner/`, as a Before (main) / After / Artboard table with the changed elements outlined in red under `### pt-BR`.
+Each row has a caption with the fake-data world and the state. Before is main's build opened by this pull request's capture, fakes and openers;
+an artboard main's `screens.ts` lacks is a new screen (After and Artboard only), and a state main cannot open says "state not on main". Rows past the
+description's size limit are left out and named in "N more states not shown". A visual difference never fails the check; a measured one can (below)
+([architecture](architecture/web.md#design-check)).
+Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
+(`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. An artboard whose `view` prop draws more states of one screen
+lists them in the entry's `views` (`TaskSheet`'s steps of "Registrar conclusão"): each view is its own pair, shot with the artboard at `?view=<view>`. A screen at 390px that scrolls sideways fails the check
+and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
+Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
+check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too, and a test fails when an
+exempt screen has none left). Moderate and minor violations do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
+
+To shoot them yourself (all artboards with `PAIRS_ALL=1`, otherwise the files in `CHANGED`, one per line):
+
+```sh
+npm run build:e2e -w web
+PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
+```
+
+The PNGs land in `web/pairs-out/` (`auto-web-<artboard>-mobile-app.png` and `-design.png`, with `-<view>` after the artboard for a view, and `-measure.json` with the boxes of both sides, for reading a gap by hand) and one JSON per artboard in `web/pairs-results/`. Both folders are ignored by git.
+
+Without `PAIRS_BEFORE_URL` and `PAIRS_BEFORE_DIR` the capture shoots After and Artboard only. For the Before column, build main in a worktree,
+serve it on port 4174 as the check does, and point the capture at it (an absolute path; `-before.png` and outlined `-after.png` join the PNGs):
+
+```sh
+git fetch origin main
+git worktree add --detach /tmp/homeowner-main origin/main
+(cd /tmp/homeowner-main && npm ci && npm run build:e2e -w web)
+(cd /tmp/homeowner-main/web && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port 4174 --strictPort &)
+PAIRS_BEFORE_URL=http://127.0.0.1:4174 PAIRS_BEFORE_DIR=/tmp/homeowner-main PAIRS_ALL=1 npx -w web playwright test -c playwright.pairs.config.ts
+git worktree remove --force /tmp/homeowner-main   # when done (stop the preview first)
+```
+
+Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a design selector with the `data-slot` Bedrock sets, the x, width,
+height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows, the failure lines in the log have the rest). Main's app is measured against the same
+artboard, so each difference is labelled new, worse, on main or exempt. A new or worse one fails `ui-screenshots` after the description is written, naming the
+route, element, property and both values; one already on main does not fail. A run by hand has no Before, so it lists every difference. An unfixable gap goes
+in `MEASURE_EXEMPT` (`.github/scripts/artboards.mjs`) with its ticket; the list only shrinks. See ADR 0030 and ADR 0037.
+
+### Artboard-only pull requests
+
+A pull request that changes only `docs/design/homeowner/` or `docs/design/revenue/` artboards (no `web/`, `revenue/` or `bedrock/` UI file) gets
+`.github/scripts/artboard-screenshots.mjs`: Before (main's copy, served from a worktree of `HEAD^1`) and After of each changed artboard under `### pt-BR`,
+in pt-BR and dark mode at the artboard's `$preview` size, with the changed elements outlined in red. Each artboard is shot in its default state, then once per
+other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
+(`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
+An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
+
+### Revenue screens
+
+A pull request that changes `revenue/` gets the whole screen at 375px under `### Mobile` and 1440px under `### Desktop`, against the fake API in `.github/scripts/revenue-fake-api.mjs` with the clock frozen on its `TODAY`. It shoots each screen whose `revenue/src/domains/<screen>/` folder changed; a change under `revenue/src/app/` also shoots `/`, `/plan` and `/more`. Beside each screen it shoots its artboard (`ARTBOARDS` in `.github/scripts/revenue-screenshots.mjs`, rendered through the stand-in `.github/scripts/dc-runtime.js`), as Before (main's build, answered by the same fake) / After / Artboard, the changed elements outlined in red. A route missing from main's `ARTBOARDS` is new: After and Artboard only. At 375px the check fails when the page scrolls sideways and names the widest element; routes in `OVERFLOW_EXEMPT` only warn. A screen that reads a new endpoint needs its answer in the fake API (the artboards' household; the desktop artboards win where the phone ones disagree), or the check fails naming the request. A new route needs an `ARTBOARDS` entry, `null` on a side with no artboard (a `scripts-test` test checks it, but runs only when `.github/` changes). To run it by hand, see the usage comment at the top of `revenue-screenshots.mjs`.
+
+### Bedrock-only pull requests
+
+A pull request that changes only `bedrock/src` or `bedrock/showcase` gets the changed showcase sections (`.github/scripts/bedrock-screenshots.mjs`) at 390x844 in the light theme, in both locales: pt-BR under `### pt-BR` and English under `### English`. There is no Before column.
+
+### Spacing grid
+
+The `ui-screenshots` check fails a pull request that adds an off-grid spacing class under `web/`, `revenue/` or `bedrock/`
+(`.github/scripts/spacing-grid.mjs`). It reads only the lines the pull request adds, so existing off-grid classes do not block
+unrelated work. On padding, margin, gap, space between, inset and the four sides (negatives included) it fails odd steps other than
+`1` (`gap-3`, `p-5`), fractional steps (`mt-0.5`) and arbitrary px values other than 4 that are not a multiple of 8 (`px-[12px]`). Step `1`
+(4px) passes everywhere, because a static check cannot tell outer spacing from spacing inside a component. A file whose diff GitHub
+leaves out for size fails too, naming the file: split the change.
+
+To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
+8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+
 ## Admin
 
 The maintainer's admin app is in `admin/` (Vite, React, TypeScript; Node 22 from
@@ -273,11 +315,12 @@ Sign in with the same account you use in the PWA. A user outside the group sees
 ```sh
 cd admin
 npm run typecheck
+npm run lint
 npm test                    # vitest, jsdom
 npm run build               # typecheck, then a production build
 ```
 
-CI (`admin-typecheck.yml`) runs `npm ci`, typecheck, tests and build when a pull
+CI (`admin-typecheck.yml`) runs `npm ci`, typecheck, lint, tests and build when a pull
 request changes `admin/`, `shared/` (or anything under `.github/workflows/` or `.github/scripts/`), and is skipped otherwise.
 
 ### Configuration
@@ -303,9 +346,9 @@ loudly. Each environment is its own build, and its own origin, so a session
 The app that holds Finances is in `revenue/` (Vite, React, TypeScript; Node 22
 from `revenue/.nvmrc`), built on Bedrock ([ADR 0023](adr/0023-move-finances-into-a-second-installable-app-named-revenue.md)).
 It is a member of the root npm workspace, so run its commands from the
-repository root. It has the same sign-in as the PWA (sign-in and forgot password,
-no sign-up), then asks `GET /me/finance`: a User on the finance allowlist reaches
-the app, anyone else sees "Sem acesso" / "No access".
+repository root. It has the same sign-in and sign-up as the PWA (sign-in, sign-up
+with the emailed code, and forgot password; [ADR 0034](adr/0034-revenue-offers-sign-up-into-the-shared-pool-amends-0023.md)), then asks `GET /me/finance`: a User on the finance allowlist reaches
+the app, anyone else sees "Seu acesso ainda não foi liberado" / "Your access is not granted yet".
 
 ```sh
 docker compose up -d                          # the API, at localhost:8080
@@ -313,6 +356,7 @@ cp revenue/.env.example revenue/.env.local    # fill in the Cognito values and V
 npm ci
 npm run dev -w @homeowner/revenue             # http://localhost:5175 (strict port)
 npm run typecheck -w @homeowner/revenue
+npm run lint -w @homeowner/revenue
 npm test -w @homeowner/revenue                # vitest, jsdom, axe
 npm run build -w @homeowner/revenue           # typecheck, then a production build
 ```
@@ -320,7 +364,7 @@ npm run build -w @homeowner/revenue           # typecheck, then a production bui
 For the gate to open locally, set `FINANCE_ALLOWLIST` (your email) and
 `FINANCE_ENCRYPTION_KEY` in the root `.env`; Compose passes both to the API and
 allows `http://localhost:5175` in `CORS_ALLOWED_ORIGINS`. CI (`revenue-check.yml`)
-runs `npm ci`, typecheck, tests and build when a pull request changes `revenue/`,
+runs `npm ci`, typecheck, lint, tests and build when a pull request changes `revenue/`,
 `shared/`, `bedrock/`, the root package files, or anything under `.github/workflows/` or
 `.github/scripts/`, and is skipped otherwise.
 
@@ -349,6 +393,7 @@ npm ci
 npm run dev -w @homeowner/bedrock             # the showcase, http://localhost:5175 (strict port)
 npm test -w @homeowner/bedrock
 npm run typecheck -w @homeowner/bedrock
+npm run lint -w @homeowner/bedrock
 npm run build:showcase -w @homeowner/bedrock
 ```
 

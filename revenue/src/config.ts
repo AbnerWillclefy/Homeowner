@@ -1,4 +1,4 @@
-import { parsePolicy, type PasswordPolicy } from "./auth/passwordPolicy";
+import { parsePolicy, type PasswordPolicy } from "../../shared/auth/passwordPolicy";
 
 export interface Config {
   apiUrl: string;

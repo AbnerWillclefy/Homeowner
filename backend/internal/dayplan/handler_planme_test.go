@@ -276,7 +276,7 @@ func TestRightAwayRacingTheJobLeavesOneRunAndNoDuplicates(t *testing.T) {
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			app.Planner.RunDue(context.Background(), app.Clock.Now()) //nolint:errcheck
+			app.Planner.RunDue(context.Background(), app.Clock.Now()) //nolint:errcheck // the test checks the stored result
 		}()
 		go func() {
 			defer wg.Done()

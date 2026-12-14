@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  clampCount,
   emptyAnswers,
   initialAnswers,
-  OUTDOOR_LABEL_KEYS,
   OUTDOOR_LIMITS,
   OUTDOOR_TYPES,
-  outdoorRowShown,
-  ROOM_LIMITS,
   toRequestBody,
-  withDayToggled,
 } from "./answers";
 
 describe("toRequestBody", () => {
@@ -73,37 +68,5 @@ describe("outdoor areas", () => {
   it("have three types in display order, each 0 to 10, as the API takes them", () => {
     expect(OUTDOOR_TYPES).toEqual(["balconies", "yards", "gardens"]);
     expect(OUTDOOR_LIMITS).toEqual({ balconies: 10, yards: 10, gardens: 10 });
-  });
-
-  it("have no None option", () => {
-    expect(Object.keys(OUTDOOR_LABEL_KEYS)).not.toContain("none");
-  });
-
-  it("show a row while the count is above 0 or its field has focus", () => {
-    expect(outdoorRowShown(1, false)).toBe(true);
-    expect(outdoorRowShown(0, false)).toBe(false);
-    expect(outdoorRowShown(0, true)).toBe(true);
-  });
-});
-
-describe("clampCount", () => {
-  it("reads whole numbers within the room's limit", () => {
-    expect(clampCount("3", ROOM_LIMITS.bathrooms)).toBe(3);
-    expect(clampCount("11", ROOM_LIMITS.bathrooms)).toBe(10);
-    expect(clampCount("5", ROOM_LIMITS.kitchens)).toBe(3);
-  });
-
-  it("reads a blank, a negative or text as zero, and drops decimals", () => {
-    expect(clampCount("", 10)).toBe(0);
-    expect(clampCount("-2", 10)).toBe(0);
-    expect(clampCount("abc", 10)).toBe(0);
-    expect(clampCount("2.7", 10)).toBe(2);
-  });
-});
-
-describe("withDayToggled", () => {
-  it("adds a day and removes it again, keeping the list sorted", () => {
-    expect(withDayToggled([5], 2)).toEqual([2, 5]);
-    expect(withDayToggled([2, 5], 5)).toEqual([2]);
   });
 });

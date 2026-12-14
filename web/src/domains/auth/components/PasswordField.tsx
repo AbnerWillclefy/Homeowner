@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import { Button, Input, type InputProps } from "@homeowner/bedrock";
 import { useI18n } from "../../../shared/i18n";
 
 type Props = Omit<InputProps, "type" | "defaultValue" | "value" | "onChange" | "ref" | "end">;
 
 /**
- * A password field with an icon button, inside the field's box, that shows or hides what is typed. Bedrock's
+ * A password field with a lock at its start and an icon button, inside the field's box, that shows or hides what is typed. Bedrock's
  * `Input` draws the label, hint and error; every other attribute is passed through.
  * The input stays uncontrolled and is never remounted, so toggling cannot lose the typed value.
  */
@@ -40,6 +40,7 @@ export function PasswordField(props: Props) {
 
   return (
     <Input
+      icon={Lock}
       {...props}
       ref={inputRef}
       type={shown ? "text" : "password"}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRules, evaluate, parsePolicy, type PasswordPolicy } from "./passwordPolicy";
+import { describeRules, evaluate, parsePolicy, type PasswordPolicy } from "../../../../../shared/auth/passwordPolicy";
 
 const raw = {
   minimum_length: 10,

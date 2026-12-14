@@ -474,3 +474,13 @@ describe("accessibility", () => {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
   });
 });
+
+describe("Bedrock lists", () => {
+  it.each([true, false])("draws the ran-out and in-stock groups as two Bedrock Lists, as the artboard's br-lists (desktop %s)", async (desktop) => {
+    width(desktop);
+    serve([BEANS, MILK, RICE]);
+    open();
+    await screen.findByRole("list", { name: "Items that ran out" });
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(2);
+  });
+});

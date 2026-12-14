@@ -1,6 +1,6 @@
 import type { MessageKey, Translate } from "../../../shared/i18n";
 import type { CognitoFailure } from "../api/cognito";
-import { describeRules, type PasswordPolicy } from "./passwordPolicy";
+import { describeRules, type PasswordPolicy } from "../../../../../shared/auth/passwordPolicy";
 import { ruleSentence } from "./ruleText";
 
 const KEY: Record<CognitoFailure["kind"], MessageKey> = {

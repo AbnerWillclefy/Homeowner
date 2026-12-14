@@ -1,11 +1,11 @@
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it, vi } from "vitest";
-import type { AuthResult } from "../auth/cognito";
+import type { RefreshResult } from "../auth/cognito";
 import { createApiClient, createSessionStore, NotSignedIn, RefreshUnavailable, type Session, type SessionStore } from "./client";
 
 const NOW = 1_000_000;
 
-function setup(options: { statuses: number[]; refresh?: AuthResult; session?: Session | null; onSend?: (n: number) => void }) {
+function setup(options: { statuses: number[]; refresh?: RefreshResult; session?: Session | null; onSend?: (n: number) => void }) {
   const store = createSessionStore({ getItem: () => null, setItem: () => {}, removeItem: () => {} }, "test.session");
   if (options.session !== null) {
     store.save(options.session ?? { idToken: "old", refreshToken: "r", expiresAt: NOW + 3_600_000 });
@@ -23,7 +23,7 @@ function setup(options: { statuses: number[]; refresh?: AuthResult; session?: Se
       config,
     } satisfies AxiosResponse;
   };
-  const refresh = vi.fn(async (): Promise<AuthResult> => options.refresh ?? { kind: "error" });
+  const refresh = vi.fn(async (): Promise<RefreshResult> => options.refresh ?? { kind: "error" });
   const client = createApiClient({ baseUrl: "http://api.test", session: store, refresh, now: () => NOW, adapter });
   return { client, store, sent, refresh };
 }

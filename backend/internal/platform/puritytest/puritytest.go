@@ -25,36 +25,38 @@ var forbidden = []string{
 func Check(t *testing.T, exempt ...string) {
 	t.Helper()
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, ".", nil, 0)
+	names, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	checked := 0
-	for _, pkg := range pkgs {
-		for name, file := range pkg.Files {
-			if strings.HasSuffix(name, "_test.go") || slices.Contains(exempt, filepath.Base(name)) {
-				continue
-			}
-			checked++
-			for _, imp := range file.Imports {
-				path, _ := strconv.Unquote(imp.Path.Value)
-				for _, bad := range forbidden {
-					if strings.Contains(path, bad) {
-						t.Errorf("%s imports %q", name, path)
-					}
-				}
-			}
-			ast.Inspect(file, func(n ast.Node) bool {
-				sel, ok := n.(*ast.SelectorExpr)
-				if !ok {
-					return true
-				}
-				if id, ok := sel.X.(*ast.Ident); ok && id.Name == "time" && sel.Sel.Name == "Now" {
-					t.Errorf("%s calls time.Now", name)
-				}
-				return true
-			})
+	for _, name := range names {
+		file, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
 		}
+		if strings.HasSuffix(name, "_test.go") || slices.Contains(exempt, filepath.Base(name)) {
+			continue
+		}
+		checked++
+		for _, imp := range file.Imports {
+			path, _ := strconv.Unquote(imp.Path.Value)
+			for _, bad := range forbidden {
+				if strings.Contains(path, bad) {
+					t.Errorf("%s imports %q", name, path)
+				}
+			}
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "time" && sel.Sel.Name == "Now" {
+				t.Errorf("%s calls time.Now", name)
+			}
+			return true
+		})
 	}
 	if checked == 0 {
 		t.Fatal("no non-test files found to check")

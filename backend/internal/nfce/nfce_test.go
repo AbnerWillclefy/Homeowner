@@ -3,6 +3,7 @@ package nfce_test
 import (
 	"context"
 	encjson "encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -48,7 +49,7 @@ func TestFetchRefusesWhatItCannotRead(t *testing.T) {
 	for _, c := range cases {
 		s := nfcetest.NewServer(t)
 		s.Fail(200, c.body)
-		if _, err := fetch(t, s); err != nfce.ErrUnavailable {
+		if _, err := fetch(t, s); !errors.Is(err, nfce.ErrUnavailable) {
 			t.Errorf("%s: err = %v, want ErrUnavailable", c.name, err)
 		}
 	}
@@ -65,17 +66,17 @@ func TestFetchFailures(t *testing.T) {
 	t.Parallel()
 	s := nfcetest.NewServer(t)
 	s.Fail(500, "boom")
-	if _, err := fetch(t, s); err != nfce.ErrUnavailable {
+	if _, err := fetch(t, s); !errors.Is(err, nfce.ErrUnavailable) {
 		t.Errorf("500: %v", err)
 	}
 	s.Fail(200, strings.Repeat("x", 2<<20))
-	if _, err := fetch(t, s); err != nfce.ErrUnavailable {
+	if _, err := fetch(t, s); !errors.Is(err, nfce.ErrUnavailable) {
 		t.Errorf("oversize: %v", err)
 	}
 	if _, err := nfce.ParseCode(nfcetest.OtherKey); err != nil {
 		t.Errorf("OtherKey is not a valid key: %v", err)
 	}
-	if _, err := nfce.NewHTTP(map[string]string{}).Fetch(context.Background(), nfcetest.Key); err != nfce.ErrUnsupportedState {
+	if _, err := nfce.NewHTTP(map[string]string{}).Fetch(context.Background(), nfcetest.Key); !errors.Is(err, nfce.ErrUnsupportedState) {
 		t.Errorf("no host: %v", err)
 	}
 }
@@ -113,7 +114,7 @@ func TestSlowSefazHitsTheClientTimeout(t *testing.T) {
 	s.Delay(300 * time.Millisecond)
 	c := nfce.NewHTTP(map[string]string{"23": s.URL + nfcetest.Path})
 	c.SetTimeout(50 * time.Millisecond)
-	if _, err := c.Fetch(context.Background(), nfcetest.Key); err != nfce.ErrUnavailable {
+	if _, err := c.Fetch(context.Background(), nfcetest.Key); !errors.Is(err, nfce.ErrUnavailable) {
 		t.Errorf("err = %v, want ErrUnavailable", err)
 	}
 }

@@ -28,7 +28,7 @@ const SUGGEST_FAILURE_KEY = {
 
 /**
  * For a signed-in User with no Home, in three steps: timezone and Allocation time,
- * the questions the Catalog turns into suggested Chores, and a review where those can be edited or removed.
+ * the questions the Catalog turns into suggested Chores, and a review where those can be unchecked.
  * Nothing is saved until the last step, which creates the Home and the reviewed Chores together.
  */
 export function CreateHome({ onSaved, onRecovered }: Props) {
@@ -177,14 +177,13 @@ export function CreateHome({ onSaved, onRecovered }: Props) {
   return (
     <>
       {stepLine}
-      <ReviewList
-        items={flow.items}
-        errors={flow.itemErrors}
-        tooMany={flow.tooMany}
-        onChange={flow.changeItems}
-        disabled={saving}
-        headingLevel={Heading}
-      />
+      <section aria-labelledby="create-review-heading" className="mt-8 flex flex-col gap-4">
+        <div>
+          <Heading id="create-review-heading">{t("catalog.review.heading")}</Heading>
+          <p className="my-2 text-text-muted">{t("catalog.review.lead")}</p>
+        </div>
+        <ReviewList items={flow.items} errors={flow.itemErrors} tooMany={flow.tooMany} onChange={flow.changeItems} disabled={saving} />
+      </section>
       {flow.hasItemErrors && (
         <p role="alert" className="my-2 text-danger">
           {t("home.invalid.summary")}

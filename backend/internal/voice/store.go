@@ -103,3 +103,71 @@ func usedCalls(ctx context.Context, q querier, userID string, date allocation.Da
 	}
 	return calls, nil
 }
+
+// residents lists the Home's Residents in the order they joined, with the
+// display name each chose. The email is never read: voice names nobody by it.
+func (s *Store) residents(ctx context.Context, homeID string) ([]resident, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT r.id, NULLIF(u.display_name, '') FROM residents r JOIN users u ON u.id = r.user_id
+		WHERE r.home_id = $1 ORDER BY r.created_at, r.id`, homeID)
+	if err != nil {
+		return nil, fmt.Errorf("read voice residents: %w", err)
+	}
+	defer rows.Close()
+	var out []resident
+	for rows.Next() {
+		var r resident
+		if err := rows.Scan(&r.id, &r.name); err != nil {
+			return nil, fmt.Errorf("read voice residents: %w", err)
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// lastDone maps each Chore of the Home that has a Completion to its latest
+// Home-local day, all-time: recordedSince's 30 days would hide older ones.
+func (s *Store) lastDone(ctx context.Context, homeID string) (map[string]allocation.Date, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT t.chore_id, max(k.completed_on) FROM completions k
+		JOIN tasks t ON t.id = k.task_id JOIN chores c ON c.id = t.chore_id
+		WHERE c.home_id = $1 GROUP BY t.chore_id`, homeID)
+	if err != nil {
+		return nil, fmt.Errorf("read voice last completions: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]allocation.Date{}
+	for rows.Next() {
+		var id string
+		var on time.Time
+		if err := rows.Scan(&id, &on); err != nil {
+			return nil, fmt.Errorf("read voice last completions: %w", err)
+		}
+		out[id] = allocation.DateOf(on)
+	}
+	return out, rows.Err()
+}
+
+// recordedSince lists the Chores of the Home with a Completion on or after
+// from, by Home-local day, for alreadyRecorded.
+func (s *Store) recordedSince(ctx context.Context, homeID string, from allocation.Date) (map[recordedOn]bool, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT t.chore_id, k.completed_on FROM completions k
+		JOIN tasks t ON t.id = k.task_id JOIN chores c ON c.id = t.chore_id
+		WHERE c.home_id = $1 AND k.completed_on >= $2`, homeID, from.Time())
+	if err != nil {
+		return nil, fmt.Errorf("read voice completions: %w", err)
+	}
+	defer rows.Close()
+	out := map[recordedOn]bool{}
+	for rows.Next() {
+		var k recordedOn
+		var on time.Time
+		if err := rows.Scan(&k.choreID, &on); err != nil {
+			return nil, fmt.Errorf("read voice completions: %w", err)
+		}
+		k.on = allocation.DateOf(on)
+		out[k] = true
+	}
+	return out, rows.Err()
+}

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Proposal } from "../api/api";
-import type { ChoreWire } from "../../chores/api/api";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
-import { afterQuestions, errorsStillApply, itemsFromProposals, keepLocally, previewOf, splitSaveErrors, toWire } from "./review";
+import { afterQuestions, checkedItems, itemsFromProposals, previewOf, splitSaveErrors, toWire } from "./review";
 
 const english: Translate = (key) => String(enUS[key]);
 
@@ -34,6 +33,12 @@ describe("itemsFromProposals", () => {
     ]);
   });
 
+  it("checks every item at first", () => {
+    const items = itemsFromProposals(PROPOSALS, english);
+    expect(items).toHaveLength(3);
+    expect(items.every((item) => item.checked)).toBe(true);
+  });
+
   it("keeps the proposed fields as form state and gives each item its own key", () => {
     const items = itemsFromProposals(PROPOSALS, english);
     expect(new Set(items.map((item) => item.key)).size).toBe(3);
@@ -41,14 +46,10 @@ describe("itemsFromProposals", () => {
   });
 });
 
-describe("errorsStillApply", () => {
-  const items = itemsFromProposals(PROPOSALS, english);
-  const errors: Record<number, Record<string, string>> = { [items[0]!.key]: { name: "required" }, [items[1]!.key]: { category: "unknown" } };
-
-  it("drops the errors of an item that was edited or removed and keeps the others", () => {
-    const edited = [{ ...items[0]!, form: { ...items[0]!.form, name: "Fixed" } }, items[1]!, items[2]!];
-    expect(errorsStillApply(errors, items, edited)).toEqual({ [items[1]!.key]: { category: "unknown" } });
-    expect(errorsStillApply(errors, items, [items[0]!, items[2]!])).toEqual({ [items[0]!.key]: { name: "required" } });
+describe("checkedItems", () => {
+  it("drops the unchecked items and keeps the order", () => {
+    const [a, b, c] = itemsFromProposals(PROPOSALS, english);
+    expect(checkedItems([a!, { ...b!, checked: false }, c!]).map((item) => item.key)).toEqual([a!.key, c!.key]);
   });
 });
 
@@ -60,15 +61,15 @@ describe("afterQuestions", () => {
     expect(afterQuestions("{}", { proposedFor: null, edited: false })).toBe("propose");
   });
 
-  it("keeps the reviewed list, edits and all, when the answers are unchanged", () => {
+  it("keeps the reviewed list, unchecked items and all, when the answers are unchanged", () => {
     expect(afterQuestions(YARD, { proposedFor: YARD, edited: true })).toBe("review");
   });
 
-  it("regenerates silently when changed answers would discard no edits", () => {
+  it("regenerates silently when changed answers would discard no changes", () => {
     expect(afterQuestions("{}", { proposedFor: YARD, edited: false })).toBe("propose");
   });
 
-  it("asks first when changed answers would discard edits", () => {
+  it("asks first when changed answers would discard changes", () => {
     expect(afterQuestions("{}", { proposedFor: YARD, edited: true })).toBe("confirm");
   });
 });
@@ -102,7 +103,7 @@ describe("splitSaveErrors", () => {
     expect(result.settings).toEqual({});
   });
 
-  it("maps by position after an item was removed, so the key names the right Chore", () => {
+  it("maps by position after an item was left out, so the key names the right Chore", () => {
     const remaining = items.slice(1);
     const result = splitSaveErrors({ "chores.0.name": "too_long" }, remaining);
     expect(result.byItem).toEqual({ [items[1]!.key]: { name: "too_long" } });
@@ -119,21 +120,5 @@ describe("splitSaveErrors", () => {
     const stray = splitSaveErrors({ "chores.9.name": "required" }, items);
     expect(stray.byItem).toEqual({});
     expect(stray.tooMany).toBe(false);
-  });
-});
-
-describe("keepLocally", () => {
-  const input: ChoreWire = { name: "Wash up", ...FIELDS, intervalDays: 3 };
-
-  it("accepts an edit, handing back the Chore as typed", () => {
-    expect(keepLocally("k1", input)).toEqual({ kind: "ok", chore: { id: "k1", ...input, responsibleResidentId: null } });
-    expect(keepLocally("k1", { ...input, intervalDays: null })).toMatchObject({ kind: "ok" });
-  });
-
-  it("refuses an interval that is not a number, as the API would", () => {
-    expect(keepLocally("k1", { ...input, intervalDays: "often" })).toEqual({
-      kind: "invalid",
-      fields: { intervalDays: "invalid" },
-    });
   });
 });

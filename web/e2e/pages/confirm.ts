@@ -14,4 +14,10 @@ export const confirm = {
     await page.getByLabel("Code").fill(code);
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
   },
+
+  /** The code was accepted: the account-created step shows, and its button goes on to sign-in. */
+  async finish(page: Page): Promise<void> {
+    await expect(page.getByRole("heading", { name: "Account created!", level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Get started", exact: true }).click();
+  },
 };

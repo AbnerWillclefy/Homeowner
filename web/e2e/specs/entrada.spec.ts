@@ -100,6 +100,8 @@ for (const locale of ["en-US", "pt-BR"] as const) {
       await expect(code).toHaveValue(CONFIRMATION_CODE);
 
       await button(page, "confirm.submit").click();
+      await expect(heading(page, "confirm.done.heading")).toBeVisible();
+      await button(page, "confirm.done.cta").click();
       await expect(page).toHaveURL(/\/signin$/);
       expect(fakeCognito.requests.map((r) => r.action)).toEqual(["SignUp", "ConfirmSignUp"]);
     });
@@ -117,16 +119,17 @@ for (const locale of ["en-US", "pt-BR"] as const) {
 
       await visit(page, new URL(INVITE, baseURL!).toString());
       await expect(page).toHaveURL(/\/invite$/);
-      await expect(heading(page, "invite.signedOut.title")).toBeVisible();
+      await expect(heading(page, "invite.signedOut.heading")).toBeVisible();
       await expect(page.getByText(t("invite.signedOut.expiry", { date: locale === "pt-BR" ? "22 de janeiro" : "January 22" }))).toBeVisible();
 
-      await button(page, "signUp.submit").click();
+      await button(page, "invite.signedOut.create").click();
       await expect(page).toHaveURL(/\/signup$/);
       await page.getByLabel(t("signUp.emailLabel")).fill(email);
       await page.getByLabel(t("signUp.passwordLabel"), { exact: true }).fill(GOOD_PASSWORD);
       await button(page, "signUp.submit").click();
       await page.getByLabel(t("confirm.codeLabel")).fill(CONFIRMATION_CODE);
       await button(page, "confirm.submit").click();
+      await button(page, "confirm.done.cta").click();
       await expect(page).toHaveURL(/\/signin$/);
       await page.getByLabel(t("signIn.passwordLabel"), { exact: true }).fill(GOOD_PASSWORD);
       await button(page, "signIn.submit").click();

@@ -222,3 +222,82 @@ func TestBillsNeedTheFinanceAllowlist(t *testing.T) {
 		t.Errorf("GET = %d, want 403", res.Status)
 	}
 }
+
+// payment seeds one payment of a Bill, linked to a Transaction of `owner` with `category`; "" makes it an income, the only Transaction without one.
+type payment struct {
+	month, paidBy, owner, category string
+	undone                         bool
+}
+
+func TestABillCarriesTheCategoryOfTheTransactionThatPaidItLast(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		payments []payment
+		want     string // "" is null
+	}{
+		"bank paid":                {[]payment{{"2026-11-01", "bank", "ana@example.com", "household_bills", false}}, "household_bills"},
+		"paid by hand":             {[]payment{{"2026-11-01", "hand", "", "", false}}, ""},
+		"never paid":               {nil, ""},
+		"newer of two bank months": {[]payment{{"2026-09-01", "bank", "ana@example.com", "housing", false}, {"2026-10-01", "bank", "ana@example.com", "subscriptions", false}}, "subscriptions"},
+		"an earlier month shows when this one is unpaid": {[]payment{{"2026-10-01", "bank", "ana@example.com", "housing", false}}, "housing"},
+		"undone payment ignored":                         {[]payment{{"2026-11-01", "bank", "ana@example.com", "housing", true}}, ""},
+		"undone newer falls back to older":               {[]payment{{"2026-09-01", "bank", "ana@example.com", "housing", false}, {"2026-10-01", "bank", "ana@example.com", "subscriptions", true}}, "housing"},
+		"uncategorised falls back to older":              {[]payment{{"2026-09-01", "bank", "ana@example.com", "housing", false}, {"2026-10-01", "bank", "ana@example.com", "", false}}, "housing"},
+		"uncategorised only":                             {[]payment{{"2026-10-01", "bank", "ana@example.com", "", false}}, ""},
+		"another user's transaction":                     {[]payment{{"2026-10-01", "bank", "bia@example.com", "housing", false}}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			app, users := startSync(t, []string{"ana@example.com", "bia@example.com"})
+			ana := users["ana@example.com"]
+			id := newBill(t, ana, "Rent", 150000, 5)
+			for i, p := range c.payments {
+				q := `INSERT INTO finance_bill_payments (bill_id, user_id, month, paid_by, transaction_id, paid_at, undone_at)
+					SELECT b.id, b.user_id, $2::date, $3, NULL, now(), CASE WHEN $4 THEN now() END FROM finance_bills b WHERE b.id = $1`
+				if p.owner != "" {
+					// The Transaction is inserted first, then linked; a bia Transaction is linked to ana's Bill on purpose.
+					var tid string
+					if err := app.DB.QueryRow(t.Context(), `
+						INSERT INTO finance_transactions (user_id, source_id, provider_id, posted_on, amount_cents, currency, description,
+							merchant_key, type, type_set_by, spending_category, category_set_by, created_at, updated_at)
+						SELECT user_id, id, $1, $2::date, -150000, 'BRL', 'x', 'x', CASE WHEN $4 = '' THEN 'income' ELSE 'expense' END, 'auto', NULLIF($4, ''), CASE WHEN $4 <> '' THEN 'user' END, now(), now()
+						FROM finance_sources WHERE kind = 'checking' AND user_id = (SELECT id FROM users WHERE email = $3) LIMIT 1 RETURNING id`,
+						name+string(rune('a'+i)), p.month, p.owner, p.category).Scan(&tid); err != nil {
+						t.Fatal(err)
+					}
+					q = `INSERT INTO finance_bill_payments (bill_id, user_id, month, paid_by, transaction_id, paid_at, undone_at)
+						SELECT b.id, b.user_id, $2::date, $3, '` + tid + `', now(), CASE WHEN $4 THEN now() END FROM finance_bills b WHERE b.id = $1`
+				}
+				if _, err := app.DB.Exec(t.Context(), q, id, p.month, p.paidBy, p.undone); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res := ana.Get("/me/finance/bills?month=2026-11")
+			apitest.ExpectStatus(t, res, http.StatusOK)
+			var raw []map[string]json.RawMessage
+			if err := json.Unmarshal(res.Raw, &raw); err != nil || len(raw) != 1 {
+				t.Fatalf("list = %s (%v)", res.Raw, err)
+			}
+			got, ok := raw[0]["spendingCategory"]
+			if !ok {
+				t.Fatalf("no spendingCategory key in %s", res.Raw)
+			}
+			want := "null"
+			if c.want != "" {
+				want = `"` + c.want + `"`
+			}
+			if string(got) != want {
+				t.Errorf("spendingCategory = %s, want %s", got, want)
+			}
+		})
+	}
+}
+
+func TestBillWritesDoNotCarryTheCategory(t *testing.T) {
+	t.Parallel()
+	_, ana, _ := twoUsers(t)
+	res := ana.Post("/me/finance/bills", map[string]any{"name": "Rent", "expectedCents": 1, "dueDay": 1})
+	if _, ok := res.Body["spendingCategory"]; ok {
+		t.Errorf("created = %s", res.Raw)
+	}
+}

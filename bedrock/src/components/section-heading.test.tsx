@@ -47,3 +47,10 @@ it("only the title variant has the 8px above it that the artboard's sechead row 
   expect(title.className).toContain("pt-2");
   expect(label.className).not.toContain("pt-2");
 });
+
+it("draws a leading tile in the heading's row, outside the heading itself", () => {
+  render(<SectionHeading variant="label" title="Cozinha" leading={<span data-testid="tile" />} />);
+  const heading = screen.getByRole("heading", { name: "Cozinha" });
+  expect(heading.contains(screen.getByTestId("tile"))).toBe(false);
+  expect(heading.parentElement?.contains(screen.getByTestId("tile"))).toBe(true);
+});

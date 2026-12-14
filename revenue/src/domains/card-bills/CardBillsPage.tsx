@@ -14,6 +14,7 @@ import { CardBillCard } from "./components/CardBillCard";
 import { CardRows } from "./components/CardRows";
 import { useCardBills, usePastBills, useSaveBillDays } from "./hooks/useCardBills";
 import { billRows, pickCard } from "./logic/cardBill";
+import { BODY_COLUMN, BODY_GRID } from "../../shared/grid";
 
 // Duplicates --bp-desktop in Bedrock's tokens.css: matchMedia cannot read custom properties.
 const DESKTOP = "(min-width: 1024px)";
@@ -72,8 +73,8 @@ export function CardBillsPage() {
       ) : !bill ? (
         <EmptyState icon={CreditCard} title={t("cardBills.empty.title")} message={t("cardBills.empty.message")} />
       ) : (
-        <div className="grid gap-4 desktop:gap-6 desktop:grid-cols-12">
-          <div className="flex flex-col gap-4 desktop:gap-6 desktop:col-span-8">
+        <div className={BODY_GRID}>
+          <div className={`${BODY_COLUMN} desktop:col-span-8`}>
             <CardBillCard bill={bill} source={source} rows={rows} desktop={desktop} />
             <CardRows
               rows={rows}
@@ -83,7 +84,7 @@ export function CardBillsPage() {
               desktop={desktop}
             />
           </div>
-          <div className="flex flex-col gap-4 desktop:gap-6 desktop:col-span-4">
+          <div className={`${BODY_COLUMN} desktop:col-span-4`}>
             <BillHistory {...history} month={month} currentCents={bill.amountCents} desktop={desktop} />
             {source && <BillDaysCard key={source.id} card={source} save={(c, d) => saveDays(source.id, c, d)} desktop={desktop} />}
           </div>

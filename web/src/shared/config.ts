@@ -1,4 +1,4 @@
-import { parsePolicy } from "../domains/auth/logic/passwordPolicy";
+import { parsePolicy } from "../../../shared/auth/passwordPolicy";
 
 function readApiBaseUrl(raw: string | undefined): string {
   const value = raw?.trim();
