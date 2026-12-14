@@ -63,3 +63,23 @@ it("both buttons are disabled when the whole stepper is", () => {
   expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("button", { name: "Less" }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it("with showLabel draws the label and keeps it as the group's one name", () => {
+  render(<Stepper label="Bedrooms" showLabel decrementLabel="Less" incrementLabel="More" value={1} onValueChange={() => {}} min={0} />);
+  const group = screen.getByRole("group", { name: "Bedrooms" });
+  expect(screen.getByText("Bedrooms").className).not.toContain("sr-only");
+  expect(group.querySelectorAll("[aria-label='Bedrooms']").length).toBe(0);
+});
+
+it("without showLabel the label is for screen readers only", () => {
+  render(<Stepper label="Bedrooms" decrementLabel="Less" incrementLabel="More" value={1} onValueChange={() => {}} />);
+  expect(screen.getByText("Bedrooms").className).toContain("sr-only");
+});
+
+it("min={0} lets the value reach 0", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial={1} min={0} />);
+  await user.click(screen.getByRole("button", { name: "Less" }));
+  expect(screen.getByRole("status").textContent).toBe("0");
+  expect(screen.getByRole("button", { name: "Less" }).getAttribute("aria-disabled")).toBe("true");
+});

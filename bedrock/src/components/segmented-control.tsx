@@ -58,3 +58,49 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
     </ToggleGroup.Root>
   );
 }
+
+export type MultiSegmentedControlProps = {
+  /** The group's accessible name. */
+  label: string;
+  /** `ariaLabel` is the item's name when its text is short ("seg" for "segunda-feira"). */
+  options: { value: string; label: string; ariaLabel?: string }[];
+  /** The pressed options; none is allowed. */
+  value: string[];
+  onValueChange: (value: string[]) => void;
+  /** Full width, items share the space. */
+  block?: boolean;
+  disabled?: boolean;
+};
+
+/** A SegmentedControl where any number of options is pressed, for a choice such as the weekdays of a collection. Items are toggle buttons (`aria-pressed`). */
+export function MultiSegmentedControl({ label, options, value, onValueChange, block, disabled }: MultiSegmentedControlProps) {
+  return (
+    <ToggleGroup.Root
+      type="multiple"
+      loop
+      data-slot="segmented-control"
+      aria-label={label}
+      value={value}
+      onValueChange={onValueChange}
+      className={cn("inline-flex items-center gap-1 rounded-full border border-transparent bg-surface-sunken p-1", block && "flex w-full")}
+    >
+      {options.map((o) => (
+        <ToggleGroup.Item
+          key={o.value}
+          value={o.value}
+          disabled={disabled}
+          aria-label={o.ariaLabel}
+          className={cn(
+            "touch-target body-strong h-control-sm max-tablet:h-[38px] min-w-0 rounded-full px-0 text-text-muted outline-none",
+            "motion-safe:transition-colors duration-(--duration-base) ease-standard",
+            "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
+            "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
+            block && "flex-1",
+          )}
+        >
+          {o.label}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}

@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `Stepper` (`Counter`) takes `showLabel` (the label at the start of a full-width 48px row, still the group's one name), `Checkbox` takes `caption` (a muted second line read with the label, wrapped) and `MultiSegmentedControl` is new: a `SegmentedControl` where any number of options is pressed, for the weekdays of the Catalog's collection questions (#1142).
+
 - Core: `BottomBar` pads 8px on top and at the sides and `max(24px, 16px + safe area)` at the bottom, as the artboards draw it (81px with no safe area, it was 65px). Revenue and web both follow (#1129).
 
 - Core: `EntryLayout` takes `overline` (a line in the accent above the title) and `hero` (`tall`, `medium` or `short`, the phone hero's height, default `medium` 320px), rounds its hero 24px (it was square: `rounded-3xl` is not on the scale), top-aligns the panel on a phone and draws no focus ring on the `<h1>` it focuses. `Input` draws `icon` together with `end` (#1079).

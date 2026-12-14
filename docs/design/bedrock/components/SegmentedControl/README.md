@@ -8,4 +8,6 @@ A choice between 2 to 5 short, exclusive options, with the pill showing the chos
 - **Content**: a word or a short code per option, never a sentence. An option may carry an `icon`; with `iconOnly` it is a 44px item and its label stays as the accessible name.
 - **Accessibility**: a group with a name from the consumer. Arrow keys move focus between options and loop; Space and Enter select. Focus alone does not select. The selected option is exposed to assistive technology by the Radix pattern, with no ARIA added on top.
 
+- **Multiple**: `MultiSegmentedControl` presses any number of options, none included (the weekdays of a collection). Its items are toggle buttons (`aria-pressed`) with an optional `ariaLabel` for a short text; the same pill, 48px hit area and focus ring.
+
 The consumer provides the group name, the options and the value. Implementation: shadcn/ui `ToggleGroup` (single).
