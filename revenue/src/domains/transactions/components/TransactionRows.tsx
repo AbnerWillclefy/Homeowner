@@ -16,12 +16,12 @@ interface RowsProps {
 
 const isRefund = (tx: Transaction) => tx.type === "expense" && tx.amountCents > 0;
 
-/** The text that tells the row's kind apart from its amount's sign alone. */
-function useMeta() {
+/** The text that tells the row's kind apart from its amount's sign alone. `withCategory` is the phone's row, where an Expense's category stands for its type. */
+function useMeta(withCategory: boolean) {
   const { t } = useI18n();
   return (tx: Transaction) =>
     [
-      t(`tx.type.${tx.type}`),
+      !(withCategory && tx.type === "expense") && t(`tx.type.${tx.type}`),
       isRefund(tx) && t("tx.refund"),
       tx.installment && t("tx.installment", { number: tx.installment.number, total: tx.installment.total }),
     ].filter(Boolean).join(" · ");
@@ -33,7 +33,7 @@ const rowButton =
 /** Desktop width: a real table, one `<tbody>` per day under a row-group heading. Scrolls inside its box, never the page. */
 export function TransactionsTable({ rows, caption, onEdit }: RowsProps) {
   const { t, locale } = useI18n();
-  const meta = useMeta();
+  const meta = useMeta(false);
   return (
     <Table className="min-w-[47.5rem]">
       <TableCaption className="sr-only">{caption}</TableCaption>
@@ -85,7 +85,7 @@ export function TransactionsTable({ rows, caption, onEdit }: RowsProps) {
  */
 export function TransactionsList({ rows, caption, onEdit }: RowsProps) {
   const { t, locale } = useI18n();
-  const meta = useMeta();
+  const meta = useMeta(true);
   return (
     <List aria-label={caption} className="divide-y-0 overflow-visible rounded-none border-0 bg-transparent">
       {groupByDay(rows).map((group) => {

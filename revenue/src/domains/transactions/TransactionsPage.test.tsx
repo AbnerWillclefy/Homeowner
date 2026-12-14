@@ -66,6 +66,20 @@ describe("layout", () => {
     expect(screen.queryByRole("region", { name: "Totals of the month" })).toBeNull();
   });
 
+  it("names an Expense's category on a phone row in place of its type, keeping refund and installment, and the type of the others", async () => {
+    width(false);
+    month([
+      MERCADO,
+      tx({ id: "t4", description: "Loja", amountCents: 900, installment: { number: 2, total: 3 } }),
+      SALARIO,
+    ]);
+    open();
+    const row = async (name: RegExp) => (await screen.findByRole("button", { name })).textContent;
+    expect(await row(/^Mercado Boa Compra/)).toMatch(/^Mercado Boa CompraGroceries · Nubank[^ ]/);
+    expect(await row(/^Loja/)).toContain("Groceries · Nubank · refund · installment 2 of 3");
+    expect(await row(/^Salário/)).toContain("Nubank · Income");
+  });
+
   it("keeps the phone's search and Filters button one height, and the chips in a strip that scrolls", async () => {
     width(false);
     month([MERCADO, SALARIO]);
