@@ -100,3 +100,11 @@ it("MultiSegmentedControl presses several options and releases one", () => {
   fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
   expect(onValueChange).toHaveBeenLastCalledWith([]);
 });
+
+it("compact keeps the items 32px on a phone, the default sizes them to 48px overall", () => {
+  const options = [{ value: "a", label: "A" }, { value: "b", label: "B" }];
+  const { rerender } = render(<SegmentedControl label="L" value="a" onValueChange={() => {}} options={options} />);
+  expect(screen.getByRole("radio", { name: "A" }).className).toContain("max-tablet:h-[38px]");
+  rerender(<SegmentedControl label="L" value="a" onValueChange={() => {}} options={options} compact />);
+  expect(screen.getByRole("radio", { name: "A" }).className).not.toContain("max-tablet:h-[38px]");
+});

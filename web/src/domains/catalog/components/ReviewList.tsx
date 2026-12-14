@@ -44,16 +44,12 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props
 
       {groups.map((group) => (
         <section key={group.category} aria-labelledby={`review-${group.category}`} className="mt-0 flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <ChoreIcon size="sm" category={choreCategory(group.category)} />
-            <div className="min-w-0 flex-1">
-              <SectionHeading
-                variant="label"
-                id={`review-${group.category}`}
-                title={labelText(t, categoryLabel(group.category))}
-              />
-            </div>
-          </div>
+          <SectionHeading
+            variant="label"
+            id={`review-${group.category}`}
+            leading={<ChoreIcon size="sm" category={choreCategory(group.category)} />}
+            title={labelText(t, categoryLabel(group.category))}
+          />
           <List className="px-4">
             {group.chores.map(({ item }) => {
               // An unchecked Chore is declined: its refusal no longer matters.

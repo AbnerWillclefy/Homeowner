@@ -16,9 +16,11 @@ export type SegmentedControlProps = {
   iconOnly?: boolean;
   /** Every item is inert; the selection stays as it was. */
   disabled?: boolean;
+  /** Items stay 32px tall on a phone too (42px overall, still a 48px hit area), for a control inside a Card. */
+  compact?: boolean;
 };
 
-export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly, disabled }: SegmentedControlProps) {
+export function SegmentedControl({ label, options, value, onValueChange, block, iconOnly, disabled, compact }: SegmentedControlProps) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -41,7 +43,8 @@ export function SegmentedControl({ label, options, value, onValueChange, block, 
           // Phone: 38 + 4px padding + 1px border on each side = 48 overall.
           // shortcut: active pill fades instead of sliding, add a measured sliding indicator if design asks
           className={cn(
-            "touch-target body-strong h-control-sm max-tablet:h-[38px] rounded-full px-4 text-text-muted outline-none",
+            "touch-target body-strong h-control-sm rounded-full px-4 text-text-muted outline-none",
+            !compact && "max-tablet:h-[38px]",
             "motion-safe:transition-colors duration-(--duration-base) ease-standard",
             "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
             "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",
@@ -70,10 +73,12 @@ export type MultiSegmentedControlProps = {
   /** Full width, items share the space. */
   block?: boolean;
   disabled?: boolean;
+  /** See `SegmentedControl`'s `compact`. */
+  compact?: boolean;
 };
 
 /** A SegmentedControl where any number of options is pressed, for a choice such as the weekdays of a collection. Items are toggle buttons (`aria-pressed`). */
-export function MultiSegmentedControl({ label, options, value, onValueChange, block, disabled }: MultiSegmentedControlProps) {
+export function MultiSegmentedControl({ label, options, value, onValueChange, block, disabled, compact }: MultiSegmentedControlProps) {
   return (
     <ToggleGroup.Root
       type="multiple"
@@ -91,7 +96,8 @@ export function MultiSegmentedControl({ label, options, value, onValueChange, bl
           disabled={disabled}
           aria-label={o.ariaLabel}
           className={cn(
-            "touch-target body-strong h-control-sm max-tablet:h-[38px] min-w-0 rounded-full px-0 text-text-muted outline-none",
+            "touch-target body-strong h-control-sm min-w-0 rounded-full px-0 text-text-muted outline-none",
+            !compact && "max-tablet:h-[38px]",
             "motion-safe:transition-colors duration-(--duration-base) ease-standard",
             "hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
             "data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-[0_0_0_1px_var(--border-strong)]",

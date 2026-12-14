@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `SegmentedControl` and `MultiSegmentedControl` take `compact` (items stay 32px on a phone, 42px overall with a 48px hit area, as the Catalog's artboards draw them inside a Card) and `SectionHeading` takes `leading` (a tile before the title, inside the heading's row) (#1142).
+
 - Core: `Stepper` (`Counter`) takes `showLabel` (the label at the start of a full-width 48px row, still the group's one name), `Checkbox` takes `caption` (a muted second line read with the label, wrapped) and `MultiSegmentedControl` is new: a `SegmentedControl` where any number of options is pressed, for the weekdays of the Catalog's collection questions (#1142).
 
 - Core: `BottomBar` pads 8px on top and at the sides and `max(24px, 16px + safe area)` at the bottom, as the artboards draw it (81px with no safe area, it was 65px). Revenue and web both follow (#1129).

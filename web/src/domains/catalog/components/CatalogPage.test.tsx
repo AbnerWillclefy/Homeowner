@@ -73,7 +73,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const flush = () => act(async () => {});
 const text = () => document.body.textContent ?? "";
 const button = (name: string | RegExp) =>
   [...document.querySelectorAll<HTMLElement>("button, a")].find((el) => {

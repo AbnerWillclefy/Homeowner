@@ -87,6 +87,7 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
       [[`collection.${stream}`]],
       <MultiSegmentedControl
         block
+        compact
         disabled={disabled}
         label={legend}
         options={DISPLAY_WEEKDAYS.map((day) => ({
@@ -128,15 +129,16 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
       {group(
         t("catalog.pets.legend"),
         [["pets"]],
-        PETS.map((id) => (
+        <div className="divide-y divide-border">
+          {PETS.map((id) => (
           <Checkbox
             key={id}
-            compact
             label={t(PET_LABEL_KEYS[id])}
             checked={value.pets.includes(id)}
             onCheckedChange={(on) => onChange({ ...value, pets: on === true ? [...value.pets, id] : value.pets.filter((p) => p !== id) })}
           />
-        )),
+          ))}
+        </div>,
         t("catalog.pets.hint"),
       )}
 
@@ -146,11 +148,12 @@ export function Questionnaire({ idPrefix, value, onChange, errors, disabled }: P
       {group(
         t("catalog.habits.legend"),
         [["habits.cooking"]],
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 pt-3">
           <div className="flex flex-col gap-2">
-            <span>{cooking}</span>
+            <span className="body">{cooking}</span>
             <SegmentedControl
               block
+              compact
               disabled={disabled}
               label={cooking}
               options={COOKINGS.map((id) => ({ value: id, label: t(COOKING_LABEL_KEYS[id]) }))}

@@ -77,7 +77,7 @@ describe("Questionnaire", () => {
   it("shows the API's refusal inside its group, naming the field, and ties it to the fieldset", () => {
     render(createElement(Harness, { errors: { "rooms.kitchens": "out_of_range" } }));
     const error = container().querySelector("#q-rooms\\.kitchens-error")!;
-    expect(error.textContent).toBe("Kitchens: This answer is outside the allowed range.");
+    expect(error.textContent).toBe("Kitchens: Outside the allowed range.");
     expect(error.closest("fieldset")!.getAttribute("aria-describedby")).toBe(error.id);
   });
 });

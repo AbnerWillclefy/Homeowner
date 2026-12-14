@@ -883,8 +883,7 @@ export const ptBR: Messages = {
   "catalog.questions.offline": "Sem conexão. Nada foi sugerido e suas respostas continuam aqui.",
   "catalog.questions.error": "Não deu para sugerir agora. Suas respostas continuam aqui.",
   "catalog.answers.error.invalid": "Esta resposta não é válida.",
-  "catalog.answers.error.out_of_range":
-    "Esta resposta está fora do intervalo permitido.",
+  "catalog.answers.error.out_of_range": "Fora do intervalo permitido.",
   "catalog.answers.error.unknown": "Esta resposta não é reconhecida.",
   "catalog.rooms.legend": "Cômodos",
   "catalog.counter.less": "Menos: {label}",

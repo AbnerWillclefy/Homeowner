@@ -875,8 +875,7 @@ export const enUS = {
   "catalog.questions.offline": "No connection. Nothing was suggested and your answers are still here.",
   "catalog.questions.error": "Could not suggest right now. Your answers are still here.",
   "catalog.answers.error.invalid": "This answer is not valid.",
-  "catalog.answers.error.out_of_range":
-    "This answer is outside the allowed range.",
+  "catalog.answers.error.out_of_range": "Outside the allowed range.",
   "catalog.answers.error.unknown": "This answer is not recognised.",
   "catalog.rooms.legend": "Rooms",
   "catalog.counter.less": "Less: {label}",
