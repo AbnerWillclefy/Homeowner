@@ -438,3 +438,13 @@ describe("accessibility", () => {
     }
   });
 });
+
+describe("Bedrock lists", () => {
+  it.each([[false, 1], [true, 0]])("draws the saved credentials' row as one Bedrock List on a phone, none on desktop (desktop %s)", async (desktop, count) => {
+    vi.mocked(api.getCredentialsSaved).mockResolvedValue(true);
+    width(desktop);
+    open();
+    await screen.findByText("Credentials saved");
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(count);
+  });
+});

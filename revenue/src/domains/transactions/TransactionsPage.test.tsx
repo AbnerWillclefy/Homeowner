@@ -696,3 +696,13 @@ describe("accessibility", () => {
     });
   });
 });
+
+describe("Bedrock lists", () => {
+  it.each([[false, 1], [true, 0]])("is one Bedrock List holding every day on a phone, none beside the table (desktop %s)", async (desktop, count) => {
+    width(desktop);
+    month([MERCADO, tx({ id: "t9", description: "Padaria", postedOn: "2026-01-09" })]);
+    open();
+    await screen.findByText("Padaria");
+    expect(document.querySelectorAll("[data-slot=\"list\"]").length).toBe(count);
+  });
+});
