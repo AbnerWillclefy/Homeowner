@@ -37,7 +37,9 @@
 <sc-if value="{{hasPrimary}}" hint-placeholder-val="{{ true }}">
 <button class="{{primaryClass}}" aria-busy="{{busy}}"><i class="ri ri-refresh br-spin" aria-hidden="true" style="{{spinStyle}}"></i>{{primary}}</button>
 </sc-if>
+<sc-if value="{{hasSecond}}" hint-placeholder-val="{{ true }}">
 <button class="{{secondClass}}" disabled="{{busy}}">{{second}}</button>
+</sc-if>
 </div>
 </section>
 </div>
@@ -76,7 +78,7 @@ return {
 theme: this.props.theme ?? 'dark',
 title: s.title, body: s.body, iconClass: 'ri ri-lg ' + s.icon, tileClass: tile,
 loading: v === 'loading', failed: !!s.failure, failure: s.failure ?? '',
-busy: !!s.busy, hasPrimary: !!s.primary, primary: s.primary ?? '', primaryClass: s.pc ?? P,
+busy: !!s.busy, hasPrimary: !!s.primary, hasSecond: !!s.second, primary: s.primary ?? '', primaryClass: s.pc ?? P,
 spinStyle: s.busy ? 'margin-right: 8px' : 'display: none',
 second: s.second ?? '', secondClass: s.sc ?? G
 };
