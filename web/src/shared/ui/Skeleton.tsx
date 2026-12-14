@@ -1,5 +1,5 @@
+import { Card } from "@homeowner/bedrock";
 import type { HTMLAttributes } from "react";
-import { Card } from "./Card";
 
 // Muted at low opacity, so it follows the theme. The pulse runs only when the Resident has not asked for reduced motion.
 const PULSE_FILL = "bg-text-muted/20 motion-safe:animate-pulse";
@@ -30,7 +30,7 @@ export function SkeletonTile({ className = "" }: Props) {
 /** A card outline holding skeleton parts. Hidden from screen readers as a whole. */
 export function SkeletonCard({ className = "", children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <Card {...rest} aria-hidden="true" className={`flex flex-col gap-3 ${className}`}>
+    <Card variant="compact" {...rest} aria-hidden="true" className={`flex flex-col gap-3 ${className}`}>
       {children}
     </Card>
   );

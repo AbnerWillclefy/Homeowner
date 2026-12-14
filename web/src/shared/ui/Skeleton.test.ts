@@ -11,6 +11,12 @@ describe("Skeleton", () => {
     expect(render(createElement(SkeletonCard, null, createElement(SkeletonBar)))).toMatch(/^<div[^>]*aria-hidden="true"/);
   });
 
+  it("is a Bedrock compact Card, which the design measurement counts", () => {
+    const markup = render(createElement(SkeletonCard, { "data-skeleton": "task" } as object));
+    expect(markup).toContain('data-slot="card"');
+    expect(markup).toContain('data-skeleton="task"');
+  });
+
   it("fills every part with the muted token at low opacity, not a palette colour", () => {
     for (const part of [SkeletonBar, SkeletonPill, SkeletonTile]) {
       expect(classesOf(render(createElement(part)))).toContain("bg-text-muted/20");
