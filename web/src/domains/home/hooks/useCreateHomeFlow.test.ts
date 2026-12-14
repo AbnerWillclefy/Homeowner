@@ -8,9 +8,8 @@ import { emptyForm } from "../../chores/logic/form";
 import { I18nProvider } from "../../../shared/i18n";
 import { useCreateHomeFlow } from "./useCreateHomeFlow";
 
-vi.mock("../logic/createOrLoad", () => ({
-  createOrLoad: () => Promise.resolve({ kind: "invalid", fields: { "chores.0.name": "required" } }),
-}));
+const createOrLoad = vi.hoisted(() => vi.fn());
+vi.mock("../logic/createOrLoad", () => ({ createOrLoad }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -21,7 +20,8 @@ describe("useCreateHomeFlow", () => {
   const cleanups: Array<() => void> = [];
   afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 
-  it("drops the item-errors summary once the refused Chore is unchecked", async () => {
+  async function submitRefused(fields: Record<string, string>) {
+    createOrLoad.mockResolvedValue({ kind: "invalid", fields });
     let flow!: ReturnType<typeof useCreateHomeFlow>;
     const Probe = () => {
       flow = useCreateHomeFlow(settings, { onSaved: () => {}, onRecovered: () => {} });
@@ -32,8 +32,22 @@ describe("useCreateHomeFlow", () => {
     await act(async () => root.render(createElement(I18nProvider, null, createElement(Probe))));
     act(() => flow.changeItems([item]));
     await act(async () => flow.submit());
-    expect(flow.hasItemErrors).toBe(true);
-    act(() => flow.changeItems([{ ...item, checked: false }]));
-    expect(flow.hasItemErrors).toBe(false);
+    return () => flow;
+  }
+
+  it("drops the item-errors summary once the refused Chore is unchecked", async () => {
+    const flow = await submitRefused({ "chores.0.name": "required" });
+    expect(flow().hasItemErrors).toBe(true);
+    act(() => flow().changeItems([{ ...item, checked: false }]));
+    expect(flow().hasItemErrors).toBe(false);
+  });
+
+  it("drops the too-many refusal once the list changes", async () => {
+    const flow = await submitRefused({ chores: "too_many" });
+    expect(flow().tooMany).toBe(true);
+    expect(flow().hasItemErrors).toBe(true);
+    act(() => flow().changeItems([{ ...item, checked: false }]));
+    expect(flow().tooMany).toBe(false);
+    expect(flow().hasItemErrors).toBe(false);
   });
 });
