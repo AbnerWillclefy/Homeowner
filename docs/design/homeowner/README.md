@@ -39,8 +39,8 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Chores | `CHORES_PATH` (`/chores`) | [Chores](Chores.dc.html) |
 | Chore, edit | `/chores` (sheet) | [ChoreSheet](ChoreSheet.dc.html) |
 | Chores, first use | `/chores` | [ChoresEmpty](ChoresEmpty.dc.html) |
-| Catalog, questions | `/chores` | [CatalogQuestions](CatalogQuestions.dc.html) |
-| Catalog, suggestions | `/chores` | [CatalogReview](CatalogReview.dc.html) |
+| Catalog, questions | `/chores` | [CatalogQuestions](CatalogQuestions.dc.html) (props `theme`, `view`: `idle`, `offline`, `error`, `invalid`, `confirm`). Counters (kitchens stop at 3), pets as `Checkbox` rows (a set of five kinds), trash and recycling days as a row of seven day buttons in `br-seg` that each toggle (**Bedrock gap**: `SegmentedControl` is single-select only, it needs a multiple variant), cooking as a `br-seg` of three, dishwasher and washing machine as `Switch` rows |
+| Catalog, suggestions | `/chores` | [CatalogReview](CatalogReview.dc.html) (props `theme`, `view`: `idle`, `saved`, `offline`, `error`, `partial` (back bar to Chores), `refused`, `empty`) |
 | **Lar** | | |
 | Home | `HOME_PATH` (`/home`) | [Home](Home.dc.html) |
 | Resident | `RESIDENT_PATH` (`/home/residents/:id`) | [Resident](Resident.dc.html) |
