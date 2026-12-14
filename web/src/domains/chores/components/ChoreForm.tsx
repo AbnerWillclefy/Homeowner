@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { clearResponsible, setResponsible, updateChore, type Chore, type ChoreWire, type SaveChoreResult } from "../api/api";
 import type { Resident } from "../../residents/api/api";
@@ -7,12 +7,9 @@ import { WEEKDAYS } from "../../profile/api/api";
 import { ChoreIcon } from "@homeowner/bedrock/home";
 import { Button as BedrockButton, Checkbox, Input, Menu, SegmentedControl, Select, Sheet, Stepper, Switch } from "@homeowner/bedrock";
 import { ChevronDown, Trash2 } from "lucide-react";
-import { ButtonRow } from "../../../shared/ui/ButtonRow";
-import { Card } from "../../../shared/ui/Card";
 import { useI18n } from "../../../shared/i18n";
 import { categoryLabel, demandLabel, importanceLabel, labelText, type Label } from "../../profile/logic/labels";
 import { DISPLAY_WEEKDAYS, weekdayLabel } from "../../profile/logic/weekdays";
-import { Button } from "../../../shared/ui/Button";
 import { choreFieldErrorKey } from "../logic/fieldErrors";
 import { SAVE_FAILURE_KEY } from "../logic/failureMessages";
 import { choreCategory } from "../logic/choreCategory";
@@ -61,9 +58,7 @@ interface Props {
   onSaved(chore: Chore, values: ChoreFormState): void;
   /** Also called by Escape, the Sheet's close button and a swipe down when the form is in a Sheet. */
   onCancel(): void;
-  /** Show the form in a Sheet with Save pinned below it, instead of in a card. */
-  inDialog?: boolean;
-  /** Offers Delete in the Sheet header's ⋯ menu. Only a form in a Sheet has one. */
+  /** Offers Delete in the Sheet header's ⋯ menu. */
   onDelete?(): void;
 }
 
@@ -79,7 +74,6 @@ export function ChoreForm({
   responsible,
   onSaved,
   onCancel,
-  inDialog = false,
   onDelete,
 }: Props) {
   const { t, locale } = useI18n();
@@ -92,7 +86,6 @@ export function ChoreForm({
   const saving = status.kind === "saving";
   const fieldErrors = status.kind === "invalid" ? status.fields : {};
   const idPrefix = `chore-form-${idKey}`;
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const moreRef = useRef<HTMLElement>(null);
   // "More options" holds what the design leaves out; it opens by itself when it holds something set or refused.
   const moreErrors = MORE_FIELDS.some((field) => fieldErrors[field]);
@@ -107,11 +100,6 @@ export function ChoreForm({
   useEffect(() => {
     if (unknownResident) reloadResidents?.();
   }, [unknownResident, reloadResidents]);
-
-  // Inline, the form appears in place of a button, so move the reader to it. A dialog focuses its own title.
-  useEffect(() => {
-    if (!inDialog) headingRef.current?.focus();
-  }, [inDialog]);
 
   const text = (label: Label) => labelText(t, label);
   const errorFor = (field: string): string | undefined => {
@@ -181,14 +169,9 @@ export function ChoreForm({
   const heading = t(mode === "edit" ? "chores.form.edit.heading" : "chores.form.create.heading");
   const formId = `${idPrefix}-form`;
   const submit = (
-    <BedrockButton type="submit" form={formId} size={inDialog ? "lg" : undefined} loading={saving} className={inDialog ? "w-full" : undefined}>
+    <BedrockButton type="submit" form={formId} size="lg" loading={saving} className="w-full">
       {t(mode === "edit" ? "chores.form.submit.save" : "chores.form.submit.create")}
     </BedrockButton>
-  );
-  const cancel = (
-    <Button variant="secondary" disabled={saving} onClick={onCancel}>
-      {t("chores.form.cancel")}
-    </Button>
   );
   // A dropdown, never the phone Sheet: this menu already sits in a Sheet.
   const tools = onDelete && (
@@ -203,10 +186,7 @@ export function ChoreForm({
 
   return (
     <ChoreFormFrame
-      inDialog={inDialog}
       heading={heading}
-      headingId={`${idPrefix}-heading`}
-      headingRef={headingRef}
       saving={saving}
       onCancel={onCancel}
       tools={tools}
@@ -406,7 +386,6 @@ export function ChoreForm({
             </p>
           )}
 
-          {!inDialog && <ButtonRow className="mt-4" start={cancel} end={submit} />}
         </fieldset>
       </form>
     </ChoreFormFrame>
@@ -414,35 +393,22 @@ export function ChoreForm({
 }
 
 interface FrameProps {
-  inDialog: boolean;
   heading: string;
-  headingId: string;
-  headingRef: RefObject<HTMLHeadingElement | null>;
   saving: boolean;
   onCancel(): void;
-  /** The Sheet header's ⋯ menu; none inline. */
+  /** The Sheet header's ⋯ menu; none without Delete. */
   tools?: ReactNode;
-  /** Pinned below the Sheet's body. Inline, the form shows its own buttons instead. */
+  /** Pinned below the Sheet's body. */
   footer: ReactNode;
   children: ReactNode;
 }
 
-/** A Sheet that stays open while the write is out, so its answer shows inside it, or a card with the heading. */
-function ChoreFormFrame({ inDialog, heading, headingId, headingRef, saving, onCancel, tools, footer, children }: FrameProps) {
+/** A Sheet that stays open while the write is out, so its answer shows inside it. */
+function ChoreFormFrame({ heading, saving, onCancel, tools, footer, children }: FrameProps) {
   const { t } = useI18n();
-  if (inDialog) {
-    return (
-      <Sheet open onOpenChange={(open) => !open && !saving && onCancel()} title={heading} closeLabel={t("chores.sheet.close")} tools={tools} footer={footer} size="full">
-        <div className="pb-4">{children}</div>
-      </Sheet>
-    );
-  }
   return (
-    <Card as="section" aria-labelledby={headingId} className="mt-4">
-      <h3 id={headingId} ref={headingRef} tabIndex={-1}>
-        {heading}
-      </h3>
-      {children}
-    </Card>
+    <Sheet open onOpenChange={(open) => !open && !saving && onCancel()} title={heading} closeLabel={t("chores.sheet.close")} tools={tools} footer={footer} size="full">
+      <div className="pb-4">{children}</div>
+    </Sheet>
   );
 }

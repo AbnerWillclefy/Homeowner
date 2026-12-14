@@ -8,4 +8,6 @@ A small number picked with − and +. **Core** layer.
 
 This is the same control as the built `Stepper` (`bedrock/src/components/stepper.tsx`, used by Revenue's Pantry): the canvas calls the +/- control Counter. The code exports it under both names: `Counter` is an alias of `Stepper`.
 
+`showLabel` draws the label (default: screen readers only, as in Pantry) so a form can show a counter row: the label wraps at the start of a full-width row. The group keeps the label as its one name, and `min` defaults to one step, so a count that may reach 0 passes `min={0}`.
+
 The consumer provides the label, the value and the limits.

@@ -151,7 +151,7 @@ test.describe("with no Home", () => {
     await page.getByRole("button", { name: "Próximo: sobre o seu lar" }).click();
     await expect(h1).toHaveText("Sobre o seu lar");
     await page.getByRole("button", { name: "Pular e adicionar afazeres depois" }).click();
-    await expect(h1).toHaveText("Revise os seus afazeres");
+    await expect(h1).toHaveText("Afazeres sugeridos");
     await expect(h1).toHaveCount(1);
   });
 });

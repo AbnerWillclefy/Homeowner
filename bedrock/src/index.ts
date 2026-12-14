@@ -15,7 +15,7 @@ export { ChoiceGroup, Choice, type ChoiceGroupProps, type ChoiceProps } from "./
 export { EntryLayout, type EntryLayoutProps } from "./components/entry-layout";
 export { PageHeader, type PageHeaderProps } from "./components/page-header";
 export { SectionHeading, type SectionHeadingProps } from "./components/section-heading";
-export { SegmentedControl, type SegmentedControlProps } from "./components/segmented-control";
+export { MultiSegmentedControl, SegmentedControl, type MultiSegmentedControlProps, type SegmentedControlProps } from "./components/segmented-control";
 export { ProgressBar, progressTone, type ProgressBarProps } from "./components/progress-bar";
 export { List, Row } from "./components/list";
 export { Card, CardHeader, CardLabel, CardContent, CardFooter, type CardProps } from "./components/card";

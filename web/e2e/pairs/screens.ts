@@ -70,8 +70,17 @@ export const STATES = [
   "me-appearance", // the Appearance and language Sheet
   "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
   "me-account", // the Account Sheet, with Sign out
-  "catalog-questions", // the Catalog's questions, from the Chores screen's + menu
+  "catalog-questions-offline", // the questions' "Sugerir afazeres" pressed with no connection
+  "catalog-questions-error", // the questions' "Sugerir afazeres" pressed and the service failing
+  "catalog-questions-invalid", // the questions' "Sugerir afazeres" pressed and two answers refused
+  "catalog-questions-confirm", // answers changed after unchecking a suggestion: the confirm before suggesting again
   "catalog-review", // the suggested Chores, after answering with the first questions' defaults
+  "catalog-review-saved", // every checked Chore saved: the button is the link to the list
+  "catalog-review-offline", // "Adicionar" pressed with no connection
+  "catalog-review-error", // "Adicionar" pressed and the service failing
+  "catalog-review-partial", // the first Chores saved, the rest failed, one of them refused
+  "catalog-review-refused", // every Chore refused
+  "catalog-review-empty", // the Catalog suggested nothing
 ] as const;
 export type State = (typeof STATES)[number];
 
@@ -165,8 +174,25 @@ export const SCREENS: Record<string, Entry> = {
   Chores: at("/chores", ["chores"]),
   ChoreSheet: at("/chores?edit=louca", ["chores"]),
   ChoresEmpty: at("/chores", ["chores"], { data: "no-chores" }),
-  CatalogQuestions: at("/chores", ["catalog", "chores"], { state: "catalog-questions" }),
-  CatalogReview: at("/chores", ["catalog", "chores"], { state: "catalog-review" }),
+  CatalogQuestions: at("/chores/catalog", ["catalog", "chores"], {
+    views: {
+      offline: { state: "catalog-questions-offline" },
+      error: { state: "catalog-questions-error" },
+      invalid: { state: "catalog-questions-invalid" },
+      confirm: { state: "catalog-questions-confirm" },
+    },
+  }),
+  CatalogReview: at("/chores/catalog", ["catalog", "chores"], {
+    state: "catalog-review",
+    views: {
+      saved: { state: "catalog-review-saved" },
+      offline: { state: "catalog-review-offline" },
+      error: { state: "catalog-review-error" },
+      partial: { state: "catalog-review-partial" },
+      refused: { state: "catalog-review-refused" },
+      empty: { state: "catalog-review-empty" },
+    },
+  }),
   // Lar
   Home: at("/home", ["home", "residents"]),
   Resident: at("/home/residents/resident-2", ["residents"]),

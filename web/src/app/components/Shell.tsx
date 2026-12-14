@@ -20,7 +20,7 @@ import { RatingPage } from "./RatingPage";
 import { useSession } from "./SessionProvider";
 import { ShellContext } from "./ShellContext";
 import { isCurrent, NAV_ITEMS } from "../logic/navItems";
-import { ME_EDIT_PATH, TODAY_PATH } from "../logic/routes";
+import { hasTabBar, TODAY_PATH } from "../logic/routes";
 import { useFocusOnNavigate } from "../hooks/useFocusOnNavigate";
 import { useShellCheckIn } from "../hooks/useShellCheckIn";
 
@@ -97,8 +97,8 @@ export function Shell() {
               <Outlet />
             </div>
           </PageFrame>
-          {/* Editar nome is a sub-page that draws no tab bar (its artboard). */}
-          {pathname !== ME_EDIT_PATH && (
+          {/* Editar nome and the Catalog are sub-pages that draw no tab bar (their artboards). */}
+          {hasTabBar(pathname) && (
             <div className="sticky bottom-0 z-(--z-sticky) mx-auto w-full max-w-[32rem]">
               <BottomBar
                 label={t("nav.label")}

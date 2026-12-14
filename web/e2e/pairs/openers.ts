@@ -159,13 +159,74 @@ async function choreFilter(page: Page): Promise<void> {
   await page.getByRole("option", { name: "Lavar a louça" }).click();
 }
 
-/** The Chores screen's "+" menu, then "Do Catálogo": the Catalog's questions. */
-async function questions(page: Page): Promise<void> {
-  await button(page, ptBR["chores.add"]).click();
-  // On a phone the menu is a drawer of buttons, on a desktop a menu of menuitems.
-  await page.getByRole("menuitem", { name: ptBR["chores.menu.catalog"] }).or(dialog(page).getByRole("button", { name: ptBR["chores.menu.catalog"] })).click();
-  await opened(page);
+/** The Catalog page's counter that adds one: named by the catalog, as the screen reader hears it. */
+const more = (page: Page, label: string) => button(page, ptBR["catalog.counter.more"].replace("{label}", label));
+
+/** Answers a request of the app with `status` and `body`. */
+const reply = (page: Page, url: string, status: number, body: unknown) =>
+  page.route(url, (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
+
+/** The questions with "Sugerir afazeres" pressed, then `waiting` for what the press shows. */
+async function suggested(page: Page, waiting: string): Promise<void> {
+  await button(page, ptBR["catalog.questions.submit"]).click();
+  await page.getByText(waiting).waitFor();
 }
+
+/** A suggested Chore of the review: one plain row (no demands, so its caption stays one line). */
+const proposal = (catalogId: string, category: string, intervalDays: number, baseEffort: number, instance: number | null = null) => ({
+  catalogId,
+  instance,
+  name: catalogId,
+  category,
+  demands: [],
+  baseEffort,
+  importance: "normal",
+  people: 1,
+  intervalDays,
+  allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
+  buildsUp: false,
+});
+
+/** The CatalogReview artboard's groups and rows: 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
+const ARTBOARD_PROPOSALS = [
+  proposal("wash_dishes", "kitchen", 1, 2),
+  proposal("clean_fridge", "kitchen", 3, 3),
+  proposal("clean_oven", "kitchen", 30, 4),
+  proposal("clean_bathroom", "bathroom", 7, 2, 1),
+  proposal("clean_bathroom", "bathroom", 7, 4, 2),
+  proposal("change_bed_linen", "bedroom", 7, 3),
+  proposal("clean_litter_box", "pets", 2, 2),
+];
+
+/** The questions answered as they open, then the review of the artboard's suggested Chores. */
+async function review(page: Page): Promise<void> {
+  await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
+  await button(page, ptBR["catalog.questions.submit"]).click();
+  await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
+}
+
+/** "Adicionar N afazeres", pressed. */
+const add = (page: Page) => button(page, /^Adicionar \d+ afazeres$/).click();
+
+/** The review page, with `POST /home/chores` answered by `respond`, then "Adicionar" and `waiting` for what it shows. */
+const saved = (respond: (page: Page) => Promise<unknown>, waiting: string | RegExp) => async (page: Page) => {
+  await review(page);
+  await respond(page);
+  await add(page);
+  await page.getByText(waiting).first().waitFor();
+};
+
+/** Answers only the writes of Chores: the list's own reads go on to the fake. */
+const choreWrites = (page: Page, respond: (count: number) => { status: number; body: unknown } | null) => {
+  let count = 0;
+  return page.route("**/home/chores", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const answered = respond(++count);
+    return answered ? route.fulfill({ status: answered.status, contentType: "application/json", body: JSON.stringify(answered.body) }) : route.fallback();
+  });
+};
+
+const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "out_of_range" } } };
 
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "check-in": opened,
@@ -366,12 +427,39 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await page.getByLabel(ptBR["confirm.codeLabel"]).fill("193027");
     await page.getByLabel(ptBR["forgot.newPasswordLabel"], { exact: true }).fill("casa");
   },
-  "catalog-questions": questions,
-  "catalog-review": async (page) => {
-    await questions(page);
-    await dialog(page).getByRole("button", { name: ptBR["catalog.questions.submit"], exact: true }).click();
-    await dialog(page).getByRole("heading", { name: ptBR["catalog.review.heading"] }).waitFor();
+  // The Catalog is a page: each opener waits for the words its state shows, not for a dialog.
+  "catalog-questions-offline": async (page) => {
+    await page.route("**/catalog/proposals", (route) => route.abort("internetdisconnected"));
+    await suggested(page, ptBR["catalog.questions.offline"]);
+  },
+  "catalog-questions-error": async (page) => {
+    await reply(page, "**/catalog/proposals", 500, { error: "internal error" });
+    await suggested(page, ptBR["catalog.questions.error"]);
+  },
+  "catalog-questions-invalid": async (page) => {
+    await reply(page, "**/catalog/proposals", 400, { fields: { "rooms.kitchens": "out_of_range", "collection.trash": "invalid" } });
+    await suggested(page, ptBR["catalog.questions.invalid"]);
+  },
+  // A suggestion unchecked, back to the questions, one more bedroom, and suggest again: the answers changed over a changed list.
+  "catalog-questions-confirm": async (page) => {
+    await review(page);
+    await page.getByRole("checkbox").first().click();
+    await button(page, ptBR["catalog.review.back"]).click();
+    await more(page, ptBR["catalog.rooms.bedrooms"]).click();
+    await button(page, ptBR["catalog.questions.submit"]).click();
     await opened(page);
+  },
+  "catalog-review": review,
+  "catalog-review-saved": saved(async () => {}, /adicionados\. Ver lista$/),
+  "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
+  "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
+  // As the artboard: the first 4 save, the 5th (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
+  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 4\./),
+  "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
+  "catalog-review-empty": async (page) => {
+    await reply(page, "**/catalog/proposals", 200, { proposals: [] });
+    await button(page, ptBR["catalog.questions.submit"]).click();
+    await page.getByText(ptBR["catalog.review.empty"]).waitFor();
   },
   // The Cognito fake knows only users that signed up, so go through the form: sign up, then confirm with the fake's code.
   "confirm-done": async (page) => {

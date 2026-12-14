@@ -9,9 +9,11 @@ const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const RUNTIME = here("./dc-runtime.js");
 const BEDROCK = here("../../docs/design/bedrock");
 
-/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. */
+/** Makes a phone artboard's fixed 390 x 844 frame with an inner scroller grow to the page, like the app shot (the files are not edited), by the app folder under docs/design. A Homeowner frame with an open overlay keeps its phone height: the app shoots a Sheet or Dialog at the viewport, and its scrim covers only that. */
 export const PHONE_CSS = {
-  homeowner: ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
+  homeowner:
+    ".hm-phone{height:auto;min-height:100vh;overflow:visible}.hm-scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}" +
+    ".hm-phone:has(>.hm-overlay){height:100vh;min-height:0;overflow:hidden}.hm-phone:has(>.hm-overlay) .hm-scroll{overflow-y:auto;flex:1}",
   revenue: ".rv-phone{width:auto;height:auto;min-height:100vh;overflow:visible}.rv-phone__scroll{overflow:visible;flex:none}.en-flow{position:relative;min-height:100vh;overflow:visible}",
 };
 
@@ -157,7 +159,7 @@ export function measureOverflow() {
   return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, offenders };
 }
 
-/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control, and the Catalog's cards) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). The bottom-bar app selector skips a page with a scrim: none of the Sheet or Dialog artboards draws the bar behind its overlay, while the app keeps it mounted. shortcut: only bottom-bar skips the page behind a modal; extend it when another role's page-behind count stops being on main. */
+/** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). The bottom-bar app selector skips a page with a scrim: none of the Sheet or Dialog artboards draws the bar behind its overlay, while the app keeps it mounted. shortcut: only bottom-bar skips the page behind a modal; extend it when another role's page-behind count stops being on main. */
 export const ROLES = [
   { role: "list", design: ".hm-list, .br-list", app: "[data-slot=list]", bedrock: true },
   { role: "row", design: ".hm-item, .br-listrow", app: "[data-slot=row], [data-slot=list-row]", bedrock: true },
@@ -229,11 +231,8 @@ export function compareBoxes(app, design, threshold = 4) {
 export const MAX_TABLE_ROWS = 20;
 
 /** Differences over 4px that cannot be fixed in the pull request that meets them, each naming its ticket. The key is `<app> <pair> <role> <prop>` (`web Today page-header x`); `*` for the pair is a gap every pair of the app shows. It may only shrink (MAX_MEASURE_EXEMPT): a concrete entry whose pair measures clean fails with "remove it". Never add to it to get a pull request through: fix the code, or have the artboard changed by a design ticket first. */
-export const MEASURE_EXEMPT = {
-  // Web renders the Catalog's question cards without Bedrock, so it shows as a count mismatch.
-  "web CatalogQuestions card count": "#1142",
-};
-export const MAX_MEASURE_EXEMPT = 1;
+export const MEASURE_EXEMPT = {};
+export const MAX_MEASURE_EXEMPT = 0;
 
 /** Rounding allowance: measureBoxes rounds to 0.1, so a delta this much larger than main's is not worse. */
 const ROUNDING = 0.5;

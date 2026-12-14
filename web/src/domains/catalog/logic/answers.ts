@@ -33,27 +33,12 @@ export const OUTDOOR_TYPES = Object.keys(OUTDOOR_LIMITS) as OutdoorType[];
 export const PETS = ["dog", "cat", "fish", "bird", "other"] as const;
 export const COOKINGS = ["rarely", "sometimes", "daily"] as const;
 
-/** The chip that adds an area of this type: singular. */
-export const OUTDOOR_LABEL_KEYS = {
-  balconies: "catalog.outdoor.balcony",
-  yards: "catalog.outdoor.yard",
-  gardens: "catalog.outdoor.garden",
-} as const satisfies Record<OutdoorType, MessageKey>;
-
-/** The counter row for this type: plural, like the room rows. */
+/** The counter row for this type. */
 export const OUTDOOR_ROW_LABEL_KEYS = {
   balconies: "catalog.outdoor.balconies",
   yards: "catalog.outdoor.yards",
   gardens: "catalog.outdoor.gardens",
 } as const satisfies Record<OutdoorType, MessageKey>;
-
-/**
- * Whether an outdoor type's counter row shows: while its count is above 0, or its field has focus. The focus
- * rule keeps the row when the Resident clears the field to type a new number, which reads as 0 for a moment.
- */
-export function outdoorRowShown(count: number, focused: boolean): boolean {
-  return count > 0 || focused;
-}
 
 export const PET_LABEL_KEYS = {
   dog: "catalog.pets.dog",
@@ -113,18 +98,6 @@ export function toRequestBody(answers: AnswersState): AnswersBody {
   const { cooking, dishwasher, washingMachine } = answers.habits;
   if (cooking !== "sometimes" || dishwasher || washingMachine) body.habits = { cooking, dishwasher, washingMachine };
   return body;
-}
-
-/** A room count from what was typed: a whole number from 0 to the limit. Anything else reads as 0. */
-export function clampCount(text: string, max: number): number {
-  const n = Math.trunc(Number(text));
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.min(n, max);
-}
-
-/** The days with `day` added when absent and removed when present, in order. */
-export function withDayToggled(days: readonly number[], day: number): number[] {
-  return sortedDays(days.includes(day) ? days.filter((d) => d !== day) : [...days, day]);
 }
 
 const ANSWER_ERROR_KEYS: Record<string, MessageKey> = {
