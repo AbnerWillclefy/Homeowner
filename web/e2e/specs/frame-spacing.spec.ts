@@ -57,6 +57,8 @@ test("the edit screen, a Shell route outside the tabs, keeps the frame's top and
   await visit(page, "/me/edit");
   const back = page.getByRole("main").getByRole("link", { name: "Eu", exact: true });
   await expect(back).toBeVisible();
+  // The NameEdit artboard draws no tab bar.
+  await expect(page.getByRole("navigation")).toHaveCount(0);
   const main = (await page.locator("main").boundingBox())!;
   // The artboard's hm-bar: 8px above a 48px link.
   expect((await back.boundingBox())!.y - main.y, "back link top").toBe(8);

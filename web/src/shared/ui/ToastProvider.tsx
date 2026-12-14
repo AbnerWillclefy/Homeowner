@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       <BedrockToastProvider
         label={t("toast.region")}
-        viewportClassName="bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
+        viewportClassName="bottom-[calc(5rem+max(1.5rem,1rem+env(safe-area-inset-bottom)))]"
       >
         {children}
         {queue.toasts.map((toast) => (

@@ -18,34 +18,87 @@
 <div class="hm-bar"><a class="hm-back" href="Chores.dc.html"><i class="ri ri-chevron-left" aria-hidden="true"></i>Afazeres</a></div>
 <div class="hm-auth">
 <div class="hm-stack" style="gap: 4px"><h1 class="hm-lead">Sobre o seu lar</h1><p class="hm-muted">Com isso sugerimos afazeres. Você revisa antes de salvar.</p></div>
-<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
-<fieldset class="br-card br-card--compact" style="gap: 0; margin: 0">
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--warning" role="alert"><i class="ri ri-offline" aria-hidden="true" style="color: var(--warning)"></i><span class="br-banner__text">Sem conexão. Nada foi sugerido e suas respostas continuam aqui.</span></div></sc-if>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--danger" role="alert"><i class="ri ri-alert" aria-hidden="true" style="color: var(--danger)"></i><span class="br-banner__text">Não deu para sugerir agora. Suas respostas continuam aqui.</span></div></sc-if>
+<sc-if value="{{invalid}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--danger" role="alert"><i class="ri ri-alert" aria-hidden="true" style="color: var(--danger)"></i><span class="br-banner__text">Algumas respostas não são válidas. Corrija as que estão marcadas.</span></div></sc-if>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<fieldset class="br-card br-card--compact" style="gap: 0; margin: 0" aria-describedby="{{g.errId}}">
 <legend class="hm-label" style="float: left; width: 100%; padding-bottom: 8px">{{g.legend}}</legend>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
 <div class="br-counter"><span>{{r.label}}</span><span class="br-counter__ctrl"><button class="br-iconbtn" aria-label="Menos: {{r.label}}" onClick="{{r.dec}}" disabled="{{r.atMin}}"><i class="ri ri-minus" aria-hidden="true"></i></button><span class="br-counter__value" aria-live="polite">{{r.n}}</span><button class="br-iconbtn" aria-label="Mais: {{r.label}}" onClick="{{r.inc}}" disabled="{{r.atMax}}"><i class="ri ri-plus" aria-hidden="true"></i></button></span></div>
 </sc-for>
+<sc-if value="{{g.error}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="{{g.errId}}" style="padding-top: 4px"><i class="ri ri-alert" aria-hidden="true"></i>{{g.error}}</span></sc-if>
 </fieldset>
 </sc-for>
+<fieldset class="br-card br-card--compact" style="gap: 0; margin: 0">
+<legend class="hm-label" style="float: left; width: 100%; padding-bottom: 8px">Animais de estimação</legend>
+<sc-for list="{{pets}}" as="p" hint-placeholder-count="5">
+<button class="hm-check" role="checkbox" aria-checked="{{p.checked}}" onClick="{{p.toggle}}"><span class="hm-box {{p.box}}"><i class="ri ri-sm ri-check" aria-hidden="true"></i></span><span class="hm-fill">{{p.name}}</span></button>
+</sc-for>
+<span class="hm-caption" style="padding-top: 4px">Marque os que moram aí. Pode ser nenhum.</span>
+</fieldset>
+<sc-for list="{{streams}}" as="d" hint-placeholder-count="2">
+<fieldset class="br-card br-card--compact" style="gap: 0; margin: 0" aria-describedby="{{d.errId}}">
+<legend class="hm-label" style="float: left; width: 100%; padding-bottom: 8px">{{d.legend}}</legend>
+<div class="br-seg br-seg--block" role="group" aria-label="{{d.legend}}">
+<sc-for list="{{d.days}}" as="w" hint-placeholder-count="7"><button type="button" style="padding: 0" aria-pressed="{{w.on}}" aria-label="{{w.long}}" onClick="{{w.toggle}}">{{w.short}}</button></sc-for>
+</div>
+<span class="hm-caption" style="padding-top: 4px">Pode ser nenhum dia.</span>
+<sc-if value="{{d.error}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="{{d.errId}}" style="padding-top: 4px"><i class="ri ri-alert" aria-hidden="true"></i>{{d.error}}</span></sc-if>
+</fieldset>
+</sc-for>
+<fieldset class="br-card br-card--compact" style="gap: 12px; margin: 0">
+<legend class="hm-label" style="float: left; width: 100%; padding-bottom: 8px">Hábitos</legend>
+<div class="hm-stack" style="gap: 8px">
+<span id="cook-l">Com que frequência você cozinha em casa?</span>
+<div class="br-seg br-seg--block" role="radiogroup" aria-labelledby="cook-l">
+<sc-for list="{{cooking}}" as="c" hint-placeholder-count="3"><button type="button" style="padding: 0 8px" role="radio" aria-checked="{{c.on}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}">{{c.name}}</button></sc-for>
+</div>
+</div>
+<sc-for list="{{appliances}}" as="a" hint-placeholder-count="2">
+<button class="hm-check" role="switch" aria-checked="{{a.checked}}" onClick="{{a.toggle}}" style="min-height: 48px; padding: 0"><span class="hm-fill">{{a.name}}</span><span class="br-switch" aria-checked="{{a.checked}}"><span class="br-switch__track"></span></span></button>
+</sc-for>
+</fieldset>
 <div class="hm-foot">
 <a class="br-btn br-btn--primary br-btn--lg br-btn--block" href="CatalogReview.dc.html">Sugerir afazeres</a>
 <a class="br-btn br-btn--ghost br-btn--lg br-btn--block" href="Chores.dc.html">Pular e adicionar afazeres depois</a>
 </div>
 </div>
+<sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}">
+<div class="hm-overlay">
+<section class="hm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="c-title" aria-describedby="c-desc">
+<h1 id="c-title" class="hm-sheet__title">Sugerir de novo e perder suas mudanças?</h1>
+<p id="c-desc" class="hm-muted">Você mudou a lista de afazeres sugeridos. A nova lista troca a atual, e o que você desmarcou volta.</p>
+<div class="hm-stack">
+<a class="br-btn br-btn--danger br-btn--lg br-btn--block" href="CatalogReview.dc.html">Sugerir de novo</a>
+<button class="br-btn br-btn--secondary br-btn--lg br-btn--block">Manter minhas mudanças</button>
+</div>
+</section>
+</div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["idle","offline","error","invalid","confirm"],"default":"idle"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { bedrooms: 2, bathrooms: 1, kitchens: 1, livingRooms: 1, laundryAreas: 1, balcony: 1, yard: 0, garden: 0, dog: 0, cat: 1 }; }
+constructor(props) { super(props); this.state = { bedrooms: 2, bathrooms: 1, kitchens: 1, livingRooms: 1, laundryAreas: 1, balcony: 1, yard: 0, garden: 0, pets: [], trash: [], recycling: [], cooking: 'sometimes', dishwasher: false, washer: false }; }
 renderVals() {
 const s = this.state;
+const view = this.props.view ?? 'idle';
+const bad = view === 'invalid';
 const G = [
-['Cômodos', [['bedrooms', 'Quartos'], ['bathrooms', 'Banheiros'], ['kitchens', 'Cozinhas'], ['livingRooms', 'Salas'], ['laundryAreas', 'Áreas de serviço']]],
-['Área externa', [['balcony', 'Varandas'], ['yard', 'Quintais'], ['garden', 'Jardins']]],
-['Animais de estimação', [['dog', 'Cachorro'], ['cat', 'Gato']]]
+['Cômodos', [['bedrooms', 'Quartos', 10], ['bathrooms', 'Banheiros', 10], ['kitchens', 'Cozinhas', 3], ['livingRooms', 'Salas', 10], ['laundryAreas', 'Áreas de serviço', 10]], bad ? 'Cozinhas: no máximo 3.' : '', 'e-rooms'],
+['Área externa', [['balcony', 'Varandas', 10], ['yard', 'Quintais', 10], ['garden', 'Jardins', 10]], '', 'e-out']
 ];
+const toggle = (k, v) => () => this.setState({ [k]: s[k].includes(v) ? s[k].filter((x) => x !== v) : [...s[k], v] });
+const DAYS = [[1, 'seg', 'segunda-feira'], [2, 'ter', 'terça-feira'], [3, 'qua', 'quarta-feira'], [4, 'qui', 'quinta-feira'], [5, 'sex', 'sexta-feira'], [6, 'sáb', 'sábado'], [0, 'dom', 'domingo']];
 return {
 theme: this.props.theme ?? 'dark',
-groups: G.map(([legend, rows]) => ({ legend, rows: rows.map(([k, label]) => ({ label, n: s[k], atMin: s[k] <= 0, atMax: s[k] >= 10, dec: () => this.setState({ [k]: Math.max(0, s[k] - 1) }), inc: () => this.setState({ [k]: Math.min(10, s[k] + 1) }) })) }))
+offline: view === 'offline', failed: view === 'error', invalid: bad, confirm: view === 'confirm',
+groups: G.map(([legend, rows, error, errId]) => ({ legend, error, errId, rows: rows.map(([k, label, max]) => ({ label, n: s[k], atMin: s[k] <= 0, atMax: s[k] >= max, dec: () => this.setState({ [k]: Math.max(0, s[k] - 1) }), inc: () => this.setState({ [k]: Math.min(max, s[k] + 1) }) })) })),
+pets: [['dog', 'Cachorro'], ['cat', 'Gato'], ['fish', 'Peixe'], ['bird', 'Pássaro'], ['other', 'Outro tipo de animal']].map(([k, name]) => ({ name, checked: s.pets.includes(k) ? 'true' : 'false', box: s.pets.includes(k) ? 'hm-box--on' : '', toggle: toggle('pets', k) })),
+streams: [['trash', 'Dias da coleta de lixo', bad ? 'Escolha dias da semana válidos.' : '', 'e-trash'], ['recycling', 'Dias da coleta de reciclagem', '', 'e-rec']].map(([k, legend, error, errId]) => ({ legend, error, errId, days: DAYS.map(([n, short, long]) => ({ short, long, on: s[k].includes(n) ? 'true' : 'false', toggle: toggle(k, n) })) })),
+cooking: [['rarely', 'Raramente'], ['sometimes', 'Às vezes'], ['daily', 'Todo dia']].map(([k, name]) => ({ name, on: s.cooking === k ? 'true' : 'false', pick: () => this.setState({ cooking: k }) })),
+appliances: [['dishwasher', 'Temos lava-louças'], ['washer', 'Temos máquina de lavar roupa']].map(([k, name]) => ({ name, checked: s[k] ? 'true' : 'false', toggle: () => this.setState({ [k]: !s[k] }) }))
 };
 }
 }
