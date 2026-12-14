@@ -203,6 +203,7 @@ export const SCREENS: Record<string, Entry> = {
   OnboardReminders: onboard("finish", ["push"], "preferences", IPHONE_SAFARI),
   // The signed-out visitor with an Invite link is sent to /invite.
   InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
+  JoinInvite: none("Not built yet: #1143."),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes
   BottomBar: none("A part: every tab shot shows it."),

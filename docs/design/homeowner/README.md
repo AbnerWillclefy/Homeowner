@@ -75,6 +75,7 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Onboarding 4, Preferences | `stepPath("preferences")` | [OnboardPreferences](OnboardPreferences.dc.html) |
 | Onboarding 5, Reminders | `stepPath("finish")` | [OnboardReminders](OnboardReminders.dc.html) |
 | Invite, signed out | invite link (join dialog) | [InviteSignedOut](InviteSignedOut.dc.html) |
+| Invite, signed in (#1141) | invite link (over Today) | [JoinInvite](JoinInvite.dc.html) (props `theme`, `view`: `ready`, `loading`, `offline`, `error`, `not-signed-in`, `dead-not-found`, `dead-used`, `dead-expired`, `ready-failed`, `joining`, `warning`, `warning-failed`, `warning-joining`) |
 | Invite, rate the chores | invite link, after joining | [InviteRating](InviteRating.dc.html) |
 | **Partes** | | |
 | Bottom bar (shared by the four tabs) | | [BottomBar](BottomBar.dc.html) |
