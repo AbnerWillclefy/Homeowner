@@ -23,8 +23,7 @@ const (
 )
 
 const (
-	reminder = "checkin_reminder"
-	ready    = "day_plan_ready"
+	ready = "day_plan_ready"
 )
 
 func endpoint(name string) string { return "https://push.example.com/send/" + name }
@@ -77,7 +76,7 @@ func pair(t *testing.T, app *apitest.App) (a, b *apitest.Client) {
 	return a, b
 }
 
-func TestTheReminderSkipsRevenueDevices(t *testing.T) {
+func TestDayPlanReadySkipsRevenueDevices(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t, apitest.WithPush("k"), apitest.WithFinance(apitest.FinanceTestKey(), "a@example.com"))
 	a := newHome(t, app, "a@example.com", "America/Sao_Paulo", "07:00")
@@ -90,193 +89,17 @@ func TestTheReminderSkipsRevenueDevices(t *testing.T) {
 		t.Fatalf("PUT /push/subscription = %d %s", r.Status, r.Raw)
 	}
 
-	app.Clock.Set(utc(4, 9, 15))
+	app.Clock.Set(utc(4, 10, 0))
 	app.RunAllocation(t)
 
-	wantPushes(t, app, reminder+":home")
-}
-
-func TestTheReminderGoesOnlyToResidentsWithoutACheckInAnHourBefore(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	a, _ := pair(t, app)
-	app.Clock.Set(utc(4, 8, 30)) // 05:30 local, so the Check-in is for the 4th
-	apitest.CheckIn(t, a, "normal")
-
-	app.Clock.Set(utc(4, 8, 59)) // 05:59 local
-	app.RunAllocation(t)
-	wantPushes(t, app)
-
-	app.Clock.Set(utc(4, 9, 0)) // 06:00 local
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":b")
-	if s := app.Push.Sent()[0]; s.Payload.Title == "" || s.Payload.Body == "" || s.Payload.URL != "/" {
-		t.Fatalf("payload = %+v, want English text and url /", s.Payload)
-	}
-}
-
-func TestFurtherTicksInTheWindowSendNothingMore(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	_, b := pair(t, app)
-
-	for _, at := range []int{0, 15, 30, 45} {
-		app.Clock.Set(utc(4, 9, at))
-		app.RunAllocation(t)
-	}
-	wantPushes(t, app, reminder+":a", reminder+":b")
-
-	// Checking in after the reminder stops anything further, and a late
-	// checker gets no second reminder.
-	apitest.CheckIn(t, b, "normal")
-	app.Clock.Set(utc(4, 9, 50))
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":a", reminder+":b")
-}
-
-func TestNoReminderOnceTheAllocationTimeIsReached(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	newHome(t, app, "a@example.com", "America/Sao_Paulo", "07:00")
-
-	app.Clock.Set(utc(4, 10, 0)) // 07:00 local
-	sum := app.RunAllocation(t)
-	if sum.Planned != 1 {
-		t.Fatalf("summary = %+v", sum)
-	}
-	wantPushes(t, app) // no subscribers here, and the window is closed
-}
-
-func TestAPlannedHomeGetsNoReminderInsideTheWindow(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	pair(t, app)
-	// The Home is planned today (an on-demand plan, say) before the window.
-	app.Clock.Set(utc(4, 8, 0))
-	if _, err := app.Planner.PlanHome(context.Background(), homeID(t, app), app.Clock.Now()); err != nil {
-		t.Fatal(err)
-	}
-
-	app.Clock.Set(utc(4, 9, 15))
-	app.RunAllocation(t)
-	wantPushes(t, app)
-}
-
-func homeID(t *testing.T, app *apitest.App) string {
-	t.Helper()
-	var id string
-	if err := app.DB.QueryRow(context.Background(), `SELECT id FROM homes`).Scan(&id); err != nil {
-		t.Fatal(err)
-	}
-	return id
-}
-
-func TestALateFirstTickStillRemindsBeforeAllocationButNotAfter(t *testing.T) {
-	t.Parallel()
-	t.Run("06:40 reminds", func(t *testing.T) {
-		t.Parallel()
-		app := apitest.Start(t, apitest.WithPush("k"))
-		pair(t, app)
-		app.Clock.Set(utc(4, 9, 40))
-		app.RunAllocation(t)
-		wantPushes(t, app, reminder+":a", reminder+":b")
-	})
-	t.Run("07:05 plans and does not remind", func(t *testing.T) {
-		t.Parallel()
-		app := apitest.Start(t, apitest.WithPush("k"))
-		pair(t, app)
-		app.Clock.Set(utc(4, 10, 5))
-		if sum := app.RunAllocation(t); sum.Planned != 1 {
-			t.Fatalf("summary = %+v", sum)
-		}
-		for _, p := range pushes(app) {
-			if strings.HasPrefix(p, reminder) {
-				t.Fatalf("reminded after the Allocation time: %v", pushes(app))
-			}
-		}
-	})
-}
-
-func TestAHomeWhoseCheckInsCannotBeReadDoesNotCostAnotherItsReminder(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	bad := newHome(t, app, "bad@example.com", "America/Sao_Paulo", "07:00")
-	good := newHome(t, app, "good@example.com", "America/Sao_Paulo", "07:00")
-	subscribe(t, bad, "bad")
-	subscribe(t, good, "good")
-
-	// A Check-in row the store cannot read (a NULL level) for the bad Home only.
-	ctx := context.Background()
-	for _, q := range []string{
-		`ALTER TABLE checkins DROP CONSTRAINT checkins_level_check`,
-		`ALTER TABLE checkins ALTER COLUMN level DROP NOT NULL`,
-	} {
-		if _, err := app.DB.Exec(ctx, q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := app.DB.Exec(ctx, `
-		INSERT INTO checkins (resident_id, checkin_date, level, created_at, updated_at)
-		SELECT id, DATE '2026-03-04', NULL, now(), now() FROM residents WHERE home_id = $1`,
-		bad.Get("/home").Body["id"].(string)); err != nil {
-		t.Fatal(err)
-	}
-
-	app.Clock.Set(utc(4, 9, 0))
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":good")
-}
-
-func TestEachHomeIsRemindedAtItsOwnLocalHour(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	// 06:00 in Sao Paulo (UTC-3) is 09:00 UTC. Auckland (NZDT, UTC+13) is then
-	// at 22:00 on the 4th, past its 07:00 Allocation, and reaches 06:00 on the
-	// 5th at 17:00 UTC.
-	sp := newHome(t, app, "sp@example.com", "America/Sao_Paulo", "07:00")
-	nz := newHome(t, app, "nz@example.com", "Pacific/Auckland", "07:00")
-	subscribe(t, sp, "sp")
-	subscribe(t, nz, "nz")
-
-	app.Clock.Set(utc(4, 9, 0))
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":sp", ready+":nz")
-
-	app.Clock.Set(utc(4, 17, 0)) // 06:00 on the 5th in Auckland
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":sp", ready+":nz", ready+":sp", reminder+":nz")
-}
-
-func TestYesterdaysCheckInDoesNotCountAsToday(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	a := newHome(t, app, "a@example.com", "America/Sao_Paulo", "07:00")
-	subscribe(t, a, "a")
-	app.Clock.Set(utc(3, 15, 0)) // the 3rd, local
-	apitest.CheckIn(t, a, "normal")
-
-	app.Clock.Set(utc(4, 9, 0))
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":a")
-}
-
-func TestAnAllocationTimeBeforeOneAmIsRemindedFromMidnight(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	a := newHome(t, app, "a@example.com", "UTC", "00:30")
-	subscribe(t, a, "a")
-
-	app.Clock.Set(utc(5, 0, 0))
-	app.RunAllocation(t)
-	wantPushes(t, app, reminder+":a")
+	wantPushes(t, app, ready+":home")
 }
 
 func TestEveryResidentGetsDayPlanReadyOncePerDevice(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t, apitest.WithPush("k"))
-	a, b := pair(t, app)
+	a, _ := pair(t, app)
 	subscribe(t, a, "a-tablet")
-	apitest.CheckIn(t, b, "normal") // checked in or not, both are told
 
 	app.Clock.Set(utc(4, 10, 0))
 	app.RunAllocation(t)
@@ -286,23 +109,6 @@ func TestEveryResidentGetsDayPlanReadyOncePerDevice(t *testing.T) {
 	app.RunAllocation(t)
 	if len(app.Push.Sent()) != 3 {
 		t.Fatalf("a second tick sent more: %v", pushes(app))
-	}
-}
-
-func TestDayPlanReadyComesBeforeRemindersInATick(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t, apitest.WithPush("k"))
-	newHome(t, app, "late@example.com", "America/Sao_Paulo", "07:00") // plans at 10:00 UTC
-	soon := newHome(t, app, "soon@example.com", "UTC", "10:30")       // reminder window at 10:00 UTC
-	subscribe(t, soon, "soon")
-	due := app.SignInAs("late@example.com")
-	subscribe(t, due, "late")
-
-	app.Clock.Set(utc(4, 10, 0))
-	app.RunAllocation(t)
-	sent := app.Push.Sent()
-	if len(sent) != 2 || sent[0].Payload.Kind != ready || sent[1].Payload.Kind != reminder {
-		t.Fatalf("order = %v, want day_plan_ready then checkin_reminder", pushes(app))
 	}
 }
 
@@ -387,21 +193,14 @@ func TestAFailingPushNeverChangesAllocation(t *testing.T) {
 
 // stubNudger is a Nudger whose calls run the given funcs.
 type stubNudger struct {
-	ready, reminders    func(ctx context.Context)
-	readyRan, remindRan atomic.Bool
+	ready    func(ctx context.Context)
+	readyRan atomic.Bool
 }
 
 func (s *stubNudger) DayPlanReady(ctx context.Context, _ []string, _ time.Time) {
 	s.readyRan.Store(true)
 	if s.ready != nil {
 		s.ready(ctx)
-	}
-}
-
-func (s *stubNudger) CheckinReminders(ctx context.Context, _ time.Time) {
-	s.remindRan.Store(true)
-	if s.reminders != nil {
-		s.reminders(ctx)
 	}
 }
 
@@ -431,27 +230,20 @@ func TestAPanickingNudgerNeverChangesAllocation(t *testing.T) {
 	if !n.readyRan.Load() {
 		t.Fatal("DayPlanReady was not called")
 	}
-	// One recover covers both calls, so a panic in the first skips the second.
-	if n.remindRan.Load() {
-		t.Fatal("CheckinReminders ran after DayPlanReady panicked")
-	}
 }
 
-func TestOneDeadlineBoundsAllTheNudging(t *testing.T) {
+func TestTheDeadlineBoundsTheNudging(t *testing.T) {
 	t.Parallel()
-	block := func(ctx context.Context) { <-ctx.Done() }
-	n := &stubNudger{ready: block, reminders: block}
+	n := &stubNudger{ready: func(ctx context.Context) { <-ctx.Done() }}
 	const deadline = 300 * time.Millisecond
 	sum, took, app := tickWith(t, n, deadline)
 	if sum.Planned != 1 || sum.Failed != 0 || runs(t, app) != 1 {
 		t.Fatalf("summary = %+v, runs = %d", sum, runs(t, app))
 	}
-	// The planning itself is quick; two per-call deadlines would take 2x.
-	if took >= 2*deadline {
-		t.Fatalf("RunDue took %v, want under %v: the deadline is not shared", took, 2*deadline)
-	}
-	if !n.remindRan.Load() {
-		t.Fatal("CheckinReminders was not called")
+	// A nudger that blocks until its context ends makes the tick take about the
+	// deadline: without one it would never come back.
+	if took < deadline || took >= 10*deadline {
+		t.Fatalf("RunDue took %v, want about %v", took, deadline)
 	}
 }
 
@@ -471,6 +263,23 @@ func TestAGoneSubscriptionIsRemovedFromTheStore(t *testing.T) {
 	}
 	if n != 0 {
 		t.Fatal("the gone subscription is still stored")
+	}
+}
+
+// The Check-in reminder is gone: a tick in what used to be its window (the
+// hour before the Allocation time) sends no push and writes no nudge.
+func TestATickBeforeTheAllocationTimeSendsAndRecordsNothing(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t, apitest.WithPush("k"))
+	pair(t, app)
+
+	app.Clock.Set(utc(4, 9, 15)) // 06:15 local, the old reminder window
+	if sum := app.RunAllocation(t); sum.Due != 0 {
+		t.Fatalf("summary = %+v, want no Home due yet", sum)
+	}
+	wantPushes(t, app)
+	if got := apitest.Count(t, app, `SELECT count(*) FROM nudges`); got != 0 {
+		t.Fatalf("%d nudges written, want 0", got)
 	}
 }
 

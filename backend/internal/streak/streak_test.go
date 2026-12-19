@@ -18,17 +18,9 @@ func TestJudgeOneDay(t *testing.T) {
 		day  streak.Day
 		want streak.Outcome
 	}{
-		{"a Completion and no Commitments grows", streak.Day{Completions: 1}, streak.Grow},
-		{"a Completion and every Commitment kept grows", streak.Day{Completions: 2}, streak.Grow},
-		{"a Drained day with a Completion and nothing undone grows", streak.Day{Completions: 1, Drained: true}, streak.Grow},
-		{"no Commitments and no Completion pauses", streak.Day{}, streak.Pause},
-		{"a Drained day pauses", streak.Day{Drained: true}, streak.Pause},
-		{"a Drained day with an undone Commitment pauses", streak.Day{Undone: 1, Drained: true}, streak.Pause},
-		{"a Commitment left undone breaks", streak.Day{Undone: 1}, streak.Break},
-		{"a Completion keeps the day despite a Commitment left undone", streak.Day{Completions: 3, Undone: 1}, streak.Grow},
-		{"half the Commitments done grows", streak.Day{Completions: 2, Undone: 2}, streak.Grow},
-		{"a Drained day with a Completion and an undone Commitment grows", streak.Day{Completions: 1, Undone: 1, Drained: true}, streak.Grow},
-		{"several Commitments and no Completion breaks", streak.Day{Undone: 3}, streak.Break},
+		{"a Completion grows", streak.Day{Completions: 1}, streak.Grow},
+		{"several Completions grow", streak.Day{Completions: 3}, streak.Grow},
+		{"no Completion pauses", streak.Day{}, streak.Pause},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -43,10 +35,7 @@ func TestJudgeOneDay(t *testing.T) {
 func TestCurrentStreak(t *testing.T) {
 	t.Parallel()
 	grow := func(n int) streak.Day { return streak.Day{Date: day(n), Completions: 1} }
-	pause := func(n int) streak.Day { return streak.Day{Date: day(n), Drained: true} }
-	brk := func(n int) streak.Day { return streak.Day{Date: day(n), Undone: 1} }
-	open := streak.Day{Date: day(4), Completions: 1, Undone: 1}
-	half := func(n int) streak.Day { return streak.Day{Date: day(n), Completions: 2, Undone: 2} }
+	pause := func(n int) streak.Day { return streak.Day{Date: day(n)} }
 	tests := []struct {
 		name      string
 		days      []streak.Day
@@ -57,16 +46,11 @@ func TestCurrentStreak(t *testing.T) {
 		{"no history is 0", nil, day(10), 0, false},
 		{"grow, pause, grow counts 2", []streak.Day{grow(5), pause(6), grow(7)}, day(8), 2, false},
 		{"gaps are pauses", []streak.Day{grow(2), grow(7)}, day(9), 2, false},
-		{"a break resets the run", []streak.Day{grow(3), grow(4), brk(5), grow(6)}, day(7), 1, false},
-		{"a break as the latest final day gives 0", []streak.Day{grow(3), brk(4)}, day(5), 0, false},
-		{"days given out of order are sorted", []streak.Day{grow(7), brk(5), grow(6), grow(3)}, day(8), 2, false},
-		{"today with an open Commitment does not break", []streak.Day{grow(3), brk(4)}, day(4), 1, false},
-		{"today with a Completion and an open Commitment counts", []streak.Day{grow(3), open}, day(4), 2, true},
-		{"a 3-day Streak then a day of 2 Completions and 2 undone Commitments reaches 4 (production report)",
-			[]streak.Day{grow(2), grow(3), grow(4), half(5)}, day(6), 4, false},
-		{"a partially finished day no longer breaks the run", []streak.Day{grow(3), half(4), grow(5)}, day(6), 3, false},
-		{"today counts only when it grows", []streak.Day{grow(3), grow(4)}, day(4), 2, true},
-		{"today with nothing pauses", []streak.Day{grow(3), pause(4)}, day(4), 1, false},
+		{"a pause between two grown days keeps the run (a Streak never breaks)", []streak.Day{grow(3), grow(4), pause(5), grow(6)}, day(7), 3, false},
+		{"a pause as the latest final day keeps the run", []streak.Day{grow(3), pause(4)}, day(5), 1, false},
+		{"days given out of order are sorted", []streak.Day{grow(7), pause(5), grow(6), grow(3)}, day(8), 3, false},
+		{"today with nothing adds nothing and keeps the run", []streak.Day{grow(3), pause(4)}, day(4), 1, false},
+		{"today with a Completion counts", []streak.Day{grow(3), grow(4)}, day(4), 2, true},
 		{"days after today are ignored", []streak.Day{grow(3), grow(9)}, day(4), 1, false},
 		{"today grows on top of a run", []streak.Day{grow(2), pause(3), grow(4)}, day(4), 2, true},
 	}
@@ -90,16 +74,9 @@ func TestWeekIsSevenDaysOldestFirstWithTodayLast(t *testing.T) {
 	}{
 		{"no facts at all is six pauses then open", nil,
 			[]string{"paused", "paused", "paused", "paused", "paused", "paused", "open"}},
-		{"grows, a pause and a break keep their own words",
-			[]streak.Day{{Date: day(4), Completions: 1}, {Date: day(5), Drained: true}, {Date: day(6), Undone: 1},
-				{Date: day(7), Completions: 2}, {Date: day(8), Undone: 1, Drained: true}},
-			[]string{"grew", "paused", "broken", "grew", "paused", "paused", "open"}},
-		{"today Drained with an undone Commitment is open, not broken",
-			[]streak.Day{{Date: day(10), Undone: 1, Drained: true}},
-			[]string{"paused", "paused", "paused", "paused", "paused", "paused", "open"}},
-		{"today with an undone Commitment and no Completion is open",
-			[]streak.Day{{Date: day(10), Undone: 1}},
-			[]string{"paused", "paused", "paused", "paused", "paused", "paused", "open"}},
+		{"grows and pauses keep their own words",
+			[]streak.Day{{Date: day(4), Completions: 1}, {Date: day(7), Completions: 2}},
+			[]string{"grew", "paused", "paused", "grew", "paused", "paused", "open"}},
 		{"today with a Completion grew",
 			[]streak.Day{{Date: day(10), Completions: 1}},
 			[]string{"paused", "paused", "paused", "paused", "paused", "paused", "grew"}},

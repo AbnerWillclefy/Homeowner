@@ -49,7 +49,7 @@ export interface FakeState {
   /** Whether `GET /home/streak` says today already grew the Streak. Absent means false. */
   streakTodayGrew?: boolean;
   /** The seven days `GET /home/streak` answers as `week`. Absent means a week ending FAKE_TODAY, all paused but today. */
-  streakWeek?: { date: string; state: "grew" | "paused" | "broken" | "open" }[];
+  streakWeek?: { date: string; state: "grew" | "paused" | "open" }[];
   /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
   invitesMade?: number;
   /** The commands `GET /home/voice` says are left today. Absent means 20, the daily limit. */

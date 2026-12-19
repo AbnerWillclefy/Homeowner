@@ -39,7 +39,7 @@ func TestBootSectionsEqualTheirOwnEndpoints(t *testing.T) {
 	app.RunAllocation(t)
 
 	b := getBoot(t, c, "?month=2026-03")
-	keys := []string{"/me", "/me/onboarding", "/demands", "/home", "/home/day-plan", "/home/check-in",
+	keys := []string{"/me", "/me/onboarding", "/demands", "/home", "/home/day-plan",
 		"/home/streak", "/home/residents", "/me/finance", "/me/finance/bills?month=2026-03",
 		"/me/finance/commitments?from=2026-03", "/me/finance/savings", "/me/finance/bill-suggestions"}
 	if len(b.Sections) != len(keys) {
@@ -57,7 +57,7 @@ func TestBootGates(t *testing.T) {
 	t.Parallel()
 	financeKeys := []string{"/me/finance", "/me/finance/bills?month=2026-03", "/me/finance/commitments?from=2026-03",
 		"/me/finance/savings", "/me/finance/bill-suggestions"}
-	residentKeys := []string{"/home", "/home/day-plan", "/home/check-in", "/home/streak", "/home/residents"}
+	residentKeys := []string{"/home", "/home/day-plan", "/home/streak", "/home/residents"}
 	tests := []struct {
 		name    string
 		opts    []apitest.Option
@@ -82,7 +82,7 @@ func TestBootGates(t *testing.T) {
 				"/me/finance/bills?month=nope": 400, "/me/finance/commitments?from=nope": 400, "/me/finance": 200}},
 		{name: "no home", opts: []apitest.Option{apitest.WithFinance(apitest.FinanceTestKey(), "ana@example.com")},
 			query: "?month=2026-03", status: map[string]int{"/me": 200, "/me/onboarding": 200, "/demands": 200,
-				"/home": 404, "/home/day-plan": 404, "/home/check-in": 404, "/home/streak": 404, "/home/residents": 404},
+				"/home": 404, "/home/day-plan": 404, "/home/streak": 404, "/home/residents": 404},
 			errBody: map[string]string{"/home": `{"error":"no home"}`}},
 	}
 	for _, tt := range tests {
@@ -146,10 +146,9 @@ func TestBootOnboardingSaysWhetherTheHomeWasJoinedByInvite(t *testing.T) {
 	}
 }
 
-func TestBootCarriesWhatOthersDidAndWhoCheckedIn(t *testing.T) {
+func TestBootCarriesWhatOthersDid(t *testing.T) {
 	t.Parallel()
 	_, a, _ := apitest.DuoHome(t, 2, 3)
-	apitest.CheckIn(t, a, "normal")
 
 	b := getBoot(t, a, "")
 	var plan struct {
@@ -158,19 +157,12 @@ func TestBootCarriesWhatOthersDidAndWhoCheckedIn(t *testing.T) {
 		} `json:"others"`
 	}
 	var roster struct {
-		Residents []struct {
-			CheckedInToday *bool `json:"checkedInToday"`
-		} `json:"residents"`
+		Residents []json.RawMessage `json:"residents"`
 	}
 	if err := json.Unmarshal(b.Sections["/home/day-plan"].Body, &plan); err != nil || len(plan.Others) != 1 || plan.Others[0].Done == nil {
 		t.Fatalf("day-plan others[].done: %v %s", err, b.Sections["/home/day-plan"].Body)
 	}
 	if err := json.Unmarshal(b.Sections["/home/residents"].Body, &roster); err != nil || len(roster.Residents) != 2 {
 		t.Fatalf("residents: %v %s", err, b.Sections["/home/residents"].Body)
-	}
-	for _, r := range roster.Residents {
-		if r.CheckedInToday == nil {
-			t.Fatalf("a row has no checkedInToday: %s", b.Sections["/home/residents"].Body)
-		}
 	}
 }

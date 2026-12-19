@@ -137,9 +137,8 @@ func TestRestrictionsThatDoNotApplyDoNotBlockResponsibility(t *testing.T) {
 	aID := apitest.ResidentID(t, a)
 	dishes := apitest.ChoreIn(t, a, "kitchen", []string{"bending"})
 
-	// A general Restriction on a Demand the Chore lacks, and a day-only one.
+	// A general Restriction on a Demand the Chore lacks.
 	apitest.ExpectStatus(t, a.Put("/me/restrictions/heights", nil), http.StatusNoContent)
-	apitest.CheckIn(t, a, "low", "bending")
 	apitest.ExpectStatus(t, setResponsible(a, dishes, aID), http.StatusNoContent)
 	if got := responsibleOf(t, a, dishes); got != aID {
 		t.Errorf("responsible = %v, want %s", got, aID)

@@ -47,12 +47,18 @@ describe("getStreak", () => {
   });
 
   describe("week", () => {
-    const STATES = ["grew", "paused", "broken", "open"] as const;
-    const WEEK = Array.from({ length: 7 }, (_, i) => ({ date: `2030-01-${String(9 + i).padStart(2, "0")}`, state: STATES[i % 4]! }));
+    const STATES = ["grew", "paused", "open"] as const;
+    const WEEK = Array.from({ length: 7 }, (_, i) => ({ date: `2030-01-${String(9 + i).padStart(2, "0")}`, state: STATES[i % 3]! }));
 
     it("keeps exactly seven well-formed days", async () => {
       stubFetch(Response.json({ ...BODY, week: WEEK }));
       expect(await getStreak()).toEqual({ kind: "ok", streak: { current: 3, todayGrew: true, week: WEEK } });
+    });
+
+    it("reads a stale cached broken day as paused", async () => {
+      stubFetch(Response.json({ ...BODY, week: WEEK.map((d, i) => (i === 3 ? { ...d, state: "broken" } : d)) }));
+      const result = await getStreak();
+      expect(result.kind === "ok" && result.streak.week?.[3]?.state).toBe("paused");
     });
 
     it.each([

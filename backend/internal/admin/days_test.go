@@ -95,12 +95,10 @@ func TestOverviewCountsEveryEventOnItsOwnDay(t *testing.T) {
 
 	// A nudge from before the outcome column, the day before.
 	if _, err := app.DB.Exec(context.Background(), `INSERT INTO nudges (resident_id, kind, local_date, sent_at)
-		SELECT id, 'checkin_reminder', '2026-03-01', now() FROM residents LIMIT 1`); err != nil {
+		SELECT id, 'day_plan_ready', '2026-03-01', now() FROM residents LIMIT 1`); err != nil {
 		t.Fatal(err)
 	}
-	// A Check-in the next day.
 	apitest.AtDay(app, 3)
-	apitest.CheckIn(t, a, "normal")
 
 	got := overview(t, app.SignInAsSuperAdmin("admin@example.com"), "7d")
 
@@ -108,7 +106,6 @@ func TestOverviewCountsEveryEventOnItsOwnDay(t *testing.T) {
 		"2026-03-01": {Pushes: admin.Pushes{Unknown: 1}},
 		"2026-03-02": {Runs: 3, Rejected: 1, Completions: 1, Refuses: 1, Takes: 1,
 			Pushes: admin.Pushes{Delivered: 1, Failed: 1, Gone: 1}},
-		"2026-03-03": {Checkins: 1},
 	}
 	if len(got.Days) != 7 || got.From != "2026-02-25" || got.To != "2026-03-03" {
 		t.Fatalf("days = %d, from %s, to %s", len(got.Days), got.From, got.To)

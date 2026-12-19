@@ -61,13 +61,6 @@ func (h *Handler) changeTask(w http.ResponseWriter, r *http.Request, do taskActi
 	h.Get(w, r)
 }
 
-// Accept answers POST /home/tasks/{id}/accept.
-func (h *Handler) Accept(w http.ResponseWriter, r *http.Request) {
-	h.changeTask(w, r, func(ctx context.Context, homeID, residentID, taskID string) error {
-		return h.planner.Accept(ctx, homeID, residentID, taskID, h.clock.Now())
-	})
-}
-
 // Refuse answers POST /home/tasks/{id}/refuse.
 func (h *Handler) Refuse(w http.ResponseWriter, r *http.Request) {
 	h.changeTask(w, r, func(ctx context.Context, homeID, residentID, taskID string) error {
@@ -87,16 +80,6 @@ func (h *Handler) Complete(w http.ResponseWriter, r *http.Request) {
 	h.changeTask(w, r, func(ctx context.Context, homeID, residentID, taskID string) error {
 		return h.planner.Complete(ctx, homeID, residentID, taskID, h.clock.Now())
 	})
-}
-
-// AcceptAll answers POST /home/day-plan/accept-all.
-func (h *Handler) AcceptAll(w http.ResponseWriter, r *http.Request) {
-	m := identity.CurrentMembership(r.Context())
-	if err := h.planner.AcceptAll(r.Context(), m.Home.ID, m.ResidentID, h.clock.Now()); err != nil {
-		h.taskActionFailed(w, err)
-		return
-	}
-	h.Get(w, r)
 }
 
 type recordBody struct {

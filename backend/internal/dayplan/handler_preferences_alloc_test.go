@@ -58,11 +58,11 @@ func TestAChoreTwoResidentsDislikeAlternatesBetweenThem(t *testing.T) {
 		t.Fatalf("Wednesday: first has %v, second has %v", wednesday, apitest.MineOf(t, second))
 	}
 
-	// A Check-in re-plans one Resident, who is then the only candidate: there
+	// A re-plan of one Resident, who is then the only candidate: there
 	// is no choice left to explain, so the urgency reason comes back.
-	apitest.CheckIn(t, first, "energized")
+	planMe(t, first)
 	if got := apitest.MineOf(t, first); len(got) != 1 || got[0]["reason"] != "deadline_today" {
-		t.Fatalf("after the Check-in: %v", got)
+		t.Fatalf("after the re-plan: %v", got)
 	}
 }
 

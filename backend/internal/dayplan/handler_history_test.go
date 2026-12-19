@@ -123,28 +123,11 @@ func TestTheHomesMostCompletedCategoryIsPlannedFirst(t *testing.T) {
 	}
 }
 
-func TestACheckInNoLongerChangesEnergyOrBlocksATask(t *testing.T) {
-	t.Parallel()
-	app := startApp(t)
-	me := apitest.HomeWithResident(t, app, "a@example.com")
-	apitest.SetBaseline(t, me, map[string]any{"monday": 6})
-	app.Clock.Set(apitest.MondayAt(6))
-	apitest.CreateChore(t, me, apitest.Chore("Lift", 1, 2, "essential", []string{"heavy_lifting"}))
-	apitest.CreateChore(t, me, apitest.Chore("Dust", 1, 2, "normal", []string{}))
-	apitest.CheckIn(t, me, "drained", "heavy_lifting")
-	app.Clock.Set(apitest.MondayAt(7))
-	app.RunAllocation(t)
-	r := apitest.DayPlan(t, me)
-	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 2 || r.Body["energy"] != float64(6) {
-		t.Fatalf("mine = %v energy = %v, want both Tasks on the Baseline 6", got, r.Body["energy"])
-	}
-}
-
 // A Task overdue by 11 days waits in the pool until the Resident's highest
 // Energy day of the next 7, then is proposed alone (#1157).
 func TestAnOverdueTaskIsProposedAloneOnTheHighestEnergyDay(t *testing.T) {
 	t.Parallel()
-	app := startApp(t)
+	app := apitest.Start(t)
 	me := apitest.HomeWithResident(t, app, "a@example.com")
 	apitest.SetBaseline(t, me, map[string]any{"sunday": 2, "monday": 2, "tuesday": 2, "wednesday": 2, "thursday": 6, "friday": 2, "saturday": 2})
 	app.Clock.Set(apitest.MondayAt(6))
@@ -173,7 +156,7 @@ func TestAnOverdueTaskIsProposedAloneOnTheHighestEnergyDay(t *testing.T) {
 // only open Tasks), so history can read tasks.current_effort.
 func TestACompletedTasksEffortIsNotRewrittenByALaterRefresh(t *testing.T) {
 	t.Parallel()
-	app := startApp(t)
+	app := apitest.Start(t)
 	me := apitest.HomeWithResident(t, app, "a@example.com")
 	apitest.SetBaseline(t, me, map[string]any{"monday": 5, "tuesday": 5})
 	app.Clock.Set(apitest.MondayAt(6))

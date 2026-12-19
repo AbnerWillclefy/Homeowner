@@ -259,28 +259,28 @@ func TestReplanSendsDayPlanReadyAgainAndNothingElse(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t, apitest.WithPush("k"))
 	a, _ := pair(t, app) // Sao Paulo, 07:00
-	// Another Home, an hour from its Allocation time, with a device: a tick
-	// would remind it to check in.
+	// Another Home, an hour from its Allocation time, with a device: nothing
+	// goes to it (there is no reminder).
 	c := newHome(t, app, "c@example.com", "UTC", "11:00")
 	subscribe(t, c, "c")
 	app.Clock.Set(utc(4, 10, 0))
 	home := homeIDOf(t, a)
 
-	// A replan before any tick just plans, and reminds nobody.
+	// A replan before any tick just plans.
 	if _, err := app.Planner.ReplanHome(context.Background(), home, app.Clock.Now()); err != nil {
 		t.Fatal(err)
 	}
 	wantPushes(t, app, ready+":a", ready+":b")
 
-	// The tick plans nothing more for that Home, but does remind C.
+	// The tick plans nothing more for that Home and sends C nothing.
 	app.RunAllocation(t)
-	wantPushes(t, app, ready+":a", ready+":b", reminder+":c")
+	wantPushes(t, app, ready+":a", ready+":b")
 
 	// A second replan sends the nudge again to the Home's Residents only.
 	if _, err := app.Planner.ReplanHome(context.Background(), home, app.Clock.Now()); err != nil {
 		t.Fatal(err)
 	}
-	wantPushes(t, app, ready+":a", ready+":a", ready+":b", ready+":b", reminder+":c")
+	wantPushes(t, app, ready+":a", ready+":a", ready+":b", ready+":b")
 }
 
 func TestReplanWritesNewExplanations(t *testing.T) {

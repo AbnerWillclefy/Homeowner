@@ -164,19 +164,6 @@ func TestADrainedResidentAndAHomeWithNothingAssignableStillGetOne(t *testing.T) 
 	}
 }
 
-// A Check-in is not an input of the explanation any more: the same plan reads
-// the same before and after it.
-func TestACheckInDoesNotChangeTheExplanation(t *testing.T) {
-	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
-	_, before, _ := summaryOf(t, a)
-	apitest.CheckIn(t, a, "drained")
-	wantTemplate(t, a, "a")
-	if _, after, _ := summaryOf(t, a); after != before {
-		t.Fatalf("after a Drained Check-in %+v, want %+v", after, before)
-	}
-}
-
 func TestThereIsNoExplanationBeforeThePlanOrForARejectedRun(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
@@ -418,18 +405,15 @@ func TestAResidentWithEnergyZeroIsNotAskedAboutAndGetsTheRestSummary(t *testing.
 	}
 }
 
-// A Check-in after the text was written keeps it: no Check-in level is part of
-// the fingerprint.
-func TestACheckInKeepsTheLLMText(t *testing.T) {
+// Planning one Resident again keeps the text already written.
+func TestAReplanKeepsTheLLMText(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 	h.app.RunAllocation(t)
-	for _, level := range []string{"drained", "low", "energized"} {
-		apitest.CheckIn(t, h.a, level)
-		if source, _, _ := summaryOf(t, h.a); source != "llm" {
-			t.Errorf("after a %s check-in a has %q, want llm", level, source)
-		}
+	planMe(t, h.a)
+	if source, _, _ := summaryOf(t, h.a); source != "llm" {
+		t.Errorf("after a re-plan a has %q, want llm", source)
 	}
 }
 
@@ -533,16 +517,15 @@ func TestTextGoesStaleWhenTheCallersPlanChanges(t *testing.T) {
 	}
 }
 
-func TestAnAcceptedPlanKeepsItsTextWhenATaskIsCompleted(t *testing.T) {
+func TestAPlanKeepsItsTextWhenATaskIsCompleted(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 	h.app.RunAllocation(t)
 	id := apitest.MineOf(t, h.a)[0]["id"].(string)
-	apitest.MustAct(t, h.a, "accept", id)
 	apitest.MustAct(t, h.a, "complete", id)
 	if source, en, _, _ := explanationOf(t, h.a); source != "llm" || en != "Alpha text." {
-		t.Fatalf("explanation = %q %q after accepting and completing a Task", source, en)
+		t.Fatalf("explanation = %q %q after completing a Task", source, en)
 	}
 }
 

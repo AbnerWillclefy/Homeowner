@@ -133,9 +133,7 @@ func groupByDay(done []Completion) []dayView {
 
 // List answers GET /home/residents: every Resident of the caller's Home, the
 // caller first, then the others in joining order (never by Streak), each with
-// the name to show, their Streak, what they completed today and whether they
-// checked in today (a boolean: never the Energy level). It only reads:
-// it never plans. It costs two queries, whatever the number of Residents.
+// the name to show, their Streak, and what they completed today. It only reads: it never plans. It costs two queries, whatever the number of Residents.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	m := identity.CurrentMembership(r.Context())
 	today, err := dayplan.LocalDate(m.Home.Timezone, h.clock.Now())
@@ -143,7 +141,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "list residents", err)
 		return
 	}
-	roster, err := h.store.Roster(r.Context(), m.Home.ID, m.ResidentID, today.Time())
+	roster, err := h.store.Roster(r.Context(), m.Home.ID, m.ResidentID)
 	if err != nil {
 		httpx.InternalError(w, h.log, "list residents", err)
 		return
@@ -163,12 +161,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		reading := readings[member.ID]
 		out.Residents = append(out.Residents, residentView{
 			ID: member.ID, You: member.ID == m.ResidentID, Name: name,
-			PhotoURL:       h.photoURL(member.PhotoKey),
-			Initials:       users.Initials(name),
-			AvatarTone:     users.AvatarTone(member.UserID),
-			Streak:         reading.Current,
-			DoneToday:      reading.DoneToday,
-			CheckedInToday: member.CheckedIn,
+			PhotoURL:   h.photoURL(member.PhotoKey),
+			Initials:   users.Initials(name),
+			AvatarTone: users.AvatarTone(member.UserID),
+			Streak:     reading.Current,
+			DoneToday:  reading.DoneToday,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
