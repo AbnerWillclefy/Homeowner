@@ -25,35 +25,37 @@
 <div class="hm-scroll">
 
 <section class="br-card br-card--hero br-card--compact hm-hero" aria-label="Seu dia">
-<div class="hm-hero__top">
-<div class="hm-stack" style="gap: 0"><span class="br-card__label">Seu dia</span><span class="hm-hero__value">{{doneCount}} de {{total}} feitas</span></div>
-<a class="br-energy" href="CheckIn.dc.html" aria-label="Energia: baixa. Mudar"><span class="br-energy__bars"><i class="on"></i><i class="on"></i><i></i><i></i></span>Baixa</a>
-</div>
-<div class="br-progress"><div class="br-progress__track"><div class="br-progress__fill" style="width: {{pct}}"></div></div></div>
-<span class="br-muted">Plano das 7:00, pensado para energia baixa.</span>
+<div class="hm-stack" style="gap: 0"><span class="br-card__label">Seu dia</span><span class="hm-hero__value">{{heroValue}}</span></div>
+<sc-if value="{{showProgress}}" hint-placeholder-val="{{ true }}"><div class="br-progress"><div class="br-progress__track"><div class="br-progress__fill" style="width: {{pct}}"></div></div></div></sc-if>
+<span class="br-muted">{{heroLine}}</span>
 </section>
 
-<div class="hm-sechead"><h2 class="hm-section">Suas tarefas</h2>
-<sc-if value="{{showAcceptAll}}" hint-placeholder-val="{{ true }}"><button class="br-btn br-btn--ghost br-btn--sm" onClick="{{acceptAll}}">Aceitar todas</button></sc-if>
+<sc-if value="{{showEmpty}}" hint-placeholder-val="{{ false }}">
+<div class="br-empty" style="padding: 24px 16px">
+<span class="br-empty__icon"><i class="ri ri-xl {{emptyIcon}}" aria-hidden="true"></i></span>
+<h2 class="br-empty__title">{{emptyTitle}}</h2>
+<p class="br-empty__text">{{emptyText}}</p>
 </div>
+</sc-if>
+
+<sc-if value="{{hasMine}}" hint-placeholder-val="{{ true }}">
+
+<div class="hm-sechead"><h2 class="hm-section">Suas tarefas</h2></div>
 
 <sc-for list="{{mine}}" as="t" hint-placeholder-count="4">
 <article class="br-task">
 <div class="br-task__head">
 <span class="br-chore__icon br-chore__icon--lg" style="background: var(--chore-{{t.cat}}-soft); color: var(--chore-{{t.cat}})"><i class="ri ri-lg ri-{{t.cat}}" aria-hidden="true"></i></span>
 <div class="br-task__main"><a class="br-task__title" href="TaskSheet.dc.html">{{t.name}}</a>
-<span class="br-task__meta"><sc-if value="{{t.committed}}" hint-placeholder-val="{{ false }}"><span class="br-badge br-badge--brand">Assumida</span></sc-if>{{t.catName}} · <span class="br-effort"><span class="br-effort__dots"><sc-for list="{{t.dots}}" as="d" hint-placeholder-count="5"><i class="{{d}}"></i></sc-for></span>{{t.effort}}</span></span></div>
+<span class="br-task__meta">{{t.catName}} · <span class="br-effort"><span class="br-effort__dots"><sc-for list="{{t.dots}}" as="d" hint-placeholder-count="5"><i class="{{d}}"></i></sc-for></span>{{t.effort}}</span></span>
+<sc-if value="{{t.late}}" hint-placeholder-val="{{ false }}"><span class="br-badge br-badge--warning" style="align-self: flex-start"><i class="ri ri-sm ri-clock" aria-hidden="true"></i>{{t.late}}</span></sc-if></div>
 <a class="br-iconbtn br-iconbtn--sm" href="TaskSheet.dc.html" aria-label="Mais ações: {{t.name}}"><i class="ri ri-more" aria-hidden="true"></i></a>
 </div>
 <div class="br-task__why"><i class="ri ri-sparkles" aria-hidden="true" style="margin-top: 2px"></i><span>{{t.why}}</span></div>
-<sc-if value="{{t.proposed}}" hint-placeholder-val="{{ true }}">
-<div class="br-task__actions"><button class="br-btn br-btn--secondary br-btn--lg" onClick="{{t.refuse}}" aria-label="Recusar {{t.name}}">Recusar</button><button class="br-btn br-btn--primary br-btn--lg" onClick="{{t.accept}}" aria-label="Aceitar {{t.name}}"><i class="ri ri-check" aria-hidden="true"></i>Aceitar</button></div>
-</sc-if>
-<sc-if value="{{t.committed}}" hint-placeholder-val="{{ false }}">
-<div class="br-task__actions br-task__actions--one"><button class="br-btn br-btn--primary br-btn--lg" onClick="{{t.complete}}" aria-label="Concluir {{t.name}}"><i class="ri ri-check" aria-hidden="true"></i>Concluir</button></div>
-</sc-if>
+<div class="br-task__actions"><button class="br-btn br-btn--secondary br-btn--lg" onClick="{{t.refuse}}" aria-label="Recusar {{t.name}}">Recusar</button><button class="br-btn br-btn--primary br-btn--lg" onClick="{{t.complete}}" aria-label="Concluir {{t.name}}"><i class="ri ri-check" aria-hidden="true"></i>Concluir</button></div>
 </article>
 </sc-for>
+</sc-if>
 
 <sc-if value="{{hasDone}}" hint-placeholder-val="{{ true }}">
 <div class="hm-stack">
@@ -68,22 +70,27 @@
 </div>
 </sc-if>
 
+<sc-if value="{{showRest}}" hint-placeholder-val="{{ true }}">
 <div class="hm-sechead"><h2 class="hm-section">Dos outros</h2><span class="hm-caption">Ana · 2 de 3 feitas</span></div>
 <div class="hm-list">
 <a class="hm-item" href="Resident.dc.html"><span class="br-chore__icon" style="background: var(--chore-floors-soft); color: var(--chore-floors)"><i class="ri ri-floors" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Aspirar a sala</span><span class="hm-item__meta">Pisos · Ana · concluída 8:40</span></span><span class="hm-item__end"><i class="ri ri-circle-check" aria-hidden="true" style="color: var(--positive)"></i></span></a>
 <a class="hm-item" href="Resident.dc.html"><span class="br-chore__icon" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-kitchen" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Limpar o fogão</span><span class="hm-item__meta">Cozinha · Ana · concluída 9:15</span></span><span class="hm-item__end"><i class="ri ri-circle-check" aria-hidden="true" style="color: var(--positive)"></i></span></a>
-<a class="hm-item" href="Resident.dc.html"><span class="br-chore__icon" style="background: var(--chore-bedroom-soft); color: var(--chore-bedroom)"><i class="ri ri-bedroom" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Trocar a roupa de cama</span><span class="hm-item__meta">Quarto · Ana · assumida</span></span><span class="hm-item__end"><span class="br-avatar br-avatar--sm">AS</span></span></a>
+<a class="hm-item" href="Resident.dc.html"><span class="br-chore__icon" style="background: var(--chore-bedroom-soft); color: var(--chore-bedroom)"><i class="ri ri-bedroom" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Trocar a roupa de cama</span><span class="hm-item__meta">Quarto · Ana · para hoje</span></span><span class="hm-item__end"><span class="br-avatar br-avatar--sm">AS</span></span></a>
 </div>
 
+</sc-if>
+
+<sc-if value="{{showRest}}" hint-placeholder-val="{{ true }}">
 <div class="hm-sechead"><h2 class="hm-section">Ainda por fazer</h2><span class="hm-caption">Ninguém pegou</span></div>
 <div class="hm-list">
 <sc-for list="{{pool}}" as="p" hint-placeholder-count="2">
-<div class="hm-item"><span class="br-chore__icon" style="background: var(--chore-{{p.cat}}-soft); color: var(--chore-{{p.cat}})"><i class="ri ri-{{p.cat}}" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{p.name}}</span><span class="hm-item__meta">{{p.meta}}</span></span>
+<div class="hm-item"><span class="br-chore__icon" style="background: var(--chore-{{p.cat}}-soft); color: var(--chore-{{p.cat}})"><i class="ri ri-{{p.cat}}" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{p.name}}</span><span class="hm-item__meta">{{p.meta}}</span>
+<sc-if value="{{p.waits}}" hint-placeholder-val="{{ false }}"><span class="br-badge br-badge--neutral" style="align-self: flex-start; margin-top: 4px"><i class="ri ri-sm ri-clock" aria-hidden="true"></i>Aguarda dia melhor</span></sc-if></span>
 <sc-if value="{{p.open}}" hint-placeholder-val="{{ true }}"><button class="br-btn br-btn--secondary" onClick="{{p.take}}" aria-label="Pegar {{p.name}}">Pegar</button></sc-if>
-<sc-if value="{{p.taken}}" hint-placeholder-val="{{ false }}"><span class="br-badge br-badge--brand"><i class="ri ri-sm ri-check" aria-hidden="true"></i>Sua</span></sc-if>
 </div>
 </sc-for>
 </div>
+</sc-if>
 </div>
 
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
@@ -92,23 +99,41 @@
 <dc-import name="BottomBar" active="today" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["plan","taken","rescue","rest","empty","before"],"default":"plan"},"$preview":{"width":390,"height":844}}'>
+// Views: plan (a normal day), taken (after "Pegar" on the pool, reason "taken"), rescue (one long-overdue Task alone, reason rescue_day), rest (Energy 0), empty (Energy above 0, nothing proposed), before (no run yet today, allocationTime 7:00). No view has an Energy chip, a Check-in entry or Aceitar: a proposed Task is only refused or completed.
+// The awaiting_rescue row has no date and no person: the API does not give them, so it only says it waits for a better day.
+const TASKS = {
+  louca: { id: 'louca', name: 'Lavar a louça', cat: 'kitchen', catName: 'Cozinha', effort: 'Leve', lvl: 2, status: 'proposed', why: 'Leve, para um dia de energia baixa. Ninguém lava desde ontem.' },
+  lixo: { id: 'lixo', name: 'Tirar o lixo', cat: 'trash', catName: 'Lixo', effort: 'Muito leve', lvl: 1, status: 'proposed', why: 'A coleta passa amanhã cedo.' },
+  roupa: { id: 'roupa', name: 'Dobrar a roupa', cat: 'laundry', catName: 'Roupas', effort: 'Leve', lvl: 2, status: 'proposed', why: 'Você gosta deste afazer, e ele é leve.' },
+  pia: { id: 'pia', name: 'Limpar a pia do banheiro', cat: 'bathroom', catName: 'Banheiro', effort: 'Leve', lvl: 2, status: 'done', at: '9:02', why: 'Toda semana, às terças.' },
+  plantas: { id: 'plantas', name: 'Regar as plantas', cat: 'outdoor', catName: 'Área externa', effort: 'Leve', lvl: 2, status: 'proposed', why: 'Você pegou esta tarefa.' },
+  areia: { id: 'areia', name: 'Limpar a caixa de areia', cat: 'pets', catName: 'Animais de estimação', effort: 'Leve', lvl: 2, status: 'proposed', why: 'Você pegou esta tarefa.' },
+  geladeira: { id: 'geladeira', name: 'Limpar a geladeira', cat: 'kitchen', catName: 'Cozinha', effort: 'Pesado', lvl: 4, status: 'proposed', late: 'Atrasada há 12 dias', why: 'Hoje ela vem sozinha. Você decide.' }
+};
+const POOL = {
+  plantas: { id: 'plantas', name: 'Regar as plantas', cat: 'outdoor', meta: 'Área externa · Leve · vence hoje' },
+  areia: { id: 'areia', name: 'Limpar a caixa de areia', cat: 'pets', meta: 'Animais de estimação · Leve' },
+  freezer: { id: 'freezer', name: 'Descongelar o freezer', cat: 'kitchen', meta: 'Cozinha · atrasada há 15 dias', waits: true }
+};
+const LAYOUT = {
+  plan: [['louca', 'lixo', 'roupa', 'pia'], ['plantas', 'areia', 'freezer']],
+  taken: [['louca', 'lixo', 'roupa', 'pia', 'plantas'], ['areia', 'freezer']],
+  rescue: [['geladeira'], ['plantas', 'areia', 'freezer']],
+  rest: [[], ['plantas', 'areia', 'freezer']],
+  empty: [[], ['plantas', 'areia', 'freezer']],
+  before: [[], []]
+};
+const EMPTY = {
+  rest: ['ri-pause', 'Hoje é dia de descanso', 'Sua energia base de hoje é zero, então nada foi proposto. Descansar também conta.'],
+  empty: ['ri-sparkles', 'Nada para você hoje', 'Nada vence hoje, ou nada coube na sua energia. Se sobrar fôlego, veja o que ainda está por fazer.'],
+  before: ['ri-clock', 'O plano de hoje ainda não saiu', 'Ele sai às 7:00. Depois disso, as tarefas aparecem aqui.']
+};
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-this.state = {
-tasks: [
-{ id: 'louca', name: 'Lavar a louça', cat: 'kitchen', catName: 'Cozinha', effort: 'Leve', lvl: 2, status: 'proposed', why: 'Leve, para um dia de energia baixa. Ninguém lava desde ontem.' },
-{ id: 'lixo', name: 'Tirar o lixo', cat: 'trash', catName: 'Lixo', effort: 'Muito leve', lvl: 1, status: 'proposed', why: 'A coleta passa amanhã cedo.' },
-{ id: 'roupa', name: 'Dobrar a roupa', cat: 'laundry', catName: 'Roupas', effort: 'Leve', lvl: 2, status: 'committed', why: 'Você gosta deste afazer, e ele é leve.' },
-{ id: 'pia', name: 'Limpar a pia do banheiro', cat: 'bathroom', catName: 'Banheiro', effort: 'Leve', lvl: 2, status: 'done', at: '9:02', why: 'Toda semana, às terças.' }
-],
-pool: [
-{ id: 'plantas', name: 'Regar as plantas', cat: 'outdoor', meta: 'Área externa · Leve · vence hoje', taken: false },
-{ id: 'areia', name: 'Limpar a caixa de areia', cat: 'pets', meta: 'Animais de estimação · Leve', taken: false }
-],
-toast: null, prev: null
-};
+const [tasks, pool] = LAYOUT[props.view ?? 'plan'];
+this.state = { tasks: tasks.map((k) => TASKS[k]), pool: pool.map((k) => POOL[k]), toast: props.view === 'taken' ? 'Regar as plantas agora é sua.' : null, prev: props.view === 'taken' ? { tasks: LAYOUT.plan[0].map((k) => TASKS[k]), pool: LAYOUT.plan[1].map((k) => POOL[k]) } : null };
 }
 set(id, status, toastText) {
 const prev = { tasks: this.state.tasks, pool: this.state.pool };
@@ -116,25 +141,29 @@ const tasks = this.state.tasks.map((t) => (t.id === id ? { ...t, status, at: sta
 this.setState({ tasks, toast: toastText, prev });
 }
 renderVals() {
+const view = this.props.view ?? 'plan';
 const ts = this.state.tasks;
 const visible = ts.filter((t) => t.status !== 'refused');
 const dots = (n) => [0, 1, 2, 3, 4].map((i) => (i < n ? 'on' : ''));
 const mine = visible.filter((t) => t.status !== 'done').map((t) => ({
-...t, dots: dots(t.lvl), proposed: t.status === 'proposed', committed: t.status === 'committed',
-accept: () => this.set(t.id, 'committed', null),
+...t, dots: dots(t.lvl),
 refuse: () => this.set(t.id, 'refused', t.name + ' recusada. Volta para quem puder.'),
 complete: () => this.set(t.id, 'done', t.name + ' concluída.')
 }));
-const done = visible.filter((t) => t.status === 'done').map((t) => ({ ...t, undo: () => this.set(t.id, 'committed', null) }));
+const done = visible.filter((t) => t.status === 'done').map((t) => ({ ...t, undo: () => this.set(t.id, 'proposed', null) }));
 const total = visible.length;
-const pending = mine.filter((t) => t.proposed).length;
+const empty = total === 0 ? EMPTY[view] : undefined; // a Task taken from the pool ends the empty state
+const settled = total > 0 && mine.length === 0;
+const cleared = view === 'rescue' && total === 0; // the rescue Task was refused
+const heroValue = empty ? { rest: 'Dia de descanso', empty: 'Nada proposto', before: 'Plano às 7:00' }[view] : cleared ? 'Dia livre' : `${done.length} de ${total} feitas`;
+const heroLine = cleared ? 'Você recusou o resgate. Nada mais hoje.' : view === 'rescue' ? 'Hoje é dia de resgate: uma tarefa só.' : empty ? { rest: 'Nenhuma tarefa para você hoje.', empty: 'O plano das 7:00 não propôs nada.', before: 'Até lá, o dia está livre.' }[view] : 'Plano das 7:00, até o limite da sua energia.';
 return {
 theme: this.props.theme ?? 'dark',
-mine, done, hasDone: done.length > 0, doneCount: done.length, total,
-pct: total ? Math.round((done.length / total) * 100) + '%' : '0%',
-showAcceptAll: pending >= 2,
-acceptAll: () => this.setState({ prev: { tasks: ts, pool: this.state.pool }, toast: 'Todas aceitas.', tasks: ts.map((t) => (t.status === 'proposed' ? { ...t, status: 'committed' } : t)) }),
-pool: this.state.pool.map((p) => ({ ...p, open: !p.taken, take: () => this.setState({ prev: { tasks: ts, pool: this.state.pool }, toast: p.name + ' agora é sua.', pool: this.state.pool.map((q) => (q.id === p.id ? { ...q, taken: true } : q)) }) })),
+mine, done, hasDone: done.length > 0, hasMine: mine.length > 0, total, heroValue, heroLine,
+showProgress: !empty && !cleared, pct: total ? Math.round((done.length / total) * 100) + '%' : '0%',
+showEmpty: !!empty || (view === 'rescue' && (settled || cleared)), emptyIcon: empty ? empty[0] : 'ri-circle-check', emptyTitle: empty ? empty[1] : cleared ? 'Dia livre' : 'Tudo feito por hoje', emptyText: empty ? empty[2] : cleared ? 'A tarefa voltou para quem puder. Descansar também conta.' : 'Descansar também conta.',
+showRest: view !== 'before',
+pool: this.state.pool.map((p) => ({ ...p, open: !p.waits, waits: !!p.waits, take: () => this.setState({ prev: { tasks: ts, pool: this.state.pool }, toast: p.name + ' agora é sua.', tasks: [...ts, { ...(TASKS[p.id] ?? {}), status: 'proposed' }], pool: this.state.pool.filter((q) => q.id !== p.id) }) })),
 hasToast: !!this.state.toast, toastText: this.state.toast,
 undo: () => this.setState({ ...this.state.prev, toast: null })
 };

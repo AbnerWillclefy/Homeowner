@@ -89,7 +89,7 @@ for (const l of LOCALES) {
       const boxes = await Promise.all((await hero(page).locator("label").all()).map(async (radio) => (await radio.boundingBox())!));
       expect(boxes).toHaveLength(4);
       for (const box of boxes) expect(box.height).toBeGreaterThanOrEqual(44);
-      // 8px between choices, as on the TodayCheckIn artboard: the app's base label margin must not add to it.
+      // 8px between choices, as the Check-in artboard drew it until #1183: the app's base label margin must not add to it.
       for (let i = 1; i < boxes.length; i++) expect(boxes[i].y - (boxes[i - 1].y + boxes[i - 1].height)).toBeCloseTo(8, 0);
       // No chip and no figure until there is a Check-in.
       await expect(hero(page).getByRole("button", { name: /^(Energia|Energy): / })).toHaveCount(0);
