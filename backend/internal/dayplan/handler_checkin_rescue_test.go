@@ -102,7 +102,9 @@ func TestACheckInKeepsTheMorningPoolReasonOfARescueQueueTask(t *testing.T) {
 	}
 }
 
-func TestACheckInThatReleasesATwoPersonRescueTaskStillPlansTheDay(t *testing.T) {
+// A re-plan no longer releases a two-person rescue Task for lack of Energy: the
+// rescue day stays the Task alone.
+func TestAReplanKeepsATwoPersonRescueTaskWhateverTheEnergy(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	a := apitest.HomeWithResident(t, app, "a@example.com")
@@ -119,9 +121,10 @@ func TestACheckInThatReleasesATwoPersonRescueTaskStillPlansTheDay(t *testing.T) 
 		t.Fatalf("setup: %s", r.Raw)
 	}
 
-	apitest.CheckIn(t, a, "low") // 3 Energy cannot carry Effort 5
+	apitest.SetBaseline(t, a, map[string]any{"monday": 3}) // 3 Energy cannot carry Effort 5
+	apitest.CheckIn(t, a, "normal")
 	r := apitest.DayPlan(t, a)
-	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Small" {
-		t.Fatalf("mine = %v, want Small once Carry is released: %s", got, r.Raw)
+	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Carry" {
+		t.Fatalf("mine = %v, want Carry alone: %s", got, r.Raw)
 	}
 }

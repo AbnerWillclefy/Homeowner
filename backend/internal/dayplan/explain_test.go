@@ -96,14 +96,10 @@ func explanationOf(t *testing.T, c *apitest.Client) (source, en, pt string, ok b
 
 // factsOf rebuilds the caller's Facts from their Day Plan view, to compute
 // the template the same facts must give.
-// checkin is the level the caller checked in with, if they did.
-func factsOf(t *testing.T, c *apitest.Client, checkin ...string) explain.Facts {
+func factsOf(t *testing.T, c *apitest.Client) explain.Facts {
 	t.Helper()
 	body := apitest.DayPlan(t, c).Body
 	f := explain.Facts{Energy: int(body["energy"].(float64)), Tasks: []explain.Task{}, Pool: []string{}}
-	if len(checkin) > 0 {
-		f.Checkin = checkin[0]
-	}
 	for _, tk := range apitest.TaskList(t, body["mine"]) {
 		f.Tasks = append(f.Tasks, explain.Task{Reason: tk["reason"].(string), Effort: int(tk["currentEffort"].(float64)), People: int(tk["people"].(float64))})
 	}
@@ -118,10 +114,10 @@ func llmCalls(t *testing.T, app *apitest.App) int {
 	return apitest.Count(t, app, `SELECT coalesce(sum(calls), 0) FROM llm_calls`)
 }
 
-func wantTemplate(t *testing.T, c *apitest.Client, who string, checkin ...string) {
+func wantTemplate(t *testing.T, c *apitest.Client, who string) {
 	t.Helper()
 	source, got, ok := summaryOf(t, c)
-	want := explain.Template(factsOf(t, c, checkin...))
+	want := explain.Template(factsOf(t, c))
 	if !ok || source != "template" || got != want {
 		t.Fatalf("%s: explanation = %q %+v, want the template %+v", who, source, got, want)
 	}
@@ -153,6 +149,9 @@ func TestADrainedResidentAndAHomeWithNothingAssignableStillGetOne(t *testing.T) 
 		if !ok || source != "template" || !strings.Contains(en, "Rest is the plan") || !strings.Contains(pt, "descansar") {
 			t.Errorf("%s: explanation = %q %q %q %v", who, source, en, pt, ok)
 		}
+		if _, s, _ := summaryOf(t, c); !strings.Contains(s.Detail.EnUS, "Energy 0") || !strings.Contains(s.Detail.PtBR, "energia 0") {
+			t.Errorf("%s: detail = %+v, want a rest day told as Energy 0", who, s.Detail)
+		}
 	}
 
 	app := apitest.Start(t)
@@ -165,25 +164,16 @@ func TestADrainedResidentAndAHomeWithNothingAssignableStillGetOne(t *testing.T) 
 	}
 }
 
-func TestADrainedCheckInGivesTheRestSummary(t *testing.T) {
+// A Check-in is not an input of the explanation any more: the same plan reads
+// the same before and after it.
+func TestACheckInDoesNotChangeTheExplanation(t *testing.T) {
 	t.Parallel()
 	_, a, _ := apitest.TwoResidents(t)
+	_, before, _ := summaryOf(t, a)
 	apitest.CheckIn(t, a, "drained")
-	wantTemplate(t, a, "a", "drained")
-	_, en, pt, _ := explanationOf(t, a)
-	if !strings.HasPrefix(en, "Rest is the plan today.") || !strings.HasPrefix(pt, "Hoje o plano é descansar.") {
-		t.Fatalf("got %q / %q", en, pt)
-	}
-}
-
-func TestALowCheckInGivesTheLighterDayHeadline(t *testing.T) {
-	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
-	apitest.CheckIn(t, a, "low")
-	wantTemplate(t, a, "a", "low")
-	_, en, pt, _ := explanationOf(t, a)
-	if !strings.HasPrefix(en, "A lighter day, with Low Energy.") || !strings.HasPrefix(pt, "Dia mais leve, com energia baixa.") {
-		t.Fatalf("got %q / %q", en, pt)
+	wantTemplate(t, a, "a")
+	if _, after, _ := summaryOf(t, a); after != before {
+		t.Fatalf("after a Drained Check-in %+v, want %+v", after, before)
 	}
 }
 
@@ -407,19 +397,19 @@ func TestALegacyRowWithoutAHeadlineGivesTheTemplate(t *testing.T) {
 	wantTemplate(t, h.b, "b")
 }
 
-// A Drained Resident gets the rest summary whatever the source: they are not
-// even asked about before the run...
-func TestADrainedResidentIsNotAskedAboutAndGetsTheRestSummary(t *testing.T) {
+// A Resident with Energy 0 gets the rest summary whatever the source: they are
+// not even asked about before the run.
+func TestAResidentWithEnergyZeroIsNotAskedAboutAndGetsTheRestSummary(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
-	apitest.CheckIn(t, h.a, "drained")
+	apitest.SetBaseline(t, h.a, map[string]any{"monday": 0})
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 	h.app.RunAllocation(t)
 
 	if user := h.expl.LastRequest().User; strings.Contains(user, h.ra) || !strings.Contains(user, h.rb) {
 		t.Errorf("the request must hold only b: %s", user)
 	}
-	wantTemplate(t, h.a, "a", "drained")
+	wantTemplate(t, h.a, "a")
 	if _, en, _, _ := explanationOf(t, h.a); !strings.HasPrefix(en, "Rest is the plan") {
 		t.Errorf("headline = %q", en)
 	}
@@ -428,32 +418,18 @@ func TestADrainedResidentIsNotAskedAboutAndGetsTheRestSummary(t *testing.T) {
 	}
 }
 
-// ... and a Drained Check-in after the text was written hides it.
-func TestADrainedCheckInAfterTheLLMTextShowsTheRestSummary(t *testing.T) {
+// A Check-in after the text was written keeps it: no Check-in level is part of
+// the fingerprint.
+func TestACheckInKeepsTheLLMText(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 	h.app.RunAllocation(t)
-	if source, _, _ := summaryOf(t, h.a); source != "llm" {
-		t.Fatalf("before the check-in a has %q", source)
-	}
-	apitest.CheckIn(t, h.a, "drained")
-	wantTemplate(t, h.a, "a", "drained")
-	if n := apitest.Count(t, h.app, `SELECT count(*) FROM day_plan_explanations WHERE resident_id = '`+h.ra+`'`); n != 1 {
-		t.Errorf("the stored row was expected to stay, found %d", n)
-	}
-}
-
-// A Normal Check-in keeps the Energy and the wording, so the stored text
-// stays. Energized raises the Energy, which can change the wording.
-func TestANormalCheckInKeepsTheLLMText(t *testing.T) {
-	t.Parallel()
-	h := newExHome(t)
-	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
-	h.app.RunAllocation(t)
-	apitest.CheckIn(t, h.a, "normal")
-	if source, _, _ := summaryOf(t, h.a); source != "llm" {
-		t.Errorf("after a normal check-in a has %q, want llm", source)
+	for _, level := range []string{"drained", "low", "energized"} {
+		apitest.CheckIn(t, h.a, level)
+		if source, _, _ := summaryOf(t, h.a); source != "llm" {
+			t.Errorf("after a %s check-in a has %q, want llm", level, source)
+		}
 	}
 }
 
@@ -521,7 +497,6 @@ func TestTheHappyPathUsesOneSlotAndASecondTickMakesNoCalls(t *testing.T) {
 func TestTextGoesStaleWhenTheCallersPlanChanges(t *testing.T) {
 	t.Parallel()
 	changes := map[string]func(t *testing.T, h exHome){
-		"check-in": func(t *testing.T, h exHome) { apitest.CheckIn(t, h.a, "energized") },
 		"refuse": func(t *testing.T, h exHome) {
 			apitest.MustAct(t, h.a, "refuse", apitest.MineOf(t, h.a)[0]["id"].(string))
 		},

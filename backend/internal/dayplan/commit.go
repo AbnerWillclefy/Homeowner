@@ -22,8 +22,6 @@ var (
 	ErrNoPlanToday = errors.New("no day plan today")
 	// ErrNotProposed: the Task is not Proposed to the caller today.
 	ErrNotProposed = errors.New("task is not proposed to you")
-	// ErrAlreadyCommitted: the caller already accepted the Task today.
-	ErrAlreadyCommitted = errors.New("task is already committed")
 	// ErrNotInPool: the Task is assigned to someone today.
 	ErrNotInPool = errors.New("task is not in the pool")
 	// ErrNotYours: the caller does not hold the Task today.
@@ -66,7 +64,7 @@ func (a *acting) requirePlan() error {
 }
 
 // lockProposed locks the Task and checks it is still open and Proposed (or
-// Committed) to the Resident today: the preamble of Accept and Refuse.
+// Committed by an old build) to the Resident today: the preamble of Accept and Refuse.
 func (a *acting) lockProposed(ctx context.Context, residentID, taskID string) (taskState, error) {
 	ts, err := lockTask(ctx, a.tx, a.home, taskID)
 	if err != nil {
@@ -85,8 +83,8 @@ func (a *acting) lockProposed(ctx context.Context, residentID, taskID string) (t
 	return ts, nil
 }
 
-// act runs do in one transaction that locks the Home as the job, a Check-in
-// and "right away" do, so actions and plans serialise. a.run is nil when there
+// act runs do in one transaction that locks the Home as the job and
+// "right away" do, so actions and plans serialise. a.run is nil when there
 // is no plan today, and do says what that means (most call requirePlan); any
 // error rolls everything back.
 func (p *Planner) act(ctx context.Context, homeID string, now time.Time, name string, do func(a *acting) error) error {
@@ -158,7 +156,7 @@ func assignedToday(ctx context.Context, tx pgx.Tx, runID, taskID string) (bool, 
 	return ok, nil
 }
 
-// Accept makes the Resident's Proposed Task Committed for the Home's local
+// Accept (old PWA builds only, until #1189) makes the Resident's Proposed Task Committed for the Home's local
 // date at now. Accepting again changes nothing. A Task that is not Proposed to
 // the Resident today (someone else's, or in the pool) is ErrNotProposed.
 func (p *Planner) Accept(ctx context.Context, homeID, residentID, taskID string, now time.Time) error {
@@ -180,26 +178,17 @@ func (p *Planner) Accept(ctx context.Context, homeID, residentID, taskID string,
 }
 
 // Refuse sends the Resident's Proposed Task back to the pool, with no penalty.
-// No re-plan hands it out again until the next Allocation. A Task the Resident
-// already accepted cannot be refused (ErrAlreadyCommitted).
+// No re-plan hands it out again until the next Allocation. A Task accepted
+// earlier by an old PWA build is refused all the same.
 func (p *Planner) Refuse(ctx context.Context, homeID, residentID, taskID string, now time.Time) error {
 	return p.act(ctx, homeID, now, "refuse", func(a *acting) error {
 		if err := a.requirePlan(); err != nil {
 			return err
 		}
-		ts, err := a.lockProposed(ctx, residentID, taskID)
-		if err != nil {
+		if _, err := a.lockProposed(ctx, residentID, taskID); err != nil {
 			return err
 		}
-		// A two-person Task is refused only while neither partner has promised
-		// it, and then it frees both. A Commitment is never deleted.
-		committed, err := committedBy(ctx, a.tx, taskID, residentID, a.date, ts.people > 1)
-		if err != nil {
-			return fmt.Errorf("refuse: %w", err)
-		}
-		if committed {
-			return ErrAlreadyCommitted
-		}
+		// A two-person Task is refused while both partners hold it, and it frees both.
 		if _, err := a.tx.Exec(ctx, `DELETE FROM day_plan_assignments WHERE run_id = $1 AND task_id = $2`, a.run.id, taskID); err != nil {
 			return fmt.Errorf("refuse: %w", err)
 		}
@@ -208,7 +197,7 @@ func (p *Planner) Refuse(ctx context.Context, homeID, residentID, taskID string,
 	})
 }
 
-// Take gives the Resident a Task from today's pool and Commits them to it. It
+// Take gives the Resident a Task from today's pool, as a taken assignment. It
 // may go over the Resident's Energy (they chose it), but never over a
 // Restriction or the Chore's allowed weekdays: the same referee that checks
 // every plan decides that. A Task for two people cannot be taken (ErrTwoPersonTask).
@@ -238,7 +227,7 @@ func (p *Planner) Take(ctx context.Context, homeID, residentID, taskID string, n
 // claimPoolTask takes a Task the Resident does not hold, so Complete can finish
 // it in the same transaction. A Task assigned to someone today is ErrNotYours.
 // Unlike Take it does not call the referee: a Resident records what they did,
-// whatever their Restrictions or Check-in say (ErrTwoPersonTask still holds).
+// whatever their Restrictions say (ErrTwoPersonTask still holds).
 func (a *acting) claimPoolTask(ctx context.Context, residentID, taskID string, ts taskState) error {
 	assigned, err := assignedToday(ctx, a.tx, a.run.id, taskID)
 	if err != nil {
@@ -266,15 +255,10 @@ func (a *acting) takeFromPool(ctx context.Context, residentID, taskID string, ts
 	return a.writeTaken(ctx, residentID, taskID)
 }
 
-// writeTaken assigns the pool Task to the Resident and Commits them to it.
+// writeTaken assigns the pool Task to the Resident. It writes no Commitment.
 func (a *acting) writeTaken(ctx context.Context, residentID, taskID string) error {
 	taken := allocation.Assignment{TaskID: taskID, ResidentID: residentID, Reason: ReasonTaken}
 	if err := insertAssignments(ctx, a.tx, a.run.id, []allocation.Assignment{taken}); err != nil {
-		return fmt.Errorf("take: %w", err)
-	}
-	if _, err := a.tx.Exec(ctx, `
-		INSERT INTO task_residents (task_id, resident_id, committed_on, committed_at) VALUES ($1, $2, $3, $4)`,
-		taskID, residentID, a.date.Time(), a.now); err != nil {
 		return fmt.Errorf("take: %w", err)
 	}
 	a.run.reasons.take(taskID)
@@ -318,18 +302,18 @@ func mayDoIn(st loaded, residentID, taskID, reason string) error {
 	return nil
 }
 
-// Complete records the Completion of a Task the Resident holds today, Proposed
-// or Committed: who did it and when, on the Home's local date. The Task is
+// Complete records the Completion of a Task the Resident holds today: who did it and when, on the Home's local date. The Task is
 // done, so the Chore's next Task opens by the schedule (a build-up Chore starts
 // again at its base Effort). The Completion lists every Resident the Task was
 // given to, so either partner of a two-person Task completes it for both.
 // Nobody else can complete it afterwards (ErrAlreadyDone).
 //
 // A Task in the pool is taken and completed in the same transaction, through
-// the write Take uses, so it adds a Commitment and counts toward the Streak. A
-// Task for two people cannot be (ErrTwoPersonTask), but no Restriction, weekday
-// or Drained Check-in refuses it: it records what happened, and only Accept and
-// Take hold the referee. A refusal leaves nothing behind. A Task someone else holds is ErrNotYours; with no plan today it is ErrNoPlanToday.
+// the write Take uses, so it adds a taken assignment and no Commitment. A Task
+// for two people cannot be (ErrTwoPersonTask), but no Restriction or weekday
+// refuses it: it records what happened, and only Take holds the referee. A
+// refusal leaves nothing behind. A Task someone else holds is ErrNotYours; with
+// no plan today it is ErrNoPlanToday.
 func (p *Planner) Complete(ctx context.Context, homeID, residentID, taskID string, now time.Time) error {
 	return p.act(ctx, homeID, now, "complete", func(a *acting) error {
 		ts, err := lockTask(ctx, a.tx, homeID, taskID)

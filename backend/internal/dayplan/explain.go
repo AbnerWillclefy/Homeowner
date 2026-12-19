@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/explain"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
@@ -53,8 +52,8 @@ func explanationOf(source string, s explain.Summary) *Explanation {
 // and the fingerprint of the Energy and assignments they come from. Tasks are
 // the Resident's assignments as stored (completed ones too); the pool is every
 // open Task nobody holds, with its recorded reason.
-func (r dayRun) factsFor(residentID, level string, open []tasks.Open) (explain.Facts, string) {
-	f := explain.Facts{Energy: r.reasons.Energy[residentID], Tasks: []explain.Task{}, Pool: []string{}, Checkin: level}
+func (r dayRun) factsFor(residentID string, open []tasks.Open) (explain.Facts, string) {
+	f := explain.Facts{Energy: r.reasons.Energy[residentID], Tasks: []explain.Task{}, Pool: []string{}}
 	var pairs []explain.Pair
 	held := map[string]bool{}
 	for _, a := range r.assigned {
@@ -78,25 +77,19 @@ func (r dayRun) factsFor(residentID, level string, open []tasks.Open) (explain.F
 		}
 		f.Pool = append(f.Pool, reason)
 	}
-	return f, explain.Fingerprint(f.Energy, level, pairs)
+	return f, explain.Fingerprint(f.Energy, pairs)
 }
 
 // explanationFor is the Resident's explanation of a planned run: the stored
 // LLM summary when it still matches their plan, otherwise the template. The
 // template is computed here, from the live reasons, so a plan always has one.
 //
-// The stored summary is used only when the row exists, its fingerprint (which
-// holds the Check-in level) matches, it has a headline (a row from before the
-// headline columns has none and reads as absent), and the day is not a day of
-// rest: a Drained Resident always reads the rest summary.
-func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID string, date allocation.Date, open []tasks.Open) (*Explanation, error) {
-	cis, err := checkin.LoadMany(ctx, s.db, []string{residentID}, date)
-	if err != nil {
-		return nil, err
-	}
-	// A Resident without a Check-in is absent from the map; its zero Level is "",
-	// which the facts read as no Check-in.
-	facts, fingerprint := run.factsFor(residentID, string(cis[residentID].Level), open)
+// The stored summary is used only when the row exists, its fingerprint matches,
+// it has a headline (a row from before the headline columns has none and reads
+// as absent), and the day is not a day of rest: Energy 0 always reads the rest
+// summary.
+func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID string, open []tasks.Open) (*Explanation, error) {
+	facts, fingerprint := run.factsFor(residentID, open)
 	template := explanationOf(sourceTemplate, explain.Template(facts))
 	if explain.SituationOf(facts) == explain.SituationRest {
 		return template, nil
@@ -106,7 +99,7 @@ func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID strin
 		stored string
 	)
 	// A row from before the headline columns has a NULL headline and reads as absent.
-	err = s.db.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		SELECT headline_en, headline_pt, text_en, text_pt, fingerprint
 		FROM day_plan_explanations
 		WHERE run_id = $1 AND resident_id = $2 AND headline_en IS NOT NULL AND headline_pt IS NOT NULL`,
@@ -215,13 +208,9 @@ func (p *Planner) loadExplainInput(ctx context.Context, h HomeDay) (explainInput
 		return explainInput{}, err
 	}
 	ids := slices.Sorted(maps.Keys(run.reasons.Energy))
-	levels, err := checkin.LoadMany(ctx, p.db, ids, allocation.DateOf(h.Date.Time()))
-	if err != nil {
-		return explainInput{}, err
-	}
 	in := explainInput{run: run, fingerprints: map[string]string{}}
 	for _, id := range ids {
-		facts, fp := run.factsFor(id, string(levels[id].Level), open)
+		facts, fp := run.factsFor(id, open)
 		if len(facts.Tasks) == 0 || explain.SituationOf(facts) == explain.SituationRest {
 			continue
 		}

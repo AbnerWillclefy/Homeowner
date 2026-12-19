@@ -35,15 +35,25 @@ func TestRefuseReturnsTheTaskToThePoolAndChangesNothingElse(t *testing.T) {
 	}
 }
 
-func TestRefuseIsRefusedAfterAcceptOrForSomeoneElsesTask(t *testing.T) {
+// An old PWA build may have accepted the Task: the Commitment no longer stops
+// a refusal.
+func TestRefuseWorksAfterAnAcceptFromAnOldBuild(t *testing.T) {
 	t.Parallel()
-	_, a, b := apitest.TwoResidents(t)
+	_, a, _ := apitest.TwoResidents(t)
 	mine := apitest.MineOf(t, a)
 	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
-	wantConflict(t, apitest.Act(a, "refuse", mine[0]["id"].(string)), "already_committed")
-	if got := len(apitest.MineOf(t, a)); got != 2 {
-		t.Fatalf("mine = %d, the committed Task must stay", got)
+	r := apitest.MustAct(t, a, "refuse", mine[0]["id"].(string))
+	if got := len(apitest.TaskList(t, r.Body["mine"])); got != 1 {
+		t.Fatalf("mine = %d, want 1: %s", got, r.Raw)
 	}
+	if reasonOf(apitest.TaskList(t, r.Body["pool"]), mine[0]["choreName"].(string)) != "refused" {
+		t.Fatalf("pool = %s", r.Raw)
+	}
+}
+
+func TestRefuseIsRefusedForSomeoneElsesTask(t *testing.T) {
+	t.Parallel()
+	_, a, b := apitest.TwoResidents(t)
 	wantConflict(t, apitest.Act(a, "refuse", apitest.MineOf(t, b)[0]["id"].(string)), "not_proposed")
 	wantConflict(t, apitest.Act(a, "refuse", apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])[0]["id"].(string)), "not_proposed")
 }

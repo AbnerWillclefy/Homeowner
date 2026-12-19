@@ -7,72 +7,46 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
-// A Committed Task is a promise: no re-plan takes it away, and what it costs
-// comes off the Energy of the re-plan.
+// A Commitment (made by an old PWA build) no longer protects a row from a
+// re-plan (#1186): the Task is replaced like any Proposed one.
 
-func TestACommittedTaskSurvivesALowCheckIn(t *testing.T) {
+func TestACommitmentNoLongerProtectsATaskFromAReplan(t *testing.T) {
 	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t) // Energy 4 for two Effort-2 Tasks
-	mine := apitest.MineOf(t, a)
-	kept, other := mine[0]["choreName"].(string), mine[1]["choreName"].(string)
-	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
+	app := apitest.Start(t)
+	me := apitest.HomeWithResident(t, app, "a@example.com")
+	apitest.SetBaseline(t, me, map[string]any{"monday": 4})
+	app.Clock.Set(apitest.MondayAt(6))
+	apitest.CreateChore(t, me, apitest.Chore("Dishes", 7, 2, "essential", []string{}))
+	apitest.CreateChore(t, me, apitest.Chore("Mop", 7, 2, "nice_to_have", []string{}))
+	app.Clock.Set(apitest.MondayAt(7))
+	app.RunAllocation(t)
+	apitest.MustAct(t, me, "accept", apitest.IDOf(t, apitest.MineOf(t, me), "Mop"))
 
-	apitest.CheckIn(t, a, "low") // 4 -> 2, all of it promised
-	r := apitest.DayPlan(t, a)
-	if got := names(apitest.TaskList(t, r.Body["mine"])); !slices.Equal(got, []string{kept}) {
-		t.Fatalf("mine = %v, want only the committed %s: %s", got, kept, r.Raw)
+	apitest.SetBaseline(t, me, map[string]any{"monday": 2})
+	apitest.CheckIn(t, me, "normal")
+	r := apitest.DayPlan(t, me)
+	if got := names(apitest.TaskList(t, r.Body["mine"])); !slices.Equal(got, []string{"Dishes"}) {
+		t.Fatalf("mine = %v, want only Dishes: %s", got, r.Raw)
 	}
-	if committedOf(apitest.TaskList(t, r.Body["mine"]), kept) != true {
-		t.Fatalf("not committed any more: %s", r.Raw)
-	}
-	if reasonOf(apitest.TaskList(t, r.Body["pool"]), other) != "no_energy_left" {
+	if reasonOf(apitest.TaskList(t, r.Body["pool"]), "Mop") != "no_energy_left" {
 		t.Fatalf("pool = %s", r.Raw)
 	}
 }
 
-func TestACommittedTaskSurvivesADrainedCheckIn(t *testing.T) {
+// A taken Task is the Resident's own choice: a re-plan keeps it and what it
+// costs comes off the Energy it may hand out.
+func TestARightAwayPlanKeepsATakenTaskAndPlansOnlyTheEnergyLeft(t *testing.T) {
 	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
-	mine := apitest.MineOf(t, a)
-	kept := mine[0]["choreName"].(string)
-	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
+	app, me := planned(t, 4, apitest.Chore("Dishes", 7, 2, "essential", []string{}),
+		apitest.Chore("Mop", 7, 2, "normal", []string{}), apitest.Chore("Dust", 7, 2, "nice_to_have", []string{}))
+	allocate(app, t) // Dishes and Mop fit 4; Dust waits
+	apitest.MustAct(t, me, "refuse", apitest.IDOf(t, apitest.MineOf(t, me), "Mop"))
+	apitest.MustAct(t, me, "take", apitest.IDOf(t, apitest.TaskList(t, apitest.DayPlan(t, me).Body["pool"]), "Dust"))
 
-	apitest.CheckIn(t, a, "drained")
-	r := apitest.DayPlan(t, a)
-	if got := names(apitest.TaskList(t, r.Body["mine"])); !slices.Equal(got, []string{kept}) || r.Body["energy"] != float64(0) {
-		t.Fatalf("after Drained: %s", r.Raw)
-	}
-}
-
-func TestRightAwayKeepsCommittedTasksAndPlansOnlyTheEnergyLeft(t *testing.T) {
-	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
-	mine := apitest.MineOf(t, a)
-	kept := mine[0]["choreName"].(string)
-	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
-
-	r := planMe(t, a)
+	r := planMe(t, me)
 	got := apitest.TaskList(t, r.Body["mine"])
-	if len(got) != 2 || committedOf(got, kept) != true || effortSum(got) > 4 {
-		t.Fatalf("mine = %s, want the committed Task plus what fits in the rest of the 4", r.Raw)
-	}
-}
-
-func TestANewProposedPlanPlusCommittedTasksFitTheEnergy(t *testing.T) {
-	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
-	mine := apitest.MineOf(t, a)
-	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
-	for _, level := range []string{"low", "normal", "energized", "normal"} {
-		apitest.CheckIn(t, a, level)
-		r := apitest.DayPlan(t, a)
-		energy := r.Body["energy"].(float64)
-		if sum := effortSum(apitest.TaskList(t, r.Body["mine"])); sum > energy && sum > 2 {
-			t.Fatalf("after %s: %v Effort for %v Energy: %s", level, sum, energy, r.Raw)
-		}
-		if committedOf(apitest.TaskList(t, r.Body["mine"]), mine[0]["choreName"].(string)) != true {
-			t.Fatalf("after %s the Commitment was lost: %s", level, r.Raw)
-		}
+	if reasonOf(got, "Dust") != "taken" || effortSum(got) > 4 || len(got) != 2 {
+		t.Fatalf("mine = %s, want the taken Dust plus what fits in the rest of the 4", r.Raw)
 	}
 }
 
