@@ -106,14 +106,14 @@ constructor(props) {
   this.state = { view: v, menu: v === 'other', picked: v === 'other-picker-two' ? ['Ana', 'Bia'] : ['Ana'] };
 }
 renderVals() {
-  const loc = this.props.locale ?? 'pt-BR', t = COPY[loc], s = this.state, v = s.view;
+  const loc = this.props.locale ?? 'pt-BR', t = COPY[loc], s = this.state, v = s.view, rescue = this.props.view === 'rescue';
   const two = ['other-picker-two', 'other-picker-blocked'].includes(this.props.view);
   const need = two ? 2 : 1, picker = v === 'other-picker' || v === 'other-picker-two' || v === 'other-picker-blocked';
   const other = v.startsWith('other'), holders = two ? ['Ana', 'Bia'] : ['Ana'];
   const left = need - s.picked.length;
   const names = s.picked.join(loc === 'en' ? ' and ' : ' e ');
   return {
-    theme: this.props.theme ?? 'dark', t, picker, title: v === 'rescue' ? t.rescueChore : t.chore, why: v === 'rescue' ? t.rescueWhy : t.why, dots: [0, 1, 2, 3, 4].map((i) => (i < (v === 'rescue' ? 4 : 2) ? 'on' : '')), effortName: v === 'rescue' ? t.heavy : t.light, due: v === 'rescue' ? t.rescueDue : t.today, plain: !picker, other, mine: !other, sub: v === 'rescue' ? t.rescueSub : two ? t.two : other ? t.other : t.one,
+    theme: this.props.theme ?? 'dark', t, picker, title: rescue ? t.rescueChore : t.chore, why: rescue ? t.rescueWhy : t.why, dots: [0, 1, 2, 3, 4].map((i) => (i < (rescue ? 4 : 2) ? 'on' : '')), effortName: rescue ? t.heavy : t.light, due: rescue ? t.rescueDue : t.today, plain: !picker, other, mine: !other, sub: rescue ? t.rescueSub : two ? t.two : other ? t.other : t.one,
     showMenu: s.menu, menuOpen: s.menu ? 'true' : 'false', toggleMenu: () => this.setState({ menu: !s.menu }),
     openPicker: () => this.setState({ view: this.props.view === 'other-picker-blocked' || this.props.view === 'other-picker-two' ? this.props.view : 'other-picker', menu: false }), back: () => this.setState({ view: 'other', menu: false }),
     people: PEOPLE.map(([name, initials]) => { const on = s.picked.includes(name); return { name, initials, checked: on ? 'true' : 'false', box: on ? 'background: var(--brand); border-color: var(--brand)' : '', icon: on ? 'ri ri-sm ri-check' : '', meta: holders.includes(name) ? t.held : '',

@@ -154,13 +154,14 @@ const done = visible.filter((t) => t.status === 'done').map((t) => ({ ...t, undo
 const total = visible.length;
 const empty = EMPTY[view];
 const settled = total > 0 && mine.length === 0;
-const heroValue = empty ? { rest: 'Dia de descanso', empty: 'Nada proposto', before: 'Plano às 7:00' }[view] : `${done.length} de ${total} feitas`;
-const heroLine = view === 'rescue' ? 'Hoje é dia de resgate: uma tarefa só.' : empty ? { rest: 'Nenhuma tarefa para você hoje.', empty: 'O plano das 7:00 não propôs nada.', before: 'Até lá, o dia está livre.' }[view] : 'Plano das 7:00, até o limite da sua energia.';
+const cleared = view === 'rescue' && total === 0; // the rescue Task was refused
+const heroValue = empty ? { rest: 'Dia de descanso', empty: 'Nada proposto', before: 'Plano às 7:00' }[view] : cleared ? 'Dia livre' : `${done.length} de ${total} feitas`;
+const heroLine = cleared ? 'Você recusou o resgate. Nada mais hoje.' : view === 'rescue' ? 'Hoje é dia de resgate: uma tarefa só.' : empty ? { rest: 'Nenhuma tarefa para você hoje.', empty: 'O plano das 7:00 não propôs nada.', before: 'Até lá, o dia está livre.' }[view] : 'Plano das 7:00, até o limite da sua energia.';
 return {
 theme: this.props.theme ?? 'dark',
 mine, done, hasDone: done.length > 0, hasMine: mine.length > 0, total, heroValue, heroLine,
-showProgress: !empty, pct: total ? Math.round((done.length / total) * 100) + '%' : '0%',
-showEmpty: !!empty || (view === 'rescue' && settled), emptyIcon: empty ? empty[0] : 'ri-circle-check', emptyTitle: empty ? empty[1] : 'Tudo feito por hoje', emptyText: empty ? empty[2] : 'Descansar também conta.',
+showProgress: !empty && !cleared, pct: total ? Math.round((done.length / total) * 100) + '%' : '0%',
+showEmpty: !!empty || (view === 'rescue' && (settled || cleared)), emptyIcon: empty ? empty[0] : 'ri-circle-check', emptyTitle: empty ? empty[1] : cleared ? 'Dia livre' : 'Tudo feito por hoje', emptyText: empty ? empty[2] : cleared ? 'A tarefa voltou para quem puder. Descansar também conta.' : 'Descansar também conta.',
 showRest: view !== 'before',
 pool: this.state.pool.map((p) => ({ ...p, open: !p.waits, waits: !!p.waits, take: () => this.setState({ prev: { tasks: ts, pool: this.state.pool }, toast: p.name + ' agora é sua.', tasks: [...ts, { ...(TASKS[p.id] ?? {}), status: 'proposed' }], pool: this.state.pool.filter((q) => q.id !== p.id) }) })),
 hasToast: !!this.state.toast, toastText: this.state.toast,
