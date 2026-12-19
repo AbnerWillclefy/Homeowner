@@ -11,7 +11,9 @@ import (
 // TaskID, ResidentID and level so it is stable.
 //
 // Over-energy is reported once per Resident (TaskID empty), because the rule
-// is that the sum of a Resident's Efforts stays within their Energy.
+// is that the sum of a Resident's Efforts stays within their Energy. The one
+// exception is a Resident whose plan is exactly one Task on that Task's rescue
+// day (RescueDay).
 //
 // A one-person Task appearing in more than one assignment is a DuplicateTask.
 // A two-person Task legitimately appears once per Resident: it is a
@@ -95,7 +97,7 @@ func Check(p DayPlan, s State) []Violation {
 		}
 	}
 	for id, total := range used {
-		if energy := energyOf(residents[id]); total > energy {
+		if energy := residents[id].EnergyOn(s.Today); total > energy && !onRescueDay(p, s, tasks, id) {
 			out = append(out, Violation{Kind: OverEnergy, ResidentID: id,
 				Detail: fmt.Sprintf("resident %q is given %d effort with %d energy", id, total, energy)})
 		}
@@ -125,4 +127,26 @@ func countViolation(id string, need, distinct, n int) (Violation, bool) {
 			Detail: fmt.Sprintf("task %q is given %d times", id, n)}, true
 	}
 	return Violation{}, false
+}
+
+// onRescueDay reports whether the Resident's plan is exactly one Task and today
+// is that Task's rescue day for them: the one case where it may exceed their
+// Energy.
+func onRescueDay(p DayPlan, s State, tasks map[string]Task, residentID string) bool {
+	only := ""
+	for _, a := range p.Assignments {
+		switch {
+		case a.ResidentID != residentID:
+		case only != "" && a.TaskID != only:
+			return false
+		default:
+			only = a.TaskID
+		}
+	}
+	t, known := tasks[only]
+	if !known || !inRescueQueue(t, s.Today) {
+		return false
+	}
+	day, who, ok := RescueDay(t, s)
+	return ok && day == s.Today && slices.Contains(who, residentID)
 }
