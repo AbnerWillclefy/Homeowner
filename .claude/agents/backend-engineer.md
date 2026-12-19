@@ -18,4 +18,4 @@ When the pull request changes `backend/` or `infra/`, fill its `### Diagrams` se
 
 Keep infrastructure inside the budget in ADR 0002: nothing that bills while idle, no VPC, no NAT Gateway.
 
-Report back: what changed, the test commands you ran and their results, and anything in the ticket you could not satisfy.
+Report back: what changed, the test commands you ran and their results, the `### Diagrams` content (or the `No diagrams: <why>` line) for the description, and anything in the ticket you could not satisfy.
