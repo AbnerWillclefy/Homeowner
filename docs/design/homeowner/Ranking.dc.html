@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ranking</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<div class="hm-bar"><a class="hm-back" href="Me.dc.html"><i class="ri ri-chevron-left" aria-hidden="true"></i>Eu</a></div>
+<div class="hm-scroll" style="padding-top: 0">
+<h1 class="hm-lead">Ranking</h1>
+<sc-if value="{{isOffline}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--warning" role="status"><i class="ri ri-offline" aria-hidden="true" style="color: var(--warning)"></i><span class="br-banner__text">Sem conexão. Mostrando o ranking de 10:42.</span></div></sc-if>
+<sc-if value="{{showStanding}}" hint-placeholder-val="{{ true }}">
+<section class="br-card br-card--hero br-card--compact hm-hero" aria-label="Sua posição">
+<div class="hm-hero__top">
+<div class="hm-stack" style="gap: 0"><span class="br-card__label">Sua posição</span><span class="hm-hero__value">{{me.pos}}</span></div>
+<span class="br-energy" aria-label="Nível: {{me.tier}}"><i class="ri ri-shield" aria-hidden="true"></i>{{me.tier}}</span>
+</div>
+<div class="br-progress"><div class="br-progress__track"><div class="br-progress__fill" style="width: {{me.progress}}"></div></div></div>
+<span class="br-muted">{{me.pts}} pontos · {{me.next}}</span>
+</section>
+</sc-if>
+<sc-if value="{{showInvite}}" hint-placeholder-val="{{ false }}">
+<section class="br-card" aria-labelledby="rk-join" style="display: flex; flex-direction: column; gap: 16px">
+<div class="hm-stack" style="gap: 8px"><h2 id="rk-join" class="hm-section" style="padding: 0">Quer competir?</h2><span class="hm-muted">Escolha um apelido e apareça no ranking de todo mundo. Você sai quando quiser, num toque.</span></div>
+<a class="br-btn br-btn--primary br-btn--lg br-btn--block" href="NicknameEdit.dc.html">Escolher um apelido</a>
+</section>
+</sc-if>
+<sc-if value="{{showLeft}}" hint-placeholder-val="{{ false }}"><div class="hm-toast" role="status" style="position: static"><span class="hm-toast__text">Você saiu do ranking. Seu apelido ficou livre.</span></div></sc-if>
+<sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
+<div class="hm-stack">
+<span class="hm-label">{{listLabel}}</span>
+<div class="hm-list" role="list" aria-label="Ranking">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div class="hm-item rk-row {{r.cls}}" role="listitem" aria-label="{{r.aria}}"><span class="rk-pos">{{r.pos}}</span><span class="hm-item__main"><span class="hm-item__title">{{r.nick}}</span><span class="hm-item__meta"><span class="rk-tier"><i class="ri ri-sm ri-shield" aria-hidden="true" style="color: {{r.color}}"></i>{{r.tier}}</span><sc-if value="{{r.you}}" hint-placeholder-val="{{ false }}"><span class="br-badge br-badge--neutral" style="height: 20px">Você</span></sc-if></span></span><span class="hm-item__end rk-pts">{{r.pts}}</span></div>
+</sc-for>
+<sc-if value="{{showGap}}" hint-placeholder-val="{{ false }}"><div class="rk-gap" aria-hidden="true">···</div></sc-if>
+<sc-if value="{{showOwn}}" hint-placeholder-val="{{ false }}"><div class="hm-item rk-row rk-row--you" role="listitem" aria-label="{{own.aria}}"><span class="rk-pos">{{own.pos}}</span><span class="hm-item__main"><span class="hm-item__title">{{own.nick}}</span><span class="hm-item__meta"><span class="rk-tier"><i class="ri ri-sm ri-shield" aria-hidden="true" style="color: {{own.color}}"></i>{{own.tier}}</span><span class="br-badge br-badge--neutral" style="height: 20px">Você</span></span></span><span class="hm-item__end rk-pts">{{own.pts}}</span></div></sc-if>
+</div>
+<sc-if value="{{showAlone}}" hint-placeholder-val="{{ false }}"><span class="hm-caption">Mais ninguém entrou ainda. Quem escolher um apelido aparece aqui.</span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{showLoading}}" hint-placeholder-val="{{ false }}"><div class="hm-list" role="status" aria-busy="true" aria-label="Carregando o ranking"><sc-for list="{{skels}}" as="s" hint-placeholder-count="5"><div class="hm-item" style="pointer-events: none"><span class="hm-skel" style="width: 32px; height: 20px"></span><span class="hm-item__main" style="gap: 8px"><span class="hm-skel" style="width: 60%; height: 12px"></span><span class="hm-skel" style="width: 30%; height: 10px"></span></span><span class="hm-skel" style="width: 48px; height: 12px"></span></div></sc-for></div></sc-if>
+<sc-if value="{{showError}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--danger" role="alert"><i class="ri ri-alert" aria-hidden="true" style="color: var(--danger)"></i><span class="br-banner__text">Não foi possível carregar o ranking.</span></div><button class="br-btn br-btn--secondary br-btn--lg br-btn--block"><i class="ri ri-refresh" aria-hidden="true"></i>Tentar de novo</button></sc-if>
+<sc-if value="{{showOptOut}}" hint-placeholder-val="{{ true }}"><a class="br-btn br-btn--ghost br-btn--lg br-btn--block" href="NicknameEdit.dc.html">Mudar apelido ou sair do ranking</a></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["top","outside","ties","alone","longest","notin","left","loading","error","offline"],"default":"top"},"$preview":{"width":390,"height":844}}'>
+// Tier colours and the shield are placeholders until #1161 draws the emblems.
+const TIERS = { Diamante: 'var(--brand)', Platina: 'var(--text-muted)', Ouro: 'var(--warning)' };
+const mk = (pos, nick, tier, pts, you) => ({ pos, nick, tier, pts, you: !!you });
+const BASE = [mk('1', 'Marina', 'Diamante', '12.480'), mk('2', 'CasaLimpa', 'Diamante', '11.905'), mk('3', 'Zé do Rodo', 'Diamante', '10.240'), mk('4', 'Bia', 'Platina', '8.730'), mk('5', 'LavaTudo', 'Platina', '8.115'), mk('6', 'Pietro', 'Ouro', '6.990')];
+const ME_TOP = mk('7', 'Abner', 'Ouro', '6.500', true);
+const ME_OUT = mk('312', 'Abner', 'Ouro', '3.120', true);
+const row = (r) => ({ ...r, cls: (Number(r.pos.replace('.', '')) <= 3 ? 'rk-row--top ' : '') + (r.you ? 'rk-row--you' : ''), color: TIERS[r.tier], aria: `${r.pos}º, ${r.nick}${r.you ? ', você' : ''}, nível ${r.tier}, ${r.pts} pontos` });
+const NEXT = { Ouro: ['faltam 1.740 pontos para Platina', '62%'], Platina: ['faltam 196 pontos para Diamante', '78%'] };
+class Component extends DCLogic {
+renderVals() {
+const v = this.props.view ?? 'top';
+let rows = [...BASE, ME_TOP], own = null;
+if (v === 'outside' || v === 'offline') { rows = BASE; own = ME_OUT; }
+if (v === 'notin' || v === 'left') rows = BASE;
+if (v === 'ties') rows = [BASE[0], BASE[1], BASE[2], BASE[3], { ...BASE[4], pos: '4', pts: '8.730' }, { ...BASE[5], pos: '6' }, ME_TOP];
+if (v === 'alone') rows = [{ ...ME_TOP, pos: '1' }];
+if (v === 'longest') { rows = [mk('1', 'NomeDeVinteLetras_01', 'Diamante', '112.480'), BASE[1], BASE[2], BASE[3]]; own = { ...ME_OUT, pos: '1.204', nick: 'NomeDeVinteLetras_02', pts: '3.120' }; }
+const notIn = v === 'notin' || v === 'left';
+const showList = !['loading', 'error'].includes(v);
+const meRow = own ?? rows.find((r) => r.you) ?? ME_OUT;
+const [next, progress] = NEXT[meRow.tier];
+return {
+theme: this.props.theme ?? 'dark',
+rows: rows.map(row), own: row(own ?? ME_OUT),
+showList, showGap: !!own, showOwn: !!own, showAlone: v === 'alone',
+listLabel: v === 'alone' ? 'Ranking · 1 morador' : 'Ranking · os 50 primeiros',
+showStanding: showList && !notIn, me: { pos: meRow.pos + 'º', pts: meRow.pts, tier: meRow.tier, next, progress },
+showInvite: notIn, showLeft: v === 'left', isOffline: v === 'offline',
+showLoading: v === 'loading', skels: [1, 2, 3, 4, 5], showError: v === 'error',
+showOptOut: showList && !notIn
+};
+}
+}
+</script>
+</body>
+</html>
