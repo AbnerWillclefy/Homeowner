@@ -1,5 +1,7 @@
 # A Resident can re-date a Completion up to 30 days back
 
+> Amended by [ADR 0038](0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md): ranks replace the Streak, so this ADR's consequences about the Streak no longer apply; a corrected Completion can move Points for 30 days.
+
 A Resident who did a Task yesterday but marked it today gets the wrong day: the Completion counts for today, and yesterday can read as a broken day. [ADR 0014](0014-a-day-with-any-completion-keeps-the-streak.md) said "a Completion on a later day does not repair an earlier day", and the Completion could not be changed. That is right while the clock is the only witness. It is wrong when the Resident knows better. This ADR lets them correct the time and amends 0014's line.
 
 ## Decision
