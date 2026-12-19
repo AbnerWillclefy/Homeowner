@@ -38,7 +38,7 @@
 </sc-if>
 <sc-if value="{{plain}}" hint-placeholder-val="{{ true }}">
 <div class="hm-sheet__head">
-<div class="hm-row" style="gap: 16px; min-width: 0"><span class="br-chore__icon br-chore__icon--lg" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-lg ri-kitchen" aria-hidden="true"></i></span><div class="hm-stack" style="gap: 0"><h1 id="t-title" class="hm-sheet__title">{{t.chore}}</h1><span class="hm-muted">{{sub}}</span></div></div>
+<div class="hm-row" style="gap: 16px; min-width: 0"><span class="br-chore__icon br-chore__icon--lg" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-lg ri-kitchen" aria-hidden="true"></i></span><div class="hm-stack" style="gap: 0"><h1 id="t-title" class="hm-sheet__title">{{title}}</h1><span class="hm-muted">{{sub}}</span></div></div>
 <div class="hm-row" style="gap: 16px"><button class="br-iconbtn br-iconbtn--sm" aria-label="{{t.more}}" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}"><i class="ri ri-more" aria-hidden="true"></i></button><a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></a></div>
 </div>
 <sc-if value="{{showMenu}}" hint-placeholder-val="{{ false }}">
@@ -52,23 +52,20 @@
 <sc-if value="{{mine}}" hint-placeholder-val="{{ true }}">
 <div class="br-card br-card--compact" style="background: var(--surface); gap: 8px">
 <span class="hm-row hm-label"><i class="ri ri-sparkles" aria-hidden="true"></i>{{t.whyTitle}}</span>
-<p>{{t.why}}</p>
+<p>{{why}}</p>
 <span class="hm-caption">{{t.by}}</span>
 </div>
 </sc-if>
 <dl class="hm-dl">
-<div><dt>{{t.effort}}</dt><dd><span class="br-effort" style="color: var(--text)"><span class="br-effort__dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>{{t.light}}</span></dd></div>
-<div><dt>{{t.due}}</dt><dd>{{t.today}}</dd></div>
+<div><dt>{{t.effort}}</dt><dd><span class="br-effort" style="color: var(--text)"><span class="br-effort__dots"><sc-for list="{{dots}}" as="d" hint-placeholder-count="5"><i class="{{d}}"></i></sc-for></span>{{effortName}}</span></dd></div>
+<div><dt>{{t.due}}</dt><dd>{{due}}</dd></div>
 <div><dt>{{t.importance}}</dt><dd>{{t.essential}}</dd></div>
 <div><dt>{{t.last}}</dt><dd>{{t.lastVal}}</dd></div>
 <div><dt>{{t.needs}}</dt><dd>{{t.none}}</dd></div>
 </dl>
 <div class="hm-sheet__foot">
 <sc-if value="{{proposed}}" hint-placeholder-val="{{ true }}">
-<div class="br-task__actions"><button class="br-btn br-btn--secondary br-btn--lg" onClick="{{refuse}}">{{t.refuse}}</button><button class="br-btn br-btn--primary br-btn--lg" onClick="{{accept}}"><i class="ri ri-check" aria-hidden="true"></i>{{t.accept}}</button></div>
-</sc-if>
-<sc-if value="{{committed}}" hint-placeholder-val="{{ false }}">
-<button class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{complete}}"><i class="ri ri-check" aria-hidden="true"></i>{{t.complete}}</button>
+<div class="br-task__actions"><button class="br-btn br-btn--secondary br-btn--lg" onClick="{{refuse}}">{{t.refuse}}</button><button class="br-btn br-btn--primary br-btn--lg" onClick="{{complete}}"><i class="ri ri-check" aria-hidden="true"></i>{{t.complete}}</button></div>
 </sc-if>
 <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
 <div class="br-banner"><i class="ri ri-circle-check" aria-hidden="true" style="color: var(--positive)"></i><span class="br-banner__text">{{closedText}}</span><button class="br-btn br-btn--ghost br-btn--sm" onClick="{{undo}}">{{t.undo}}</button></div>
@@ -85,18 +82,20 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["proposed","committed","done","refused","other","other-picker","other-picker-two","other-picker-blocked","other-done","other-error"],"default":"proposed"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["proposed","rescue","done","refused","other","other-picker","other-picker-two","other-picker-blocked","other-done","other-error"],"default":"proposed"},"$preview":{"width":390,"height":844}}'>
 // The picker is the same Sheet's next step. Its Salvar is sent as is: no Desfazer, a mistake is corrected from the Home history. Others' views draw a Task held by Ana (and Bia).
 const COPY = {
-  'pt-BR': { today: 'Hoje', date: 'Terça, 25 de novembro', chore: 'Lavar a louça', close: 'Fechar', more: 'Mais ações', back: 'Voltar', edit: 'Editar o afazer', record: 'Registrar conclusão', who: 'Quem fez?', save: 'Salvar', undo: 'Desfazer', refuse: 'Recusar', accept: 'Aceitar', complete: 'Concluir',
+  'pt-BR': { today: 'Hoje', date: 'Terça, 25 de novembro', chore: 'Lavar a louça', close: 'Fechar', more: 'Mais ações', back: 'Voltar', edit: 'Editar o afazer', record: 'Registrar conclusão', who: 'Quem fez?', save: 'Salvar', undo: 'Desfazer', refuse: 'Recusar', complete: 'Concluir',
     whyTitle: 'Por que hoje, para você', why: 'Leve, para um dia de energia baixa. Ninguém lava desde ontem, e a pia enche rápido. A Ana ficou com o fogão, então a cozinha fecha o dia limpa.', by: 'Escrito pelo assistente',
-    effort: 'Esforço', light: 'Leve', due: 'Prazo', importance: 'Importância', essential: 'Essencial', last: 'Última vez', lastVal: 'Ontem, Ana', needs: 'Exigências', none: 'Nenhuma',
+    effort: 'Esforço', light: 'Leve', heavy: 'Pesado', due: 'Prazo', importance: 'Importância', essential: 'Essencial', last: 'Última vez', lastVal: 'Ontem, Ana', needs: 'Exigências', none: 'Nenhuma',
     note: 'Vale para hoje. Se errar, corrija no Histórico.', held: 'Estava com a tarefa', done: 'Recusada. Volta para quem puder.', doneAt: 'Concluída às 10:24.', already: 'Esta conclusão já foi registrada. Veja no Histórico.',
+    rescueChore: 'Limpar a geladeira', rescueSub: 'Cozinha · atrasada há 12 dias', rescueDue: 'Há 12 dias', rescueWhy: 'Faz 12 dias que ela espera, então hoje ela vem sozinha, mesmo acima da sua energia. Você decide: pode recusar.',
     one: 'Cozinha · proposta para você', other: 'Cozinha · com a Ana', two: 'Cozinha · com a Ana e a Bia', more1: (n) => `Marque mais ${n} para salvar`, ready: (n) => n === 1 ? '1 marcada' : `${n} marcadas`, rec: (n) => `Registrado para ${n}. Para corrigir, abra o Histórico.` },
-  en: { today: 'Today', date: 'Tuesday, November 25', chore: 'Wash the dishes', close: 'Close', more: 'More actions', back: 'Back', edit: 'Edit chore', record: 'Mark as done', who: 'Who did it?', save: 'Save', undo: 'Undo', refuse: 'Decline', accept: 'Accept', complete: 'Complete',
+  en: { today: 'Today', date: 'Tuesday, November 25', chore: 'Wash the dishes', close: 'Close', more: 'More actions', back: 'Back', edit: 'Edit chore', record: 'Mark as done', who: 'Who did it?', save: 'Save', undo: 'Undo', refuse: 'Decline', complete: 'Complete',
     whyTitle: 'Why today, for you', why: 'Light, for a low-energy day. Nobody has washed since yesterday, and the sink fills fast. Ana took the stove, so the kitchen closes the day clean.', by: 'Written by the assistant',
-    effort: 'Effort', light: 'Light', due: 'Due', importance: 'Importance', essential: 'Essential', last: 'Last time', lastVal: 'Yesterday, Ana', needs: 'Requirements', none: 'None',
+    effort: 'Effort', light: 'Light', heavy: 'Heavy', due: 'Due', importance: 'Importance', essential: 'Essential', last: 'Last time', lastVal: 'Yesterday, Ana', needs: 'Requirements', none: 'None',
     note: 'Counts for today. If you get it wrong, fix it in History.', held: 'Had it', done: 'Declined. Back to whoever can.', doneAt: 'Done at 10:24.', already: 'This was already recorded. See it in History.',
+    rescueChore: 'Clean the fridge', rescueSub: 'Kitchen · 12 days overdue', rescueDue: '12 days ago', rescueWhy: 'It has waited 12 days, so today it comes alone, even above your energy. You decide: you can decline it.',
     one: 'Kitchen · proposed for you', other: 'Kitchen · with Ana', two: 'Kitchen · with Ana and Bia', more1: (n) => `Pick ${n} more to save`, ready: (n) => `${n} picked`, rec: (n) => `Recorded for ${n}. To correct it, open History.` }
 };
 const PEOPLE = [['Ana', 'AS'], ['Bia', 'BF'], ['Abner', 'AM']];
@@ -114,18 +113,18 @@ renderVals() {
   const left = need - s.picked.length;
   const names = s.picked.join(loc === 'en' ? ' and ' : ' e ');
   return {
-    theme: this.props.theme ?? 'dark', t, picker, plain: !picker, other, mine: !other, sub: two ? t.two : other ? t.other : t.one,
+    theme: this.props.theme ?? 'dark', t, picker, title: v === 'rescue' ? t.rescueChore : t.chore, why: v === 'rescue' ? t.rescueWhy : t.why, dots: [0, 1, 2, 3, 4].map((i) => (i < (v === 'rescue' ? 4 : 2) ? 'on' : '')), effortName: v === 'rescue' ? t.heavy : t.light, due: v === 'rescue' ? t.rescueDue : t.today, plain: !picker, other, mine: !other, sub: v === 'rescue' ? t.rescueSub : two ? t.two : other ? t.other : t.one,
     showMenu: s.menu, menuOpen: s.menu ? 'true' : 'false', toggleMenu: () => this.setState({ menu: !s.menu }),
     openPicker: () => this.setState({ view: this.props.view === 'other-picker-blocked' || this.props.view === 'other-picker-two' ? this.props.view : 'other-picker', menu: false }), back: () => this.setState({ view: 'other', menu: false }),
     people: PEOPLE.map(([name, initials]) => { const on = s.picked.includes(name); return { name, initials, checked: on ? 'true' : 'false', box: on ? 'background: var(--brand); border-color: var(--brand)' : '', icon: on ? 'ri ri-sm ri-check' : '', meta: holders.includes(name) ? t.held : '',
       toggle: () => this.setState({ picked: on ? s.picked.filter((x) => x !== name) : [...s.picked, name] }) }; }),
     disabled: left > 0 ? 'true' : null, reason: left > 0 ? t.more1(left) : t.ready(s.picked.length),
     save: () => this.setState({ view: 'other-done' }),
-    proposed: v === 'proposed', committed: v === 'committed', closed: v === 'refused' || v === 'done',
+    proposed: v === 'proposed' || v === 'rescue', closed: v === 'refused' || v === 'done',
     closedText: v === 'done' ? t.doneAt : t.done,
     recorded: v === 'other-done', recordedText: t.rec(names || 'Ana'), errored: v === 'other-error',
-    accept: () => this.setState({ view: 'committed' }), refuse: () => this.setState({ view: 'refused' }), complete: () => this.setState({ view: 'done' }),
-    undo: () => this.setState({ view: v === 'done' ? 'committed' : 'proposed' })
+    refuse: () => this.setState({ view: 'refused' }), complete: () => this.setState({ view: 'done' }),
+    undo: () => this.setState({ view: 'proposed' })
   };
 }
 }

@@ -19,7 +19,7 @@
 <div class="hm-overlay">
 <section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="r-title">
 <span class="hm-sheet__grab" aria-hidden="true"></span>
-<div class="hm-sheet__head"><div class="hm-stack" style="gap: 0"><h1 id="r-title" class="hm-sheet__title">Restrições</h1><span class="hm-muted">O plano nunca te dá uma tarefa que exige isto. Para um dia só, use o check-in.</span></div><a class="br-iconbtn br-iconbtn--sm" href="Me.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="hm-sheet__head"><div class="hm-stack" style="gap: 0"><h1 id="r-title" class="hm-sheet__title">Restrições</h1><span class="hm-muted">O plano nunca te dá uma tarefa que exige isto.</span></div><a class="br-iconbtn br-iconbtn--sm" href="Me.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
 <div>
 <sc-for list="{{demands}}" as="d" hint-placeholder-count="4">
 <button class="hm-check" role="switch" aria-checked="{{d.checked}}" onClick="{{d.toggle}}"><span class="hm-icotile"><i class="ri {{d.icon}}" aria-hidden="true"></i></span><span class="hm-item__main hm-fill"><span class="hm-item__title">{{d.name}}</span><span class="hm-item__meta">{{d.meta}}</span></span><span class="br-switch" aria-checked="{{d.checked}}"><span class="br-switch__track"></span></span></button>

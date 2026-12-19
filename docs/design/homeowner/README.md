@@ -25,13 +25,11 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Screen | Route | Artboard |
 |---|---|---|
 | **Hoje** | | |
-| Today, plan | `TODAY_PATH` (`/`) | [Main](Main.dc.html) |
-| Today, before the check-in | `/` | [TodayCheckIn](TodayCheckIn.dc.html) |
+| Today, plan (#1183: no Energy chip, no Check-in, no Aceitar; a proposed Task is only refused or completed) | `TODAY_PATH` (`/`) | [Main](Main.dc.html) (props `theme`, `view`: `plan`, `taken` (after Pegar, reason `taken`), `rescue` (one long-overdue Task alone, reason `rescue_day`, with the `awaiting_rescue` pool row), `rest` (Energy 0), `empty` (nothing proposed), `before` (no run yet, shows `allocationTime`)). "Enquanto isso" is gone: the fact it listed, who had checked in, no longer exists |
 | Today, all done | `/` | [TodayDone](TodayDone.dc.html) |
 | Today, loading | `/` | [TodayLoading](TodayLoading.dc.html) |
 | Today, offline | `/` | [TodayOffline](TodayOffline.dc.html) |
-| Check-in | `/` (sheet) | [CheckIn](CheckIn.dc.html) |
-| Task detail, with "Registrar conclusão" on another Resident's Task (#1092) | `/` (sheet) | [TaskSheet](TaskSheet.dc.html) |
+| Task detail (props `view`: `proposed`, `rescue`, `done`, `refused`, and the others' views below), with "Registrar conclusão" on another Resident's Task (#1092) | `/` (sheet) | [TaskSheet](TaskSheet.dc.html) |
 | Streak | `/` (sheet) | [StreakSheet](StreakSheet.dc.html) |
 | Voice | `/` (sheet) | [VoiceSheet](VoiceSheet.dc.html) (props `theme`, `locale`, `view`: `listening`, `interpreting`, `running`, `paused`, `stopped`, `confirm-setting`, `confirm-chore`, `partial`, `pick-chore`, `pick-task`, `pick-person`, `past-day`, `held-by`, `others`, `together`, `already-recorded`, `applying`, `results`, `error-model`, `error-limit`, `error-device`) |
 | When to start | `/` (sheet) | [StartChoice](StartChoice.dc.html) |
@@ -82,6 +80,6 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | TaskCard states and chore categories | | [Parts](Parts.dc.html) |
 | Entry flow (every Entrada artboard renders it at one step) | | [EntryFlow](EntryFlow.dc.html) |
 
-**Props added by #1092.** `TaskSheet` takes `locale` (`pt-BR`, `en`) and `view`: `proposed` (default), `committed`, `done`, `refused`, then `other` (another Resident's Task, "Mais ações" open with "Registrar conclusão" above "Editar o afazer"), `other-picker` ("Quem fez?", the same Sheet's next step with a back arrow, the holder pre-checked), `other-picker-two` (two-person Chore, both holders pre-checked), `other-picker-blocked` (the same with one checked: Salvar disabled, the reason written under the list), `other-done` (recorded, no Desfazer: a mistake is corrected from the Histórico) and `other-error` (`already_recorded`). `Me` takes `locale` and `voiceConfirm` (off by default, on): the switch shows only where the microphone shows (`web/src/domains/voice/hooks/useMicHidden.ts`) and is per device, like "Aparência e idioma".
+**Props added by #1092.** `TaskSheet` takes `locale` (`pt-BR`, `en`) and `view`: `proposed` (default), `rescue` (#1183), `done`, `refused`, then `other` (another Resident's Task, "Mais ações" open with "Registrar conclusão" above "Editar o afazer"), `other-picker` ("Quem fez?", the same Sheet's next step with a back arrow, the holder pre-checked), `other-picker-two` (two-person Chore, both holders pre-checked), `other-picker-blocked` (the same with one checked: Salvar disabled, the reason written under the list), `other-done` (recorded, no Desfazer: a mistake is corrected from the Histórico) and `other-error` (`already_recorded`). `Me` takes `locale` and `voiceConfirm` (off by default, on): the switch shows only where the microphone shows (`web/src/domains/voice/hooks/useMicHidden.ts`) and is per device, like "Aparência e idioma".
 
 The canvas has five onboarding screens (Home, Baseline, Restrictions, Preferences, Reminders). The server stores six steps (`ONBOARDING_STEPS` in `web/src/domains/onboarding/api/api.ts`), and the app shows `install` and `reminders` together on the last screen, `/welcome/finish` (`web/src/domains/onboarding/logic/screens.ts`): the install card shows only on iOS in a browser tab, and Skip or the one `PUT {"step":"reminders"}` moves past both. A joiner by Invite has no Home screen, so counts "de 4"; the server says who is one (`joined` in `GET /me/onboarding`: the current Home came through an Invite), because the stored step cannot tell a joiner from a creator who reloaded. The canvas shows Baseline as one screen; the app keeps its seven days on that one screen, so the count does not change.
