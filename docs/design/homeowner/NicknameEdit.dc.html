@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apelido</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<div class="hm-bar"><a class="hm-back" href="Ranking.dc.html"><i class="ri ri-chevron-left" aria-hidden="true"></i>Ranking</a></div>
+<div class="hm-auth">
+<h1 class="hm-lead">{{title}}</h1>
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--warning" role="status"><i class="ri ri-offline" aria-hidden="true" style="color: var(--warning)"></i><span class="br-banner__text">Sem conexão. Salve quando a internet voltar.</span></div></sc-if>
+<div class="hm-stack" style="gap: 8px">
+<span class="hm-label">Assim você aparece para todo mundo</span>
+<div class="hm-list"><div class="hm-item rk-row" style="cursor: default"><span class="rk-pos">?</span><span class="hm-item__main"><span class="hm-item__title">{{preview}}</span><span class="hm-item__meta"><span class="rk-tier"><i class="ri ri-sm ri-shield" aria-hidden="true" style="color: var(--warning)"></i>Ouro</span></span></span><span class="hm-item__end rk-pts">3.120</span></div></div>
+</div>
+<div class="hm-stack" style="gap: 8px">
+<span class="hm-label">Todo morador do Homeowner vê</span>
+<div class="hm-list" role="list">
+<div class="hm-item" role="listitem" style="cursor: default; min-height: 48px"><i class="ri ri-eye" aria-hidden="true"></i><span class="hm-item__title">Seu apelido</span></div>
+<div class="hm-item" role="listitem" style="cursor: default; min-height: 48px"><i class="ri ri-eye" aria-hidden="true"></i><span class="hm-item__title">Seu nível</span></div>
+<div class="hm-item" role="listitem" style="cursor: default; min-height: 48px"><i class="ri ri-eye" aria-hidden="true"></i><span class="hm-item__title">Seus pontos</span></div>
+<div class="hm-item" role="listitem" style="cursor: default; min-height: 48px"><i class="ri ri-eye" aria-hidden="true"></i><span class="hm-item__title">Sua posição</span></div>
+</div>
+<span class="hm-caption"><i class="ri ri-sm ri-lock" aria-hidden="true"></i> Nunca aparecem seu nome, sua foto, seu lar nem o que você faz.</span>
+</div>
+<label class="hm-field"><span class="hm-between"><span class="hm-label">Apelido</span><span class="hm-caption" id="nk-count">{{count}}</span></span><input class="hm-input" value="{{value}}" aria-invalid="{{invalid}}" aria-describedby="nk-help nk-count" disabled="{{busy}}"><sc-if value="{{error}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="nk-help" role="alert"><i class="ri ri-alert" aria-hidden="true"></i>{{error}}</span></sc-if><sc-if value="{{noError}}" hint-placeholder-val="{{ true }}"><span class="hm-caption" id="nk-help">De 3 a 20 caracteres. Maiúsculas e minúsculas contam como iguais.</span></sc-if></label>
+<div class="hm-foot">
+<button class="br-btn br-btn--primary br-btn--lg br-btn--block" disabled="{{cannotSave}}">{{save}}</button>
+<a class="br-btn br-btn--ghost br-btn--lg br-btn--block" href="Ranking.dc.html">{{quiet}}</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["optin","rename","short","long","chars","taken","offline","saving"],"default":"optin"},"$preview":{"width":390,"height":844}}'>
+// Opting out leaves the ranking at once and frees the nickname, so "Sair do ranking" is a ghost action with no confirmation (ADR 0029).
+const ERRORS = { short: 'Use pelo menos 3 caracteres.', long: 'Use no máximo 20 caracteres.', chars: 'Use só letras, números e símbolos comuns.', taken: 'Esse apelido já está em uso.' };
+const VALUES = { optin: 'LavaTudo', rename: 'Abner', short: 'Ab', long: 'NomeDeVinteLetras_0123', chars: 'Abner\u0007', taken: 'Marina', offline: 'LavaTudo', saving: 'LavaTudo' };
+class Component extends DCLogic {
+renderVals() {
+const v = this.props.view ?? 'optin';
+const value = VALUES[v], rename = v === 'rename';
+const error = ERRORS[v] ?? '';
+const mark = (s) => s.replace(/[\u0000-\u001f]/g, '□');
+return {
+theme: this.props.theme ?? 'dark',
+title: rename ? 'Seu apelido' : 'Escolha um apelido', value: mark(value), preview: mark(value), count: `${[...value].length}/20`,
+error, noError: !error, invalid: error ? 'true' : 'false',
+offline: v === 'offline', busy: v === 'saving',
+cannotSave: !!error || v === 'offline' || v === 'saving',
+save: v === 'saving' ? 'Salvando…' : rename ? 'Salvar' : 'Entrar no ranking',
+quiet: rename ? 'Sair do ranking' : 'Agora não'
+};
+}
+}
+</script>
+</body>
+</html>

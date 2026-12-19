@@ -210,6 +210,8 @@ export const SCREENS: Record<string, Entry> = {
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
   Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
   NameEdit: at("/me/edit", ["profile"]),
+  Ranking: none("built by #1167"),
+  NicknameEdit: none("built by #1167"),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
