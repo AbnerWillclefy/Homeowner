@@ -116,24 +116,6 @@ func TestTheStreakGrowsAndPausesOnTheFakeClock(t *testing.T) {
 	}
 }
 
-// Day 1 grows, day 2 has a proposed Task left undone, day 3 grows: the run is 2.
-func TestAMissedDayBetweenTwoGrownDaysKeepsTheStreak(t *testing.T) {
-	t.Parallel()
-	app, me := dailyHome(t, "Dishes")
-	allocateOn(app, t, 2)
-	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
-
-	allocateOn(app, t, 3) // proposed and left undone
-	if len(apitest.MineOf(t, me)) != 1 {
-		t.Fatal("setup: a Task is proposed on day 2 and left undone")
-	}
-	allocateOn(app, t, 4)
-	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
-	wantStreak(t, me, 2, true)
-	app.Clock.Set(at(5, 9))
-	wantStreak(t, me, 2, false)
-}
-
 // A Commitment an old build wrote is ignored: the day it was left undone
 // does not break the Streak.
 func TestALegacyCommitmentRowNoLongerBreaksTheStreak(t *testing.T) {

@@ -109,7 +109,7 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 			rs.Pool = append(rs.Pool, e)
 		}
 	}
-	if err := persist(ctx, tx, runID, residentID, date, res, rs, kept); err != nil {
+	if err := persist(ctx, tx, runID, residentID, res, rs, kept); err != nil {
 		return nil, err
 	}
 	return &replanned{assigned: len(res.DayPlan.Assignments), pooled: len(res.Pool)}, nil
@@ -162,7 +162,7 @@ func subState(st allocation.State, residentID string, given map[string]bool) (su
 
 // persist replaces the Resident's rows in the run, but the kept ones, and
 // writes its reasons.
-func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, date allocation.Date, res allocation.Result, rs reasons, keep map[string]int) error {
+func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, res allocation.Result, rs reasons, keep map[string]int) error {
 	// Never nil: pgx sends a nil slice as NULL, and NOT (x = ANY(NULL)) is NULL,
 	// so nothing would be cleared when keep is empty.
 	kept := append([]string{}, slices.Sorted(maps.Keys(keep))...)

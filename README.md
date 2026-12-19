@@ -2,7 +2,7 @@
 
 **A housework advisor that decides who does what today, from how everyone in the Home actually feels.**
 
-Homeowner is a phone app (an installable PWA, in Brazilian Portuguese and US English) for people who look after their own Home and share the housework. Each morning every Resident says how much Energy they have. The app then proposes a Day Plan that gives each person Tasks that fit their Energy, never breaks a Restriction, puts the most urgent work first and rolls the rest over to another day.
+Homeowner is a phone app (an installable PWA, in Brazilian Portuguese and US English) for people who look after their own Home and share the housework. Each morning the app proposes a Day Plan that gives each Resident Tasks that fit their Energy for the day, never breaks a Restriction, puts the most urgent work first and rolls the rest over to another day.
 
 It is also an experiment in building software with a team of AI agents: almost every ticket on this repository was planned, refined, built and reviewed by Claude agents working through GitHub labels, with a human steering and merging.
 
