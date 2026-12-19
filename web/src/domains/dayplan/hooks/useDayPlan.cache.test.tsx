@@ -8,15 +8,13 @@ import { useHeldWrite } from "../../../shared/undo/useUndoable";
 import type { ActionResult, DayPlanResult } from "../api/api";
 
 const getDayPlan = vi.fn<() => Promise<DayPlanResult>>();
-const acceptTask = vi.fn<() => Promise<ActionResult>>();
-const acceptAllCall = vi.fn<() => Promise<ActionResult>>();
+const takeTask = vi.fn<() => Promise<ActionResult>>();
 const refuseTask = vi.fn<(id: string) => Promise<ActionResult>>();
 const completeTask = vi.fn<(id: string) => Promise<ActionResult>>();
 vi.mock("../api/api", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getDayPlan: () => getDayPlan(),
-  acceptTask: () => acceptTask(),
-  acceptAll: () => acceptAllCall(),
+  takeTask: () => takeTask(),
   refuseTask: (id: string) => refuseTask(id),
   completeTask: (id: string) => completeTask(id),
 }));
@@ -49,8 +47,7 @@ describe("useDayPlan over the query cache", () => {
   beforeEach(() => {
     harness = undoHarness();
     getDayPlan.mockReset();
-    acceptTask.mockReset();
-    acceptAllCall.mockReset();
+    takeTask.mockReset();
     refuseTask.mockReset();
     completeTask.mockReset();
   });
@@ -88,12 +85,12 @@ describe("useDayPlan over the query cache", () => {
 
   it("shows an action's answer without reading the plan again, and counts the change", async () => {
     getDayPlan.mockResolvedValue({ kind: "ok", plan: CACHED });
-    acceptTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+    takeTask.mockResolvedValue({ kind: "ok", plan: FRESH });
     const client = mount();
     await settle();
     expect(getDayPlan).not.toHaveBeenCalled();
     const changedBefore = day.changed;
-    await act(async () => day.run("accept", task("t1")));
+    await act(async () => day.run("take", task("t1")));
     await settle();
     expect(getDayPlan).not.toHaveBeenCalled();
     expect(client.getQueryData(dayPlanKey)).toEqual(FRESH);
@@ -102,12 +99,12 @@ describe("useDayPlan over the query cache", () => {
 
   it("reads the plan exactly once after a 409, and shows it", async () => {
     getDayPlan.mockResolvedValue({ kind: "ok", plan: CACHED });
-    acceptTask.mockResolvedValue({ kind: "conflict", code: "not_proposed" });
+    takeTask.mockResolvedValue({ kind: "conflict", code: "not_proposed" });
     const client = mount();
     await settle();
     getDayPlan.mockClear();
     getDayPlan.mockResolvedValue({ kind: "ok", plan: FRESH });
-    await act(async () => day.run("accept", task("t1")));
+    await act(async () => day.run("take", task("t1")));
     await settle();
     expect(getDayPlan).toHaveBeenCalledTimes(1);
     expect(client.getQueryData(dayPlanKey)).toEqual(FRESH);
@@ -117,10 +114,10 @@ describe("useDayPlan over the query cache", () => {
   it("keeps the answer when a read that started during the action finishes after it", async () => {
     getDayPlan.mockResolvedValue({ kind: "ok", plan: CACHED });
     let answer!: (result: ActionResult) => void;
-    acceptTask.mockImplementation(() => new Promise<ActionResult>((resolve) => (answer = resolve)));
+    takeTask.mockImplementation(() => new Promise<ActionResult>((resolve) => (answer = resolve)));
     const client = mount();
     await settle();
-    await act(async () => day.run("accept", task("t1")));
+    await act(async () => day.run("take", task("t1")));
     // Window focus while the call is out: a read starts and will answer with the old plan.
     let late!: (result: DayPlanResult) => void;
     getDayPlan.mockImplementation(() => new Promise<DayPlanResult>((resolve) => (late = resolve)));
@@ -134,7 +131,7 @@ describe("useDayPlan over the query cache", () => {
   });
 
   describe("a held refuse or done (ADR 0029)", () => {
-    const A = { ...task("a"), committed: true };
+    const A = task("a");
     const WITH_A = dayPlan({ energy: 3, mine: [A, task("b")] });
     const planIds = (list: { id: string }[]) => list.map((t) => t.id);
     const shownPlan = () => (day.state.kind === "ready" ? day.state.plan : null)!;
@@ -249,25 +246,25 @@ describe("useDayPlan over the query cache", () => {
       expect(completeTask).not.toHaveBeenCalled();
     });
 
-    it("sends a held refuse before Accept all, which would otherwise commit the refused Task", async () => {
+    it("sends a held refuse before a take, which would otherwise find the Task still proposed", async () => {
       const order: string[] = [];
       refuseTask.mockImplementation(async () => (order.push("refuse"), { kind: "ok", plan: FRESH }));
-      acceptAllCall.mockImplementation(async () => (order.push("acceptAll"), { kind: "ok", plan: FRESH }));
+      takeTask.mockImplementation(async () => (order.push("take"), { kind: "ok", plan: FRESH }));
       mount(WITH_A);
       await settle();
       await act(async () => day.run("refuse", A));
-      await act(async () => day.acceptAll());
+      await act(async () => day.run("take", task("b")));
       await settle();
-      expect(order).toEqual(["refuse", "acceptAll"]);
+      expect(order).toEqual(["refuse", "take"]);
     });
 
-    it("does not hold an accept: it is sent at once", async () => {
-      acceptTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+    it("does not hold a take: it is sent at once", async () => {
+      takeTask.mockResolvedValue({ kind: "ok", plan: FRESH });
       mount(WITH_A);
       await settle();
-      await act(async () => day.run("accept", task("b")));
+      await act(async () => day.run("take", task("b")));
       await settle();
-      expect(acceptTask).toHaveBeenCalledTimes(1);
+      expect(takeTask).toHaveBeenCalledTimes(1);
       expect(harness.toasts).toHaveLength(0);
     });
   });

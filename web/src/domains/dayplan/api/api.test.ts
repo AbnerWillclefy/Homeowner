@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
 import {
-  acceptAll,
-  acceptTask,
   completeTask,
   getDayPlan,
   planMyDay,
@@ -215,22 +213,25 @@ const DONE = {
   with: [] as string[],
 };
 
-describe("committed and doneToday", () => {
-  it("reads committed on Tasks and doneToday entries", async () => {
-    const plan = {
-      ...PLAN,
-      mine: [{ ...TASK, committed: true }],
-      pool: [{ ...TASK, id: "t3", committed: false }],
-      doneToday: [DONE],
-    };
+describe("doneToday and an old API's committed", () => {
+  it("reads doneToday entries", async () => {
+    const plan = { ...PLAN, doneToday: [DONE] };
     stubFetch(Response.json(plan));
     expect(await getDayPlan()).toEqual({ kind: "ok", plan });
   });
 
-  it("leaves committed out when the API does not send it", async () => {
-    stubFetch(Response.json(PLAN));
+  it("accepts a body that still carries committed, of any type, and leaves it out", async () => {
+    stubFetch(Response.json({ ...PLAN, mine: [{ ...PLAN.mine[0], committed: true }], pool: [{ ...PLAN.pool[0], committed: "yes" }] }));
     const result = await getDayPlan();
+    expect(result).toEqual({ kind: "ok", plan: PLAN });
     expect(result.kind === "ok" && "committed" in result.plan.mine[0]!).toBe(false);
+  });
+
+  it("does not read fallbackReason: an old API's field is left out", async () => {
+    stubFetch(Response.json({ ...PLAN, fallbackReason: "no_checkin" }));
+    const result = await getDayPlan();
+    expect(result).toEqual({ kind: "ok", plan: PLAN });
+    expect(result.kind === "ok" && "fallbackReason" in result.plan).toBe(false);
   });
 
   it("reads a null or missing doneToday as empty", async () => {
@@ -243,11 +244,7 @@ describe("committed and doneToday", () => {
     expect(b.kind === "ok" && b.plan.doneToday).toEqual([]);
   });
 
-  it("is an error for a non-boolean committed or a malformed doneToday entry", async () => {
-    stubFetch(Response.json({ ...PLAN, mine: [{ ...TASK, committed: "yes" }] }));
-    expect(await getDayPlan()).toEqual({ kind: "error" });
-    stubFetch(Response.json({ ...PLAN, others: [{ residentId: "r2", tasks: [{ ...TASK, committed: 1 }] }] }));
-    expect(await getDayPlan()).toEqual({ kind: "error" });
+  it("is an error for a malformed doneToday entry", async () => {
     stubFetch(Response.json({ ...PLAN, doneToday: [DONE, { id: "t8" }] }));
     expect(await getDayPlan()).toEqual({ kind: "error" });
     stubFetch(Response.json({ ...PLAN, doneToday: "none" }));
@@ -376,11 +373,9 @@ describe.each([
 });
 
 describe.each([
-  ["acceptTask", () => acceptTask("t 1/x"), "/home/tasks/t%201%2Fx/accept"],
   ["refuseTask", () => refuseTask("t 1/x"), "/home/tasks/t%201%2Fx/refuse"],
   ["takeTask", () => takeTask("t 1/x"), "/home/tasks/t%201%2Fx/take"],
   ["completeTask", () => completeTask("t 1/x"), "/home/tasks/t%201%2Fx/complete"],
-  ["acceptAll", () => acceptAll(), "/home/day-plan/accept-all"],
 ])("%s", (_name, call, path) => {
   it("posts to the route with no body and returns the Day Plan", async () => {
     const fetch = stubFetch(Response.json(PLAN));

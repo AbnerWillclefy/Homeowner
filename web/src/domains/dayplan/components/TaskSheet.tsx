@@ -21,16 +21,14 @@ import { useRecordCompletion } from "../hooks/useRecordCompletion";
 import { ResidentChecklist } from "../../residents/components/ResidentChecklist";
 import { ResidentsError } from "../../residents/components/ResidentsError";
 
-// What the Task's state says in the subtitle: yours Proposed or Committed, another Resident's, or still in the pool.
+// What the Task's state says in the subtitle: proposed to you, another Resident's, or still in the pool.
 const STATE_KEYS = {
   mine: "dayplan.task.sheet.state.proposed",
-  committed: "dayplan.task.sheet.state.committed",
   other: "dayplan.task.sheet.state.other",
   pool: "dayplan.task.sheet.state.pool",
 } as const satisfies Record<string, MessageKey>;
 
 const ACTION_LABEL = {
-  accept: "dayplan.action.accept",
   refuse: "dayplan.action.refuse",
   take: "dayplan.action.take",
   done: "dayplan.action.done",
@@ -56,6 +54,7 @@ export function TaskSheet({
   today,
   due,
   reason,
+  lateAgo,
   explanation,
   effort,
   actions,
@@ -73,8 +72,10 @@ export function TaskSheet({
   today: string;
   /** "Para hoje" and the like, worded by the card. */
   due: string;
-  /** The one-line why in full; null before the day is planned. */
+  /** The why in full; null before the day is planned. */
   reason: string | null;
+  /** "atrasada há 12 dias", for a Task that waited long: it takes the place of the state in the subtitle. */
+  lateAgo?: string | null;
   explanation?: Explanation;
   effort: EffortProps;
   /** What `actionsFor` gives this Task: the footer buttons and the menu's one-step actions. */
@@ -180,7 +181,7 @@ export function TaskSheet({
       key={action}
       size="lg"
       variant={action === "refuse" ? "secondary" : "primary"}
-      icon={action === "accept" || action === "done" ? Check : undefined}
+      icon={action === "done" ? Check : undefined}
       disabled={busy}
       className="flex-1"
       onClick={() => run(action)}
@@ -197,7 +198,7 @@ export function TaskSheet({
   const state =
     role === "other" && heldBy.length > 0
       ? t("dayplan.task.sheet.state.with", { names: list.format(heldBy) })
-      : t(STATE_KEYS[role === "mine" && task.committed ? "committed" : role]);
+      : t(STATE_KEYS[role]);
   const banner = outcome && (
     <Banner tone={outcome.tone}>{outcome.message}</Banner>
   );
@@ -207,7 +208,7 @@ export function TaskSheet({
       open
       onOpenChange={(open) => !open && onClose()}
       title={who ? t("dayplan.markDone.who") : task.choreName}
-      subtitle={who ? task.choreName : `${labelText(t, categoryLabel(category.id))} · ${state}`}
+      subtitle={who ? task.choreName : `${labelText(t, categoryLabel(category.id))} · ${lateAgo ?? state}`}
       closeLabel={t("dayplan.task.sheet.close")}
       returnFocusRef={returnFocusRef}
       leading={

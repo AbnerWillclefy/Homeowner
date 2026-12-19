@@ -229,7 +229,8 @@ export const ptBR: Messages = {
   "profile.photo.removeError": "Não foi possível remover a foto. Tente de novo.",
   "profile.photo.notSignedIn": "Você não está mais conectado. Entre de novo para mudar a foto.",
   "profile.baseline.heading": "Energia base",
-  "profile.baseline.hint": "Quanto você costuma dar conta em cada dia. O check-in ajusta só o dia.",
+  "profile.baseline.hint":
+    "Quanto você costuma dar conta em cada dia. O plano propõe até isso.",
   "profile.baseline.level.low": "Baixa",
   "profile.baseline.level.normal": "Normal",
   "profile.baseline.level.high": "Alta",
@@ -239,7 +240,7 @@ export const ptBR: Messages = {
   "profile.preference.neutral": "Neutro",
   "profile.preference.dislike": "Não gosto",
   "profile.restrictions.heading": "Restrições",
-  "profile.restrictions.hint": "O plano nunca te dá uma tarefa que exige isto. Para um dia só, use o check-in.",
+  "profile.restrictions.hint": "O plano nunca te dá uma tarefa que exige isto.",
   "profile.restriction.added": "Restrição adicionada. As responsabilidades removidas não voltam.",
   "me.group.plan": "Como o plano te conhece",
   "me.group.app": "App",
@@ -430,14 +431,18 @@ export const ptBR: Messages = {
     "Algo deu errado ao carregar o plano de hoje. Tente de novo daqui a pouco.",
   "dayplan.notSignedIn": "Seu login terminou. Entre de novo para continuar.",
   "dayplan.retry": "Tentar de novo",
-  "dayplan.notPlanned": "O plano de hoje é feito às {time}.",
   "dayplan.rejected":
     "Não foi possível usar o plano de hoje, então nenhuma tarefa foi dada hoje.",
-  "dayplan.mine.empty.noBaseline":
-    "Sem energia base para hoje, então nenhuma tarefa para você.",
-  "dayplan.mine.empty.noBaseline.link": "Definir a energia base",
-  "dayplan.mine.empty": "Nada para você hoje. Aproveite o dia.",
   "dayplan.mine.heading": "Suas tarefas",
+  "dayplan.empty.rest.title": "Hoje é dia de descanso",
+  "dayplan.empty.rest.text":
+    "Sua energia base de hoje é zero, então nada foi proposto. Descansar também conta.",
+  "dayplan.empty.nothing.title": "Nada para você hoje",
+  "dayplan.empty.nothing.text":
+    "Nada vence hoje, ou nada coube na sua energia. Se sobrar fôlego, veja o que ainda está por fazer.",
+  "dayplan.empty.before.title": "O plano de hoje ainda não saiu",
+  "dayplan.empty.before.text":
+    "Ele sai às {time}. Depois disso, as tarefas aparecem aqui.",
   "dayplan.others.heading": "Dos outros",
   "dayplan.others.progress": {
     one: "{name} · {done} de {total} feita",
@@ -445,8 +450,7 @@ export const ptBR: Messages = {
   },
   "dayplan.others.progress.all": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
   "dayplan.others.row.done": "{category} · {name} · concluída {time}",
-  "dayplan.others.row.committed": "{category} · {name} · assumida",
-  "dayplan.others.row.proposed": "{category} · {name} · proposta",
+  "dayplan.others.row.proposed": "{category} · {name} · para hoje",
   "dayplan.others.someone": "Um morador",
   "dayplan.summary.source.llm": "Escrito pelo assistente",
   "dayplan.summary.source.template": "Resumo padrão dos motivos de hoje",
@@ -461,6 +465,18 @@ export const ptBR: Messages = {
   "dayplan.task.due": "Para {date}",
   "dayplan.task.dueToday": "Para hoje",
   "dayplan.task.duePast": "Era para {date}",
+  "dayplan.task.dueAgo": {
+    one: "Há {count} dia",
+    other: "Há {count} dias",
+  },
+  "dayplan.task.late": {
+    one: "Atrasada há {count} dia",
+    other: "Atrasada há {count} dias",
+  },
+  "dayplan.pool.late": {
+    one: "atrasada há {count} dia",
+    other: "atrasada há {count} dias",
+  },
   "dayplan.assigned.reason.deadline_today": "Vence hoje.",
   "dayplan.assigned.reason.importance": "É a que mais importa.",
   "dayplan.assigned.reason.lateness": "É a que espera há mais tempo.",
@@ -477,9 +493,8 @@ export const ptBR: Messages = {
     "O esforço dela não é válido, então ficou de fora. Edite o afazer para corrigir.",
   "dayplan.pool.reason.added_after_plan":
     "Foi adicionada depois que o plano de hoje foi feito.",
-  "dayplan.mine.empty.drained":
-    "Você fez check-in como esgotado, então nenhuma tarefa hoje. Descanse.",
   "dayplan.pool.reason.refused": "Foi recusada, então voltou para as tarefas em aberto.",
+  "dayplan.pool.reason.awaiting_rescue": "Aguarda dia melhor",
   "dayplan.pool.reason.waiting_for_responsible": "Aguardando {name}.",
   "dayplan.pool.reason.waiting_for_responsible.you": "Aguardando você.",
   "dayplan.pool.reason.waiting_for_responsible.unknown": "Aguardando o morador responsável.",
@@ -488,24 +503,20 @@ export const ptBR: Messages = {
   "dayplan.assigned.reason.spared_dislike": "Poupado de uma tarefa de que você não gosta.",
   "dayplan.assigned.reason.turn_taking": "É a sua vez.",
   "dayplan.assigned.reason.swapped": "Veio de uma troca.",
-  "dayplan.action.accept": "Aceitar",
-  "dayplan.action.accept.named": "Aceitar {task}",
-  "dayplan.action.acceptAll": {
-    one: "Aceitar {count} tarefa",
-    other: "Aceitar todas as {count} tarefas",
+  "dayplan.assigned.reason.rescue_day": "Hoje ela vem sozinha. Você decide.",
+  "dayplan.assigned.reason.rescue_day.full": {
+    one: "Faz {count} dia que ela espera, então hoje ela vem sozinha, mesmo acima da sua energia. Você decide: pode recusar.",
+    other: "Faz {count} dias que ela espera, então hoje ela vem sozinha, mesmo acima da sua energia. Você decide: pode recusar.",
   },
-  "dayplan.action.acceptAll.short": "Aceitar todas",
   "dayplan.action.refuse": "Recusar",
   "dayplan.action.refuse.named": "Recusar {task}",
   "dayplan.action.take": "Pegar",
   "dayplan.action.take.named": "Pegar {task}",
   "dayplan.action.done": "Concluir",
   "dayplan.action.done.named": "Concluir {task}",
-  "dayplan.task.committed": "Assumida",
   "dayplan.task.menu": "Mais ações, {task}",
   "dayplan.task.sheet.close": "Fechar",
   "dayplan.task.sheet.state.proposed": "proposta para você",
-  "dayplan.task.sheet.state.committed": "assumida por você",
   "dayplan.task.sheet.state.other": "de outro morador",
   "dayplan.task.sheet.state.with": "com {names}",
   "dayplan.task.sheet.state.pool": "ainda por fazer",
@@ -540,8 +551,6 @@ export const ptBR: Messages = {
   "dayplan.conflict.already_done":
     "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
   "dayplan.conflict.not_proposed":
-    "Essa tarefa mudou desde que você olhou. Sua lista está atualizada.",
-  "dayplan.conflict.already_committed":
     "Essa tarefa mudou desde que você olhou. Sua lista está atualizada.",
   "dayplan.conflict.not_in_pool":
     "Outro morador já pegou essa tarefa. Sua lista está atualizada.",
@@ -594,10 +603,6 @@ export const ptBR: Messages = {
     other: "Sequência: {count} dias",
   },
   "streak.button.zero": "Sequência: 0 dias",
-  "streak.button.paused": {
-    one: "Sequência pausada: {count} dia",
-    other: "Sequência pausada: {count} dias",
-  },
   "streak.dialog.title": "Sua sequência",
   "streak.value": {
     one: "{count} dia",
@@ -615,65 +620,26 @@ export const ptBR: Messages = {
     other: "Últimos 7 dias: {count} com conclusão, hoje ainda aberto",
   },
   "streak.rule.grow": "Concluir uma tarefa no dia aumenta a sequência.",
-  "streak.rule.pause": "Um dia sem tarefas assumidas, ou esgotado, pausa a sequência.",
-  "streak.rule.break": "Assumir tarefas e não concluir nenhuma quebra a sequência.",
+  "streak.rule.pause": "Um dia sem tarefas, ou de descanso, pausa a sequência.",
   "streak.rule.refuse": "Recusar ou ignorar uma tarefa proposta nunca quebra a sequência.",
   "streak.close": "Fechar",
   "streak.empty": "Conclua uma tarefa para começar uma",
   "streak.todayCounts": "Hoje conta",
 
-  // Check-in
-  "checkin.heading": "Check-in de hoje",
-  "checkin.load.offline":
-    "Não foi possível carregar o seu check-in porque o Homeowner não consegue acessar o serviço. Verifique a sua conexão e tente de novo.",
-  "checkin.load.error":
-    "Algo deu errado ao carregar o seu check-in. Tente de novo em instantes.",
-  "checkin.notSignedIn": "O seu login terminou. Entre de novo para continuar.",
-  "checkin.level.legend": "Como está a sua energia hoje?",
-  "checkin.level.drained": "Esgotado",
-  "checkin.level.drained.hint": "Sem tarefas hoje. A sequência pausa.",
-  "checkin.level.low": "Baixa",
-  "checkin.level.low.hint": "Metade da sua energia base",
-  "checkin.level.normal": "Normal",
-  "checkin.level.normal.hint": "Sua energia base",
-  "checkin.level.energized": "Energizado",
-  "checkin.level.energized.hint": "Um pouco mais que o normal",
-  "checkin.level.required": "Escolha como está a sua energia hoje e salve.",
-  "checkin.restrictions.legend": "Só hoje, evitar",
-  "checkin.submit": "Salvar check-in",
-  "checkin.subtitle": "Muda só o plano de hoje.",
-  "checkin.restrictions.hint": "Para sempre? Use Restrições, na aba Eu.",
-  "checkin.close": "Fechar",
-  "checkin.saved": "Check-in salvo",
-  "checkin.save.offline":
-    "O seu check-in não foi salvo porque o Homeowner não consegue acessar o serviço. Verifique a sua conexão e tente de novo.",
-  "checkin.save.error":
-    "Algo deu errado ao salvar o seu check-in. Tente de novo em instantes.",
-  "checkin.save.invalid":
-    "O Homeowner não aceitou esse check-in. Escolha de novo e tente mais uma vez.",
   // Today's hero card
   "today.hero.label": "Seu dia",
   "today.hero.progress": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
-  "today.hero.question": "Como está a sua energia hoje?",
-  "today.hero.plan.drained": "Plano das {time}, para um dia de descanso.",
-  "today.hero.plan.low": "Plano das {time}, pensado para energia baixa.",
-  "today.hero.plan.normal": "Plano das {time}, pensado para energia normal.",
-  "today.hero.plan.energized": "Plano das {time}, pensado para energia alta.",
+  "today.hero.before": "Plano às {time}",
+  "today.hero.rest": "Dia de descanso",
+  "today.hero.nothing": "Nada proposto",
+  "today.hero.line.plan": "Plano das {time}, até o limite da sua energia.",
+  "today.hero.line.rescue": "Hoje é dia de resgate: uma tarefa só.",
+  "today.hero.line.rest": "Nenhuma tarefa para você hoje.",
+  "today.hero.line.nothing": "O plano das {time} não propôs nada.",
+  "today.hero.line.before": "Até lá, o dia está livre.",
   "today.hero.streakGrew": { one: "Sua sequência foi para {count} dia.", other: "Sua sequência foi para {count} dias." },
-  "today.greeting.morning": "Bom dia, {name}",
-  "today.greeting.afternoon": "Boa tarde, {name}",
-  "today.greeting.evening": "Boa noite, {name}",
-  "today.meanwhile.heading": "Enquanto isso",
-  "today.meanwhile.checkedIn": "{name} já fez o check-in",
-  "today.meanwhile.tasks": { one: "{count} tarefa para hoje", other: "{count} tarefas para hoje" },
   "today.offline.banner": "Sem conexão. Mostrando o plano de {time}.",
   "today.offline.actions": "Sem conexão, as ações voltam quando a internet voltar.",
-  "today.hero.hint": "Seu plano das {time} se ajusta à resposta.",
-  "today.hero.restrictions": "Alguma restrição só hoje?",
-  "today.hero.energy": "Energia: {level}. Mudar",
-  "today.hero.energy.offline": "Energia: {level}",
-  "today.hero.unavailable": "Energia indisponível.",
-  "today.hero.retry": "Tentar de novo",
 
   // Cadastro
   "signUp.heading": "Vamos dividir a casa",
@@ -784,7 +750,8 @@ export const ptBR: Messages = {
   "invite.signedOut.heading": "Te chamaram para um lar",
   "invite.signedOut.label": "Convite",
   "invite.signedOut.title": "Para morar num lar",
-  "invite.signedOut.explain": "Lá, os afazeres são divididos pela energia de cada um. Você só assume o que aceitar.",
+  "invite.signedOut.explain":
+    "Lá, os afazeres são divididos pela energia de cada um. Você pode recusar o que não der.",
   "invite.signedOut.next": "O convite fica guardado enquanto você cria seu login.",
   "invite.signedOut.haveLogin": "Já tenho login",
   "invite.signedOut.create": "Criar conta e entrar no lar",
@@ -996,7 +963,7 @@ export const ptBR: Messages = {
     "O seu login foi encerrado. Entre de novo para continuar.",
   "onboarding.reminders.heading": "Um lembrete pela manhã?",
   "onboarding.reminders.intro":
-    "Um aviso neste aparelho quando for hora do seu check-in. O app também pede o check-in sempre que você o abre, então os lembretes são opcionais.",
+    "Um aviso neste aparelho quando o plano do dia ficar pronto. Os lembretes são opcionais.",
   "onboarding.reminders.needsInstall":
     "Abra o Homeowner pelo ícone na Tela de Início para ativar os lembretes, ou pule esta etapa.",
   "onboarding.reminders.unsupported":
@@ -1019,7 +986,7 @@ export const ptBR: Messages = {
   "onboarding.home.link.placeholder": "Cole o link aqui",
   "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",
   "onboarding.home.link.invalid": "Este link não é um convite.",
-  "onboarding.baseline.subtitle": "Num dia comum. Nos dias difíceis, o check-in ajusta.",
+  "onboarding.baseline.subtitle": "Num dia comum. O plano propõe até isso.",
   "onboarding.baseline.choice": "Energia base",
   "onboarding.baseline.hint.low": "Poucas tarefas leves",
   "onboarding.baseline.hint.normal": "Algumas tarefas, leves e médias",
@@ -1084,7 +1051,6 @@ export const ptBR: Messages = {
   "voice.result.refused": "recusada",
   "voice.verb.create": "Criar Afazer",
   "voice.verb.edit": "Mudar Afazer",
-  "voice.verb.accept": "Aceitar",
   "voice.verb.take": "Pegar",
   "voice.verb.refuse": "Recusar",
   "voice.verb.record": "Concluir",

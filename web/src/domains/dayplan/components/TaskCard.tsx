@@ -30,9 +30,8 @@ interface Props {
 }
 
 // Each action's visible label and its accessible name, which says which Task and starts with the visible
-// label so voice control ("tap Aceitar") finds it.
+// label so voice control ("tap Concluir") finds it.
 const ACTION_LABELS: Record<TaskAction, { label: MessageKey; named: MessageKey }> = {
-  accept: { label: "dayplan.action.accept", named: "dayplan.action.accept.named" },
   refuse: { label: "dayplan.action.refuse", named: "dayplan.action.refuse.named" },
   take: { label: "dayplan.action.take", named: "dayplan.action.take.named" },
   done: { label: "dayplan.action.done", named: "dayplan.action.done.named" },
@@ -50,16 +49,16 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
   const item = useRef<HTMLLIElement>(null);
   // The card's name button opens the Sheet and gets focus back when it closes (iOS Safari does not focus a tapped button).
   const opener = useRef<HTMLElement | null>(null);
-  const { primary, menu, committed } = actionsFor(task, role);
+  const { primary, menu } = actionsFor(task, role);
 
-  const { category, due, reason, effort } = useTaskFacts(task, role, today);
+  const { category, due, dueText, reason, story, late, lateAgo, effort } = useTaskFacts(task, role, today);
 
   const named = (action: TaskAction) => t(ACTION_LABELS[action].named, { task: task.choreName });
   const button = (action: TaskAction): HomeAction => ({
     label: t(ACTION_LABELS[action].label),
     ariaLabel: named(action),
-    icon: action === "accept" || action === "done" ? Check : undefined,
-    // Recusar is the quiet one beside Aceitar.
+    icon: action === "done" ? Check : undefined,
+    // Recusar is the quiet one beside Concluir.
     variant: action === "refuse" ? "secondary" : "primary",
     disabled: busy,
     loading: pending === action,
@@ -79,7 +78,7 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
         name={task.choreName}
         effort={effort}
         why={reason ?? due}
-        status={committed ? t("dayplan.task.committed") : undefined}
+        late={late ?? undefined}
         onOpen={() => {
           opener.current = item.current?.querySelector<HTMLElement>("h3 button") ?? null;
           setOpen(true);
@@ -103,11 +102,12 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
           task={task}
           role={role}
           today={today}
-          due={due}
-          reason={reason}
+          due={dueText}
+          lateAgo={lateAgo}
+          reason={story}
           explanation={explanation}
           effort={effort}
-          actions={{ primary, menu, committed }}
+          actions={{ primary, menu }}
           busy={busy}
           onAction={(action) => onAction(action, task)}
           returnFocusRef={opener}

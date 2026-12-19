@@ -11,7 +11,7 @@ export function refusedInPlan(plan: DayPlan, taskId: string): DayPlan {
   return {
     ...plan,
     mine: plan.mine.filter((t) => t.id !== taskId),
-    pool: [...plan.pool, { ...task, committed: false, reason: "refused" }],
+    pool: [...plan.pool, { ...task, reason: "refused" }],
   };
 }
 

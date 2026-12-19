@@ -2,7 +2,6 @@ import { useCallback, useRef } from "react";
 import { BottomBar } from "@homeowner/bedrock";
 import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
-import { ShellCheckInDialog } from "../../domains/checkin/components/ShellCheckInDialog";
 import { homeJoined } from "../../domains/home/api/queries";
 import { useHome } from "../../domains/home/hooks/useHome";
 import { useMe } from "../../domains/profile/hooks/useMe";
@@ -22,7 +21,6 @@ import { ShellContext } from "./ShellContext";
 import { isCurrent, NAV_ITEMS } from "../logic/navItems";
 import { hasTabBar, TODAY_PATH } from "../logic/routes";
 import { useFocusOnNavigate } from "../hooks/useFocusOnNavigate";
-import { useShellCheckIn } from "../hooks/useShellCheckIn";
 
 // The join dialog loads on demand: most launches never show it.
 const JoinInvite = lazyNamed(() => import("../../domains/invite/components/JoinInvite"), "JoinInvite");
@@ -39,7 +37,6 @@ export function Shell() {
   const me = useMe();
   const hasHome = home.state.kind === "ready";
   const streak = useStreak(hasHome);
-  const { checkIn, note, energy, openCheckIn, openFor, closeCheckIn, latchCheckIn, heroRef, returnFocusRef, chosenLevel } = useShellCheckIn(hasHome);
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -67,27 +64,10 @@ export function Shell() {
     inviteToken: invite.token,
     after: session.after,
     choosing: session.choosing,
-    checkIn: checkIn.state.kind === "ready" ? checkIn.state.checkIn : null,
-    checkInDismissedFor: session.checkInDismissedFor,
   });
 
-  // The Check-in Sheet latches once it shows (set during render, from the same decision), so a refetch cannot close
-  // it. Any other dialog takes priority over a latched one. A close dismisses the date the Home reads now: if the day
-  // rolled over under the open form, the Resident has seen the new day's prompt, and dismissing only the old date
-  // would reopen it the moment they close it.
-  const autoDate = dialog === "checkin" && checkIn.state.kind === "ready" ? checkIn.state.checkIn.date : null;
-  if (autoDate !== null && openFor === null) latchCheckIn(autoDate);
-  const checkInShown = dialog === "checkin" || (openFor !== null && dialog === null);
-  const dismissCheckIn = () => {
-    const shownFor = checkIn.state.kind === "ready" ? checkIn.state.checkIn.date : openFor;
-    if (shownFor !== null) session.dismissCheckIn(shownFor);
-    // The dialog opened by itself has no opener: focus goes back to the hero card, which holds the control that reopens it.
-    returnFocusRef.current ??= heroRef.current;
-    closeCheckIn();
-  };
-
   return (
-    <ShellContext.Provider value={{ home, residents, me, streak, checkIn, note, energy, openCheckIn, heroRef }}>
+    <ShellContext.Provider value={{ home, residents, me, streak }}>
       {session.after === "rating" ? (
         <RatingPage />
       ) : (
@@ -121,14 +101,6 @@ export function Shell() {
         </LazyDialog>
       )}
       {dialog === "start-choice" && <StartChoice onDecided={session.decide} />}
-      {/* The one Check-in Sheet, opened from the hero card or by itself on launch. Never two. */}
-      <ShellCheckInDialog
-        checkIn={checkIn}
-        open={checkInShown}
-        onClose={dismissCheckIn}
-        returnFocusRef={returnFocusRef}
-        initialLevel={chosenLevel}
-      />
     </ShellContext.Provider>
   );
 }

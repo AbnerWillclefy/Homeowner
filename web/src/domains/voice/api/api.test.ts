@@ -42,6 +42,13 @@ describe("parseInterpretation", () => {
     expect(parsed?.actions[3]).not.toHaveProperty("openedOn");
   });
 
+  it("drops a stray accept from an older server and keeps the other actions", () => {
+    const stray = { kind: "accept", taskId: "t1", choreName: "Mop" };
+    const parsed = parseInterpretation(answer([stray, task, stray]));
+    expect(parsed?.actions).toEqual([{ kind: "refuse", taskId: "t1", choreName: "Mop" }]);
+    expect(parseInterpretation(answer([{ kind: "teleport", taskId: "t1", choreName: "Mop" }]))).toBeNull();
+  });
+
   it("reads notUnderstood, and none as an empty list", () => {
     expect(parseInterpretation({ ...answer([record], "partial"), notUnderstood: ["a cozinha"] })?.notUnderstood).toEqual(["a cozinha"]);
     expect(parseInterpretation(answer([record]))?.notUnderstood).toEqual([]);

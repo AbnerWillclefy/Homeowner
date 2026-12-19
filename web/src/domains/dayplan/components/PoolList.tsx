@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Button, List, Row, SectionHeading } from "@homeowner/bedrock";
+import { Badge, Button, List, Row, SectionHeading } from "@homeowner/bedrock";
+import { Clock } from "lucide-react";
 import { ChoreIcon } from "@homeowner/bedrock/home";
 import { useI18n } from "../../../shared/i18n";
 import { categoryLabel, labelText } from "../../profile/logic/labels";
@@ -70,9 +71,10 @@ function PoolRow({
   const [open, setOpen] = useState(false);
   // The row's open button gets focus back when the Sheet closes (iOS Safari does not focus a tapped button).
   const opener = useRef<HTMLElement | null>(null);
-  const { primary, menu, committed } = actionsFor(task, "pool");
-  const { category, due, dueKind, reason, effort } = useTaskFacts(task, "pool", today);
-  const dueText = dueKind === "today" ? t("dayplan.pool.dueToday") : dueKind === "past" ? due : null;
+  const { primary, menu } = actionsFor(task, "pool");
+  const { category, due, dueKind, reason, lateAgo, effort } = useTaskFacts(task, "pool", today);
+  // A Task that waits for its rescue day says how late it is, never a date: the API does not give one.
+  const dueText = lateAgo ?? (dueKind === "today" ? t("dayplan.pool.dueToday") : dueKind === "past" ? due : null);
   const meta = [labelText(t, categoryLabel(category.id)), effort.name, dueText].filter(Boolean).join(" · ");
 
   return (
@@ -93,6 +95,7 @@ function PoolRow({
             {meta}
           </button>
         }
+        below={lateAgo && reason ? <Badge tone="neutral" icon={Clock}>{reason}</Badge> : undefined}
         trailing={
           primary.includes("take") && (
             <span className="relative z-10">
@@ -117,9 +120,10 @@ function PoolRow({
           today={today}
           due={due}
           reason={reason}
+          lateAgo={lateAgo}
           explanation={explanation}
           effort={effort}
-          actions={{ primary, menu, committed }}
+          actions={{ primary, menu }}
           busy={busy}
           onAction={(action) => onAction(action, task)}
           returnFocusRef={opener}
