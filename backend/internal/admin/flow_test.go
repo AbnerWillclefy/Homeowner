@@ -42,20 +42,18 @@ func counts(t *testing.T, f admin.FlowResponse) map[string]int {
 	return out
 }
 
-var flowOrder = []string{"homesDue", "runs", "llmAsked", "llmSkipped", "llmAccepted", "llmFallback", "rejectedRuns",
+var flowOrder = []string{"homesDue", "runs", "rejectedRuns",
 	"explanationsLlm", "explanationsTemplate", "pushesDelivered", "pushesFailed", "pushesGone", "pushesUnknown"}
 
 // flowWeek runs the Allocation job on three days of March 2026 through the
-// real job, with the LLM, the explainer and the push service faked.
+// real job, with the explainer and the push service faked.
 //
-//	2 Mar: Home A (Residents a and b; a's device accepts, b's fails). The LLM
-//	       plans and the explainer writes both explanations.
-//	3 Mar: the referee refuses the LLM's plan, the baseline plans, the explainer
-//	       fails, so both explanations are the template.
-//	4 Mar: Home B (no Energy) is created. Home A's LLM call times out; the
-//	       fallback allocator breaks a rule, so both Homes' runs are rejected by
-//	       the checker. Four more allocator events are inserted: skipped by
-//	       the cap and the budget, and an error and an invalid response.
+//	2 Mar: Home A (Residents a and b; a's device accepts, b's fails). The
+//	       baseline plans and the explainer writes both explanations.
+//	3 Mar: the baseline plans, the explainer fails, so both explanations are
+//	       the template.
+//	4 Mar: Home B (no Energy) is created. The stand-in allocator breaks a rule,
+//	       so both Homes' runs are rejected by the checker.
 //
 // Plus one check-in reminder delivered on 4 March, which the flow ignores and
 // the overview counts. The clock ends at 09:00 UTC on 4 March.
@@ -75,7 +73,7 @@ func flowWeek(t *testing.T) (*apitest.App, string) {
 	app.Push.AnswerError(subscribe(t, b, "b"))
 	ra, rb := residentOf(t, app, "a@example.com"), residentOf(t, app, "b@example.com")
 	expl := llmalloc.NewFakeClient()
-	app.UseLLM(proposer(goodPlan), 3, time.Second)
+	app.UseLLM(3, time.Second)
 	app.UseExplainer(llmalloc.NewExplainer(expl), 0)
 
 	app.Clock.Set(apitest.MondayAt(7))
@@ -83,22 +81,13 @@ func flowWeek(t *testing.T) (*apitest.App, string) {
 	app.RunAllocation(t)
 
 	apitest.AtDay(app, 3)
-	app.UseLLM(proposer(everythingToOne), 3, time.Second)
 	expl.Fail(errors.New("503 overloaded"))
 	app.RunAllocation(t)
 
 	apitest.AtDay(app, 4)
 	soloHome(t, app, "d@example.com", 0)
 	app.UseAllocator(overEnergy{})
-	app.UseLLM(proposer(timesOut), 3, time.Second)
 	app.RunAllocation(t)
-	for _, outcome := range []string{"skipped_cap", "skipped_budget", "error", "invalid_response"} {
-		if _, err := app.DB.Exec(context.Background(), `
-			INSERT INTO llm_call_events (created_at, local_date, service, model, outcome)
-			VALUES ($1, '2026-03-04', 'allocator', 'claude-haiku-5-5', $2)`, app.Clock.Now(), outcome); err != nil {
-			t.Fatal(err)
-		}
-	}
 	if _, err := app.DB.Exec(context.Background(), `
 		INSERT INTO nudges (resident_id, kind, local_date, sent_at, outcome)
 		VALUES ($1, 'checkin_reminder', '2026-03-04', $2, 'delivered')`, ra, app.Clock.Now()); err != nil {
@@ -124,13 +113,11 @@ func TestFlowCountsEveryStepOfThePipelineEndToEnd(t *testing.T) {
 		t.Fatalf("steps = %v, want %v", ids, flowOrder)
 	}
 	// Home A was due on three days and Home B on one. Four runs: two planned,
-	// two rejected. Five calls were made (accepted, refused by the referee, one
-	// timeout, an error and an invalid response; Home B has no Energy, so it is
-	// never asked) and two were skipped. Two planned runs of two Residents are four
-	// explanations, two by the LLM. The plan-ready push of each planned day:
-	// a's accepted, b's failed.
+	// two rejected. Two planned runs of two Residents are four explanations,
+	// two by the LLM. The plan-ready push of each planned day: a's accepted,
+	// b's failed.
 	want := map[string]int{
-		"homesDue": 4, "runs": 4, "llmAsked": 5, "llmSkipped": 2, "llmAccepted": 1, "llmFallback": 4,
+		"homesDue": 4, "runs": 4,
 		"rejectedRuns": 2, "explanationsLlm": 2, "explanationsTemplate": 2,
 		"pushesDelivered": 2, "pushesFailed": 2, "pushesGone": 0, "pushesUnknown": 0,
 	}
@@ -141,8 +128,7 @@ func TestFlowCountsEveryStepOfThePipelineEndToEnd(t *testing.T) {
 	for _, s := range got.Steps {
 		of[s.ID] = s.Of
 	}
-	if of["runs"] != "homesDue" || of["llmAccepted"] != "llmAsked" || of["llmFallback"] != "llmAsked" ||
-		of["rejectedRuns"] != "runs" || of["homesDue"] != "" {
+	if of["runs"] != "homesDue" || of["rejectedRuns"] != "runs" || of["homesDue"] != "" {
 		t.Errorf("of = %v", of)
 	}
 }
@@ -167,17 +153,8 @@ func TestFlowAgreesWithOverviewAndAIForTheSameRange(t *testing.T) {
 			pushes.Gone += d.Pushes.Gone
 			pushes.Unknown += d.Pushes.Unknown
 		}
-		var calls, skips int
-		for _, d := range ai.Days {
-			o := d.Services.Allocator.Outcomes
-			skips += o.SkippedCap + o.SkippedBudget
-			calls += o.Accepted + o.RejectedByReferee + o.InvalidResponse + o.Timeout + o.Error
-		}
 		if flow["runs"] != runs || flow["rejectedRuns"] != rejected {
 			t.Errorf("%s runs/rejected = %d/%d, overview %d/%d", rng, flow["runs"], flow["rejectedRuns"], runs, rejected)
-		}
-		if flow["llmAsked"] != calls || flow["llmSkipped"] != skips {
-			t.Errorf("%s asked/skipped = %d/%d, ai %d/%d", rng, flow["llmAsked"], flow["llmSkipped"], calls, skips)
 		}
 		if flow["explanationsLlm"] != ai.ExplanationShare.LLM || flow["explanationsTemplate"] != ai.ExplanationShare.Template {
 			t.Errorf("%s explanations = %d/%d, ai %+v", rng, flow["explanationsLlm"], flow["explanationsTemplate"], ai.ExplanationShare)

@@ -25,8 +25,8 @@ function service(over: Partial<ServiceDay> = {}): ServiceDay {
   };
 }
 
-function day(n: number, allocator: Partial<ServiceDay> = {}, explainer: Partial<ServiceDay> = {}): AiDay {
-  return { date: `2026-10-${String(n).padStart(2, "0")}`, services: { allocator: service(allocator), explainer: service(explainer), voice: service(), receipt: service(), chat: service() } };
+function day(n: number, explainer: Partial<ServiceDay> = {}): AiDay {
+  return { date: `2026-10-${String(n).padStart(2, "0")}`, services: { explainer: service(explainer), voice: service(), receipt: service(), chat: service() } };
 }
 
 function usage(days: AiDay[], over: Partial<AiUsage> = {}): AiUsage {
@@ -38,14 +38,11 @@ function usage(days: AiDay[], over: Partial<AiUsage> = {}): AiUsage {
     days,
     monthToDate: { month: "2026-10", estCostMicros: 2_500_000, uncostedCalls: 0, limitMicros: 10_000_000 },
     dailyCapPerHome: 3,
-    allocatorShare: { llm: 6, baseline: 2 },
     explanationShare: {
       llm: 9,
       template: 3,
       templateReasons: { rejected_by_referee: 0, invalid_response: 0, timeout: 1, error: 0, skipped_cap: 0, skipped_budget: 0, partial: 0, notAsked: 2 },
     },
-    topViolationKinds: [{ kind: "over_energy", count: 4 }, { kind: "brand_new_kind", count: 1 }],
-    topFallbackReasons: [{ reason: "llm_timeout", count: 2 }],
     ...over,
   };
 }
@@ -84,9 +81,7 @@ describe("AiPage", () => {
       "Key numbers",
       "Cost this month (estimated)",
       "Calls per day",
-      "Who planned the day",
       "Who wrote the explanation",
-      "Why the referee said no",
     ]);
     expect(text()).toContain("Up to 3 model calls per Home per day");
     expect(text()).toContain("75%");
@@ -180,13 +175,9 @@ describe("AiPage", () => {
     expect(container().querySelector("[data-month-bar]")).toBeNull();
   });
 
-  it("shows the raw id with a gloss, and the raw id alone for an unknown one", async () => {
+  it("labels why the template was used", async () => {
     get.mockResolvedValue({ status: 200, data: usage(week()) });
     await render(page());
-    expect(text()).toContain("over_energy");
-    expect(text()).toContain("a Resident was given more than their energy");
-    expect(text()).toContain("brand_new_kind");
-    expect(text()).toContain("llm_timeout");
     expect(text()).toContain("cap reached");
     expect(text()).toContain("not asked (rest day or LLM off)");
   });
@@ -215,7 +206,7 @@ describe("AiPage", () => {
     await render(page());
     expect(text()).toContain("Chat (answers questions about Finances)");
     expect(text()).not.toContain("No model calls in this range");
-    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(5);
+    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(4);
     expect(text()).toContain("$0.02");
   });
 
@@ -223,7 +214,7 @@ describe("AiPage", () => {
     get.mockReturnValue(new Promise(() => {}));
     await render(page());
     expect(container().querySelector('[role="status"]')).not.toBeNull();
-    expect(container().querySelectorAll("tbody tr")).toHaveLength(35);
+    expect(container().querySelectorAll("tbody tr")).toHaveLength(28);
   });
 
   it("shows an error with a Retry that refetches", async () => {
@@ -250,30 +241,28 @@ describe("AiPage", () => {
 
 describe("AiPage headline", () => {
   const busy = (n: number) =>
-    day(n, { outcomes: { ...service().outcomes, accepted: 3, rejected_by_referee: 1, timeout: 1 }, estCostMicros: 40_000 }, { outcomes: { ...service().outcomes, accepted: 2 }, estCostMicros: 5_000 });
+    day(n, { outcomes: { ...service().outcomes, accepted: 6, timeout: 1 }, estCostMicros: 5_000 });
   const previous = (): AiUsage["previous"] => ({
     from: "2026-09-24",
     to: "2026-09-30",
-    services: { allocator: service({ outcomes: { ...service().outcomes, accepted: 70 } }), explainer: service(), voice: service(), receipt: service(), chat: service() },
-    allocatorShare: { llm: 0, baseline: 0 },
+    services: { explainer: service({ outcomes: { ...service().outcomes, accepted: 70 } }), voice: service(), receipt: service(), chat: service() },
     explanationShare: { llm: 0, template: 0, templateReasons: { rejected_by_referee: 0, invalid_response: 0, timeout: 0, error: 0, skipped_cap: 0, skipped_budget: 0, partial: 0, notAsked: 0 } },
   });
   const tile = (name: string) => container().querySelector<HTMLElement>(`[data-headline="${name}"]`)!;
   const month = (estCostMicros: number, limitMicros: number | null) => ({ month: "2026-10", estCostMicros, uncostedCalls: 0, limitMicros });
 
-  it("shows the five key numbers above the tables, each with a sparkline and a text alternative", async () => {
+  it("shows the four key numbers above the tables, each with a sparkline and a text alternative", async () => {
     get.mockResolvedValue({ status: 200, data: usage(week(busy)) });
     await render(page());
     const names = [...container().querySelectorAll("[data-headline]")].map((t) => t.getAttribute("data-headline"));
-    expect(names).toEqual(["calls", "failure", "referee", "cost", "month"]);
+    expect(names).toEqual(["calls", "failure", "cost", "month"]);
     expect(container().querySelector("h2")!.textContent).toBe("Key numbers");
     expect(tile("month").compareDocumentPosition(container().querySelector("table")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(tile("calls").textContent).toContain("49");
     expect(tile("calls").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Total LLM calls, per day, last 7 days: 7 to 7, highest 7");
     expect(tile("failure").textContent).toContain("14%");
     expect(tile("failure").querySelectorAll('[role="img"]')).toHaveLength(1);
-    expect(tile("referee").querySelectorAll('[role="img"]')).toHaveLength(1);
-    expect(tile("cost").querySelectorAll('[role="img"]')).toHaveLength(2);
+    expect(tile("cost").querySelectorAll('[role="img"]')).toHaveLength(1);
   });
 
   it("shows the change against the previous range for calls and a rate", async () => {
@@ -292,23 +281,6 @@ describe("AiPage headline", () => {
     expect(tile("calls").textContent).toContain("49");
   });
 
-  it("badges a referee rejection rate of 20% as elevated, in text and with an icon", async () => {
-    get.mockResolvedValue({ status: 200, data: usage(week(busy)) });
-    await render(page());
-    expect(tile("referee").textContent).toContain("20%");
-    expect(tile("referee").textContent).toContain("Rejections elevated");
-    expect(tile("referee").querySelector("svg[aria-hidden]")).not.toBeNull();
-  });
-
-  it("says not enough data below the minimum sample of allocator calls", async () => {
-    get.mockResolvedValue({
-      status: 200,
-      data: usage(week((n) => (n === 1 ? day(n, { outcomes: { ...service().outcomes, rejected_by_referee: 5 } }) : day(n)))),
-    });
-    await render(page());
-    expect(tile("referee").textContent).toContain("Not enough data");
-  });
-
   it("badges month to date at 110% as over the limit", async () => {
     get.mockResolvedValue({ status: 200, data: usage(week(), { monthToDate: month(11_000_000, 10_000_000) }) });
     await render(page());
@@ -323,15 +295,14 @@ describe("AiPage headline", () => {
     expect(tile("month").textContent).not.toContain("vs previous");
   });
 
-  it("shows allocator and explainer cost as separate figures with a lower-bound note", async () => {
+  it("shows the explainer cost with a lower-bound note", async () => {
     get.mockResolvedValue({
       status: 200,
-      data: usage(week((n) => (n === 1 ? day(n, { estCostMicros: 40_000, uncostedCalls: 2 }, { estCostMicros: 5_000 }) : day(n)))),
+      data: usage(week((n) => (n === 1 ? day(n, { estCostMicros: 5_000, uncostedCalls: 2 }) : day(n)))),
     });
     await render(page());
     const cost = tile("cost").textContent!;
-    expect(cost).toContain("Allocator");
-    expect(cost).toContain("$0.04");
+    expect(cost).not.toContain("Allocator");
     expect(cost).toContain("Explainer");
     expect(cost).toContain("$0.0050");
     expect(cost).toContain("+2 calls without a price");
@@ -343,7 +314,7 @@ describe("AiPage headline", () => {
     const button = [...container().querySelectorAll("button")].find((b) => b.getAttribute("aria-expanded") !== null)!;
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(container().querySelector("[data-collapsible-region]")!.hasAttribute("hidden")).toBe(true);
-    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(5);
+    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(4);
   });
 
   it("updates the figures when the range changes", async () => {
@@ -363,6 +334,6 @@ describe("AiPage headline", () => {
   it("shows the headline skeleton while loading", async () => {
     get.mockReturnValue(new Promise(() => {}));
     await render(page());
-    expect(container().querySelectorAll("[data-headline-skeleton]").length).toBe(5);
+    expect(container().querySelectorAll("[data-headline-skeleton]").length).toBe(4);
   });
 });

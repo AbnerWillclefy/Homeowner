@@ -190,8 +190,7 @@ type Result struct {
 	Pool    []PoolEntry
 }
 
-// Allocator proposes a Day Plan. Baseline is one; the LLM allocator will be
-// another behind the same interface.
+// Allocator proposes a Day Plan. Baseline is the one the app runs.
 type Allocator interface {
 	// Name goes in the run record of every plan this Allocator makes.
 	Name() string

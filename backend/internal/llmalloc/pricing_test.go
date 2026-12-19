@@ -62,12 +62,13 @@ func TestTheCostRoundsHalfUp(t *testing.T) {
 // A single call is bounded by its request's max tokens, and the context window
 // bounds the input; the arithmetic must fit int64 for every table entry.
 func TestNoPriceInTheTableCanOverflowAtTheLargestCall(t *testing.T) {
+	const maxOutputTokens = 8192   // the largest MaxTokens any caller asks for (receiptMaxTokens)
 	const largestInput = 2_000_000 // far above any context window
 	for model, p := range llmalloc.Prices {
 		if p.InputMicroUSDPerMTok <= 0 || p.OutputMicroUSDPerMTok <= 0 {
 			t.Errorf("%s: prices must be positive: %+v", model, p)
 		}
-		if p.InputMicroUSDPerMTok > math.MaxInt64/largestInput || p.OutputMicroUSDPerMTok > math.MaxInt64/llmalloc.MaxTokensCap {
+		if p.InputMicroUSDPerMTok > math.MaxInt64/largestInput || p.OutputMicroUSDPerMTok > math.MaxInt64/maxOutputTokens {
 			t.Errorf("%s: tokens * price can overflow int64", model)
 		}
 	}

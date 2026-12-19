@@ -3,7 +3,6 @@ package dayplan_test
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -59,7 +58,7 @@ func TestAnAcceptedExplanationIsRecordedWithEveryItemKept(t *testing.T) {
 		t.Fatalf("event = %+v", e)
 	}
 	wantItems(t, e, 2, n32(2))
-	// Fields, as for the allocator rows.
+	// Fields, as for every row.
 	var runID string
 	if err := h.app.DB.QueryRow(context.Background(), `SELECT id FROM allocation_runs`).Scan(&runID); err != nil {
 		t.Fatal(err)
@@ -122,7 +121,7 @@ func TestEachFailedExplanationCallIsRecordedWithItsOutcome(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			h := newExHome(t)
-			h.app.UseLLM(llmalloc.New(h.alloc), 3, 50*time.Millisecond)
+			h.app.UseLLM(3, 50*time.Millisecond)
 			tc.set(h.expl)
 
 			h.app.RunAllocation(t)
@@ -138,7 +137,11 @@ func TestEachFailedExplanationCallIsRecordedWithItsOutcome(t *testing.T) {
 func TestAnExplanationOverTheCapIsRecordedAsSkippedCap(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
-	h.app.UseLLM(llmalloc.New(h.alloc), 1, time.Second) // the allocator takes the only slot
+	h.app.UseLLM(1, time.Second)
+	if _, err := h.app.DB.Exec(context.Background(), `INSERT INTO llm_calls (home_id, call_date, calls) VALUES ($1, '2026-03-02', 1)`,
+		homeIDOf(t, h.a)); err != nil {
+		t.Fatal(err)
+	}
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 
 	h.app.RunAllocation(t)
@@ -229,7 +232,7 @@ func TestNoExplainerEventWhenThereIsNoResidentToExplain(t *testing.T) {
 		app := apitest.Start(t)
 		c := apitest.HomeWithResident(t, app, "a@example.com")
 		apitest.SetBaseline(t, c, map[string]any{"monday": 4})
-		app.UseLLM(llmalloc.New(llmalloc.NewFakeClient()), 3, time.Second)
+		app.UseLLM(3, time.Second)
 		app.UseExplainer(llmalloc.NewExplainer(llmalloc.NewFakeClient()), 0)
 		app.Clock.Set(apitest.MondayAt(7))
 		app.RunAllocation(t)
@@ -258,24 +261,5 @@ func TestAFailingExplainerEventInsertNeverFailsTheTick(t *testing.T) {
 	}
 	if strings.Contains(h.app.Logs.String(), "explanations panicked") {
 		t.Error("the record path panicked")
-	}
-}
-
-func TestAnExplainerRowIsLeftBesideTheAllocatorRow(t *testing.T) {
-	t.Parallel()
-	h := newExHome(t)
-	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
-	h.app.RunAllocation(t)
-
-	var services []string
-	for _, e := range events(t, h.app) {
-		services = append(services, e.service)
-		if e.service == "allocator" && (e.itemsSent != nil || e.itemsAccepted != nil) {
-			t.Errorf("allocator row has items: %+v", e)
-		}
-	}
-	slices.Sort(services)
-	if !slices.Equal(services, []string{"allocator", "explainer"}) {
-		t.Errorf("services = %v", services)
 	}
 }

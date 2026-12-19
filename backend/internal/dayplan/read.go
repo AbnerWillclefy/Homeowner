@@ -120,8 +120,8 @@ type View struct {
 	// Allocator names who made the plan; empty before the day is planned.
 	Allocator string `json:"allocator"`
 	// FallbackReason is why the baseline planned instead of the LLM allocator,
-	// one of the fallbackReason ids; absent when there was no fallback and
-	// before the day is planned.
+	// on a run made before that allocator was removed; absent on every newer
+	// run and before the day is planned.
 	FallbackReason string `json:"fallbackReason,omitempty"`
 	// Energy is the caller's Energy the plan was made with; null before the
 	// plan, and 0 when they have no Baseline for the weekday.

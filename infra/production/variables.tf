@@ -37,8 +37,8 @@ variable "vapid_public_key" {
   default     = ""
 }
 
-variable "llm_allocator_enabled" {
-  description = "Let the daily Allocation ask the LLM allocator first (TF_VAR_llm_allocator_enabled, from the LLM_ALLOCATOR_ENABLED repository variable). Needs the anthropic-api-key SSM parameter; see infra/README.md."
+variable "llm_explainer_enabled" {
+  description = "Let the daily Allocation have the LLM write the Day Plan explanations, and the finance job categorize with it (TF_VAR_llm_explainer_enabled, from the LLM_EXPLAINER_ENABLED repository variable). Needs the anthropic-api-key SSM parameter; see infra/README.md."
   type        = bool
   default     = false
 }

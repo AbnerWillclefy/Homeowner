@@ -1,29 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  costDelta,
-  costPerLlmRun,
   explanationShare,
-  fallbackShare,
   hasEnoughData,
   hasWorthData,
   ratioSeries,
-  refereeRate,
   sampledRateDelta,
   seriesLabel,
 } from "./headline";
-import type { WorthCounts, WorthReliability } from "./worth";
+import type { WorthCounts } from "./worth";
 
 const zeroArm = { proposed: 0, completed: 0, refused: 0 };
 
-function reliability(over: Partial<WorthReliability> = {}): WorthReliability {
-  return { runsLlm: 0, runsFallback: 0, runsLlmNotAsked: 0, allocatorCalls: 0, refereeRejected: 0, ...over };
-}
-
 function counts(over: Partial<WorthCounts> = {}): WorthCounts {
   return {
-    outcome: { llm: zeroArm, baseline: zeroArm },
-    reliability: reliability(),
-    cost: { allocatorCostMicros: 0, uncostedCalls: 0 },
+    outcome: zeroArm,
     explanations: { llm: 0, template: 0 },
     ...over,
   };
@@ -37,43 +27,6 @@ describe("hasEnoughData", () => {
 
   it("is not enough data with nothing proposed", () => {
     expect(hasEnoughData(zeroArm)).toBe(false);
-  });
-});
-
-describe("fallbackShare", () => {
-  it("is fallbacks over LLM-planned plus fallen back, and leaves out the runs where the LLM was not asked", () => {
-    expect(fallbackShare(reliability({ runsLlm: 6, runsFallback: 2, runsLlmNotAsked: 50 }))).toEqual({ part: 2, whole: 8 });
-  });
-});
-
-describe("refereeRate", () => {
-  it("is rejections over allocator calls", () => {
-    expect(refereeRate(reliability({ refereeRejected: 3, allocatorCalls: 12 }))).toEqual({ part: 3, whole: 12 });
-  });
-});
-
-describe("costPerLlmRun", () => {
-  it("divides the allocator cost by the LLM-planned runs", () => {
-    expect(costPerLlmRun(counts({ cost: { allocatorCostMicros: 9000, uncostedCalls: 0 }, reliability: reliability({ runsLlm: 3 }) }))).toBe(3000);
-  });
-
-  it("is null (n/a) when no run was planned by the LLM", () => {
-    expect(costPerLlmRun(counts({ cost: { allocatorCostMicros: 9000, uncostedCalls: 0 } }))).toBeNull();
-  });
-});
-
-describe("costDelta", () => {
-  const withRuns = (runsLlm: number, allocatorCostMicros: number) =>
-    counts({ cost: { allocatorCostMicros, uncostedCalls: 0 }, reliability: reliability({ runsLlm }) });
-
-  it("compares the cost per run of two windows with enough runs", () => {
-    expect(costDelta(withRuns(20, 400_000), withRuns(20, 200_000))).toEqual({ type: "percent", change: 100 });
-  });
-
-  it("is none without a previous window or with fewer than 20 runs in either", () => {
-    expect(costDelta(withRuns(20, 400_000), undefined)).toEqual({ type: "none" });
-    expect(costDelta(withRuns(1, 400_000), withRuns(40, 200_000))).toEqual({ type: "none" });
-    expect(costDelta(withRuns(40, 400_000), withRuns(19, 200_000))).toEqual({ type: "none" });
   });
 });
 
@@ -115,7 +68,7 @@ describe("hasWorthData", () => {
   it("is false for all zeros and true as soon as anything was counted", () => {
     expect(hasWorthData(counts())).toBe(false);
     expect(hasWorthData(counts({ explanations: { llm: 1, template: 0 } }))).toBe(true);
-    expect(hasWorthData(counts({ reliability: reliability({ runsLlmNotAsked: 2 }) }))).toBe(true);
+    expect(hasWorthData(counts({ outcome: { proposed: 1, completed: 0, refused: 0 } }))).toBe(true);
   });
 });
 

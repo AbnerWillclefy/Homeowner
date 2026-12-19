@@ -13,8 +13,9 @@ import (
 // migration 0022; the source of truth is package dayplan's event outcomes).
 const (
 	eventAccepted = "accepted"
-	// The llm_call_events.service values.
-	serviceAllocator = "allocator"
+	// The llm_call_events.service values. Old 'allocator' rows stay in the table
+	// as history: the report queries skip them, and only the month-to-date
+	// cost, which is the bill, still sums them.
 	serviceExplainer = "explainer"
 	// serviceCategorizer rows come from the finance sync (migration 0027).
 	serviceCategorizer = "categorizer"
@@ -27,11 +28,6 @@ const (
 	// outcomePlanned is the allocation_runs.outcome of a run that made a Day
 	// Plan (dayplan.Planned).
 	outcomePlanned = "planned"
-	// allocatorLLM is the allocation_runs.allocator the LLM allocator records
-	// (llmalloc.Allocator.Name).
-	allocatorLLM = "llm"
-	// topN bounds the violation-kind and fallback-reason lists.
-	topN = 10
 )
 
 // AI is what the store reads for GET /admin/ai.
@@ -41,24 +37,20 @@ type AI struct {
 	// MonthEstCostMicros and MonthUncostedCalls cover the UTC calendar month.
 	MonthEstCostMicros int64
 	MonthUncostedCalls int
-	Allocator          AllocatorShare
 	Explanation        ExplanationShare
-	Kinds              []KindCount
-	Reasons            []ReasonCount
 	Previous           AITotals
 }
 
 // AITotals is the range totals of one window.
 type AITotals struct {
 	Services    AIServices
-	Allocator   AllocatorShare
 	Explanation ExplanationShare
 }
 
 // AI reads the LLM report for the current window and the UTC calendar month of
 // now, and the totals of the previous window, in one read-only transaction.
-// The previous window has no top lists and no month to date: lists are not
-// totals, and the month is a calendar month, not a range.
+// The previous window has no month to date: the month is a calendar month,
+// not a range.
 func (s *Store) AI(ctx context.Context, cur, prev window, now time.Time, log *slog.Logger) (AI, error) {
 	out := AI{Days: map[string]AIServices{}}
 	from, to := cur.From, cur.To
@@ -70,30 +62,14 @@ func (s *Store) AI(ctx context.Context, cur, prev window, now time.Time, log *sl
 		if out.MonthEstCostMicros, out.MonthUncostedCalls, err = readMonth(ctx, tx, now); err != nil {
 			return err
 		}
-		if out.Allocator, out.Explanation, err = readShares(ctx, tx, cur, log.With("window", "current")); err != nil {
+		if out.Explanation, err = readExplanationShare(ctx, tx, cur.From, cur.To, log.With("window", "current")); err != nil {
 			return fmt.Errorf("current: %w", err)
 		}
 		if out.Previous.Services, err = readServiceRange(ctx, tx, prev); err != nil {
 			return fmt.Errorf("previous: %w", err)
 		}
-		if out.Previous.Allocator, out.Previous.Explanation, err = readShares(ctx, tx, prev, log.With("window", "previous")); err != nil {
+		if out.Previous.Explanation, err = readExplanationShare(ctx, tx, prev.From, prev.To, log.With("window", "previous")); err != nil {
 			return fmt.Errorf("previous: %w", err)
-		}
-		kinds, err := readCounts(ctx, tx, "violation kinds", violationKindsSQL, from, to, topN)
-		if err != nil {
-			return err
-		}
-		out.Kinds = make([]KindCount, len(kinds))
-		for i, k := range kinds {
-			out.Kinds[i] = KindCount{Kind: k.Key, Count: k.Count}
-		}
-		reasons, err := readCounts(ctx, tx, "fallback reasons", fallbackReasonsSQL, from, to, topN)
-		if err != nil {
-			return err
-		}
-		out.Reasons = make([]ReasonCount, len(reasons))
-		for i, r := range reasons {
-			out.Reasons[i] = ReasonCount{Reason: r.Key, Count: r.Count}
 		}
 		return nil
 	})
@@ -108,25 +84,6 @@ func readMonth(ctx context.Context, tx pgx.Tx, now time.Time) (costMicros int64,
 		return 0, 0, fmt.Errorf("month to date: %w", err)
 	}
 	return costMicros, uncosted, nil
-}
-
-// readShares reads the allocator and explanation shares of one window.
-func readShares(ctx context.Context, tx pgx.Tx, w window, log *slog.Logger) (AllocatorShare, ExplanationShare, error) {
-	allocator, err := readAllocatorShare(ctx, tx, w)
-	if err != nil {
-		return allocator, ExplanationShare{}, err
-	}
-	explanation, err := readExplanationShare(ctx, tx, w.From, w.To, log)
-	return allocator, explanation, err
-}
-
-func readAllocatorShare(ctx context.Context, tx pgx.Tx, w window) (AllocatorShare, error) {
-	var s AllocatorShare
-	if err := tx.QueryRow(ctx, allocatorShareSQL, w.From, w.To, outcomePlanned, allocatorLLM).Scan(
-		&s.LLM, &s.Baseline); err != nil {
-		return s, fmt.Errorf("allocator share: %w", err)
-	}
-	return s, nil
 }
 
 func readServiceDays(ctx context.Context, tx pgx.Tx, from, to string, into map[string]AIServices) error {
@@ -183,8 +140,6 @@ func (d *ServiceDay) dest() []any {
 
 func (s *AIServices) set(service string, d ServiceDay) error {
 	switch service {
-	case serviceAllocator:
-		s.Allocator = d
 	case serviceExplainer:
 		s.Explainer = d
 	case serviceCategorizer:
@@ -264,30 +219,6 @@ func readExplanationShare(ctx context.Context, tx pgx.Tx, from, to string, log *
 	return s, nil
 }
 
-// keyCount is one (key, count) row of a top-N list.
-type keyCount struct {
-	Key   string
-	Count int
-}
-
-// readCounts reads (key, count) pairs, most frequent first, ties by key.
-func readCounts(ctx context.Context, tx pgx.Tx, what, sql, from, to string, limit int) ([]keyCount, error) {
-	rows, err := tx.Query(ctx, sql, from, to, limit)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", what, err)
-	}
-	defer rows.Close()
-	var out []keyCount
-	for rows.Next() {
-		var k keyCount
-		if err := rows.Scan(&k.Key, &k.Count); err != nil {
-			return nil, fmt.Errorf("%s: %w", what, err)
-		}
-		out = append(out, k)
-	}
-	return out, rows.Err()
-}
-
 // serviceDaysSQL: one row per (local date, service) with events in $1..$2.
 // percentile_cont and max ignore NULL latencies, so skips do not drag the
 // median to 0, and a group with no call has a NULL median. A "call" is a row
@@ -309,7 +240,7 @@ SELECT local_date::text, service,
        coalesce(sum(est_cost_micros), 0)::bigint,
        count(*) FILTER (WHERE latency_ms IS NOT NULL AND est_cost_micros IS NULL)::int
   FROM llm_call_events
- WHERE local_date BETWEEN $1::text::date AND $2::text::date
+ WHERE service <> 'allocator' AND local_date BETWEEN $1::text::date AND $2::text::date
  GROUP BY local_date, service`
 
 // serviceRangeSQL is serviceDaysSQL over the whole range: one row per service,
@@ -331,7 +262,7 @@ SELECT service,
        coalesce(sum(est_cost_micros), 0)::bigint,
        count(*) FILTER (WHERE latency_ms IS NOT NULL AND est_cost_micros IS NULL)::int
   FROM llm_call_events
- WHERE local_date BETWEEN $1::text::date AND $2::text::date
+ WHERE service <> 'allocator' AND local_date BETWEEN $1::text::date AND $2::text::date
  GROUP BY service`
 
 // monthSQL: $1 and $2 are the UTC month's first instant and the next month's.
@@ -340,14 +271,6 @@ SELECT coalesce(sum(est_cost_micros), 0)::bigint,
        count(*) FILTER (WHERE latency_ms IS NOT NULL AND est_cost_micros IS NULL)::int
   FROM llm_call_events
  WHERE created_at >= $1 AND created_at < $2`
-
-// allocatorShareSQL: planned runs by plan_date; $3 is the planned outcome and
-// $4 the LLM allocator's name.
-const allocatorShareSQL = `
-SELECT count(*) FILTER (WHERE allocator = $4)::int,
-       count(*) FILTER (WHERE allocator <> $4)::int
-  FROM allocation_runs
- WHERE plan_date BETWEEN $1::text::date AND $2::text::date AND outcome = $3`
 
 // explanationShareSQL: the stored LLM texts of planned runs in range, and the
 // distinct (run, Resident) pairs holding an assignment in those runs.
@@ -369,17 +292,3 @@ SELECT outcome,
   FROM llm_call_events
  WHERE service = 'explainer' AND local_date BETWEEN $1::text::date AND $2::text::date
  GROUP BY outcome`
-
-// violationKindsSQL: $3 is the list length. Each row of the allocator holds a
-// distinct set of kinds, so a count is the number of calls that reported it.
-const violationKindsSQL = `
-SELECT k, count(*)::int
-  FROM llm_call_events, unnest(violation_kinds) AS k
- WHERE service = 'allocator' AND local_date BETWEEN $1::text::date AND $2::text::date
- GROUP BY k ORDER BY 2 DESC, 1 LIMIT $3`
-
-const fallbackReasonsSQL = `
-SELECT fallback_reason, count(*)::int
-  FROM allocation_runs
- WHERE fallback_reason IS NOT NULL AND plan_date BETWEEN $1::text::date AND $2::text::date
- GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT $3`

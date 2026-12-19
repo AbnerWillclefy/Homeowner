@@ -63,7 +63,7 @@ func TestOverviewLeaksNoPersonalData(t *testing.T) {
 	keys := map[string]bool{}
 	walk(decoded, func(k string) { keys[k] = true }, func(string) {})
 	for _, k := range []string{"range", "from", "to", "totals", "users", "homes", "residents", "chores", "active",
-		"days", "date", "runs", "rejected", "fallbacks", "checkins", "completions", "refuses", "takes",
+		"days", "date", "runs", "rejected", "checkins", "completions", "refuses", "takes",
 		"pushes", "delivered", "failed", "gone", "unknown", "previous"} {
 		if !keys[k] {
 			t.Errorf("response lacks the key %q", k)

@@ -9,9 +9,9 @@ import { useAiUsage, type AiDay, type AiUsage, type MonthToDate, type ServiceDay
 import { Headline } from "./Headline";
 import { callsOf } from "./headline";
 import { formatLatency, formatMicros, formatPercent, formatTokens } from "../../shared/format";
-import { FALLBACK_GLOSSES, TEMPLATE_REASON_LABELS, VIOLATION_GLOSSES } from "./glosses";
+import { TEMPLATE_REASON_LABELS } from "./glosses";
 
-type Service = "allocator" | "explainer" | "voice" | "receipt" | "chat";
+type Service = "explainer" | "voice" | "receipt" | "chat";
 
 const SECTION = "mb-3 text-base font-semibold";
 
@@ -49,7 +49,6 @@ function columnsFor(service: Service): DataColumn<AiDay>[] {
 }
 
 const SERVICES: { service: Service; title: string }[] = [
-  { service: "allocator", title: "Allocator (plans the day)" },
   { service: "explainer", title: "Explainer (writes the explanations)" },
   { service: "voice", title: "Voice (interprets spoken commands)" },
   { service: "receipt", title: "Receipt (reads a photographed receipt)" },
@@ -81,7 +80,7 @@ export function AiPage() {
         <div role="status">
           <p className="text-sm text-muted">Loading the AI usage…</p>
           <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 5 }, (_, i) => (
+            {Array.from({ length: 4 }, (_, i) => (
               <div key={i} data-headline-skeleton="" className="h-32 rounded-card border border-border/50 bg-surface-raised motion-safe:animate-pulse" />
             ))}
           </div>
@@ -99,7 +98,7 @@ export function AiPage() {
 }
 
 function Loaded({ usage, days }: { usage: AiUsage; days: number }) {
-  const { allocatorShare, explanationShare } = usage;
+  const { explanationShare } = usage;
   const anyUncosted = usage.days.some((d) => SERVICES.some(({ service }) => d.services[service].uncostedCalls > 0));
   return (
     <>
@@ -143,20 +142,6 @@ function Loaded({ usage, days }: { usage: AiUsage; days: number }) {
       </section>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <section aria-labelledby="planned">
-          <h2 id="planned" className={SECTION}>
-            Who planned the day
-          </h2>
-          <ShareTable
-            caption="Planned runs in this range, by who planned them"
-            rowHeader="Planner"
-            parts={[
-              { id: "llm", label: "LLM", count: allocatorShare.llm },
-              { id: "baseline", label: "Baseline allocator", count: allocatorShare.baseline },
-            ]}
-          />
-        </section>
-
         <section aria-labelledby="explained">
           <h2 id="explained" className={SECTION}>
             Who wrote the explanation
@@ -184,15 +169,6 @@ function Loaded({ usage, days }: { usage: AiUsage; days: number }) {
           <p className="text-sm text-muted">The template count is approximate: Assignments change after planning.</p>
         </section>
 
-        <section aria-labelledby="referee" className="lg:col-span-2">
-          <h2 id="referee" className={SECTION}>
-            Why the referee said no
-          </h2>
-          <div className="grid gap-8 md:grid-cols-2">
-            <IdTable caption="Top violation kinds" head="Kind" rows={usage.topViolationKinds.map((k) => ({ id: k.kind, count: k.count }))} glosses={VIOLATION_GLOSSES} />
-            <IdTable caption="Top fallback reasons" head="Reason" rows={usage.topFallbackReasons.map((r) => ({ id: r.reason, count: r.count }))} glosses={FALLBACK_GLOSSES} />
-          </div>
-        </section>
       </div>
     </>
   );
@@ -217,29 +193,6 @@ function ShareTable({ caption, rowHeader, parts }: { caption: string; rowHeader:
       rowHeader={rowHeader}
       columns={shareColumns}
       rows={parts.map((p) => ({ id: p.id, label: p.label, data: { count: p.count, whole } }))}
-    />
-  );
-}
-
-const countColumn: DataColumn<number>[] = [{ key: "count", label: "Count", value: (n) => n }];
-
-function IdTable({ caption, head, rows, glosses }: { caption: string; head: string; rows: { id: string; count: number }[]; glosses: Record<string, string> }) {
-  return (
-    <DataTable
-      caption={caption}
-      rowHeader={head}
-      columns={countColumn}
-      empty="None in this range"
-      rows={rows.map((row) => ({
-        id: row.id,
-        label: (
-          <>
-            <code>{row.id}</code>
-            {Object.hasOwn(glosses, row.id) && <span className="block text-sm text-muted">{glosses[row.id]}</span>}
-          </>
-        ),
-        data: row.count,
-      }))}
     />
   );
 }

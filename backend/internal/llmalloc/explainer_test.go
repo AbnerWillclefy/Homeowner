@@ -272,3 +272,17 @@ func TestTheExplanationSystemPromptIsFactsOnly(t *testing.T) {
 		}
 	}
 }
+
+func collectKeys(v any, into map[string]bool) {
+	switch v := v.(type) {
+	case map[string]any:
+		for k, child := range v {
+			into[k] = true
+			collectKeys(child, into)
+		}
+	case []any:
+		for _, child := range v {
+			collectKeys(child, into)
+		}
+	}
+}

@@ -28,7 +28,7 @@ export interface ServiceDay {
 export interface AiDay {
   /** YYYY-MM-DD */
   date: string;
-  services: { allocator: ServiceDay; explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay };
+  services: { explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay };
 }
 
 export interface MonthToDate {
@@ -55,8 +55,7 @@ export interface TemplateReasons {
 export interface AiPrevious {
   from: string;
   to: string;
-  services: { allocator: ServiceDay; explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay };
-  allocatorShare: { llm: number; baseline: number };
+  services: { explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay };
   explanationShare: { llm: number; template: number; templateReasons: TemplateReasons };
 }
 
@@ -68,10 +67,7 @@ export interface AiUsage {
   days: AiDay[];
   monthToDate: MonthToDate;
   dailyCapPerHome: number;
-  allocatorShare: { llm: number; baseline: number };
   explanationShare: { llm: number; template: number; templateReasons: TemplateReasons };
-  topViolationKinds: { kind: string; count: number }[];
-  topFallbackReasons: { reason: string; count: number }[];
   /** Optional: an older API build leaves it out, and the page then shows no delta. */
   previous?: AiPrevious;
 }

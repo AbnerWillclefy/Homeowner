@@ -30,7 +30,6 @@ export interface OverviewDay {
   date: string;
   runs: number;
   rejected: number;
-  fallbacks: number;
   checkins: number;
   completions: number;
   /** A lower bound: a refused Task that is later taken leaves the count. */
