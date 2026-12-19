@@ -68,7 +68,7 @@ Between Residents, Preference and turn-taking still choose, as before.
 
 - Fewer moving parts and no allocator spend. The referee stays, so the rules 0004 required still hold on every plan.
 - **Ratchet-down.** When Energy follows what was done, a quiet week lowers the next weeks' plans, and a smaller plan can lead to less done. Two bounds hold it: the floor always lets one Task be proposed today, and the Baseline caps Energy from above, so learned Energy never asks for more than the Resident said is usual. The Baseline is also the fallback when there is no history.
-- A rescue day is the one case a Resident gets a plan above their Energy. It is bounded to one Task, alone, on their best day of the week.
+- A rescue day is the one case a Resident gets a plan above their Energy. It is bounded to one Task, alone, on their best day of the next seven, or on the first eligible day once the Task is 17 days overdue.
 - The rescue day is not in the API, because it is not stored. The pool can say a Task waits for a better day, not which day.
 - Old PWA builds still installed on phones call Accept and the Check-in and get 404s once the routes are removed (#1189). The web changes ship first to keep that window short.
 - The Check-in, Commitment and reminder data are dropped by a contract migration (#1190), and its Down migration cannot bring them back.

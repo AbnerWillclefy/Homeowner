@@ -103,7 +103,7 @@ What an Allocation proposes for one Home on one day. A Resident completes or ref
 _Avoid_: Schedule, Agenda, Daily list
 
 **Rescue day**:
-The day a long-overdue Task is proposed alone to a Resident. A Task overdue by more than 10 days leaves the daily plans and waits in the pool; its rescue day is the day, today or one of the next 6, on which the Resident it would go to has the most learned Energy (for a two-person Task, the day both partners have the most). A Task overdue by 17 days or more goes on its first possible day. On that day it is the Resident's whole Day Plan, even above their Energy; it is a rescue-day Task. The day is worked out afresh each day, never stored ([ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)).
+The day a long-overdue Task is proposed alone to a Resident. A Task overdue by more than 10 days leaves the daily plans and waits in the pool; its rescue day is the day, today or one of the next 6, on which the Resident it would go to has the most learned Energy (for a two-person Task, the day the less energetic partner has the most). A Task overdue by 17 days or more goes on its first possible day. On that day it is the Resident's whole Day Plan, even above their Energy; it is a rescue-day Task. The day is worked out afresh each day, never stored ([ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)).
 _Avoid_: Catch-up day, Overdue day
 
 The Check-in (a daily report of how a Resident felt) and the Commitment (accepting a Task from the Day Plan) were removed by [ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md): Energy is learned from what Residents do, and nothing is Committed.
