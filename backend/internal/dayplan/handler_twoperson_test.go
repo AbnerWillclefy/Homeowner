@@ -170,8 +170,8 @@ func TestATwoPersonTaskAcceptedByAPartnerCanStillBeRefused(t *testing.T) {
 	if rowsFor(t, app) != 0 {
 		t.Fatalf("%d rows, want none: refusing frees both", rowsFor(t, app))
 	}
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 1 {
-		t.Fatalf("%d commitments, want A's kept as history", got)
+	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 0 {
+		t.Fatalf("%d commitments, want none: an undone one would break the Streak", got)
 	}
 }
 

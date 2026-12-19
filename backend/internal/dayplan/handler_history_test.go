@@ -193,3 +193,16 @@ func TestACompletedTasksEffortIsNotRewrittenByALaterRefresh(t *testing.T) {
 		t.Fatalf("done Task's Effort = %d, was %d", got, before)
 	}
 }
+
+func TestAResidentWhoJoinedMidWindowIsNotAveragedAsZeroBeforeJoining(t *testing.T) {
+	t.Parallel()
+	app, cs := historyHome(t, "a@example.com")
+	app.Clock.Set(day(time.February, 18, 9))
+	b := apitest.ExtraResident(t, app, cs[0], "b@example.com")
+	apitest.SetBaseline(t, b, map[string]any{"tuesday": 5})
+	app.Clock.Set(day(time.March, 3, 6))
+	recordOn(t, b, "Dishes", 4, "2026-02-24", apitest.ResidentID(t, b))
+	if got := energyAfterPlan(t, app, b); got != 4 {
+		t.Fatalf("energy = %v, want 4 (the 3 Tuesdays before joining are skipped, not 0)", got)
+	}
+}

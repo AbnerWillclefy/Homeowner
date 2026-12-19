@@ -54,7 +54,7 @@ func loadRun(ctx context.Context, tx pgx.Tx, homeID string, date allocation.Date
 }
 
 // replanRun plans one Resident again inside a planned run, by two rules: it
-// replaces only the Resident's Proposed rows, and it never proposes a refused
+// replaces only the Resident's Proposed rows (not the ones they completed), and it never proposes a refused
 // Task again. The Proposed rows are their one-person rows whose reason is not
 // taken. The rows it keeps (taken, two-person, and the rescue day, which is
 // decided by the Home's plan) cost their Effort off the Energy it may hand out,
@@ -80,11 +80,9 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 		return nil, err
 	}
 	left := st.energy[residentID]
-	for _, t := range st.state.Tasks {
-		if kept[t.ID] {
-			left -= t.Effort
-			given[t.ID] = true
-		}
+	for id, effort := range kept {
+		left -= effort
+		given[id] = true
 	}
 	left = max(left, 0)
 	if rescueDay {
@@ -122,33 +120,36 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 			rs.Pool = append(rs.Pool, e)
 		}
 	}
-	if err := persist(ctx, tx, runID, residentID, res, rs, kept); err != nil {
+	if err := persist(ctx, tx, runID, residentID, date, res, rs, kept); err != nil {
 		return nil, err
 	}
 	return &replanned{assigned: len(res.DayPlan.Assignments), pooled: len(res.Pool)}, nil
 }
 
 // keptRows is the Tasks of the Resident's rows a re-plan leaves as they are:
-// the ones they took, every two-person row, and the rescue day. rescueDay says
-// the Resident holds one.
-func keptRows(ctx context.Context, tx pgx.Tx, runID, residentID string) (kept map[string]bool, rescueDay bool, err error) {
+// the ones they took, every two-person row, the rescue day and the ones they
+// completed, each with its Effort. rescueDay says the Resident holds one.
+func keptRows(ctx context.Context, tx pgx.Tx, runID, residentID string) (kept map[string]int, rescueDay bool, err error) {
 	rows, err := tx.Query(ctx, `
-		SELECT d.task_id, d.reason
+		SELECT d.task_id, d.reason, t.current_effort
 		FROM day_plan_assignments d
 		JOIN tasks t ON t.id = d.task_id
 		JOIN chores c ON c.id = t.chore_id
-		WHERE d.run_id = $1 AND d.resident_id = $2 AND (d.reason IN ($3, $4) OR c.people > 1)`,
+		WHERE d.run_id = $1 AND d.resident_id = $2 AND (d.reason IN ($3, $4) OR c.people > 1 OR t.status = 'done')`,
 		runID, residentID, ReasonTaken, string(allocation.ReasonRescueDay))
 	if err != nil {
 		return nil, false, fmt.Errorf("check in: load kept rows: %w", err)
 	}
-	kept = map[string]bool{}
+	kept = map[string]int{}
 	for rows.Next() {
-		var id, reason string
-		if err := rows.Scan(&id, &reason); err != nil {
+		var (
+			id, reason string
+			effort     int
+		)
+		if err := rows.Scan(&id, &reason, &effort); err != nil {
 			return nil, false, fmt.Errorf("check in: load kept rows: %w", err)
 		}
-		kept[id], rescueDay = true, rescueDay || reason == string(allocation.ReasonRescueDay)
+		kept[id], rescueDay = effort, rescueDay || reason == string(allocation.ReasonRescueDay)
 	}
 	return kept, rescueDay, rows.Err()
 }
@@ -172,7 +173,7 @@ func subState(st allocation.State, residentID string, given map[string]bool) (su
 
 // persist replaces the Resident's rows in the run, but the kept ones, and
 // writes its reasons.
-func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, res allocation.Result, rs reasons, keep map[string]bool) error {
+func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, date allocation.Date, res allocation.Result, rs reasons, keep map[string]int) error {
 	// Never nil: pgx sends a nil slice as NULL, and NOT (x = ANY(NULL)) is NULL,
 	// so nothing would be cleared when keep is empty.
 	kept := append([]string{}, slices.Sorted(maps.Keys(keep))...)
@@ -181,6 +182,14 @@ func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, res alloc
 		WHERE run_id = $1 AND resident_id = $2 AND NOT (task_id = ANY($3::uuid[]))`,
 		runID, residentID, kept); err != nil {
 		return fmt.Errorf("check in: clear assignments: %w", err)
+	}
+	// An old build's Commitment on a dropped Task would read as an undone promise (a Streak break).
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM task_residents tr
+		WHERE tr.resident_id = $1 AND tr.committed_on = $2 AND NOT (tr.task_id = ANY($3::uuid[]))
+		  AND NOT EXISTS (SELECT 1 FROM completions k WHERE k.task_id = tr.task_id)`,
+		residentID, date.Time(), kept); err != nil {
+		return fmt.Errorf("check in: clear commitments: %w", err)
 	}
 	if err := insertAssignments(ctx, tx, runID, res.DayPlan.Assignments); err != nil {
 		return fmt.Errorf("check in: store assignment: %w", err)

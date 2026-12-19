@@ -39,10 +39,13 @@ func TestRefuseReturnsTheTaskToThePoolAndChangesNothingElse(t *testing.T) {
 // a refusal.
 func TestRefuseWorksAfterAnAcceptFromAnOldBuild(t *testing.T) {
 	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
+	app, a, _ := apitest.TwoResidents(t)
 	mine := apitest.MineOf(t, a)
 	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
 	r := apitest.MustAct(t, a, "refuse", mine[0]["id"].(string))
+	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents WHERE task_id = $1`, mine[0]["id"].(string)); got != 0 {
+		t.Fatalf("Commitments left after the refusal = %d, want 0 (an undone one breaks the Streak)", got)
+	}
 	if got := len(apitest.TaskList(t, r.Body["mine"])); got != 1 {
 		t.Fatalf("mine = %d, want 1: %s", got, r.Raw)
 	}

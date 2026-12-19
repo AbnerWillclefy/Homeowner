@@ -192,6 +192,10 @@ func (p *Planner) Refuse(ctx context.Context, homeID, residentID, taskID string,
 		if _, err := a.tx.Exec(ctx, `DELETE FROM day_plan_assignments WHERE run_id = $1 AND task_id = $2`, a.run.id, taskID); err != nil {
 			return fmt.Errorf("refuse: %w", err)
 		}
+		// An old build's Accept left a Commitment: undone, it would read as a Streak break.
+		if _, err := a.tx.Exec(ctx, `DELETE FROM task_residents WHERE task_id = $1 AND committed_on = $2`, taskID, a.date.Time()); err != nil {
+			return fmt.Errorf("refuse: %w", err)
+		}
 		a.run.reasons.refuse(taskID)
 		return writeReasons(ctx, a.tx, a.run.id, a.run.reasons)
 	})
