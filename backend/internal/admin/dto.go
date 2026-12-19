@@ -115,15 +115,16 @@ type AIDay struct {
 	Services AIServices `json:"services"`
 }
 
-// AIServices holds the LLM services: the Allocation job's explainer, voice,
-// the Finances Categorizer, the Pantry's receipt photo reader and the finance
-// chat.
+// AIServices holds the LLM services: the Allocation job's explainer and the
+// weekly insight, voice, the Finances Categorizer, the Pantry's receipt photo
+// reader and the finance chat.
 type AIServices struct {
 	Explainer   ServiceDay `json:"explainer"`
 	Categorizer ServiceDay `json:"categorizer"`
 	Voice       ServiceDay `json:"voice"`
 	Receipt     ServiceDay `json:"receipt"`
 	Chat        ServiceDay `json:"chat"`
+	Insight     ServiceDay `json:"insight"`
 }
 
 // ServiceDay is one service's llm_call_events on one local date.

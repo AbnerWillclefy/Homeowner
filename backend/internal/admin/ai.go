@@ -25,6 +25,9 @@ const (
 	serviceReceipt = "receipt"
 	// serviceChat rows come from the finance chat (migration 0056).
 	serviceChat = "chat"
+	// serviceInsight rows come from the weekly insight step of the Allocation
+	// job (migration 0063).
+	serviceInsight = "insight"
 	// outcomePlanned is the allocation_runs.outcome of a run that made a Day
 	// Plan (dayplan.Planned).
 	outcomePlanned = "planned"
@@ -150,6 +153,8 @@ func (s *AIServices) set(service string, d ServiceDay) error {
 		s.Receipt = d
 	case serviceChat:
 		s.Chat = d
+	case serviceInsight:
+		s.Insight = d
 	default:
 		return fmt.Errorf("unknown service %q", service)
 	}

@@ -27,6 +27,12 @@
 // own amounts, dates and descriptions through read-only tools, with transfers
 // and Manual cards redacted in Go, and stores and logs nothing of the
 // conversation: see ADR 0027.
+//
+// The Insighter (insighter.go) is the weekly insight's exception to the "ids
+// only" rule above: one call per Resident per week shows the model display
+// names, Chore titles and that Resident's own Energy and lasting Restrictions,
+// never a housemate's, an email or an id. What is sent and what never is lives
+// in ADR 0041, and its text is validated in Go before it is stored.
 package llmalloc
 
 import (
