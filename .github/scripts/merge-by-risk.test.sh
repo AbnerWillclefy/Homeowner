@@ -40,7 +40,7 @@ failures=0
 head=abc123
 
 body() { # body <tier>
-  printf '## Why\nx\n## What changes\nx\n## Risk\n**Risk:** %s\nbecause\n### What can go wrong\nx\n## How it was tested\nx\n## How to revert\nx\n' "$1"
+  printf '## Why\nx\n## What changes\nx\n## Risk\n**Risk:** %s\nbecause\n### What can go wrong\nx\n## How it was tested\nx\n## How to revert\nx\n### Diagrams\nNo diagrams: a fixture\n' "$1"
 }
 
 # Defaults: a low-risk agent pull request, all green, clean review, no maintainer review
