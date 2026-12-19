@@ -210,6 +210,8 @@ export const SCREENS: Record<string, Entry> = {
   Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
   MeInsights: none("Not built yet: #1180."),
   NameEdit: at("/me/edit", ["profile"]),
+  Ranking: none("built by #1167"),
+  NicknameEdit: none("built by #1167"),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
