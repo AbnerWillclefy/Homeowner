@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
 )
@@ -49,6 +50,9 @@ type Planner struct {
 	log   *slog.Logger
 	nudge Nudger
 	llm   LLMConfig
+	// insights writes the weekly insights; nil means the step is off.
+	insights      Insights
+	insightBudget time.Duration
 	// nudgeTimeout is the one deadline for all the nudging of a tick.
 	nudgeTimeout time.Duration
 	// tickBudgetCtx makes the LLM budget context of RunDue; a test seam, always context.WithTimeout in production.
@@ -85,6 +89,31 @@ func WithNudger(n Nudger) Option {
 // (default 30 seconds). It exists for tests.
 func WithNudgeTimeout(d time.Duration) Option {
 	return func(p *Planner) { p.nudgeTimeout = d }
+}
+
+// Insights is the weekly insight writer as the Planner sees it, so this package
+// knows nothing of how the model is asked (ADR 0041).
+type Insights interface {
+	// WriteDue writes the insight of each Resident of the Homes who is due one,
+	// asking no more once deadline has passed, and returns the insights it
+	// stored. It logs and swallows its own failures.
+	WriteDue(ctx context.Context, homes []insight.Home, now, deadline time.Time) []insight.Stored
+}
+
+// defaultInsightBudget bounds the insight calls of a whole tick. With the 20
+// second allocator budget, the 15 second explanation budget, this one and the
+// 30 second nudge deadline, the worst tick is 80 seconds, inside the Allocation
+// Lambda's 90 second timeout.
+const defaultInsightBudget = 15 * time.Second
+
+// WithInsights makes RunDue write the weekly insights through i after it has
+// explained the Day Plans and before the pushes, on a budget of its own for all
+// the calls of a tick (zero means the default). Without it the step is off.
+func WithInsights(i Insights, budget time.Duration) Option {
+	if budget == 0 {
+		budget = defaultInsightBudget
+	}
+	return func(p *Planner) { p.insights, p.insightBudget = i, budget }
 }
 
 // Proposer is the LLM allocator as the Planner sees it: like an Allocator, but
@@ -134,13 +163,15 @@ func WithLLM(c LLMConfig) Option {
 }
 
 // defaultLLMBudget bounds the LLM calls of a whole tick. With the 15 second
-// explanation budget and the 30 second nudge deadline after planning, it keeps
-// the tick inside the Allocation Lambda's 90 second timeout.
+// explanation budget, the 15 second insight budget and the 30 second nudge
+// deadline after planning, it keeps the tick inside the Allocation Lambda's 90
+// second timeout.
 const defaultLLMBudget = 20 * time.Second
 
 // defaultExplainBudget bounds the explanation calls of a whole tick. With the
-// allocator's 20 seconds and the 30 second nudge deadline the worst tick is 65
-// seconds, inside the Allocation Lambda's 90 second timeout.
+// allocator's 20 seconds, the 15 second insight budget and the 30 second nudge
+// deadline the worst tick is 80 seconds, inside the Allocation Lambda's 90
+// second timeout.
 const defaultExplainBudget = 15 * time.Second
 
 // New returns a Planner that asks alloc for every proposal.
@@ -158,7 +189,9 @@ type Summary struct {
 }
 
 // RunDue plans every Home whose Allocation time has arrived and that has no
-// run for its local date. A failure for one Home is logged and does not stop
+// run for its local date, has the LLM explain the plans, writes the weekly
+// insights that are due (every Home, planned or not) and then sends the
+// pushes, each step after the one before. A failure for one Home is logged and does not stop
 // the others; the next tick tries it again. The error is only for not being
 // able to find the Homes at all.
 func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
@@ -187,7 +220,10 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 			sum.AlreadyPlanned++
 		}
 	}
-	p.finishPlanned(ctx, planned, now, plannedAndReminders)
+	p.explainHomes(ctx, planned, now)
+	// The insights stored are for the push that announces them (#1177).
+	_ = p.writeInsights(ctx, now)
+	p.nudgePlanned(ctx, planned, now, plannedAndReminders)
 	p.log.Info("allocation tick done", "due", sum.Due, "planned", sum.Planned,
 		"already_planned", sum.AlreadyPlanned, "rejected", sum.Rejected, "failed", sum.Failed)
 	return sum, nil
@@ -214,8 +250,15 @@ const (
 // budget of their own: the plan never waits for them and a slow model cannot
 // eat the nudge deadline. Every Home is planned before any push is attempted,
 // so a slow or failing push service can never delay or fail an Allocation.
+//
+// Weekly insights are not part of it: only the tick writes them, a replan must not.
 func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time, scope nudgeScope) {
 	p.explainHomes(ctx, planned, now)
+	p.nudgePlanned(ctx, planned, now, scope)
+}
+
+// nudgePlanned sends the pushes that follow planning, for the Homes just planned.
+func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.Time, scope nudgeScope) {
 	ids := make([]string, len(planned))
 	for i, h := range planned {
 		ids[i] = h.ID
@@ -331,21 +374,9 @@ type HomeDay struct {
 // reminder window: the zone conversion, the skip of an unknown zone (logged)
 // and the check for a run live here only.
 func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now time.Time, inWindow func(local, alloc time.Duration) bool) ([]HomeDay, error) {
-	type home struct {
-		id, zone string
-		minutes  int
-	}
-	rows, err := db.Query(ctx, `
-		SELECT id, timezone, extract(hour FROM allocation_time)::int * 60 + extract(minute FROM allocation_time)::int
-		FROM homes ORDER BY id`)
+	homes, err := localHomes(ctx, db, log, now)
 	if err != nil {
-		return nil, fmt.Errorf("list homes: %w", err)
-	}
-	homes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (h home, err error) {
-		return h, r.Scan(&h.id, &h.zone, &h.minutes)
-	})
-	if err != nil {
-		return nil, fmt.Errorf("list homes: %w", err)
+		return nil, err
 	}
 
 	// A local date is at most a day away from the UTC one, so two days back
@@ -354,7 +385,7 @@ func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now
 		home string
 		date allocation.Date
 	}
-	rows, err = db.Query(ctx, `SELECT home_id, plan_date FROM allocation_runs WHERE plan_date >= $1`,
+	rows, err := db.Query(ctx, `SELECT home_id, plan_date FROM allocation_runs WHERE plan_date >= $1`,
 		now.UTC().AddDate(0, 0, -2))
 	if err != nil {
 		return nil, fmt.Errorf("list runs: %w", err)
@@ -373,21 +404,54 @@ func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now
 
 	var out []HomeDay
 	for _, h := range homes {
+		if !inWindow(h.local, h.alloc) || slices.Contains(planned, key{h.id, h.date}) {
+			continue
+		}
+		out = append(out, HomeDay{ID: h.id, Date: h.date})
+	}
+	return out, nil
+}
+
+// localHome is a Home at some instant: its local date, its time of day and its
+// Allocation time, both as offsets since local midnight.
+type localHome struct {
+	id           string
+	date         allocation.Date
+	local, alloc time.Duration
+}
+
+// localHomes lists the Homes ordered by id with their local clock at now. It is
+// the zone conversion behind UnplannedHomes and the weekly insights; a Home
+// with an unknown zone is logged and skipped.
+func localHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now time.Time) ([]localHome, error) {
+	type home struct {
+		id, zone string
+		minutes  int
+	}
+	rows, err := db.Query(ctx, `
+		SELECT id, timezone, extract(hour FROM allocation_time)::int * 60 + extract(minute FROM allocation_time)::int
+		FROM homes ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("list homes: %w", err)
+	}
+	homes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (h home, err error) {
+		return h, r.Scan(&h.id, &h.zone, &h.minutes)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list homes: %w", err)
+	}
+	var out []localHome
+	for _, h := range homes {
 		loc, err := time.LoadLocation(h.zone)
 		if err != nil {
 			log.Warn("home skipped: unknown timezone", "home", h.id, "timezone", h.zone)
 			continue
 		}
 		local := now.In(loc)
-		sinceMidnight := time.Duration(local.Hour()*60+local.Minute()) * time.Minute
-		if !inWindow(sinceMidnight, time.Duration(h.minutes)*time.Minute) {
-			continue
-		}
-		date := allocation.DateOf(local)
-		if slices.Contains(planned, key{h.id, date}) {
-			continue
-		}
-		out = append(out, HomeDay{ID: h.id, Date: date})
+		out = append(out, localHome{
+			id: h.id, date: allocation.DateOf(local), alloc: time.Duration(h.minutes) * time.Minute,
+			local: time.Duration(local.Hour()*60+local.Minute()) * time.Minute,
+		})
 	}
 	return out, nil
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/nudge"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/clock"
@@ -32,7 +33,7 @@ func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayp
 	}
 	// The LLM allocator is off unless switched on; the baseline then plans alone.
 	if cfg.LLMAllocatorEnabled {
-		// One client serves the allocator and the explanation writer: same
+		// One client serves the allocator, the explanation writer and the insight writer: same
 		// key, model, cap and timeout.
 		client := llmalloc.NewAnthropic(cfg.AnthropicAPIKey, cfg.LLMModel)
 		opts = append(opts, dayplan.WithLLM(dayplan.LLMConfig{
@@ -40,6 +41,10 @@ func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayp
 			DailyCap: cfg.LLMDailyCapPerHome, CallTimeout: cfg.LLMTimeout,
 			Model: cfg.LLMModel,
 		}))
+		// The same switch turns the weekly insight on (ADR 0041): with it off the
+		// step is never installed.
+		opts = append(opts, dayplan.WithInsights(
+			insight.New(pool, llmalloc.NewInsighter(client), log, cfg.LLMTimeout, cfg.LLMModel), 0))
 		log.Info("llm allocator on", "model", cfg.LLMModel, "daily_cap_per_home", cfg.LLMDailyCapPerHome)
 	} else {
 		log.Info("llm allocator off: the baseline plans every Home")

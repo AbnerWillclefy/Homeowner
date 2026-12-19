@@ -25,6 +25,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/finance"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/nfce"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/nfce/nfcetest"
@@ -76,11 +77,12 @@ type App struct {
 	// sender; nil unless started WithPush.
 	FinanceReminders *finance.Reminders
 
-	queries *queryCounter
-	alloc   *swapAllocator
-	nudger  dayplan.Nudger
-	llm     dayplan.Option
-	llmCfg  dayplan.LLMConfig
+	queries  *queryCounter
+	alloc    *swapAllocator
+	nudger   dayplan.Nudger
+	llm      dayplan.Option
+	insights dayplan.Option
+	llmCfg   dayplan.LLMConfig
 }
 
 // swapAllocator is the Allocator the server and the job share, so a test can
@@ -309,6 +311,9 @@ func (a *App) UseAllocator(al allocation.Allocator) {
 	if a.llm != nil {
 		opts = append(opts, a.llm)
 	}
+	if a.insights != nil {
+		opts = append(opts, a.insights)
+	}
 	a.Planner = dayplan.New(a.DB, al, slog.New(slog.NewJSONHandler(a.Logs, nil)), opts...)
 }
 
@@ -329,6 +334,26 @@ func (a *App) UseLLM(p dayplan.Proposer, dailyCap int, timeout time.Duration) {
 func (a *App) UseExplainer(e dayplan.Explainer, budget time.Duration) {
 	a.llmCfg.Explainer, a.llmCfg.ExplainBudget = e, budget
 	a.llm = dayplan.WithLLM(a.llmCfg)
+	a.UseAllocator(a.alloc.get())
+}
+
+// UseInsighter makes the Allocation job write the weekly insights through fake,
+// with budget as the time for all the insight calls of a tick (zero means the
+// default). The call timeout is the one UseLLM set (5 seconds if it was not
+// called). Give it its own fake client, so the insight calls are counted apart.
+func (a *App) UseInsighter(fake *llmalloc.FakeClient, budget time.Duration) {
+	timeout := a.llmCfg.CallTimeout
+	if timeout == 0 {
+		timeout = 5 * time.Second
+	}
+	job := insight.New(a.DB, llmalloc.NewInsighter(fake), slog.New(slog.NewJSONHandler(a.Logs, nil)), timeout, config.DefaultLLMModel)
+	a.insights = dayplan.WithInsights(job, budget)
+	a.UseAllocator(a.alloc.get())
+}
+
+// UseInsights is UseInsighter with any dayplan.Insights, for a stub that panics.
+func (a *App) UseInsights(i dayplan.Insights, budget time.Duration) {
+	a.insights = dayplan.WithInsights(i, budget)
 	a.UseAllocator(a.alloc.get())
 }
 
