@@ -136,11 +136,26 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 	for _, id := range two.held {
 		given[id] = true
 	}
+	// A rescue Task is decided by the Home's plan: a one-Resident re-plan would
+	// ignore the other Residents' rescue days and the Energy a Commitment spent.
+	rescueQueue := map[string]bool{}
+	for _, t := range st.state.Tasks {
+		if allocation.InRescueQueue(t, st.state.Today) {
+			given[t.ID], rescueQueue[t.ID] = true, true
+		}
+	}
+	rescue, err := heldRescue(ctx, tx, runID, residentID)
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(rescue, func(id string) bool { return !slices.Contains(two.released, id) }) {
+		two.left = 0 // a rescue day is the Task alone, while it stands
+	}
 	sub, ok := subState(st.state, residentID, given)
 	if !ok {
 		return nil, fmt.Errorf("check in: resident %s is not in the home", residentID)
 	}
-	sub.Residents[0].Energy = two.left
+	sub.Residents[0].WeekEnergy[st.state.Today.Weekday()] = two.left
 
 	res, err := p.alloc.Plan(sub)
 	if err != nil {
@@ -151,7 +166,18 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 			p.alloc.Name(), len(vs), vs[0].Detail)
 	}
 
+	oldPool := rs.Pool
 	rs.replan(residentID, st.energy[residentID], res)
+	// The re-plan did not see rescue-queue Tasks: the pooled ones keep their
+	// morning reason, and the ones this Resident already holds stay assigned.
+	for _, e := range oldPool {
+		if rescueQueue[e.TaskID] && !slices.ContainsFunc(rs.Pool, func(p pooled) bool { return p.TaskID == e.TaskID }) {
+			rs.Pool = append(rs.Pool, e)
+		}
+	}
+	for _, id := range rescue {
+		two.keep[id] = true
+	}
 	if err := releaseTwoPerson(ctx, tx, runID, &rs, two.released); err != nil {
 		return nil, err
 	}
@@ -159,6 +185,20 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 		return nil, err
 	}
 	return &replanned{assigned: len(res.DayPlan.Assignments), pooled: len(res.Pool)}, nil
+}
+
+// heldRescue is the Tasks the run gave the Resident on their rescue day.
+func heldRescue(ctx context.Context, tx pgx.Tx, runID, residentID string) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT task_id FROM day_plan_assignments WHERE run_id = $1 AND resident_id = $2 AND reason = $3`,
+		runID, residentID, string(allocation.ReasonRescueDay))
+	if err != nil {
+		return nil, fmt.Errorf("check in: load rescue tasks: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("check in: load rescue tasks: %w", err)
+	}
+	return out, nil
 }
 
 // twoPerson is how a re-plan treats the two-person Tasks the Resident holds.
@@ -179,7 +219,7 @@ func settleTwoPerson(ctx context.Context, tx pgx.Tx, st loaded, runID, residentI
 	found := false
 	for _, r := range st.state.Residents {
 		if r.ID == residentID {
-			energy, found = r.Energy, true
+			energy, found = r.EnergyOn(st.state.Today), true
 		}
 	}
 	if !found {

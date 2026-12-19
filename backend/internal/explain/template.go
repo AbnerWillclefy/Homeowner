@@ -71,6 +71,7 @@ type clause struct{ id, en, pt string }
 // complete.
 var clauses = []clause{
 	{"deadline_today", "work due today", "tarefas com prazo hoje"},
+	{"rescue_day", "a task that waited too long, done on its own", "uma tarefa que esperou demais, feita sozinha"},
 	{"importance", "important work", "tarefas importantes"},
 	{"lateness", "work that waited longest", "tarefas que esperam há mais tempo"},
 	{"turn_taking", "taking turns", "revezamento"},

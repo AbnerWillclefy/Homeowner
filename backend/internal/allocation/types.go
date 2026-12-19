@@ -1,5 +1,5 @@
 // Package allocation is the baseline Allocation module: it proposes a Day Plan
-// from the open Tasks and each Resident's Energy (Plan), and referees any Day
+// from the open Tasks and each Resident's Energy for the day (Plan), and referees any Day
 // Plan, whoever proposed it (Check). See docs/adr/0004.
 //
 // Purity rule: the package is stdlib only and does no I/O. It has no database,
@@ -13,7 +13,9 @@
 // They are soft rules: Plan uses them only to choose among Residents who pass
 // the hard rules, and Check ignores them.
 //
-// Definitions used by the sort order of Plan:
+// Definitions used by the sort order of Plan, which is: Essential first, then
+// on-time (WindowEnd today or later) before overdue, then the Category the
+// Home completed most in 4 weeks, then the keys below, then Task ID.
 //
 //   - Hard deadline today: the Task's WindowEnd is on or before State.Today
 //     (so an overdue Task counts). There is no deadline field, only windows.
@@ -24,6 +26,9 @@
 // A two-person Task (People of two or more) goes to exactly two distinct
 // Residents, each spending the full Effort, so it appears once per Resident in
 // a Day Plan. Plan and Check share PeopleNeeded so they cannot disagree.
+//
+// A Task overdue by more than 10 days leaves the daily queue and is proposed
+// alone on its rescue day (RescueDay), shared by Plan and Check.
 //
 // Preconditions: Effort is 1 to 5 and Energy is a whole number of points.
 // Negative Energy is treated as 0. A Task with Effort below 1 is invalid and
@@ -78,10 +83,12 @@ type Demand string
 // Resident is someone who can be given Tasks today.
 type Resident struct {
 	ID string
-	// Energy is today's points, already computed from Baseline and Check-in.
-	Energy int
-	// DemandRestrictions are the Demands the Resident cannot do today: the
-	// User's general ones merged with the day-only ones from the Check-in.
+	// WeekEnergy is the Resident's Energy for each weekday (0 = Sunday, as
+	// Date.Weekday counts). Today's slot is already computed by the caller from
+	// what they usually do, the floor (Floor) and the Check-in; read it with
+	// EnergyOn.
+	WeekEnergy [7]int
+	// DemandRestrictions are the Demands the Resident cannot do today.
 	DemandRestrictions []Demand
 	// ChoreRestrictions are the Chores this Resident cannot do in this Home.
 	ChoreRestrictions []string
@@ -94,6 +101,19 @@ type Resident struct {
 	// Resident; this is deliberate, because a zero Date is 1970-01-01. Read by
 	// key only.
 	LastDone map[string]Date
+}
+
+// EnergyOn is the Resident's Energy on the day, never negative.
+func (r Resident) EnergyOn(d Date) int { return max(r.WeekEnergy[d.Weekday()], 0) }
+
+// Category is the Chore category (such as "kitchen"), as stored on the Chore.
+type Category string
+
+// DayEffort is the Effort one Resident completed on one date, the input of
+// LearnEnergy. A two-person Task counts its full Effort for each partner.
+type DayEffort struct {
+	Date   Date
+	Effort int
 }
 
 // Preference is how much a Resident likes a Chore. Its numeric order is the
@@ -113,8 +133,11 @@ type Task struct {
 	ID      string
 	ChoreID string
 	// Effort is the current Effort (1 to 5), not the base.
-	Effort      int
-	Importance  Importance
+	Effort     int
+	Importance Importance
+	// Category is the Chore's category; the Home's Completions per Category
+	// order the daily queue (State.CategoryDone).
+	Category    Category
 	Demands     []Demand
 	People      int
 	WindowStart Date
@@ -136,6 +159,9 @@ type State struct {
 	Today     Date
 	Residents []Resident
 	Tasks     []Task
+	// CategoryDone is the Home's Completions per Category over the last 4
+	// weeks. A Category that is absent is 0. Read by key only.
+	CategoryDone map[Category]int
 }
 
 // Reason says why a Task was placed or left in the pool. It is data, not
@@ -148,6 +174,9 @@ const (
 	ReasonImportance    Reason = "importance"
 	ReasonLateness      Reason = "lateness"
 	ReasonFitsEnergy    Reason = "fits_energy"
+	// ReasonRescueDay: the Task is long overdue and today is its rescue day,
+	// so the Resident gets it alone.
+	ReasonRescueDay Reason = "rescue_day"
 	// Preference reasons: a Preference or turn-taking, not urgency, decided
 	// which Resident took the Task. They replace the urgency reason.
 	ReasonLiked         Reason = "liked"
@@ -160,6 +189,9 @@ const (
 	ReasonTwoPersonDeferred Reason = "two_person_deferred"
 	ReasonInvalidEffort     Reason = "invalid_effort"
 	ReasonWeekdayNotAllowed Reason = "weekday_not_allowed"
+	// ReasonAwaitingRescue: the Task is long overdue and its rescue day is not
+	// today.
+	ReasonAwaitingRescue Reason = "awaiting_rescue"
 	// ReasonWaitingForResponsible: the Task's responsible Resident does not fit
 	// today (Energy, Restriction or absent), so it waits for them.
 	ReasonWaitingForResponsible Reason = "waiting_for_responsible"

@@ -31,7 +31,30 @@ func responsible(id string) func(*Task) { return func(t *Task) { t.Responsible =
 
 func onlyOn(days ...int) func(*Task) { return func(t *Task) { t.AllowedWeekdays = days } }
 
-func resident(id string, energy int) Resident { return Resident{ID: id, Energy: energy} }
+func resident(id string, energy int) Resident {
+	r := Resident{ID: id}
+	for i := range r.WeekEnergy {
+		r.WeekEnergy[i] = energy
+	}
+	return r
+}
+
+// onDays gives the Resident the Energy on each weekday (0 = Sunday) and 0 on
+// the others.
+func (r Resident) onDays(energy map[int]int) Resident {
+	r.WeekEnergy = [7]int{}
+	for d, e := range energy {
+		r.WeekEnergy[d] = e
+	}
+	return r
+}
+
+func category(c Category) func(*Task) { return func(t *Task) { t.Category = c } }
+
+// overdueBy closes the Task's window n days before today.
+func overdueBy(n int) func(*Task) {
+	return func(t *Task) { t.WindowStart, t.WindowEnd = today-Date(n)-1, today-Date(n) }
+}
 
 func (r Resident) cannotDo(d ...Demand) Resident {
 	r.DemandRestrictions = d
