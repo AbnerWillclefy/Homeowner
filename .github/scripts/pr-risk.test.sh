@@ -49,6 +49,10 @@ Revert the merge commit.
 MD
 }
 
+# with_diagrams <body> <content>: the body plus a ### Diagrams section holding the content
+with_diagrams() { printf '%s\n\n### Diagrams\n%s\n' "$1" "$2"; }
+mermaid=$'```mermaid\nflowchart LR\n  A --> B\n```'
+
 # run_case <name> <files-json> <body> <expected line>...
 run_case() {
   local name="$1" files="$2" body="$3"; shift 3
@@ -74,7 +78,7 @@ run_case "web change declared low stays low" \
   "floor=low" "effective=low" "!problem="
 
 run_case "test-only change sets no floor" \
-  "$(files "$(file backend/internal/platform/db/db_test.go modified)" "$(file web/e2e/today.spec.ts added)" "$(file web/src/sw/payload.test.ts modified)")" "$(complete_body low)" \
+  "$(files "$(file backend/internal/platform/db/db_test.go modified)" "$(file web/e2e/today.spec.ts added)" "$(file web/src/sw/payload.test.ts modified)")" "$(with_diagrams "$(complete_body low)" "No diagrams: tests only.")" \
   "floor=low" "!problem="
 
 for f in revenue/src/sw.ts revenue/src/sw/payload.ts revenue/vite.config.ts; do
@@ -124,7 +128,7 @@ run_case "the CORS policy is high" \
   "floor=high"
 
 run_case "the API's route wiring is medium" \
-  "$(files "$(file backend/internal/server/server.go modified)")" "$(complete_body medium)" \
+  "$(files "$(file backend/internal/server/server.go modified)")" "$(with_diagrams "$(complete_body medium)" "$mermaid")" \
   "floor=medium" "!problem="
 
 run_case "the migrations embed is high" \
@@ -132,11 +136,11 @@ run_case "the migrations embed is high" \
   "floor=high"
 
 run_case "additive migration is medium" \
-  "$(files "$(file backend/migrations/0016_x.sql added $'+CREATE TABLE x (id int);')")" "$(complete_body medium)" \
+  "$(files "$(file backend/migrations/0016_x.sql added $'+CREATE TABLE x (id int);')")" "$(with_diagrams "$(complete_body medium)" "$mermaid")" \
   "floor=medium" "effective=medium" "!problem="
 
 run_case "migration that drops a column is high" \
-  "$(files "$(file backend/migrations/0016_x.sql added $'+ALTER TABLE x DROP COLUMN y;')")" "$(complete_body high)" \
+  "$(files "$(file backend/migrations/0016_x.sql added $'+ALTER TABLE x DROP COLUMN y;')")" "$(with_diagrams "$(complete_body high)" "$mermaid")" \
   "floor=high" "!problem="
 
 for sql in $'+ALTER TABLE x\n+  ALTER COLUMN y\n+  TYPE text;' $'+ALTER TABLE x ALTER y TYPE int;' $'+ALTER TABLE x ALTER COLUMN y SET DATA TYPE int;' \
@@ -185,7 +189,7 @@ run_case "a test under the allocator is exempt (below the exemption)" \
   "$(files "$(file backend/internal/allocation/plan_test.go modified)")" "$(complete_body low)" "floor=low"
 
 run_case "the allocator is medium" \
-  "$(files "$(file backend/internal/allocation/check.go modified)" "$(file backend/internal/llmalloc/llmalloc.go modified)")" "$(complete_body medium)" \
+  "$(files "$(file backend/internal/allocation/check.go modified)" "$(file backend/internal/llmalloc/llmalloc.go modified)")" "$(with_diagrams "$(complete_body medium)" "$mermaid")" \
   "floor=medium" "!problem="
 
 for f in backend/internal/identity/identity.go backend/internal/users/store.go backend/internal/invites/invites.go web/src/app/components/AuthProvider.tsx web/src/app/components/SessionProvider.tsx web/src/shared/api/http.ts; do
@@ -240,6 +244,25 @@ run_case "an artboard renamed out of its folder counts by its old name" \
 run_case "Bedrock's copy and a doc named design set no floor" \
   "$(files "$(file docs/design/bedrock/README.md modified)" "$(file docs/design.md modified)")" "$(complete_body low)" \
   "floor=low" "!problem="
+
+# ### Diagrams: back-end and infrastructure pull requests draw what they change. Each case fails if the check is removed or loosened.
+be="$(files "$(file backend/internal/chores/store.go modified)")"
+need="problem=add a Mermaid diagram under ### Diagrams"
+run_case "a backend change with no Diagrams section is a problem" "$be" "$(complete_body medium)" "$need"
+run_case "an empty Diagrams section is a problem" "$be" "$(with_diagrams "$(complete_body medium)" "")" "$need"
+run_case "a Diagrams section with only a hint comment is a problem" "$be" "$(with_diagrams "$(complete_body medium)" "<!-- draw it -->")" "$need"
+run_case "an infra change with an empty Diagrams section is a problem" \
+  "$(files "$(file infra/main.tf modified)")" "$(with_diagrams "$(complete_body high)" "")" "$need"
+run_case "a Mermaid block passes" "$be" "$(with_diagrams "$(complete_body medium)" "$mermaid")" "!problem="
+run_case "a Mermaid block under #### sub-headings passes" "$be" \
+  "$(with_diagrams "$(complete_body medium)" "#### Before"$'\n'"$mermaid"$'\n#### After\n'"$mermaid")" "!problem="
+run_case "No diagrams with a reason passes" "$be" "$(with_diagrams "$(complete_body medium)" "No diagrams: tests only.")" "!problem="
+run_case "a bare No diagrams is a problem" "$be" "$(with_diagrams "$(complete_body medium)" "No diagrams:")" "$need"
+run_case "prose with no fence and no phrase is a problem" "$be" "$(with_diagrams "$(complete_body medium)" "See the code.")" "$need"
+run_case "a backend file renamed out of backend/ still needs Diagrams" \
+  "$(files "$(jq -n '{filename: "docs/x.go", previous_filename: "backend/x.go", status: "renamed"}')")" "$(complete_body medium)" "$need"
+run_case "a web-only change needs no Diagrams" "$web" "$(complete_body medium)" "!problem="
+run_case "a docs-only change needs no Diagrams" "$(files "$(file docs/a.md added)")" "$(complete_body low)" "!problem="
 
 if (( failures )); then echo "$failures failed"; exit 1; fi
 echo "all passed"

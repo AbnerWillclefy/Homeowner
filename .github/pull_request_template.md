@@ -14,6 +14,17 @@ Tiers and merge rules: docs/agents/pr-risk.md.
 
 <!-- Behaviour before and after, as a Resident or the system sees it. Then the two to four files a reviewer should read first, and why. -->
 
+### Diagrams
+
+<!-- Only when this pull request changes backend/ or infra/ (CI checks it). Other pull requests delete this section.
+Show the change as Mermaid diagrams, up to three plain lines under each, no Go jargon. Label them **Before** / **After** in bold, not as headings.
+- Where it sits: the diagram from the matching docs/architecture/ page, Before (main) and After (this pull request).
+  Mark new or changed nodes in red: a classDef with a red stroke, linkStyle for edges; in a sequenceDiagram wrap new steps in rect rgb(...).
+- Sequence: one sequenceDiagram per new or changed endpoint or flow (client, handler, service, database or external API), with what goes in and out.
+- Data: with a migration, an erDiagram Before / After of only the tables it touches. If red styling does not render, add a "-- new" or "-- changed" note on each changed column.
+- Infrastructure: with infra/, a Before / After of the AWS resources it touches.
+Tests only, docs only, or a refactor with no change in behaviour: replace everything with one line, "No diagrams: <why>". -->
+
 ## Risk
 
 **Risk:** <!-- low, medium or high -->
