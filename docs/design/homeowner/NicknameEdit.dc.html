@@ -42,7 +42,7 @@
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["optin","rename","short","long","chars","taken","offline","saving"],"default":"optin"},"$preview":{"width":390,"height":844}}'>
-// Opting out leaves the ranking at once and frees the nickname, so "Sair do ranking" is a ghost action with no confirmation (ADR 0029).
+// Opting out leaves the ranking at once and frees the nickname, so "Sair do ranking" is a ghost action with no confirmation (ADR 0039).
 const ERRORS = { short: 'Use pelo menos 3 caracteres.', long: 'Use no máximo 20 caracteres.', chars: 'Use só letras, números e símbolos comuns.', taken: 'Esse apelido já está em uso.' };
 const VALUES = { optin: 'LavaTudo', rename: 'Abner', short: 'Ab', long: 'NomeDeVinteLetras_0123', chars: 'Abner\u0007', taken: 'Marina', offline: 'LavaTudo', saving: 'LavaTudo' };
 class Component extends DCLogic {
