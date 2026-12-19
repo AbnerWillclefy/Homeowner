@@ -26,7 +26,6 @@ export const ACTION_FAILURE_KEY = {
 const CONFLICT_KEYS = {
   no_plan_today: "dayplan.conflict.no_plan_today",
   not_proposed: "dayplan.conflict.not_proposed",
-  already_committed: "dayplan.conflict.already_committed",
   not_in_pool: "dayplan.conflict.not_in_pool",
   not_yours: "dayplan.conflict.not_yours",
   already_done: "dayplan.conflict.already_done",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlainAction, VoiceAction } from "../api/api";
 import { choose, choosePerson, clear, pending, remove, reply } from "./conversation";
 
-const task = (id: string): PlainAction => ({ kind: "accept", taskId: id, choreName: id });
+const task = (id: string): PlainAction => ({ kind: "take", taskId: id, choreName: id });
 const record: PlainAction = { kind: "record", choreId: "c1", choreName: "Laundry", on: "2026-11-24", people: [["a", "b"]], heldBy: [], alreadyRecorded: false };
 
 describe("a conversation", () => {

@@ -7,8 +7,8 @@ import { useTodayLoaded } from "./useTodayLoaded";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const settled: TodayReads = { checkIn: { kind: "ready" }, dayPlan: { kind: "ready" } };
-const loading: TodayReads = { ...settled, dayPlan: { kind: "loading" } };
+const settled: TodayReads = { dayPlan: { kind: "ready" } };
+const loading: TodayReads = { dayPlan: { kind: "loading" } };
 
 describe("useTodayLoaded", () => {
   const cleanups: Array<() => void> = [];
@@ -28,7 +28,7 @@ describe("useTodayLoaded", () => {
     return { seen, render };
   }
 
-  it("is false until every read has answered", () => {
+  it("is false until the read has answered", () => {
     const { seen, render } = mount();
     render(loading);
     expect(seen.at(-1)).toBe(false);

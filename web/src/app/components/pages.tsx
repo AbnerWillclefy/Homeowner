@@ -6,7 +6,7 @@ import { PageLoading } from "../../shared/ui/PageLoading";
 import { useSession } from "./SessionProvider";
 
 /**
- * Today: the Check-in and the Day Plan. It stays in the main bundle with the sign-in path; every other screen is
+ * Today: the Day Plan. It stays in the main bundle with the sign-in path; every other screen is
  * its own module under `pages/`, loaded on demand (see AppRoutes).
  */
 export function TodayPage() {

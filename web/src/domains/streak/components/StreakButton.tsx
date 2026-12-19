@@ -9,13 +9,13 @@ import { streakButtonLabel } from "../logic/streakButtonLabel";
 import { StreakDialog } from "./StreakDialog";
 
 /**
- * The Resident's current Streak as Bedrock's Streak chip (a flame, or a pause on a Drained day, with its number), in Today's header Streak slot. Tapping it opens a
+ * The Resident's current Streak as Bedrock's Streak chip (a flame with its number), in Today's header Streak slot. Tapping it opens a
  * Sheet that says how a Streak works. Calm at every number: neutral colours at 0 as at 100 (ADR 0003, DESIGN.md).
  * During the first load it holds an empty box of its own size (a pulsing pill after 300ms), so the bar does not
  * reflow when the number arrives; when the Streak could not be read it is absent, and the bar's slot keeps the
  * width. The open state is local: a refetch while the Sheet is open updates the number in place and never closes it.
  */
-export function StreakButton({ streak, loading, paused = false }: { streak: Streak | null; loading: boolean; paused?: boolean }) {
+export function StreakButton({ streak, loading }: { streak: Streak | null; loading: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   // The bar sits above every page's `PageLoading`, so the wait is not announced here (the flame is secondary); the
@@ -29,8 +29,6 @@ export function StreakButton({ streak, loading, paused = false }: { streak: Stre
     );
   }
   if (!streak) return null;
-  // ADR 0014 rule 1: a Completion grows the Streak even on a Drained day, so only a day that has not grown is paused.
-  const isPaused = paused && !streak.todayGrew;
 
   return (
     <Sheet
@@ -41,8 +39,7 @@ export function StreakButton({ streak, loading, paused = false }: { streak: Stre
       trigger={
         <StreakChip
           days={streak.current}
-          paused={isPaused && streak.current > 0}
-          label={streakButtonLabel(t, streak.current, isPaused)}
+          label={streakButtonLabel(t, streak.current)}
         />
       }
       footer={

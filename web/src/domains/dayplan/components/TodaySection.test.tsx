@@ -32,6 +32,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -45,21 +46,21 @@ const RESIDENTS = [
   { id: "bia", you: false, name: "Bia", initials: "BI", avatarTone: "pets", photoUrl: null },
 ];
 
-function show(plan: DayPlan, { offline = false, note = null, timezone }: { offline?: boolean; note?: "energy" | null; timezone?: string } = {}) {
+function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: boolean; timezone?: string; state?: unknown } = {}) {
   const shell = {
     home: { state: timezone ? { kind: "ready", home: { timezone } } : { kind: "loading" } },
     residents: { byResidentId: (id: string) => RESIDENTS.find((r) => r.id === id) },
   } as unknown as Shell;
   const i18n: I18n = { locale: "en-US", setLocale: () => {}, t: (key, params) => translate("en-US", key, params) };
+  const reload = vi.fn();
   const day = {
-    state: { kind: "ready", plan },
+    state: state ?? { kind: "ready", plan },
     refreshing: false,
     acting: null,
     notice: null,
     changed: 0,
-    reload: vi.fn(),
+    reload,
     run: vi.fn(),
-    acceptAll: vi.fn(),
   } as never;
   act(() =>
     root.render(
@@ -75,13 +76,14 @@ function show(plan: DayPlan, { offline = false, note = null, timezone }: { offli
             createElement(
               PageLoading,
               { message: "", children: null },
-              createElement(TodaySection, { day, note, offline, headingId: "h", headingRef: { current: null } }),
+              createElement(TodaySection, { day, offline, headingId: "h", headingRef: { current: null } }),
             ),
           ),
         ),
       ),
     ),
   );
+  return { reload };
 }
 
 const done = (id: string, at: string) => ({ id, choreName: `Done ${id}`, completedAt: `2026-10-11T${at}:00Z`, with: [] });
@@ -140,20 +142,20 @@ describe("TodaySection other Residents", () => {
 describe("TodaySection own Tasks", () => {
   const mine = [task("a"), task("b")];
 
-  it("puts a short Accept all in the heading row, naming the count for assistive tech", () => {
+  it("gives each proposed Task Refuse then Done, named after it, and no Accept and no Accept all", () => {
     show(dayPlan({ mine }));
-    const accept = button(/Accept all 2 Tasks/)!;
-    expect(accept.textContent).toBe("Accept all");
-    expect(accept.closest('[data-slot="section-heading"]')?.textContent).toContain("Your Tasks");
+    const names = [...container.querySelectorAll("article button")].map((b) => b.getAttribute("aria-label")).filter((n) => /^(Refuse|Done|Accept)/.test(n ?? ""));
+    expect(names).toEqual(["Refuse Chore a", "Done with Chore a", "Refuse Chore b", "Done with Chore b"]);
+    expect(container.querySelector('[data-slot="section-heading"]')?.textContent).toContain("Your Tasks");
+    expect(container.textContent).not.toMatch(/Accept|Committed|Taken on/);
   });
 
   it("disables every action offline and says why once, on the first card", () => {
     show(dayPlan({ mine, pool: [task("p")] }), { offline: true });
-    const actions = [...container.querySelectorAll("button")].filter((b) => /^(Accept|Refuse|Take)/.test(b.getAttribute("aria-label") ?? ""));
+    const actions = [...container.querySelectorAll("button")].filter((b) => /^(Done|Refuse|Take)/.test(b.getAttribute("aria-label") ?? ""));
     expect(actions.length).toBeGreaterThanOrEqual(5);
     expect(actions.every((b) => b.disabled)).toBe(true);
     expect(container.textContent?.match(/No connection, the actions return/g)).toHaveLength(1);
-    expect(button(/Accept all 2 Tasks/)!.hasAttribute("disabled")).toBe(true);
   });
 
   it("offers no Change time on a sent Completion: correcting is done in the Histórico", () => {
@@ -164,7 +166,7 @@ describe("TodaySection own Tasks", () => {
 
   it("enables them online, with no note", () => {
     show(dayPlan({ mine, pool: [task("p")] }));
-    expect(button(/^Accept Chore a/)!.hasAttribute("disabled")).toBe(false);
+    expect(button(/^Done with Chore a/)!.hasAttribute("disabled")).toBe(false);
     expect(container.textContent).not.toContain("No connection");
   });
 });
@@ -178,14 +180,14 @@ describe("TodaySection pool", () => {
   });
 
   it("words the caption for the finished day", () => {
-    show(dayPlan({ pool: [task("p1")], doneToday: [done("d1", "09:02")] }), { note: "energy" });
+    show(dayPlan({ pool: [task("p1")], doneToday: [done("d1", "09:02")] }));
     expect(container.textContent).toContain("If you have Energy left");
   });
 });
 
 describe("TodaySection when everything of yours is done", () => {
   it("shows the All done state, with no Your Tasks heading, and Done today as compact rows", () => {
-    show(dayPlan({ doneToday: [done("d1", "09:02")] }), { note: "energy" });
+    show(dayPlan({ doneToday: [done("d1", "09:02")] }));
     expect(container.textContent).toContain("All done for today");
     expect(container.textContent).not.toContain("Your Tasks");
     expect(container.textContent).toContain("Done today");
@@ -193,8 +195,81 @@ describe("TodaySection when everything of yours is done", () => {
   });
 
   it("keeps Nothing for you today for a day with nothing assigned", () => {
-    show(dayPlan(), { note: "energy" });
+    show(dayPlan());
     expect(container.textContent).toContain("Nothing for you today");
     expect(container.textContent).not.toContain("All done for today");
+  });
+});
+
+describe("TodaySection days with no Tasks of yours", () => {
+  it("says a rest day (Energy 0) is a rest day, and still lists the pool", () => {
+    show(dayPlan({ energy: 0, pool: [task("p1")] }));
+    expect(container.textContent).toContain("Today is a rest day");
+    expect(container.textContent).not.toContain("Your Tasks");
+    expect(container.textContent).not.toContain("Nothing for you today");
+    expect(button(/^Take Chore p1/)).toBeTruthy();
+  });
+
+  it("says nothing was proposed on a day with Energy, without sending the Resident anywhere", () => {
+    show(dayPlan({ energy: 3 }));
+    expect(container.textContent).toContain("Nothing for you today");
+    expect(container.textContent).not.toContain("Today is a rest day");
+    expect(container.querySelector("a")).toBeNull();
+  });
+
+  it("says the plan is not out yet and when it comes, with no pool and no others", () => {
+    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }));
+    expect(container.textContent).toContain("Today's plan is not out yet");
+    expect(container.textContent).toContain("It comes out at 7:30 AM");
+    expect(container.textContent).not.toContain("Still to do");
+    expect(button(/^Take/)).toBeUndefined();
+  });
+
+  it("leaves a refused plan to its own sentence, with no empty-day state", () => {
+    show(dayPlan({ planned: false, rejected: true, energy: null }));
+    expect(container.textContent).toContain("could not be used");
+    expect(container.textContent).not.toContain("Nothing for you today");
+  });
+});
+
+describe("TodaySection rescue day", () => {
+  const rescue = { ...task("r"), reason: "rescue_day", windowEnd: "2026-09-29", currentEffort: 4, baseEffort: 4 };
+
+  it("shows the one Task with its short reason, a late badge with the days, and only Refuse and Done", () => {
+    show(dayPlan({ mine: [rescue], energy: 1 }));
+    const card = container.querySelector("article")!;
+    expect(card.textContent).toContain("Today it comes alone. You decide.");
+    expect(card.textContent).toContain("12 days overdue");
+    expect(card.querySelector("svg.lucide-clock")).not.toBeNull();
+    expect([...card.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")).filter((n) => /^(Refuse|Done)/.test(n ?? ""))).toEqual(["Refuse Chore r", "Done with Chore r"]);
+  });
+
+  it("gives an ordinary Task no late badge", () => {
+    show(dayPlan({ mine: [{ ...task("a"), windowEnd: "2026-09-29" }] }));
+    expect(container.querySelector("article")?.textContent).not.toContain("overdue");
+  });
+
+  it("tells the pool Task that waits for its rescue day only that, with no date and no Take", () => {
+    show(dayPlan({ pool: [{ ...task("w"), reason: "awaiting_rescue", windowEnd: "2026-09-26" }, task("p1")] }));
+    const row = rows().find((r) => r.textContent?.includes("Chore w"))!;
+    expect(row.textContent).toContain("Waits for a better day");
+    expect(row.textContent).toContain("15 days overdue");
+    expect(row.textContent).not.toMatch(/Sep|Oct|\d{4}/);
+    // Told by its lateness alone, as the artboard draws it: the Effort is left out, a plain row keeps it.
+    const effort = /Very light|Light|Medium|Heavy|Very heavy/;
+    expect(row.textContent).not.toMatch(effort);
+    expect(rows().find((r) => r.textContent?.includes("Chore p1"))!.textContent).toMatch(effort);
+    expect(button(/^Take Chore w/)).toBeUndefined();
+    expect(button(/^Take Chore p1/)).toBeTruthy();
+  });
+});
+
+describe("TodaySection when the Day Plan cannot be read", () => {
+  it("shows its own alert with Retry and nothing of a plan, and Retry reads again", () => {
+    const { reload } = show(dayPlan(), { state: { kind: "failed", reason: "error" } });
+    expect(container.querySelector('p[role="alert"]')?.textContent).toBe(translate("en-US", "dayplan.load.error"));
+    expect(container.textContent).not.toContain("Nothing for you today");
+    act(() => button(/Try again/)!.click());
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

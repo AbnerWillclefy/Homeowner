@@ -122,7 +122,7 @@ test("a new User walks the five screens with Continue and lands on Today", async
   await onboarding.completeReminders(page);
   await onboarding.dismissStartChoice(page);
   await shell.expectOnToday(page);
-  await expect(page.getByText(/Today's plan is made at 7:30\sAM\./)).toBeVisible();
+  await expect(page.getByText(/It comes out at 7:30\sAM\./)).toBeVisible();
   expect(onboardingSteps(fakeApi)).toEqual([{ step: "baseline" }, { step: "restrictions" }, { step: "preferences" }, { step: "reminders" }]);
   expect(fakeApi.state.onboardingStored).toBe("done");
 

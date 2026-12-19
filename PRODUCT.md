@@ -20,19 +20,19 @@ Success: the work gets shared fairly over time, nobody is pushed past their limi
 
 ## Positioning
 
-Chore apps track what needs doing. Homeowner decides who does what today, from each Resident's Energy, Preferences and Restrictions, and explains why in plain language. It advises and never commands: only a Task a Resident explicitly Commits to counts as a promise, and an honest bad day never costs anything (a Drained day pauses the Streak; only a day of broken commitments with nothing done breaks it).
+Chore apps track what needs doing. Homeowner decides who does what today, from each Resident's Energy, Preferences and Restrictions, and explains why in plain language. It advises and never commands: what the plan proposes can be refused at no cost, and an honest bad day never costs anything (a rest day pauses the Streak; refusing or ignoring a Task never breaks it).
 
 ## Operating Context
 
 - Used on a phone, installed to the Home Screen as a PWA (iPhone and Android). One centred column, mobile-first; no desktop layout in v1.
-- Daily ritual: a morning Check-in (Drained, Low, Normal, Energized, plus optional one-day Restrictions), then the Day Plan at the Home's Allocation time, then accepting, refusing or taking Tasks and marking them done.
-- Residents often open it on low-Energy days. Push reminders are a best-effort nudge only; the app asks for the Check-in whenever it opens.
+- Daily ritual: the Day Plan at the Home's Allocation time, then refusing or taking Tasks and marking them done. Nothing is asked of the Resident first.
+- Residents often open it on low-Energy days. Push reminders are a best-effort nudge only; the app opens on today's plan, with nothing to answer first.
 - Four bottom tabs: Today, Chores, Home, Me. Auth and onboarding are full-screen outside the tabs.
 - Shown in US English or Brazilian Portuguese, chosen from the device language or in Settings. Most Residents use Brazilian Portuguese, so it is the primary locale for design and review.
 
 ## Capabilities and Constraints
 
-- Domain vocabulary is fixed in `GLOSSARY.md` (Home, Resident, Chore, Task, Effort, Energy, Baseline, Check-in, Day Plan, Committed, Streak, and their avoided synonyms). Portuguese wording is in `docs/glossary-pt-BR.md`. Copy uses these terms.
+- Domain vocabulary is fixed in `GLOSSARY.md` (Home, Resident, Chore, Task, Effort, Energy, Baseline, Day Plan, Streak, and their avoided synonyms). Portuguese wording is in `docs/glossary-pt-BR.md`. Copy uses these terms.
 - Stack: React PWA with Tailwind v4 semantic tokens and Radix Primitives only where native HTML cannot be made accessible (ADR 0007, 0009). Raw palette classes in components are a review failure.
 - Light and dark themes, following the system by default with an in-app choice.
 - Offline capable: fonts and both language catalogs are precached.

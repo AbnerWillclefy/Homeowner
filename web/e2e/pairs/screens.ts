@@ -3,8 +3,11 @@
 
 /** The world a screen is shot in: the fake state it starts from and what is done around the first load. */
 export type Data =
-  | "default" // a Resident with a planned day, checked in
-  | "unchecked" // today has no Check-in yet
+  | "default" // a Resident with a planned day
+  | "rescue" // one long-overdue Task alone (Main's rescue view), and a pool Task that waits for a better day
+  | "rest" // Energy 0: nothing proposed, a rest day
+  | "empty" // Energy above 0 and nothing proposed
+  | "before" // the Allocation has not run yet today
   | "done" // every Task of the plan is done
   | "no-chores" // a Home with no Chores
   | "no-history" // a Home that completed nothing yet
@@ -20,8 +23,7 @@ export type Data =
 
 /** What is done on the loaded screen before the shot. Each name has an opener in openers.ts. */
 export const STATES = [
-  "check-in", // the Check-in Sheet (it opens by itself on an unchecked day)
-  "check-in-later", // the Check-in Sheet closed with its ✕, so the hero asks the question
+  "take", // the first Pool row's Pegar tapped, so the Task is yours
   "task", // the Sheet of the first Task card
   "other-menu", // the Sheet of Ana's open Task in "Dos outros", with its ⋯ menu open
   "other-picker", // the same Sheet's "Quem fez?" step, as it opens
@@ -123,7 +125,15 @@ const TODAY = ["dayplan"];
 /** One entry per file of docs/design/homeowner/, by artboard name. screens.test.ts fails when a file has none. */
 export const SCREENS: Record<string, Entry> = {
   // Hoje
-  Main: at("/", [...TODAY, "streak", "voice"]),
+  Main: at("/", [...TODAY, "streak", "voice"], {
+    views: {
+      taken: { state: "take" },
+      rescue: { data: "rescue" },
+      rest: { data: "rest" },
+      empty: { data: "empty" },
+      before: { data: "before" },
+    },
+  }),
   TodayDone: at("/", TODAY, { data: "done" }),
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
@@ -132,6 +142,7 @@ export const SCREENS: Record<string, Entry> = {
     state: "task",
     // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
     views: {
+      rescue: { data: "rescue", state: "task" },
       other: { data: "other-task", state: "other-menu" },
       "other-picker": { data: "other-task", state: "other-picker" },
       "other-picker-two": { data: "other-task-two", state: "other-picker" },

@@ -5,8 +5,8 @@ import { heroCounts } from "./heroCounts";
 const withDone = (ids: string[]) => dayPlan({ doneToday: ids.map((id) => ({ id, choreName: id, completedAt: "2030-01-15T10:00:00Z" }) as never) });
 
 describe("heroCounts", () => {
-  it("counts done Tasks against done plus the caller's open ones, Proposed included", () => {
-    const plan = { ...withDone(["d1"]), mine: [task("a"), { ...task("b"), committed: true }] };
+  it("counts done Tasks against done plus the caller's open ones", () => {
+    const plan = { ...withDone(["d1"]), mine: [task("a"), task("b")] };
     expect(heroCounts(plan)).toEqual({ done: 1, total: 3 });
   });
 

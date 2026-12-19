@@ -16,7 +16,6 @@ import type { PlanTask } from "../api/api";
 
 const ROW_KEYS = {
   done: "dayplan.others.row.done",
-  committed: "dayplan.others.row.committed",
   proposed: "dayplan.others.row.proposed",
 } as const;
 

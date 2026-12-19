@@ -16,6 +16,8 @@ type RowProps = Omit<ComponentProps<"li">, "title"> & {
   /** A string, or a node with an icon; it stays on one line. */
   caption?: ReactNode;
   trailing?: ReactNode;
+  /** A node on its own line under the caption, such as a `Badge` ("Aguarda dia melhor"); the row grows by its height. */
+  below?: ReactNode;
   /**
    * Makes the single child (an <a>, a router Link or <button type="button">) the row's grid; pass it empty.
    * A button holds phrasing content only, so `leading` and `trailing` must be phrasing content too.
@@ -27,7 +29,7 @@ const interactive =
   "w-full cursor-pointer text-left outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** One row (`hm-item`) of a List. Only valid inside a `List`: its root is an `<li>`. Title and caption stay on one line. */
-export function Row({ leading, title, badge, caption, trailing, asChild, className, children, ...props }: RowProps) {
+export function Row({ leading, title, badge, caption, below, trailing, asChild, className, children, ...props }: RowProps) {
   const grid = cn(
     "grid items-center gap-4 px-4 py-2 text-text",
     leading ? "min-h-16 grid-cols-[auto_minmax(0,1fr)_auto]" : "min-h-14 grid-cols-[minmax(0,1fr)_auto]",
@@ -45,6 +47,7 @@ export function Row({ leading, title, badge, caption, trailing, asChild, classNa
           <span className="body-strong truncate">{title}</span>
         )}
         {caption && <span className="caption truncate text-text-muted">{caption}</span>}
+        {below && <span className="mt-1 flex">{below}</span>}
       </span>
       {trailing && <span className="flex shrink-0 items-center">{trailing}</span>}
     </>

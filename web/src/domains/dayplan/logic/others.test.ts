@@ -8,8 +8,8 @@ const ana = (tasks: ResidentTasks["tasks"], done: OtherDone[]): ResidentTasks =>
 
 describe("otherRows", () => {
   it("lists done first by time, then open Tasks, each with what state it is in", () => {
-    const rows = otherRows([ana([{ ...task("o1"), committed: true }, task("o2")], [doneAt("d2", "09:15"), doneAt("d1", "08:40")])]);
-    expect(rows.map((r) => [r.id, r.state])).toEqual([["d1", "done"], ["d2", "done"], ["o1", "committed"], ["o2", "proposed"]]);
+    const rows = otherRows([ana([task("o1"), task("o2")], [doneAt("d2", "09:15"), doneAt("d1", "08:40")])]);
+    expect(rows.map((r) => [r.id, r.state])).toEqual([["d1", "done"], ["d2", "done"], ["o1", "proposed"], ["o2", "proposed"]]);
   });
 
   it("shows a two-person Task once, under both holders", () => {

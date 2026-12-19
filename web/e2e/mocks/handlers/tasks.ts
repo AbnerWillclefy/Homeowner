@@ -16,9 +16,8 @@ const COMPLETED_AT = "2030-01-15T14:30:00-03:00";
 /**
  * The Task action routes, stateful against `state.dayPlan`: each mutates the plan in place and answers it, as the
  * real API does (`handler_actions.go`). A Task that is not on the right list is `404 task not found`.
- * - `accept`: one of your Proposed Tasks becomes Committed. `POST /home/day-plan/accept-all` does it for every one.
  * - `refuse`: one of yours goes back to the pool.
- * - `take`: a pool Task becomes yours and Committed.
+ * - `take`: a pool Task becomes yours.
  * - `complete`: one of yours, or one in the pool, leaves its list and joins `doneToday`.
  * Not part of `signedInHandlers`: a spec opts in with `fakeApi.use(tasksHandlers)`.
  */
@@ -31,21 +30,11 @@ export function tasksHandlers(api: FakeApi): void {
     });
 
   api.on(
-    "POST /home/tasks/{id}/accept",
-    action((plan, id) => {
-      const task = plan.mine.find((candidate) => candidate.id === id);
-      if (!task) return notFound();
-      task.committed = true;
-    }),
-  );
-
-  api.on(
     "POST /home/tasks/{id}/refuse",
     action((plan, id) => {
       const task = takeOut(plan.mine, id);
       if (!task) return notFound();
-      const { committed: _committed, ...open } = task;
-      plan.pool.push({ ...open, reason: "refused" });
+      plan.pool.push({ ...task, reason: "refused" });
     }),
   );
 
@@ -54,7 +43,7 @@ export function tasksHandlers(api: FakeApi): void {
     action((plan, id) => {
       const task = takeOut(plan.pool, id);
       if (!task) return notFound();
-      plan.mine.push({ ...task, reason: "taken", committed: true });
+      plan.mine.push({ ...task, reason: "taken" });
     }),
   );
 
@@ -70,16 +59,6 @@ export function tasksHandlers(api: FakeApi): void {
         with: [],
         ...(task.category === undefined ? {} : { category: task.category }),
       });
-    }),
-  );
-
-  api.on(
-    "POST /home/day-plan/accept-all",
-    signedIn((_, state: FakeState) => {
-      const plan = state.dayPlan;
-      if (!plan) return json(409, { error: "no_plan_today" });
-      for (const task of plan.mine) task.committed = true;
-      return json(200, plan);
     }),
   );
 }

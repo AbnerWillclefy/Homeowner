@@ -3,15 +3,15 @@ import { dayPlan, task } from "../testing/fixtures";
 import { doneInPlan, refusedInPlan } from "./planOverlay";
 
 const NOW = "2026-10-11T13:02:00.000Z";
-const shared = { ...task("s"), people: 2, with: ["r2"], category: "kitchen", committed: true };
+const shared = { ...task("s"), people: 2, with: ["r2"], category: "kitchen" };
 
 describe("refusedInPlan", () => {
-  it("moves the Task from mine to the pool, Proposed again, and leaves the rest", () => {
-    const plan = dayPlan({ mine: [{ ...task("a"), committed: true }, task("b")], pool: [task("p")] });
+  it("moves the Task from mine to the pool, back in the pool for others, and leaves the rest", () => {
+    const plan = dayPlan({ mine: [task("a"), task("b")], pool: [task("p")] });
     const next = refusedInPlan(plan, "a");
     expect(next.mine.map((t) => t.id)).toEqual(["b"]);
     expect(next.pool.map((t) => t.id)).toEqual(["p", "a"]);
-    expect(next.pool[1]).toMatchObject({ committed: false, reason: "refused" });
+    expect(next.pool[1]).toMatchObject({ reason: "refused" });
   });
 
   it("does not change the plan it was given", () => {
@@ -36,7 +36,7 @@ describe("refusedInPlan", () => {
 
 describe("doneInPlan", () => {
   it("moves the Task from mine to doneToday at the given instant, without a completion id", () => {
-    const plan = dayPlan({ mine: [{ ...task("a"), category: "kitchen", committed: true }, task("b")] });
+    const plan = dayPlan({ mine: [{ ...task("a"), category: "kitchen" }, task("b")] });
     const next = doneInPlan(plan, "a", NOW);
     expect(next.mine.map((t) => t.id)).toEqual(["b"]);
     expect(next.doneToday).toEqual([

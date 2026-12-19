@@ -173,14 +173,6 @@ for (const l of LOCALES) {
       await expect(page.getByRole("menuitem", { name: l.record, exact: true })).toHaveCount(0);
     });
 
-    test("a Drained caller still has the action", async ({ page, baseURL, fakeApi }) => {
-      fakeApi.state.checkIn = { date: "2030-01-15", checkedIn: true, level: "drained", restrictions: [] };
-      await launchApp(page, baseURL!);
-      await openRow(page).click();
-      await page.getByRole("button", { name: l.menu }).click();
-      await expect(page.getByRole("menuitem", { name: l.record, exact: true })).toBeEnabled();
-    });
-
     test("offline, the action and Salvar wait", async ({ page, baseURL, context }) => {
       await openPicker(page, baseURL);
       await context.setOffline(true);
