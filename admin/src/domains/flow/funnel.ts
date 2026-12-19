@@ -20,11 +20,7 @@ interface StepInfo {
 const STEPS: Record<string, StepInfo> = {
   homesDue: { label: "Homes due", description: "Homes that existed that day", tone: "progress" },
   runs: { label: "Runs", description: "Homes whose Day Plan was planned", tone: "drop", lost: "not planned" },
-  llmAsked: { label: "LLM asked", description: "allocator calls that were made", tone: "progress" },
-  llmSkipped: { label: "LLM skipped", description: "stopped by the call cap or the budget", tone: "failure", verb: "skipped" },
-  llmAccepted: { label: "LLM plan accepted", description: "the referee took the LLM's plan", tone: "progress" },
-  llmFallback: { label: "Fell back to baseline", description: "asked, but the plan was not used", tone: "failure", verb: "fell back" },
-  rejectedRuns: { label: "Rejected runs", description: "baseline refused by the referee", tone: "failure", verb: "rejected" },
+  rejectedRuns: { label: "Rejected runs", description: "refused by the referee", tone: "failure", verb: "rejected" },
   explanationsLlm: { label: "Explanations by LLM", description: "counts Residents, not Homes", tone: "progress", group: "explanations" },
   explanationsTemplate: { label: "Explanations by template", description: "counts Residents, not Homes", tone: "progress", group: "explanations" },
   pushesDelivered: { label: "Pushes delivered", description: "Day Plan ready, accepted by push service", tone: "progress", group: "pushes" },

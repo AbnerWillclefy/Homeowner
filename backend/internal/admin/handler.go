@@ -56,16 +56,13 @@ func (h *Handler) AI(w http.ResponseWriter, r *http.Request) {
 	}
 	out := AIResponse{
 		Range: rng.Name, From: from, To: to, CostIsEstimate: true,
-		Days:               make([]AIDay, len(days)),
-		MonthToDate:        h.monthToDate(now, ai.MonthEstCostMicros, ai.MonthUncostedCalls),
-		DailyCapPerHome:    h.display.DailyCapPerHome,
-		AllocatorShare:     ai.Allocator,
-		ExplanationShare:   ai.Explanation,
-		TopViolationKinds:  ai.Kinds,
-		TopFallbackReasons: ai.Reasons,
+		Days:             make([]AIDay, len(days)),
+		MonthToDate:      h.monthToDate(now, ai.MonthEstCostMicros, ai.MonthUncostedCalls),
+		DailyCapPerHome:  h.display.DailyCapPerHome,
+		ExplanationShare: ai.Explanation,
 		Previous: AIPrevious{
 			From: prev.From, To: prev.To, Services: ai.Previous.Services,
-			AllocatorShare: ai.Previous.Allocator, ExplanationShare: ai.Previous.Explanation,
+			ExplanationShare: ai.Previous.Explanation,
 		},
 	}
 	for i, d := range days {

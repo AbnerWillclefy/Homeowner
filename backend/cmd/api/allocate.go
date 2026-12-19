@@ -31,23 +31,24 @@ func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayp
 	} else {
 		log.Warn("push disabled: VAPID keys are not set, the Allocation job sends no nudges")
 	}
-	// The LLM allocator is off unless switched on; the baseline then plans alone.
-	if cfg.LLMAllocatorEnabled {
-		// One client serves the allocator, the explanation writer and the insight writer: same
+	// The explainer is off unless switched on; the baseline plans either way and
+	// the template is then the only explanation.
+	if cfg.LLMExplainerEnabled {
+		// One client serves the explanation writer and the insight writer: same
 		// key, model, cap and timeout.
 		client := llmalloc.NewAnthropic(cfg.AnthropicAPIKey, cfg.LLMModel)
 		opts = append(opts, dayplan.WithLLM(dayplan.LLMConfig{
-			Proposer: llmalloc.New(client), Explainer: llmalloc.NewExplainer(client),
-			DailyCap: cfg.LLMDailyCapPerHome, CallTimeout: cfg.LLMTimeout,
+			Explainer: llmalloc.NewExplainer(client),
+			DailyCap:  cfg.LLMDailyCapPerHome, CallTimeout: cfg.LLMTimeout,
 			Model: cfg.LLMModel,
 		}))
 		// The same switch turns the weekly insight on (ADR 0041): with it off the
 		// step is never installed.
 		opts = append(opts, dayplan.WithInsights(
 			insight.New(pool, llmalloc.NewInsighter(client), log, cfg.LLMTimeout, cfg.LLMModel), 0))
-		log.Info("llm allocator on", "model", cfg.LLMModel, "daily_cap_per_home", cfg.LLMDailyCapPerHome)
+		log.Info("llm explainer on", "model", cfg.LLMModel, "daily_cap_per_home", cfg.LLMDailyCapPerHome)
 	} else {
-		log.Info("llm allocator off: the baseline plans every Home")
+		log.Info("llm explainer off: the template is the only explanation")
 	}
 	return dayplan.New(pool, allocation.Baseline{}, log, opts...), pool.Close, nil
 }

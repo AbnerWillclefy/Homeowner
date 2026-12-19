@@ -15,7 +15,7 @@ const { render, container } = mount();
 function day(n: number, over: Partial<OverviewDay> = {}): OverviewDay {
   return {
     date: `2026-10-${String(n).padStart(2, "0")}`,
-    runs: 0, rejected: 0, fallbacks: 0, checkins: 0, completions: 0, refuses: 0, takes: 0,
+    runs: 0, rejected: 0, checkins: 0, completions: 0, refuses: 0, takes: 0,
     pushes: { delivered: 0, failed: 0, gone: 0, unknown: 0 },
     ...over,
   };
@@ -36,23 +36,13 @@ const sevenDays = (over: (n: number) => Partial<OverviewDay> = () => ({})) =>
   Array.from({ length: 7 }, (_, i) => day(i + 1, over(i + 1)));
 
 const zeroCounts = (): WorthCounts => ({
-  outcome: {
-    llm: { proposed: 0, completed: 0, refused: 0 },
-    baseline: { proposed: 0, completed: 0, refused: 0 },
-  },
-  reliability: { runsLlm: 0, runsFallback: 0, runsLlmNotAsked: 0, allocatorCalls: 0, refereeRejected: 0 },
-  cost: { allocatorCostMicros: 0, uncostedCalls: 0 },
+  outcome: { proposed: 0, completed: 0, refused: 0 },
   explanations: { llm: 0, template: 0 },
 });
 
-/** LLM arm 40 proposed (75% completed, 10% refused), baseline 30 (60%, 20%); 20% fallbacks; 10% rejections. */
+/** 40 proposed Tasks (75% completed, 10% refused); 10 explanations, 60% by the LLM. */
 const busyCounts = (): WorthCounts => ({
-  outcome: {
-    llm: { proposed: 40, completed: 30, refused: 4 },
-    baseline: { proposed: 30, completed: 18, refused: 6 },
-  },
-  reliability: { runsLlm: 8, runsFallback: 2, runsLlmNotAsked: 3, allocatorCalls: 10, refereeRejected: 1 },
-  cost: { allocatorCostMicros: 8000, uncostedCalls: 0 },
+  outcome: { proposed: 40, completed: 30, refused: 4 },
   explanations: { llm: 6, template: 4 },
 });
 
@@ -192,7 +182,7 @@ describe("OverviewPage", () => {
 
   it("renders only numbers and dates in the per-day table: no @ and no leaked field", async () => {
     const full = sevenDays((n) => ({
-      runs: n, rejected: n, fallbacks: n, checkins: n, completions: n, refuses: n, takes: n,
+      runs: n, rejected: n, checkins: n, completions: n, refuses: n, takes: n,
       pushes: { delivered: n, failed: n, gone: n, unknown: n },
     }));
     // Extra fields a buggy API might add must never reach the page, because the page reads only typed fields.
@@ -216,13 +206,13 @@ describe("OverviewPage", () => {
 });
 
 describe("worth headline", () => {
-  it("opens the page, above Totals, with the four measures", async () => {
+  it("opens the page, above Totals, with the three measures", async () => {
     serve({});
     await render(page());
     const totals = container().querySelector("#totals")!;
     expect(headline().compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(get).toHaveBeenCalledWith("/admin/worth", { params: { range: "7d" } });
-    for (const name of ["outcome", "reliability", "cost", "explanations"]) expect(card(name)).not.toBeNull();
+    for (const name of ["outcome", "cost", "explanations"]) expect(card(name)).not.toBeNull();
     expect(headline().textContent).toContain("Is the AI worth it?");
   });
 
@@ -236,114 +226,76 @@ describe("worth headline", () => {
   });
 
   describe("outcome", () => {
-    it("compares the arms side by side with n per arm, and says it is observational with a lower-bound Refuse rate", async () => {
+    it("shows the rates with n, and says the Refuse rate is a lower bound", async () => {
       serve({});
       await render(page());
       const outcome = card("outcome");
+      expect(outcome.querySelector("h3")!.textContent).toBe("Resident outcome");
+      expect(outcome.textContent).not.toMatch(/LLM|Baseline|A\/B/);
       const heads = [...outcome.querySelectorAll("thead th")].map((c) => c.textContent);
-      expect(heads).toEqual(["Measure", "LLM", "Baseline"]);
+      expect(heads).toEqual(["Measure", "Planned runs"]);
       const rows = [...outcome.querySelectorAll("tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
-      expect(rows[0]).toEqual(["Completion rate", "75%", "60%"]);
+      expect(rows[0]).toEqual(["Completion rate", "75%"]);
       expect(rows[1][0]).toContain("Refuse rate");
-      expect(rows[1].slice(1)).toEqual(["10%", "20%"]);
-      expect(rows[2]).toEqual(["Proposed Tasks (n)", "40", "30"]);
-      expect(outcome.textContent).toContain("Observational, not an A/B test");
+      expect(rows[1].slice(1)).toEqual(["10%"]);
+      expect(rows[2]).toEqual(["Proposed Tasks (n)", "40"]);
       expect(outcome.textContent).toContain("Refuse rate is a lower bound");
     });
 
-    it("says Not enough data for the arm under 20 proposed Tasks only", async () => {
+    it("says Not enough data under 20 proposed Tasks", async () => {
       const counts = busyCounts();
-      counts.outcome.baseline = { proposed: 5, completed: 5, refused: 0 };
+      counts.outcome = { proposed: 5, completed: 5, refused: 0 };
       serve({ worth: worth(counts) });
       await render(page());
       const rows = [...card("outcome").querySelectorAll("tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
-      expect(rows[0]).toEqual(["Completion rate", "75%", "Not enough data"]);
-      expect(rows[1].slice(1)).toEqual(["10%", "Not enough data"]);
-      expect(rows[2]).toEqual(["Proposed Tasks (n)", "40", "5"]);
+      expect(rows[0]).toEqual(["Completion rate", "Not enough data"]);
+      expect(rows[1].slice(1)).toEqual(["Not enough data"]);
+      expect(rows[2]).toEqual(["Proposed Tasks (n)", "5"]);
     });
 
-    it("shows the change in points against the previous range, and none when the previous range is under 20 Tasks", async () => {
+    it("shows the change in points against the previous range", async () => {
       const previous = busyCounts();
-      previous.outcome.llm = { proposed: 40, completed: 20, refused: 4 }; // 50%: now 75%, so +25 pp
-      previous.outcome.baseline = { proposed: 2, completed: 1, refused: 0 };
+      previous.outcome = { proposed: 40, completed: 20, refused: 4 }; // 50%: now 75%, so +25 pp
       serve({ worth: worth(busyCounts(), { previous }) });
       await render(page());
-      const rows = [...card("outcome").querySelectorAll("tbody tr")];
-      expect(rows[0].children[1].textContent).toContain("+25 pp");
-      expect(rows[0].children[2].textContent).not.toContain("pp");
+      expect(card("outcome").querySelectorAll("tbody tr")[0].children[1].textContent).toContain("+25 pp");
     });
 
-    it("draws a sparkline per arm with a text alternative", async () => {
+    it("shows no change when the previous range is under 20 Tasks", async () => {
+      const previous = busyCounts();
+      previous.outcome = { proposed: 2, completed: 1, refused: 0 };
+      serve({ worth: worth(busyCounts(), { previous }) });
+      await render(page());
+      expect(card("outcome").querySelectorAll("tbody tr")[0].children[1].textContent).not.toContain("pp");
+    });
+
+    it("draws a sparkline per rate with a text alternative", async () => {
       serve({});
       await render(page());
       const labels = [...card("outcome").querySelectorAll('[role="img"]')].map((s) => s.getAttribute("aria-label")!);
-      expect(labels.length).toBeGreaterThanOrEqual(2);
-      expect(labels.every((l) => l.length > 0)).toBe(true);
-      expect(labels.some((l) => l.includes("LLM"))).toBe(true);
-      expect(labels.some((l) => l.includes("Baseline"))).toBe(true);
-    });
-  });
-
-  describe("reliability", () => {
-    it("shows the LLM share against the fallback share, leaving out the runs where the LLM was not asked", async () => {
-      serve({});
-      await render(page());
-      const text = card("reliability").textContent!;
-      expect(text).toContain("80%");
-      expect(text).toContain("20%");
-      expect(text).toContain("3 runs where the LLM was not asked are excluded");
-    });
-
-    it("shows the ok badges for a healthy sample", async () => {
-      const counts = busyCounts();
-      counts.reliability = { runsLlm: 90, runsFallback: 10, runsLlmNotAsked: 0, allocatorCalls: 100, refereeRejected: 5 };
-      serve({ worth: worth(counts) });
-      await render(page());
-      const text = card("reliability").textContent!;
-      expect(text).toContain("Fallback share normal");
-      expect(text).toContain("Rejections normal");
-    });
-
-    it("shows the bad badge, with its text, at a fallback share of 50%", async () => {
-      const counts = busyCounts();
-      counts.reliability = { runsLlm: 10, runsFallback: 10, runsLlmNotAsked: 0, allocatorCalls: 20, refereeRejected: 0 };
-      serve({ worth: worth(counts) });
-      await render(page());
-      expect(card("reliability").textContent).toContain("Fallback share high");
-    });
-
-    it("is neutral, Not enough data, under 20 allocator calls", async () => {
-      serve({});
-      await render(page());
-      expect(card("reliability").textContent).toContain("Not enough data");
+      expect(labels).toHaveLength(2);
+      expect(labels[0]).toContain("Completion rate");
+      expect(labels[1]).toContain("Refuse rate");
     });
   });
 
   describe("cost", () => {
-    it("shows the estimated cost per LLM-planned Allocation, month to date against the limit, and the explainer note", async () => {
+    it("shows month to date against the limit and links to AI usage", async () => {
       serve({ worth: worth(busyCounts(), { monthToDate: { month: "2026-10", estCostMicros: 9_000_000, uncostedCalls: 0, limitMicros: 10_000_000 } }) });
       await render(page());
       const text = card("cost").textContent!;
-      expect(text).toContain("$0.0010"); // 8000 micros over 8 LLM-planned runs
       expect(text).toContain("Estimated");
       expect(text).toContain("$9.00");
       expect(text).toContain("$10.00");
       expect(text).toContain("this calendar month");
       expect(text).toContain("Near the limit");
-      expect(text).toContain("Explainer cost is not included");
       expect(card("cost").querySelector("a")!.getAttribute("href")).toBe("/ai?range=7d");
     });
 
-    it("says it is a lower bound when some calls have no estimate, and n/a with no LLM-planned Allocation", async () => {
-      const counts = busyCounts();
-      counts.cost.uncostedCalls = 2;
-      counts.reliability.runsLlm = 0;
-      serve({ worth: worth(counts, { monthToDate: { month: "2026-10", estCostMicros: 0, uncostedCalls: 0, limitMicros: null } }) });
+    it("says No limit set when there is none", async () => {
+      serve({ worth: worth(busyCounts(), { monthToDate: { month: "2026-10", estCostMicros: 0, uncostedCalls: 0, limitMicros: null } }) });
       await render(page());
-      const text = card("cost").textContent!;
-      expect(text).toContain("n/a");
-      expect(text).toContain("lower bound");
-      expect(text).toContain("No limit set");
+      expect(card("cost").textContent).toContain("No limit set");
     });
   });
 
@@ -382,7 +334,6 @@ describe("worth headline", () => {
       const text = headline().textContent!;
       expect(text).not.toMatch(/NaN|Infinity/);
       expect(text).toContain("No data in this range");
-      expect(text).toContain("n/a");
       expect(text).toContain("Not enough data");
     });
 

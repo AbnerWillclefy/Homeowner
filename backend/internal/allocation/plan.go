@@ -27,15 +27,14 @@ func breaksRestriction(r Resident, t Task) (demand Demand, demandBroken, choreBr
 	return demand, demandBroken, choreBroken
 }
 
-// WeekdayAllowed reports whether the Task may be done on the day. Plan, Check
-// and the LLM allocator's pre-filter use it so they cannot disagree.
+// WeekdayAllowed reports whether the Task may be done on the day. Plan and Check
+// use it so they cannot disagree.
 func WeekdayAllowed(t Task, day Date) bool {
 	return len(t.AllowedWeekdays) == 0 || slices.Contains(t.AllowedWeekdays, day.Weekday())
 }
 
 // PeopleNeeded is how many Residents the Task is given to: one, or two for a
-// two-person Task. Plan, Check and the LLM allocator's pre-filter use it so
-// they cannot disagree.
+// two-person Task. Plan and Check use it so they cannot disagree.
 func PeopleNeeded(t Task) int {
 	if t.People >= 2 {
 		return 2

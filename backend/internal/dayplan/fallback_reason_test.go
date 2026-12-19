@@ -4,10 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"testing"
 
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
@@ -18,71 +16,28 @@ func reason(body map[string]any) (any, bool) {
 	return v, ok
 }
 
-func TestTheReadNamesTheLLMAllocatorAndNoFallbackReason(t *testing.T) {
+func TestTheReadNamesTheBaselineAndNoFallbackReason(t *testing.T) {
 	t.Parallel()
-	app, a, fake, st := llmHome(t)
-	ra, rb := st.Residents[0], st.Residents[1]
-	fake.Answer(answer(give(task(st, 1, 0), rb), give(task(st, 2, 0), ra), give(task(st, 2, 0), rb)))
-	app.RunAllocation(t)
-
-	body := apitest.DayPlan(t, a).Body
-	if body["allocator"] != "llm" {
-		t.Errorf("allocator = %v, want llm", body["allocator"])
-	}
-	if v, ok := reason(body); ok {
-		t.Errorf("fallbackReason = %v, want the key absent", v)
-	}
-}
-
-// llmDailyCap is the daily cap llmHome configures for a Home.
-const llmDailyCap = 3
-
-// capReached spends the Home's whole daily LLM cap, then runs the Allocation job.
-func capReached(t *testing.T, app *apitest.App, a *apitest.Client, st allocation.State) {
-	t.Helper()
-	if _, err := app.DB.Exec(context.Background(), `INSERT INTO llm_calls (home_id, call_date, calls) VALUES ($1, $2, $3)`,
-		homeIDOf(t, a), st.Today.Time(), llmDailyCap); err != nil {
-		t.Fatal(err)
-	}
-	app.RunAllocation(t)
-}
-
-func TestTheReadNamesTheBaselineAndTheDailyCapReason(t *testing.T) {
-	t.Parallel()
-	app, a, _, st := llmHome(t)
-	capReached(t, app, a, st)
-
-	body := apitest.DayPlan(t, a).Body
-	if body["allocator"] != "baseline" || body["fallbackReason"] != "llm_daily_cap_reached" {
-		t.Errorf("allocator = %v, fallbackReason = %v", body["allocator"], body["fallbackReason"])
-	}
-}
-
-func TestTheReadReportsAnyFallbackReasonAsStored(t *testing.T) {
-	t.Parallel()
-	app, a, fake, _ := llmHome(t)
-	fake.Fail(errors.New("503 overloaded"))
-	app.RunAllocation(t)
-
-	body := apitest.DayPlan(t, a).Body
-	if body["allocator"] != "baseline" || body["fallbackReason"] != "llm_error" {
-		t.Errorf("allocator = %v, fallbackReason = %v", body["allocator"], body["fallbackReason"])
-	}
-}
-
-func TestTheReadHasNoFallbackReasonWithTheLLMOff(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t)
-	a := apitest.HomeWithResident(t, app, "a@example.com")
-	apitest.SetBaseline(t, a, map[string]any{"monday": 4})
-	app.Clock.Set(apitest.MondayAt(6))
-	apitest.CreateChore(t, a, apitest.Chore("One", 7, 2, "normal", []string{}))
-	app.Clock.Set(apitest.MondayAt(7))
+	app, a, _, _ := llmHome(t)
 	app.RunAllocation(t)
 
 	body := apitest.DayPlan(t, a).Body
 	if v, ok := reason(body); body["allocator"] != "baseline" || ok {
 		t.Errorf("allocator = %v, fallbackReason = %v (present %v)", body["allocator"], v, ok)
+	}
+}
+
+// Runs made while the LLM allocator existed keep their fallback_reason.
+func TestTheReadReportsAFallbackReasonAsStored(t *testing.T) {
+	t.Parallel()
+	app, a, _, _ := llmHome(t)
+	app.RunAllocation(t)
+	if _, err := app.DB.Exec(context.Background(), `UPDATE allocation_runs SET fallback_reason = 'llm_error'`); err != nil {
+		t.Fatal(err)
+	}
+
+	if body := apitest.DayPlan(t, a).Body; body["fallbackReason"] != "llm_error" {
+		t.Errorf("fallbackReason = %v, want llm_error", body["fallbackReason"])
 	}
 }
 
@@ -96,11 +51,11 @@ func TestTheReadWithoutARunHasNeitherAllocatorNorFallbackReason(t *testing.T) {
 }
 
 // A client written before fallbackReason existed decodes the same body: the
-// new key is additive, so every older key keeps its name and type.
+// key is additive, so every older key keeps its name and type.
 func TestAnOlderClientStillReadsTheDayPlan(t *testing.T) {
 	t.Parallel()
-	app, a, _, st := llmHome(t)
-	capReached(t, app, a, st)
+	app, a, _, _ := llmHome(t)
+	app.RunAllocation(t)
 
 	var old struct {
 		Date      string            `json:"date"`

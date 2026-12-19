@@ -15,14 +15,12 @@ import (
 )
 
 // exHome is A and B, each with Energy 4 on Monday and five Effort-2 Chores, at
-// 07:00 with the clock set to the Allocation time. Both fakes are plugged in:
-// the allocator fake always fails, so the baseline plans (and still takes its
-// slot of the cap), and the explainer fake is the one the tests script.
+// 07:00 with the clock set to the Allocation time. The explainer fake is the
+// one the tests script.
 type exHome struct {
 	app    *apitest.App
 	a, b   *apitest.Client
 	ra, rb string // Resident ids
-	alloc  *llmalloc.FakeClient
 	expl   *llmalloc.FakeClient
 }
 
@@ -38,10 +36,9 @@ func newExHome(t *testing.T, opts ...apitest.Option) exHome {
 		apitest.CreateChore(t, a, apitest.Chore(n, 7, 2, "normal", []string{}))
 	}
 	app.Clock.Set(apitest.MondayAt(7))
-	h := exHome{app: app, a: a, b: b, alloc: llmalloc.NewFakeClient(), expl: llmalloc.NewFakeClient()}
-	h.alloc.Fail(errors.New("503 overloaded"))
+	h := exHome{app: app, a: a, b: b, expl: llmalloc.NewFakeClient()}
 	h.ra, h.rb = residentID(t, app, "a@example.com"), residentID(t, app, "b@example.com")
-	app.UseLLM(llmalloc.New(h.alloc), 3, time.Second)
+	app.UseLLM(3, time.Second)
 	app.UseExplainer(llmalloc.NewExplainer(h.expl), 0)
 	return h
 }
@@ -251,8 +248,8 @@ func TestTheLLMTextIsUsedAndEachResidentSeesOnlyTheirOwn(t *testing.T) {
 	if !strings.Contains(user, h.ra) || !strings.Contains(user, h.rb) {
 		t.Errorf("the request lacks the Resident ids: %s", user)
 	}
-	if got := llmCalls(t, h.app); got != 2 {
-		t.Errorf("llm_calls = %d, want 2 (allocator and explanation)", got)
+	if got := llmCalls(t, h.app); got != 1 {
+		t.Errorf("llm_calls = %d, want 1 (the explanation)", got)
 	}
 }
 
@@ -266,7 +263,7 @@ func TestAnLLMFailureGivesTheTemplate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			h := newExHome(t)
-			h.app.UseLLM(llmalloc.New(h.alloc), 3, 50*time.Millisecond)
+			h.app.UseLLM(3, 50*time.Millisecond)
 			set(h.expl)
 
 			if sum := h.app.RunAllocation(t); sum.Planned != 1 {
@@ -277,7 +274,7 @@ func TestAnLLMFailureGivesTheTemplate(t *testing.T) {
 			if r := theRun(t, h.app); r.outcome != "planned" || len(r.assignments) != 4 {
 				t.Errorf("the plan was affected: %+v", r)
 			}
-			if h.expl.Calls() != 1 || llmCalls(t, h.app) != 2 {
+			if h.expl.Calls() != 1 || llmCalls(t, h.app) != 1 {
 				t.Errorf("explainer calls = %d, llm_calls = %d: a failed call must still count", h.expl.Calls(), llmCalls(t, h.app))
 			}
 		})
@@ -298,8 +295,8 @@ func TestAnInvalidWholeAnswerGivesTheTemplateForEveryone(t *testing.T) {
 			h.app.RunAllocation(t)
 			wantTemplate(t, h.a, "a")
 			wantTemplate(t, h.b, "b")
-			if llmCalls(t, h.app) != 2 {
-				t.Errorf("llm_calls = %d, want 2", llmCalls(t, h.app))
+			if llmCalls(t, h.app) != 1 {
+				t.Errorf("llm_calls = %d, want 1", llmCalls(t, h.app))
 			}
 		})
 	}
@@ -485,27 +482,7 @@ func TestABadEntryGivesTheTemplateForThatResidentOnly(t *testing.T) {
 }
 
 // AC 3: explanation calls respect the per-Home cap.
-func TestTheCapLeavesTheLastSlotToTheAllocator(t *testing.T) {
-	t.Parallel()
-	h := newExHome(t)
-	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
-	if _, err := h.app.DB.Exec(context.Background(), `INSERT INTO llm_calls (home_id, call_date, calls) VALUES ($1, '2026-03-02', 2)`,
-		homeIDOf(t, h.a)); err != nil {
-		t.Fatal(err)
-	}
-
-	h.app.RunAllocation(t)
-	if h.alloc.Calls() != 1 || h.expl.Calls() != 0 {
-		t.Fatalf("allocator calls = %d, explainer calls = %d, want 1 and 0", h.alloc.Calls(), h.expl.Calls())
-	}
-	wantTemplate(t, h.a, "a")
-	wantTemplate(t, h.b, "b")
-	if got := llmCalls(t, h.app); got != 3 {
-		t.Errorf("llm_calls = %d, want the cap of 3", got)
-	}
-}
-
-func TestAtTheCapNeitherAskedAndBothFallBack(t *testing.T) {
+func TestAtTheCapTheExplainerIsNotAskedAndTheTemplateStays(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
@@ -515,27 +492,27 @@ func TestAtTheCapNeitherAskedAndBothFallBack(t *testing.T) {
 	}
 
 	h.app.RunAllocation(t)
-	if h.alloc.Calls() != 0 || h.expl.Calls() != 0 {
-		t.Fatalf("allocator calls = %d, explainer calls = %d, want none", h.alloc.Calls(), h.expl.Calls())
+	if h.expl.Calls() != 0 {
+		t.Fatalf("explainer calls = %d, want none", h.expl.Calls())
 	}
 	wantTemplate(t, h.a, "a")
-	if r := theRun(t, h.app); r.fallback == nil || *r.fallback != "llm_daily_cap_reached" {
-		t.Errorf("run = %+v", r)
+	if r := theRun(t, h.app); r.fallback != nil || r.allocator != "baseline" || r.outcome != "planned" {
+		t.Errorf("run = %+v, want the baseline plan untouched by the cap", r)
 	}
 }
 
-func TestTheHappyPathUsesTwoSlotsAndASecondTickMakesNoCalls(t *testing.T) {
+func TestTheHappyPathUsesOneSlotAndASecondTickMakesNoCalls(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 
 	h.app.RunAllocation(t)
-	if got := llmCalls(t, h.app); got != 2 {
-		t.Fatalf("llm_calls = %d, want 2 of the cap of 3", got)
+	if got := llmCalls(t, h.app); got != 1 {
+		t.Fatalf("llm_calls = %d, want 1 of the cap of 3", got)
 	}
 	h.app.RunAllocation(t)
-	if h.alloc.Calls() != 1 || h.expl.Calls() != 1 || llmCalls(t, h.app) != 2 {
-		t.Fatalf("a second tick made calls: allocator %d, explainer %d, llm_calls %d", h.alloc.Calls(), h.expl.Calls(), llmCalls(t, h.app))
+	if h.expl.Calls() != 1 || llmCalls(t, h.app) != 1 {
+		t.Fatalf("a second tick made calls: explainer %d, llm_calls %d", h.expl.Calls(), llmCalls(t, h.app))
 	}
 }
 
@@ -610,8 +587,8 @@ func TestASpentExplainBudgetSkipsTheCallAndStillNudges(t *testing.T) {
 	if h.expl.Calls() != 0 {
 		t.Errorf("explainer calls = %d, want the call skipped", h.expl.Calls())
 	}
-	if got := llmCalls(t, h.app); got != 1 {
-		t.Errorf("llm_calls = %d, want only the allocator's slot", got)
+	if got := llmCalls(t, h.app); got != 0 {
+		t.Errorf("llm_calls = %d, want 0: a spent budget reserves no slot", got)
 	}
 	wantTemplate(t, h.a, "a")
 	wantTemplate(t, h.b, "b")
@@ -626,8 +603,8 @@ func TestNothingToExplainSpendsNoCall(t *testing.T) {
 	app := apitest.Start(t)
 	c := apitest.HomeWithResident(t, app, "a@example.com") // no Chores: no Task for anyone
 	apitest.SetBaseline(t, c, map[string]any{"monday": 4})
-	alloc, expl := llmalloc.NewFakeClient(), llmalloc.NewFakeClient()
-	app.UseLLM(llmalloc.New(alloc), 3, time.Second)
+	expl := llmalloc.NewFakeClient()
+	app.UseLLM(3, time.Second)
 	app.UseExplainer(llmalloc.NewExplainer(expl), 0)
 	app.Clock.Set(apitest.MondayAt(7))
 

@@ -11,7 +11,6 @@ import { WorthHeadline } from "./WorthHeadline";
 const COLUMNS: DataColumn<OverviewDay>[] = [
   { key: "runs", label: "Runs", value: (d) => d.runs },
   { key: "rejected", label: "Rejected", value: (d) => d.rejected },
-  { key: "fallbacks", label: "Fallbacks", value: (d) => d.fallbacks },
   { key: "checkins", label: "Check-ins", value: (d) => d.checkins },
   { key: "completions", label: "Completions", value: (d) => d.completions },
   { key: "refuses", label: "Refuses (lower bound)", value: (d) => d.refuses },

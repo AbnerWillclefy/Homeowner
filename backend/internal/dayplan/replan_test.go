@@ -18,7 +18,6 @@ import (
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
@@ -219,22 +218,19 @@ func TestReplanLeavesOtherHomesAlone(t *testing.T) {
 	}
 }
 
-func TestReplanKeepsTheDailyCapAndStoresTheFallbackReason(t *testing.T) {
+func TestReplanKeepsTheDailyCap(t *testing.T) {
 	t.Parallel()
-	app, a, fake, _ := llmHome(t)
-	app.UseLLM(llmalloc.New(fake), 1, time.Second)
-	app.RunAllocation(t) // spends the one call
-	if r := theRun(t, app); r.allocator != "llm" {
-		t.Fatalf("setup: run = %+v", r)
-	}
+	app, a, fake, st := llmHome(t)
+	app.UseLLM(1, time.Second)
+	fake.Answer(say(item(st.Residents[0].ID, "Alpha text."), item(st.Residents[1].ID, "Bravo text.")))
+	app.RunAllocation(t) // the explainer spends the one call
 	send := eventsServer(t, app, true)
 
 	if status, body := send(replanBody(t, homeIDOf(t, a))); status != http.StatusOK {
 		t.Fatalf("replan event = %d %s", status, body)
 	}
-	r := theRun(t, app)
-	if r.allocator != "baseline" || r.fallback == nil || *r.fallback != "llm_daily_cap_reached" {
-		t.Fatalf("run = %+v, want the baseline with llm_daily_cap_reached", r)
+	if r := theRun(t, app); r.allocator != "baseline" || r.fallback != nil {
+		t.Fatalf("run = %+v, want the baseline and no fallback reason", r)
 	}
 	if got := llmCalls(t, app); got != 1 {
 		t.Fatalf("llm_calls = %d, want 1: a replan does not reset the counter", got)
@@ -290,7 +286,7 @@ func TestReplanSendsDayPlanReadyAgainAndNothingElse(t *testing.T) {
 func TestReplanWritesNewExplanations(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
-	h.app.UseLLM(llmalloc.New(h.alloc), 10, time.Second)
+	h.app.UseLLM(10, time.Second)
 	h.expl.Answer(say(item(h.ra, "Hi A."), item(h.rb, "Hi B.")))
 	h.app.RunAllocation(t)
 	if _, en, _, _ := explanationOf(t, h.a); en != "Hi A." {

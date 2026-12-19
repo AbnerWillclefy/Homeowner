@@ -188,9 +188,8 @@ module "allocation_job" {
   # key (#423).
   ssm_parameter_names = ["database-url", "vapid-private-key", "anthropic-api-key"]
 
-  # A tick is up to 20s of allocator calls, 15s of explanation calls (#28) and
-  # 30s of nudges: 65s in the worst case, so the module's 60s default is too
-  # short. A timed-out invocation is billed for its whole duration, and the
+  # A tick is up to 15s of explanation calls (#28) and 30s of nudges, plus
+  # planning: the module's 60s default leaves too little room. A timed-out invocation is billed for its whole duration, and the
   # job does not retry.
   timeout = 90
 
@@ -218,11 +217,11 @@ module "allocation_job" {
       VAPID_SUBJECT               = var.vapid_subject
       VAPID_PRIVATE_KEY_SSM_PARAM = "${local.ssm_prefix}/vapid-private-key"
     },
-    # The LLM allocator (#26), off unless switched on. The key is a SecureString
+    # The LLM explainer (#28), off unless switched on. The key is a SecureString
     # a human creates (infra/README.md), covered by the module's SSM read policy.
     # Model, daily cap and timeouts keep their defaults in code.
-    var.llm_allocator_enabled ? {
-      LLM_ALLOCATOR_ENABLED       = "true"
+    var.llm_explainer_enabled ? {
+      LLM_EXPLAINER_ENABLED       = "true"
       ANTHROPIC_API_KEY_SSM_PARAM = "${local.ssm_prefix}/anthropic-api-key"
     } : {},
   )
@@ -261,8 +260,8 @@ module "finance_job" {
       AWS_LWA_READINESS_CHECK_PATH = "/healthz"
     },
     # The Categorizer (#427), step 3 of the Spending Category decision. It shares
-    # the allocator's key and its switch; without them step 3 is skipped.
-    var.llm_allocator_enabled ? {
+    # the explainer's key and its switch; without them step 3 is skipped.
+    var.llm_explainer_enabled ? {
       ANTHROPIC_API_KEY_SSM_PARAM = "${local.ssm_prefix}/anthropic-api-key"
     } : {},
     # The Bill reminders (#435) push with the same VAPID settings as the API;

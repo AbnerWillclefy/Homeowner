@@ -16,10 +16,6 @@ const kindDayPlanReady = "day_plan_ready"
 const (
 	stepHomesDue             = "homesDue"
 	stepRuns                 = "runs"
-	stepLLMAsked             = "llmAsked"
-	stepLLMSkipped           = "llmSkipped"
-	stepLLMAccepted          = "llmAccepted"
-	stepLLMFallback          = "llmFallback"
 	stepRejectedRuns         = "rejectedRuns"
 	stepExplanationsLLM      = "explanationsLlm"
 	stepExplanationsTemplate = "explanationsTemplate"
@@ -42,24 +38,6 @@ func (s *Store) Flow(ctx context.Context, from, to string, log *slog.Logger) ([]
 		if err := tx.QueryRow(ctx, runTotalsSQL, from, to, outcomeRejected).Scan(&runs, &rejected); err != nil {
 			return fmt.Errorf("runs: %w", err)
 		}
-		// The allocator outcomes come from the reader AI uses.
-		days := map[string]AIServices{}
-		if err := readServiceDays(ctx, tx, from, to, days); err != nil {
-			return err
-		}
-		var o Outcomes
-		for _, d := range days {
-			c := d.Allocator.Outcomes
-			o.Accepted += c.Accepted
-			o.RejectedByReferee += c.RejectedByReferee
-			o.InvalidResponse += c.InvalidResponse
-			o.Timeout += c.Timeout
-			o.Error += c.Error
-			o.SkippedCap += c.SkippedCap
-			o.SkippedBudget += c.SkippedBudget
-		}
-		// A call that was made and not accepted fell back to the baseline.
-		fallback := o.RejectedByReferee + o.InvalidResponse + o.Timeout + o.Error
 		expl, err := readExplanationShare(ctx, tx, from, to, log)
 		if err != nil {
 			return err
@@ -76,10 +54,6 @@ func (s *Store) Flow(ctx context.Context, from, to string, log *slog.Logger) ([]
 		}{
 			{stepHomesDue, "", homesDue},
 			{stepRuns, stepHomesDue, runs},
-			{stepLLMAsked, stepRuns, o.Accepted + fallback},
-			{stepLLMSkipped, stepRuns, o.SkippedCap + o.SkippedBudget},
-			{stepLLMAccepted, stepLLMAsked, o.Accepted},
-			{stepLLMFallback, stepLLMAsked, fallback},
 			{stepRejectedRuns, stepRuns, rejected},
 			{stepExplanationsLLM, "", expl.LLM},
 			{stepExplanationsTemplate, "", expl.Template},

@@ -362,7 +362,7 @@ func TestAnInsightFailureNeverChangesThePlanningOrThePush(t *testing.T) {
 		"the model fails": func(h insightHome) { h.fake.Fail(errors.New("503 overloaded")) },
 		"the model blocks": func(h insightHome) {
 			h.fake.Block()
-			h.app.UseLLM(llmalloc.New(llmalloc.NewFakeClient()), 1, 50*time.Millisecond)
+			h.app.UseLLM(1, 50*time.Millisecond)
 			h.app.UseInsighter(h.fake, 0)
 		},
 		"the step panics":    func(h insightHome) { h.app.UseInsights(panicInsights{}, 0) },
@@ -402,7 +402,7 @@ func TestInsightFailuresAreLoggedByIdWithoutText(t *testing.T) {
 		"insight_llm_invalid_response": func(h insightHome) { h.fake.Answer(`{"nope":1}`) },
 		"insight_llm_timeout": func(h insightHome) {
 			h.fake.Block()
-			h.app.UseLLM(llmalloc.New(llmalloc.NewFakeClient()), 1, 20*time.Millisecond)
+			h.app.UseLLM(1, 20*time.Millisecond)
 			h.app.UseInsighter(h.fake, 0)
 		},
 		"insight_budget_spent": func(h insightHome) { h.app.UseInsighter(h.fake, time.Nanosecond) },
@@ -445,9 +445,10 @@ func TestWithTheLLMOffNoInsightIsWritten(t *testing.T) {
 func TestInsightsDoNotUseThePerHomeDailyPlanningCap(t *testing.T) {
 	t.Parallel()
 	h := newInsightHome(t)
-	alloc := llmalloc.NewFakeClient()
-	alloc.Fail(errors.New("503 overloaded"))
-	h.app.UseLLM(llmalloc.New(alloc), 1, time.Second)
+	expl := llmalloc.NewFakeClient()
+	expl.Fail(errors.New("503 overloaded"))
+	h.app.UseLLM(1, time.Second)
+	h.app.UseExplainer(llmalloc.NewExplainer(expl), 0)
 	h.app.UseInsighter(h.fake, 0)
 	h.app.Clock.Set(atMonday(7, 0))
 	h.app.RunAllocation(t)
@@ -455,7 +456,7 @@ func TestInsightsDoNotUseThePerHomeDailyPlanningCap(t *testing.T) {
 		t.Fatalf("model calls = %d, want 3 with a cap of 1", h.fake.Calls())
 	}
 	if got := llmCalls(t, h.app); got != 1 {
-		t.Errorf("llm_calls = %d, want 1 (the planning call only)", got)
+		t.Errorf("llm_calls = %d, want 1 (the explanation call only)", got)
 	}
 }
 

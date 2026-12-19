@@ -61,7 +61,6 @@ type Day struct {
 type DayCounts struct {
 	Runs        int    `json:"runs"`
 	Rejected    int    `json:"rejected"`
-	Fallbacks   int    `json:"fallbacks"`
 	Checkins    int    `json:"checkins"`
 	Completions int    `json:"completions"`
 	Refuses     int    `json:"refuses"`
@@ -92,13 +91,10 @@ type AIResponse struct {
 	MonthToDate    MonthToDate `json:"monthToDate"`
 	// DailyCapPerHome is the cap the Allocation job enforces, shown as
 	// configured on the API (same Terraform local).
-	DailyCapPerHome    int              `json:"dailyCapPerHome"`
-	AllocatorShare     AllocatorShare   `json:"allocatorShare"`
-	ExplanationShare   ExplanationShare `json:"explanationShare"`
-	TopViolationKinds  []KindCount      `json:"topViolationKinds"`
-	TopFallbackReasons []ReasonCount    `json:"topFallbackReasons"`
+	DailyCapPerHome  int              `json:"dailyCapPerHome"`
+	ExplanationShare ExplanationShare `json:"explanationShare"`
 	// Previous holds the range totals of the N days just before the window,
-	// without the month-to-date figure and the top lists. Always present.
+	// without the month-to-date figure. Always present.
 	Previous AIPrevious `json:"previous"`
 }
 
@@ -110,7 +106,6 @@ type AIPrevious struct {
 	From             string           `json:"from"`
 	To               string           `json:"to"`
 	Services         AIServices       `json:"services"`
-	AllocatorShare   AllocatorShare   `json:"allocatorShare"`
 	ExplanationShare ExplanationShare `json:"explanationShare"`
 }
 
@@ -120,12 +115,10 @@ type AIDay struct {
 	Services AIServices `json:"services"`
 }
 
-// AIServices holds the LLM services: the Allocation job's three (allocator,
-// explainer and the weekly insight), voice, the Finances Categorizer and the
-// Pantry's receipt photo reader and the finance chat, whose rows are counts and
-// cost only.
+// AIServices holds the LLM services: the Allocation job's explainer and the
+// weekly insight, voice, the Finances Categorizer, the Pantry's receipt photo
+// reader and the finance chat.
 type AIServices struct {
-	Allocator   ServiceDay `json:"allocator"`
 	Explainer   ServiceDay `json:"explainer"`
 	Categorizer ServiceDay `json:"categorizer"`
 	Voice       ServiceDay `json:"voice"`
@@ -171,14 +164,6 @@ type MonthToDate struct {
 	EstCostMicros int64  `json:"estCostMicros"`
 	UncostedCalls int    `json:"uncostedCalls"`
 	LimitMicros   *int64 `json:"limitMicros"`
-}
-
-// AllocatorShare counts the planned runs of the range by who planned them:
-// the LLM allocator, or everything else (the baseline, after a fallback or
-// with the LLM off). Rejected runs are not planned and are not counted.
-type AllocatorShare struct {
-	LLM      int `json:"llm"`
-	Baseline int `json:"baseline"`
 }
 
 // ExplanationShare counts Resident explanations of the planned runs of the
@@ -231,30 +216,17 @@ type FlowResponse struct {
 // FlowStep is one step of the funnel. Of names the step it is measured
 // against, empty when the step has no denominator.
 //
-// rejectedRuns is the checker refusing the baseline's plan, not the LLM being
-// refused. llmAsked counts allocator calls that were made; llmSkipped the ones
-// the cap or the budget stopped. Pushes are the day_plan_ready nudges only;
-// delivered means accepted by the push service, not shown on a phone.
+// rejectedRuns is the checker refusing the baseline's plan. Pushes are the
+// day_plan_ready nudges only; delivered means accepted by the push service,
+// not shown on a phone.
 type FlowStep struct {
 	ID    string `json:"id"`
 	Count int    `json:"count"`
 	Of    string `json:"of,omitempty"`
 }
 
-// KindCount is how many allocator calls in the range reported a violation kind.
-type KindCount struct {
-	Kind  string `json:"kind"`
-	Count int    `json:"count"`
-}
-
-// ReasonCount is how many runs in the range fell back for a reason.
-type ReasonCount struct {
-	Reason string `json:"reason"`
-	Count  int    `json:"count"`
-}
-
-// WorthResponse is GET /admin/worth: the counts behind the four headline
-// measures (outcome, reliability, cost, explanations) for the range, for the N
+// WorthResponse is GET /admin/worth: the counts behind the headline
+// measures (outcome and explanations) for the range, for the N
 // days before it, and per day. It returns counts only; the page divides,
 // guarding zero. The definitions are in docs/architecture/admin.md.
 //
@@ -285,49 +257,19 @@ type WorthDay struct {
 
 // WorthCounts is every count of the report for a span of days.
 type WorthCounts struct {
-	Outcome      WorthOutcome      `json:"outcome"`
-	Reliability  WorthReliability  `json:"reliability"`
-	Cost         WorthCost         `json:"cost"`
+	Outcome      ArmOutcome        `json:"outcome"`
 	Explanations WorthExplanations `json:"explanations"`
 }
 
-// WorthOutcome splits the outcome counts by the arm that planned the run: the
-// LLM allocator, or the baseline (every other planned run, whether the Home
-// fell back or the LLM was not asked).
-type WorthOutcome struct {
-	LLM      ArmOutcome `json:"llm"`
-	Baseline ArmOutcome `json:"baseline"`
-}
-
-// ArmOutcome counts, for the planned runs of an arm: Proposed is the distinct
-// (run, Task) pairs the plan kept (a Task taken from the pool is not one) plus
-// the Tasks it refused; Completed is the proposed Tasks with a Completion on
-// the plan date; Refused is the refused entries still in the pool, a lower
-// bound because a refused Task later Taken leaves it.
+// ArmOutcome counts, for the planned runs: Proposed is the distinct (run,
+// Task) pairs the plan kept (a Task taken from the pool is not one) plus the
+// Tasks it refused; Completed is the proposed Tasks with a Completion on the
+// plan date; Refused is the refused entries still in the pool, a lower bound
+// because a refused Task later Taken leaves it.
 type ArmOutcome struct {
 	Proposed  int `json:"proposed"`
 	Completed int `json:"completed"`
 	Refused   int `json:"refused"`
-}
-
-// WorthReliability counts runs and allocator calls. RunsLLM, RunsFallback and
-// RunsLLMNotAsked partition every run of the span, planned or rejected.
-// RunsLLMNotAsked is "the LLM was not asked": it is switched off for the
-// environment, or there was nothing worth asking.
-type WorthReliability struct {
-	RunsLLM         int `json:"runsLlm"`
-	RunsFallback    int `json:"runsFallback"`
-	RunsLLMNotAsked int `json:"runsLlmNotAsked"`
-	AllocatorCalls  int `json:"allocatorCalls"`
-	RefereeRejected int `json:"refereeRejected"`
-}
-
-// WorthCost is the allocator's estimated spend, fallbacks included. The
-// explainer's spend is not here. UncostedCalls are calls with no estimate, so
-// the cost is a lower bound.
-type WorthCost struct {
-	AllocatorCostMicros int64 `json:"allocatorCostMicros"`
-	UncostedCalls       int   `json:"uncostedCalls"`
 }
 
 // WorthExplanations counts Resident explanations of planned runs, with the

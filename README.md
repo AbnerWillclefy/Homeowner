@@ -18,7 +18,7 @@ Homeowner takes that negotiation off the table:
 - **Explain every decision** in plain language, so the plan feels fair instead of bossy.
 - **Fair over time.** Preferences are honoured where possible, essential work still comes first, and the load evens out across the week.
 
-The daily plan is drafted by an LLM (Claude Haiku), but a deterministic referee written in Go checks every proposal against the rules and falls back to a rule-based planner whenever the model is slow, wrong or switched off ([ADR 0004](docs/adr/0004-ai-allocates-behind-a-deterministic-referee.md)). A second call writes the plain-language explanation of each Day Plan. The model only sees opaque ids and numbers, never names or health-related details, and every call is recorded with its cost for the admin dashboard.
+The daily plan is made by a deterministic baseline planner written in Go, and a referee checks every plan against the rules ([ADR 0004](docs/adr/0004-ai-allocates-behind-a-deterministic-referee.md), [ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)). An LLM (Claude Haiku), when switched on, writes the plain-language explanation of each Day Plan. The model only sees opaque ids and numbers, never names or health-related details, and every call is recorded with its cost for the admin dashboard.
 
 The domain language (Home, Resident, Chore, Task, Energy, Check-in, Day Plan, Streak and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
 
@@ -54,7 +54,7 @@ Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR firs
 |---|---|
 | `web/` | React 19 PWA (Vite, TypeScript, Tailwind v4, Radix, TanStack Query), light and dark themes, offline-capable |
 | `admin/` | The maintainer's desktop dashboard (React): usage, LLM cost and reliability, and the daily planning funnel, one per environment |
-| `backend/` | Go API and the scheduled Allocation job, Postgres with goose migrations, the Anthropic Go SDK for the LLM allocator |
+| `backend/` | Go API and the scheduled Allocation job, Postgres with goose migrations, the Anthropic Go SDK for the LLM explainer |
 | `infra/` | Terraform for AWS: Lambda behind API Gateway, EventBridge, S3 and CloudFront, Cognito, SSM for secrets, plus a Neon Postgres branch per environment |
 
 Staging deploys on every merge to `main`; production deploys when `main` is promoted to the `production` branch. The whole thing is designed to run for under $20 a month ([ADR 0002](docs/adr/0002-mirror-the-work-stack.md)).
