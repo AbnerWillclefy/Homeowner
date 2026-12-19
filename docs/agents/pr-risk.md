@@ -30,6 +30,7 @@ The template is `.github/pull_request_template.md`. It is written for the human 
 
 - **Risk:** on its own line under `## Risk`, as `**Risk:** low`, `medium` or `high`, at least the path floor, with a sentence on why.
 - **Why**, **What changes**, **What can go wrong**, **How it was tested** and **How to revert** filled in.
+- **Diagrams**, when the pull request changes `backend/` or `infra/`: a Mermaid block under `### Diagrams`, or the one line `No diagrams: <why>` (tests only, docs only, or a refactor with no change in behaviour). Other pull requests leave it out.
 
 - No acceptance criterion about an artboard says `partly`, `partially`, `not built`, `not met`, `differ` or `differs`: the app matches its artboard, and a gap is decided in the epic's refinement (#939).
 
