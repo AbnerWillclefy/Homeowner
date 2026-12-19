@@ -14,6 +14,8 @@ Work test-first at the two seams in the spec (issue #1):
 
 Build through the `mattpocock-skills:tdd` skill: invoke it before writing code and follow its red-green-refactor loop, one vertical slice at a time, at the seams above. Run only the tests for the code you touched while iterating, and the full Go suite once at the end. Before opening the pull request, run the lint command from `docs/development.md` and fix each hit, or suppress it on its line with a reason.
 
+When the pull request changes `backend/` or `infra/`, fill its `### Diagrams` section (see `.github/pull_request_template.md`), or write the one line `No diagrams: <why>`. Copy Before from the matching `docs/architecture/` diagram, draw After, and mark what changed in red. Matching diagrams: `backend/internal/*`, `backend/cmd/`, `server/`, `platform/` go to `backend.md` (Packages, Request flow, per-feature diagrams); `allocation/`, `llmalloc/` to `allocation.md` (The flow); `backend/migrations/` to `data-model.md` (the `erDiagram`); `infra/` to `infrastructure.md` (Staging and production); a new external service or entry point to `system-context.md`. Add a `sequenceDiagram` per new or changed endpoint or flow, an `erDiagram` Before / After of the touched tables for a migration, and an AWS Before / After for `infra/`. Update them when a later push changes behaviour.
+
 Keep infrastructure inside the budget in ADR 0002: nothing that bills while idle, no VPC, no NAT Gateway.
 
-Report back: what changed, the test commands you ran and their results, and anything in the ticket you could not satisfy.
+Report back: what changed, the test commands you ran and their results, the `### Diagrams` content (or the `No diagrams: <why>` line) for the description, and anything in the ticket you could not satisfy.

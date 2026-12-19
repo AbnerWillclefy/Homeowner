@@ -26,6 +26,7 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 |---|---|---|
 | **Hoje** | | |
 | Today, plan (#1183: no Energy chip, no Check-in, no Aceitar; a proposed Task is only refused or completed) | `TODAY_PATH` (`/`) | [Main](Main.dc.html) (props `theme`, `view`: `plan`, `taken` (after Pegar, reason `taken`), `rescue` (one long-overdue Task alone, reason `rescue_day`, with the `awaiting_rescue` pool row), `rest` (Energy 0), `empty` (nothing proposed), `before` (no run yet, shows `allocationTime`)). "Enquanto isso" is gone: the fact it listed, who had checked in, no longer exists |
+| Today, with the weekly insight card under "Seu dia" (#1174) | `/` | [TodayInsight](TodayInsight.dc.html) (props `theme`, `locale`, `view`: `card`, `none` (no insight, dismissed, or the read failed: the card is optional, so no alert), `loading` (the skeleton reserves the card's height), `dismissing`, `failed`, `offline`). Drawn on `Main`'s layout. The dismiss is a 48 px icon-only button, **Bedrock gap**: `br-iconbtn` is 40 px and `Button` needs text, so #1179 adds a 48 px dismissible-card variant. The card is a `br-card--compact`, with no link and no button but the dismiss. After a dismiss, focus goes to "Suas tarefas" |
 | Today, all done | `/` | [TodayDone](TodayDone.dc.html) |
 | Today, loading | `/` | [TodayLoading](TodayLoading.dc.html) |
 | Today, offline | `/` | [TodayOffline](TodayOffline.dc.html) |
@@ -53,7 +54,8 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Home history, after saving | `/home` (sheet) | [HistoryToast](HistoryToast.dc.html) |
 | Leave the Home | `/home` (dialog) | [LeaveDialog](LeaveDialog.dc.html) |
 | **Eu** | | |
-| Me, with the "Confirmar comandos de voz" switch (#1092) | `ME_PATH` (`/me`) | [Me](Me.dc.html) |
+| Me, with the "Confirmar comandos de voz" switch (#1092) and the "Resumos da semana" row (#1174) | `ME_PATH` (`/me`) | [Me](Me.dc.html) |
+| Me, weekly insights (#1174) | `/me/insights` | [MeInsights](MeInsights.dc.html) (props `theme`, `locale`, `view`: `list` (newest first, about 50 weeks a page), `more` (next page loading), `read` (one week in full, in a Sheet), `empty`, `error`, `loading`) |
 | Your name | `ME_EDIT_PATH` (`/me/edit`) | [NameEdit](NameEdit.dc.html) |
 | Baseline | `/me` (sheet) | [BaselineSheet](BaselineSheet.dc.html) |
 | Preferences | `/me` (sheet) | [PreferencesSheet](PreferencesSheet.dc.html) |

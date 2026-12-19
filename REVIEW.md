@@ -23,6 +23,14 @@ Domain terms are in `GLOSSARY.md`, decisions in `docs/adr/`.
   `docs/architecture/` in the same pull request (`CLAUDE.md`). Missing it is a finding, except on a ticket whose
   parent is an epic: the epic's last ticket updates the docs.
 
+## Diagrams
+
+On a pull request that changes `backend/` or `infra/`, check each diagram under `### Diagrams` against the diff. A node,
+edge, call, table, column or resource the diff does not have, or a change the diff makes that no diagram shows, is a
+`[Finding] (description)` anchored on the changed line the diagram misdescribes. It is never `(design)`. This
+**overrides** item 11 of the pr-review skill, which makes description mismatches a `[Question]`. Also check that a
+`No diagrams: <why>` line is true: a behaviour change called a refactor is a finding. Only on the first review.
+
 ## Interface
 
 - UI is checked in pt-BR first (`DESIGN.md`, The Portuguese First Rule). Flag a fixed width, a truncation or an
