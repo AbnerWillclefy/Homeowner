@@ -20,7 +20,13 @@ Agreed Brazilian Portuguese equivalents for the terms in [GLOSSARY.md](../GLOSSA
 | Resident | morador | membro, proprietário, dono | Plural "moradores". A User who lives in a Home; all Residents have equal say. Used in `home.leave.*` and `invite.*`. |
 | Invite | convite | código de convite, link de entrada | A single-use link a Resident shares; valid for seven days ("sete dias"). Used in `invite.*`. |
 | Allocation | alocação | agendamento, distribuição | The daily run that proposes Tasks. "Allocation time" is "horário do plano" (the time of day it runs; the artboards write it so). Used in `home.allocationTime.label`. |
-| Streak | sequência | combo, corrente | Used in `streak.*`. GLOSSARY.md avoids Combo and Chain, so their calques are avoided too. The header button's name is "Sequência: 3 dias"; the dialog title "Your Streak" is "Sua sequência"; the rule lines say "assumir" for Committing to a Task ("Assumir tarefas e não concluir nenhuma quebra a sequência.") and "esgotado" for a Drained day. Awaiting native-speaker review. |
+| Streak | sequência | combo, corrente | Being replaced by Points, Tier and Ranking ([ADR 0038](adr/0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md)); this row goes when the app stops saying "sequência". Used in `streak.*`. GLOSSARY.md avoided Combo and Chain, so their calques are avoided too. The header button's name is "Sequência: 3 dias"; the dialog title "Your Streak" is "Sua sequência"; the rule lines say "assumir" for Committing to a Task ("Assumir tarefas e não concluir nenhuma quebra a sequência.") and "esgotado" for a Drained day. Awaiting native-speaker review. |
+| Points | pontos | XP, experiência, placar | What a morador earns for following their plano do dia. Lower case in running text ("120 pontos"). Not Effort's 1 to 5 scale, which is shown as named levels. Awaiting native-speaker review. |
+| Tier | nível | liga, patente, divisão, medalha | Where a morador's pontos place them. Awaiting native-speaker review. |
+| Tier names | Bronze, Prata, Ouro, Platina, Diamante | | Bronze, Silver, Gold, Platinum, Diamond. Capitalised as names. Awaiting native-speaker review. |
+| Away | ausência (the period); ausente (the state: "Você está ausente até 12/01") | férias, folga, licença | A period set on Eu with a start and an end date; no plano do dia and no pontos lost while it lasts. Awaiting native-speaker review. |
+| Nickname | apelido | nome de usuário, nome de exibição | The name a morador chooses to appear in the ranking; 3 to 20 characters. Awaiting native-speaker review. |
+| Ranking | ranking | placar, classificação, tabela | The English word is common in Brazilian apps. Awaiting native-speaker review. |
 | Task | tarefa | atribuição, ocorrência, instância | Plural "tarefas" in running text. Used in `dayplan.*`. |
 | Day Plan | plano do dia | agenda, cronograma, programação, lista diária | Used in `home.leave.removes`. |
 | Committed | assumida | confirmada, comprometida | A Task the Resident accepted. Feminine, agreeing with "tarefa". Shown as text on the card. Draft for the native speaker to confirm. Used in `dayplan.task.committed`. |
@@ -34,7 +40,7 @@ Agreed Brazilian Portuguese equivalents for the terms in [GLOSSARY.md](../GLOSSA
 | Baseline | energia base | padrão, energia padrão | A User's usual Energy per weekday. Used in `profile.baseline.*`. |
 | Baseline level | baixa, normal, alta | fraca, forte, média | The three choices per weekday (Low, Normal, High); they describe the Energy ("energia"), so they agree with it in the feminine, like the Check-in "baixa". Used in `profile.baseline.level.*`. |
 | Energy | energia | humor, disposição, fôlego | Used in `checkin.level.legend`. |
-| Effort | esforço | dificuldade, custo, duração | In points from 1 to 5, shown to the person as five named levels (`effort.level.*`: Muito leve, Leve, Médio, Pesado, Muito pesado). Used in `chores.form.baseEffort.*` (a Chore's base Effort). |
+| Effort | esforço | dificuldade, custo, duração | On a scale from 1 to 5 (not Points), shown to the person as five named levels (`effort.level.*`: Muito leve, Leve, Médio, Pesado, Muito pesado). Used in `chores.form.baseEffort.*` (a Chore's base Effort). |
 | Chore | afazer | atividade, trabalho, tarefa (a Task is "tarefa") | Plural "afazeres". Used in `profile.*` and the `chores.*` Chores screen. |
 | Preference | preferência | gosto | Like, neutral, dislike are "Gosto", "Neutro", "Não gosto". |
 | Restriction | restrição | limitação, requisito | Used in `profile.restrictions.*`. |

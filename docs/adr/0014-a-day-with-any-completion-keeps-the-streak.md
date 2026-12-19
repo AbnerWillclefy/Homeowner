@@ -1,5 +1,7 @@
 # A day with any Completion keeps the Streak
 
+> Superseded by [ADR 0038](0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md): ranks replace the Streak.
+
 [ADR 0003](0003-only-broken-commitments-break-a-streak.md) said a Streak breaks when a Resident leaves a Committed Task undone. In production a Resident on a 3-day Streak Committed to 4 Tasks, completed 2 and lost the Streak. Finishing half of what you took on should not read as a broken day. This ADR amends 0003's day rule.
 
 ## Decision
