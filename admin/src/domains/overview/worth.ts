@@ -5,26 +5,15 @@ import type { Range } from "../../shared/range";
 // The shape of GET /admin/worth (backend/internal/admin/dto.go, #373): counts only, so no name, email, user id or
 // Chore title can be in it. The page divides, guarding zero (headline.ts), and renders nothing that is not a field here.
 
-/** Outcome of the planned runs of one arm. `refused` is a lower bound. */
-export interface ArmOutcome {
+/** Outcome of the planned runs. `refused` is a lower bound. */
+export interface Outcome {
   proposed: number;
   completed: number;
   refused: number;
 }
 
-export interface WorthReliability {
-  runsLlm: number;
-  runsFallback: number;
-  /** Runs where the LLM was not asked: switched off, or nothing worth asking. */
-  runsLlmNotAsked: number;
-  allocatorCalls: number;
-  refereeRejected: number;
-}
-
 export interface WorthCounts {
-  outcome: { llm: ArmOutcome; baseline: ArmOutcome };
-  reliability: WorthReliability;
-  cost: { allocatorCostMicros: number; uncostedCalls: number };
+  outcome: Outcome;
   explanations: { llm: number; template: number };
 }
 

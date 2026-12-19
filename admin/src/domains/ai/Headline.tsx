@@ -39,7 +39,7 @@ function CostFigure({ title, cost, days }: { title: string; cost: CostHeadline; 
 }
 
 /**
- * The five key numbers. Only the referee rejection rate and month to date carry a status; the rest are neutral. Month
+ * The key numbers. Only month to date carries a status; the rest are neutral. Month
  * to date has no previous value, so it shows no change and no sparkline.
  */
 export function Headline({ usage, days }: { usage: AiUsage; days: number }) {
@@ -64,18 +64,8 @@ export function Headline({ usage, days }: { usage: AiUsage; days: number }) {
           </p>
           <Sparkline values={h.failure.series} label={h.failure.label} />
         </Tile>
-        <Tile name="referee" title="Referee rejection rate">
-          <p className={valueClass}>
-            <span className={figureClass}>{h.referee.value}</span> <Delta kind="rate" result={h.referee.delta} days={days} />
-          </p>
-          <StatusBadge state={h.referee.status.state} label={h.referee.status.label} />
-          <Sparkline values={h.referee.series} label={h.referee.label} />
-        </Tile>
-        <Tile name="cost" title="Estimated cost" className="lg:col-span-2">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CostFigure title="Allocator" cost={h.cost.allocator} days={days} />
-            <CostFigure title="Explainer" cost={h.cost.explainer} days={days} />
-          </div>
+        <Tile name="cost" title="Estimated cost">
+          <CostFigure title="Explainer" cost={h.cost.explainer} days={days} />
         </Tile>
         <Tile name="month" title="Month to date (estimated)">
           <p className={valueClass}>
@@ -87,7 +77,7 @@ export function Headline({ usage, days }: { usage: AiUsage; days: number }) {
         </Tile>
       </div>
       <p className="text-sm text-muted">
-        Failure share counts timeouts, errors and calls skipped by the daily cap over every attempt, both services. Money is an estimate.
+        Failure share counts timeouts, errors and calls skipped by the daily cap over every attempt, all services. Money is an estimate.
       </p>
     </section>
   );
