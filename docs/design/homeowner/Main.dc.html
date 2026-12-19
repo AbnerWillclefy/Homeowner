@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ds/bedrock/tokens.css">
 <link rel="stylesheet" href="ds/bedrock/components/bundle.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
 </head>
 <body>
 <x-dc>
@@ -18,7 +19,7 @@
 <header class="hm-head">
 <div class="hm-head__text"><h1 class="hm-title">Hoje</h1><span class="hm-sub">Terça, 25 de novembro</span></div>
 <div class="hm-tools">
-<a class="br-streak" href="StreakSheet.dc.html" aria-label="Sequência: 6 dias"><i class="ri ri-flame" aria-hidden="true"></i>6</a>
+<dc-import name="TierChip" tier="{{chipTier}}" state="{{chip}}"></dc-import>
 <a class="br-iconbtn" href="VoiceSheet.dc.html" aria-label="Comando de voz"><i class="ri ri-mic" aria-hidden="true"></i></a>
 </div>
 </header>
@@ -99,7 +100,7 @@
 <dc-import name="BottomBar" active="today" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["plan","taken","rescue","rest","empty","before"],"default":"plan"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"chip":{"editor":"enum","options":["normal","protected","start","max"],"default":"normal"},"view":{"editor":"enum","options":["plan","taken","rescue","rest","empty","before"],"default":"plan"},"$preview":{"width":390,"height":844}}'>
 // Views: plan (a normal day), taken (after "Pegar" on the pool, reason "taken"), rescue (one long-overdue Task alone, reason rescue_day), rest (Energy 0), empty (Energy above 0, nothing proposed), before (no run yet today, allocationTime 7:00). No view has an Energy chip, a Check-in entry or Aceitar: a proposed Task is only refused or completed.
 // The awaiting_rescue row has no date and no person: the API does not give them, so it only says it waits for a better day.
 const TASKS = {
@@ -159,6 +160,7 @@ const heroValue = empty ? { rest: 'Dia de descanso', empty: 'Nada proposto', bef
 const heroLine = cleared ? 'Você recusou o resgate. Nada mais hoje.' : view === 'rescue' ? 'Hoje é dia de resgate: uma tarefa só.' : empty ? { rest: 'Nenhuma tarefa para você hoje.', empty: 'O plano das 7:00 não propôs nada.', before: 'Até lá, o dia está livre.' }[view] : 'Plano das 7:00, até o limite da sua energia.';
 return {
 theme: this.props.theme ?? 'dark',
+chip: this.props.chip ?? 'normal', chipTier: { start: 'bronze', max: 'diamond' }[this.props.chip] ?? 'gold',
 mine, done, hasDone: done.length > 0, hasMine: mine.length > 0, total, heroValue, heroLine,
 showProgress: !empty && !cleared, pct: total ? Math.round((done.length / total) * 100) + '%' : '0%',
 showEmpty: !!empty || (view === 'rescue' && (settled || cleared)), emptyIcon: empty ? empty[0] : 'ri-circle-check', emptyTitle: empty ? empty[1] : cleared ? 'Dia livre' : 'Tudo feito por hoje', emptyText: empty ? empty[2] : cleared ? 'A tarefa voltou para quem puder. Descansar também conta.' : 'Descansar também conta.',

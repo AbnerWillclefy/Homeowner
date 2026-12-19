@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ds/bedrock/tokens.css">
 <link rel="stylesheet" href="ds/bedrock/components/bundle.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
 </head>
 <body>
 <x-dc>
@@ -22,8 +23,8 @@
 <div class="hm-stack">
 <span class="hm-label">Moradores · 2</span>
 <div class="hm-list">
-<a class="hm-item" href="Me.dc.html"><span class="br-avatar">AM</span><span class="hm-item__main"><span class="hm-item__title">Abner <span class="br-badge br-badge--neutral" style="height: 20px">Você</span></span><span class="hm-item__meta"><i class="ri ri-sm ri-flame" aria-hidden="true" style="color: var(--warning)"></i>6 dias · 1 de 4 feitas hoje</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
-<a class="hm-item" href="Resident.dc.html"><span class="br-avatar">AS</span><span class="hm-item__main"><span class="hm-item__title">Ana</span><span class="hm-item__meta"><i class="ri ri-sm ri-flame" aria-hidden="true" style="color: var(--warning)"></i>11 dias · 2 de 3 feitas hoje</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="Me.dc.html"><dc-import name="TierFrame" tier="{{tier}}" size="md" text="AM"></dc-import><span class="hm-item__main"><span class="hm-item__title">Abner <span class="br-badge br-badge--neutral" style="height: 20px">Você</span></span><span class="hm-item__meta">{{tierName}} · 1 de 4 feitas hoje</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="Resident.dc.html"><dc-import name="TierFrame" tier="platinum" size="md" text="AS"></dc-import><span class="hm-item__main"><span class="hm-item__title">Ana</span><span class="hm-item__meta">Platina · 2 de 3 feitas hoje</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 <a class="hm-item" href="InviteSheet.dc.html"><span class="hm-icotile hm-icotile--brand"><i class="ri ri-user-plus" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">Convidar um morador</span><span class="hm-item__meta">Um link de uso único, vale 7 dias</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 </div>
 </div>
@@ -42,9 +43,10 @@
 <dc-import name="BottomBar" active="home" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"gold"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+// Housemates see the tier only, never points: the caption is the tier name, then the day's count.
+renderVals() { const t = this.props.tier ?? 'gold'; return { theme: this.props.theme ?? 'dark', tier: t, tierName: { bronze: 'Bronze', silver: 'Prata', gold: 'Ouro', platinum: 'Platina', diamond: 'Diamante' }[t] }; }
 }
 </script>
 </body>
