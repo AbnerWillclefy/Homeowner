@@ -94,17 +94,18 @@ for (const l of LOCALES) {
     // Radix also writes the toast into a visually hidden live region, so only the one on screen counts.
     const toast = (page: Page, text: string) => page.getByText(text, { exact: true }).filter({ visible: true });
 
-    test("a Proposed card shows its Category, Chore, Effort and why, with Recusar then Concluir", async ({ page, baseURL }) => {
+    test("a Proposed card shows its Category, Chore, Effort and why, its ⋯ menu, then Recusar and Concluir", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
       const dishes = card(page, DISHES);
       await expect(dishes.getByText(l.category, { exact: true })).toBeVisible();
       await expect(dishes.getByText(l.effort, { exact: true })).toBeAttached();
       await expect(dishes.getByText(l.why, { exact: true })).toBeVisible();
       const buttons = dishes.getByRole("button");
-      await expect(buttons.nth(1)).toHaveAccessibleName(l.refuse(DISHES));
-      await expect(buttons.nth(2)).toHaveAccessibleName(l.done(DISHES));
-      // A proposed Task has no ⋯ menu.
-      await expect(dishes.getByRole("button", { name: l.more(DISHES) })).toHaveCount(0);
+      // Your own card draws the ⋯ menu beside its name, as the Main artboard does, then Recusar and Concluir.
+      await expect(buttons).toHaveCount(4);
+      await expect(buttons.nth(1)).toHaveAccessibleName(l.more(DISHES));
+      await expect(buttons.nth(2)).toHaveAccessibleName(l.refuse(DISHES));
+      await expect(buttons.nth(3)).toHaveAccessibleName(l.done(DISHES));
     });
 
     // A pool Task is a compact row: its open button is named by the Chore and then what the row says.
