@@ -51,7 +51,7 @@ func LearnEnergy(baseline [7]*int, done []DayEffort, joined, today Date) [7]int 
 func Floor(r Resident, s State) int {
 	floor := 0
 	for _, t := range uniqueTasks(s.Tasks) {
-		if t.Effort >= 1 && !inRescueQueue(t, s.Today) && Eligible(r, t, s.Today) && (floor == 0 || t.Effort < floor) {
+		if t.Effort >= 1 && !InRescueQueue(t, s.Today) && Eligible(r, t, s.Today) && (floor == 0 || t.Effort < floor) {
 			floor = t.Effort
 		}
 	}

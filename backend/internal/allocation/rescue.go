@@ -16,9 +16,9 @@ const (
 	rescueDays = 7
 )
 
-// inRescueQueue reports whether the Task is overdue enough to wait for a
+// InRescueQueue reports whether the Task is overdue enough to wait for a
 // rescue day instead of being in the daily queue.
-func inRescueQueue(t Task, today Date) bool { return int(today-t.WindowEnd) > rescueAfter }
+func InRescueQueue(t Task, today Date) bool { return int(today-t.WindowEnd) > rescueAfter }
 
 // RescueDay is the day a long-overdue Task is proposed alone, and the
 // Residents who get it that day (two for a two-person Task). Plan and Check

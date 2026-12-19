@@ -151,7 +151,22 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 			p.alloc.Name(), len(vs), vs[0].Detail)
 	}
 
+	rescue, err := heldRescue(ctx, tx, runID, residentID)
+	if err != nil {
+		return nil, err
+	}
+	oldPool := rs.Pool
 	rs.replan(residentID, st.energy[residentID], res)
+	// The re-plan did not see rescue Tasks: the ones waiting stay in the pool,
+	// and the ones this Resident already holds stay assigned.
+	for _, e := range oldPool {
+		if e.Reason == string(allocation.ReasonAwaitingRescue) && !slices.ContainsFunc(rs.Pool, func(p pooled) bool { return p.TaskID == e.TaskID }) {
+			rs.Pool = append(rs.Pool, e)
+		}
+	}
+	for _, id := range rescue {
+		two.keep[id] = true
+	}
 	if err := releaseTwoPerson(ctx, tx, runID, &rs, two.released); err != nil {
 		return nil, err
 	}
@@ -159,6 +174,20 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 		return nil, err
 	}
 	return &replanned{assigned: len(res.DayPlan.Assignments), pooled: len(res.Pool)}, nil
+}
+
+// heldRescue is the Tasks the run gave the Resident on their rescue day.
+func heldRescue(ctx context.Context, tx pgx.Tx, runID, residentID string) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT task_id FROM day_plan_assignments WHERE run_id = $1 AND resident_id = $2 AND reason = $3`,
+		runID, residentID, string(allocation.ReasonRescueDay))
+	if err != nil {
+		return nil, fmt.Errorf("check in: load rescue tasks: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("check in: load rescue tasks: %w", err)
+	}
+	return out, nil
 }
 
 // twoPerson is how a re-plan treats the two-person Tasks the Resident holds.
@@ -238,7 +267,7 @@ func releaseTwoPerson(ctx context.Context, tx pgx.Tx, runID string, rs *reasons,
 }
 
 // subState narrows st to one Resident and to the Tasks not given to someone
-// else today. ok is false when the Resident is not in st.
+// else today and not waiting for a rescue day. ok is false when the Resident is not in st.
 func subState(st allocation.State, residentID string, given map[string]bool) (sub allocation.State, ok bool) {
 	sub = allocation.State{Today: st.Today}
 	for _, r := range st.Residents {
@@ -247,7 +276,10 @@ func subState(st allocation.State, residentID string, given map[string]bool) (su
 		}
 	}
 	for _, t := range st.Tasks {
-		if !given[t.ID] {
+		// A rescue Task is decided by the Home's plan: a one-Resident re-plan
+		// would ignore the other Residents' rescue days and the Energy a
+		// Commitment already spent.
+		if !given[t.ID] && !allocation.InRescueQueue(t, st.Today) {
 			sub.Tasks = append(sub.Tasks, t)
 		}
 	}

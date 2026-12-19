@@ -15,7 +15,7 @@ func TestPlanOrder(t *testing.T) {
 		{"on-time beats overdue with the same Importance",
 			state(one, task("a-late", 2, overdueBy(3)), task("b-ontime", 2)),
 			[]Assignment{give("b-ontime", "a", ReasonFitsEnergy)}, []PoolEntry{pool("a-late", ReasonNoEnergyLeft)}},
-		{"on-time beats overdue even when the overdue one is more Important",
+		{"Essential beats on-time even when overdue",
 			state(one, task("late", 2, importance(Essential), overdueBy(3)), task("nice", 2, importance(NiceToHave))),
 			[]Assignment{give("late", "a", ReasonDeadlineToday)}, []PoolEntry{pool("nice", ReasonNoEnergyLeft)}},
 		{"the Category the Home did most comes first",

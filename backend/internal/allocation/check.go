@@ -144,7 +144,7 @@ func onRescueDay(p DayPlan, s State, tasks map[string]Task, residentID string) b
 		}
 	}
 	t, known := tasks[only]
-	if !known || !inRescueQueue(t, s.Today) {
+	if !known || !InRescueQueue(t, s.Today) {
 		return false
 	}
 	day, who, ok := RescueDay(t, s)

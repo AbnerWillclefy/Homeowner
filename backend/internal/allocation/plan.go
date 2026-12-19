@@ -146,7 +146,7 @@ func Plan(s State) (Result, error) {
 	held := make([]bool, len(residents))
 	rescued := map[string]bool{}
 	for _, t := range tasks {
-		if t.Effort < 1 || !inRescueQueue(t, s.Today) {
+		if t.Effort < 1 || !InRescueQueue(t, s.Today) {
 			continue
 		}
 		day, who, ok := RescueDay(t, s)
