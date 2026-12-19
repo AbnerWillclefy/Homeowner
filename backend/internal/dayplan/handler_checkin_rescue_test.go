@@ -8,7 +8,6 @@ import (
 
 // overdue opens the Tasks and moves the Chore's Task 11 days past its window,
 // which puts it in the rescue queue on Monday 2 March.
-// the rescue queue on Monday 2 March.
 func overdue(t *testing.T, app *apitest.App, me *apitest.Client, name string) {
 	t.Helper()
 	apitest.Pool(t, me) // opens the Tasks
@@ -81,4 +80,48 @@ func reasonedID(tasks []map[string]any, name string) string {
 		}
 	}
 	return ""
+}
+
+func TestACheckInKeepsTheMorningPoolReasonOfARescueQueueTask(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	me := apitest.HomeWithResident(t, app, "a@example.com")
+	apitest.SetBaseline(t, me, map[string]any{"monday": 5})
+	app.Clock.Set(apitest.MondayAt(6))
+	apitest.CreateChore(t, me, apitest.TwoPersonChore("Carry", 2)) // nobody to pair with, so no rescue day
+	overdue(t, app, me, "Carry")
+	app.Clock.Set(apitest.MondayAt(7))
+	app.RunAllocation(t)
+	if r := apitest.DayPlan(t, me); reasonOf(apitest.TaskList(t, r.Body["pool"]), "Carry") != "two_person_deferred" {
+		t.Fatalf("setup: %s", r.Raw)
+	}
+
+	apitest.CheckIn(t, me, "normal")
+	if r := apitest.DayPlan(t, me); reasonOf(apitest.TaskList(t, r.Body["pool"]), "Carry") != "two_person_deferred" {
+		t.Fatalf("after the Check-in: %s", r.Raw)
+	}
+}
+
+func TestACheckInThatReleasesATwoPersonRescueTaskStillPlansTheDay(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	b := apitest.ExtraResident(t, app, a, "b@example.com")
+	apitest.SetBaseline(t, a, map[string]any{"monday": 6})
+	apitest.SetBaseline(t, b, map[string]any{"monday": 6})
+	app.Clock.Set(apitest.MondayAt(6))
+	apitest.CreateChore(t, a, apitest.TwoPersonChore("Carry", 5))
+	apitest.CreateChore(t, a, apitest.Chore("Small", 7, 2, "normal", []string{}))
+	overdue(t, app, a, "Carry")
+	app.Clock.Set(apitest.MondayAt(7))
+	app.RunAllocation(t)
+	if r := apitest.DayPlan(t, a); reasonOf(apitest.TaskList(t, r.Body["mine"]), "Carry") != "rescue_day" {
+		t.Fatalf("setup: %s", r.Raw)
+	}
+
+	apitest.CheckIn(t, a, "low") // 3 Energy cannot carry Effort 5
+	r := apitest.DayPlan(t, a)
+	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Small" {
+		t.Fatalf("mine = %v, want Small once Carry is released: %s", got, r.Raw)
+	}
 }

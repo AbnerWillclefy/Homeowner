@@ -138,17 +138,18 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 	}
 	// A rescue Task is decided by the Home's plan: a one-Resident re-plan would
 	// ignore the other Residents' rescue days and the Energy a Commitment spent.
+	rescueQueue := map[string]bool{}
 	for _, t := range st.state.Tasks {
 		if allocation.InRescueQueue(t, st.state.Today) {
-			given[t.ID] = true
+			given[t.ID], rescueQueue[t.ID] = true, true
 		}
 	}
 	rescue, err := heldRescue(ctx, tx, runID, residentID)
 	if err != nil {
 		return nil, err
 	}
-	if len(rescue) > 0 {
-		two.left = 0 // a rescue day is the Task alone
+	if slices.ContainsFunc(rescue, func(id string) bool { return !slices.Contains(two.released, id) }) {
+		two.left = 0 // a rescue day is the Task alone, while it stands
 	}
 	sub, ok := subState(st.state, residentID, given)
 	if !ok {
@@ -167,10 +168,10 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 
 	oldPool := rs.Pool
 	rs.replan(residentID, st.energy[residentID], res)
-	// The re-plan did not see rescue Tasks: the ones waiting stay in the pool,
-	// and the ones this Resident already holds stay assigned.
+	// The re-plan did not see rescue-queue Tasks: the pooled ones keep their
+	// morning reason, and the ones this Resident already holds stay assigned.
 	for _, e := range oldPool {
-		if e.Reason == string(allocation.ReasonAwaitingRescue) && !slices.ContainsFunc(rs.Pool, func(p pooled) bool { return p.TaskID == e.TaskID }) {
+		if rescueQueue[e.TaskID] && !slices.ContainsFunc(rs.Pool, func(p pooled) bool { return p.TaskID == e.TaskID }) {
 			rs.Pool = append(rs.Pool, e)
 		}
 	}
