@@ -259,6 +259,24 @@ func TestASpentBudgetLeavesTheRestForTheNextTick(t *testing.T) {
 			t.Errorf("stored = %d, want 3 the next tick", storedInsights(t, h.app))
 		}
 	})
+	t.Run("an idle Resident listed first stops the loop before any Resident who worked", func(t *testing.T) {
+		t.Parallel()
+		h := newInsightHome(t)
+		h.app.Clock.Set(atMonday(6, 0))
+		apitest.ExtraResident(t, h.app, h.a, "dora@example.com") // joined after the week
+		if _, err := h.app.DB.Exec(context.Background(), `UPDATE residents SET created_at = created_at - interval '30 days' WHERE id = (SELECT id FROM residents ORDER BY created_at DESC, id DESC LIMIT 1)`); err != nil {
+			t.Fatal(err)
+		}
+		h.app.UseInsighter(h.fake, time.Nanosecond)
+		h.app.Clock.Set(atMonday(7, 0))
+		h.app.RunAllocation(t)
+		if h.fake.Calls() != 0 || insightRows(t, h.app) != 0 {
+			t.Errorf("calls = %d, rows = %d, want none", h.fake.Calls(), insightRows(t, h.app))
+		}
+		if n := insightEvents(t, h.app, "skipped_budget"); n != 0 {
+			t.Errorf("skipped_budget events = %d, want 0 (the loop stopped at the idle Resident)", n)
+		}
+	})
 	t.Run("a call that eats the budget leaves the others unclaimed", func(t *testing.T) {
 		t.Parallel()
 		h := newInsightHome(t)
