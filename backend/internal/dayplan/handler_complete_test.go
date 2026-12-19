@@ -124,7 +124,6 @@ func TestCompleteTakesAPoolTaskAndCompletesItInOneStep(t *testing.T) {
 		{`SELECT count(*) FROM completion_residents cr JOIN completions c ON c.id = cr.completion_id
 			JOIN residents r ON r.id = cr.resident_id JOIN users u ON u.id = r.user_id
 			WHERE c.task_id = $1 AND u.email = 'a@example.com'`, 1},
-		{`SELECT count(*) FROM task_residents WHERE task_id = $1`, 0},
 		{`SELECT count(*) FROM day_plan_assignments WHERE task_id = $1 AND reason = 'taken'`, 1},
 	}
 	for _, c := range counts {
@@ -149,9 +148,6 @@ func TestCompleteOnAPoolTaskIgnoresARestriction(t *testing.T) {
 	id := apitest.Pool(t, me)[0]["id"].(string)
 	wantConflict(t, apitest.Act(me, "take", id), "restricted")
 	apitest.MustAct(t, me, "complete", id)
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents WHERE task_id = $1`, id); got != 0 {
-		t.Fatalf("%d commitments, want none: the pool take-and-complete writes no Commitment", got)
-	}
 }
 
 func TestCompleteCannotFinishATwoPersonPoolTask(t *testing.T) {
@@ -167,7 +163,7 @@ func TestCompleteCannotFinishATwoPersonPoolTask(t *testing.T) {
 
 func wantNothingWritten(t *testing.T, app *apitest.App, assignments int) {
 	t.Helper()
-	for _, table := range []string{"completions", "task_residents"} {
+	for _, table := range []string{"completions"} {
 		if got := apitest.Count(t, app, `SELECT count(*) FROM `+table); got != 0 {
 			t.Errorf("%d rows in %s, want 0", got, table)
 		}

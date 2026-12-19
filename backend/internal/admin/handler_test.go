@@ -41,20 +41,14 @@ func TestOverviewRejectsAnyOtherRange(t *testing.T) {
 
 func TestOverviewCountsTotalsAndActiveHomesAndResidents(t *testing.T) {
 	t.Parallel()
-	app, a, b := apitest.TwoResidents(t) // Home 1, five Chores, planned on Monday 2 March
+	app, a, _ := apitest.TwoResidents(t) // Home 1, five Chores, planned on Monday 2 March
 	c := apitest.ExtraResident(t, app, a, "c@example.com")
 	_ = c                                                  // never does anything: not active
 	d := apitest.HomeWithResident(t, app, "d@example.com") // Home 2, no Chores
 
 	one := apitest.MineOf(t, a)[0]["id"].(string)
 	apitest.MustAct(t, a, "complete", one) // a: Completion
-	// b: a Commitment an old build wrote, which no longer makes anyone active.
-	if _, err := app.DB.Exec(t.Context(), `
-		INSERT INTO task_residents (task_id, resident_id, committed_on, committed_at) VALUES ($1, $2, '2026-03-02', now())`,
-		apitest.MineOf(t, b)[0]["id"], apitest.ResidentID(t, b)); err != nil {
-		t.Fatal(err)
-	}
-	_ = d // d: nothing, in the other Home
+	_ = d                                  // d: nothing, in the other Home
 	su := app.SignInAsSuperAdmin("admin@example.com")
 
 	got := overview(t, su, "7d")
