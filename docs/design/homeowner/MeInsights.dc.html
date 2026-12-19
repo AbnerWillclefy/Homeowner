@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Eu, resumos da semana</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<div class="hm-bar"><a class="hm-back" href="Me.dc.html"><i class="ri ri-chevron-left" aria-hidden="true"></i>{{t.back}}</a></div>
+<div class="hm-scroll" style="padding-top: 8px">
+<sc-if value="{{noSheet}}" hint-placeholder-val="{{ true }}"><h1 class="hm-lead">{{t.title}}</h1></sc-if>
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}"><span class="hm-lead">{{t.title}}</span></sc-if>
+
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+<div class="hm-list" role="status" aria-busy="true" aria-label="{{t.loadingLabel}}">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><div class="hm-item" style="pointer-events: none"><span class="hm-skel" style="width: 40px; height: 40px"></span><span class="hm-item__main" style="gap: 8px"><span class="hm-skel" style="width: 50%; height: 12px"></span><span class="hm-skel" style="width: 80%; height: 10px"></span></span></div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{error}}" hint-placeholder-val="{{ false }}">
+<div class="br-card br-card--compact" style="gap: 16px"><div class="hm-row" style="gap: 16px; align-items: flex-start"><i class="ri ri-alert" aria-hidden="true" style="color: var(--danger)"></i><span class="hm-stack hm-fill" role="alert" style="gap: 4px"><strong style="font: 600 16px/24px var(--font-sans)">{{t.errorTitle}}</strong><span class="br-muted">{{t.errorText}}</span></span></div><button class="br-btn br-btn--secondary br-btn--sm" style="align-self: flex-start">{{t.retry}}</button></div>
+</sc-if>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div class="br-empty" style="padding: 32px 16px">
+<span class="br-empty__icon"><i class="ri ri-xl ri-sparkles" aria-hidden="true"></i></span>
+<h2 class="br-empty__title">{{t.emptyTitle}}</h2>
+<p class="br-empty__text">{{t.emptyText}}</p>
+</div>
+</sc-if>
+
+<sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+<div class="hm-list">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="5">
+<a class="hm-item" href="MeInsights.dc.html"><span class="hm-icotile"><i class="ri ri-sparkles" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{w.range}}</span><span class="hm-item__meta">{{w.line}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+</sc-for>
+<sc-if value="{{more}}" hint-placeholder-val="{{ false }}"><div class="hm-item" role="status" aria-busy="true" aria-label="{{t.moreLabel}}" style="pointer-events: none"><span class="hm-skel" style="width: 40px; height: 40px"></span><span class="hm-item__main" style="gap: 8px"><span class="hm-skel" style="width: 50%; height: 12px"></span><span class="hm-skel" style="width: 80%; height: 10px"></span></span></div></sc-if>
+</div>
+</sc-if>
+</div>
+
+<!-- One week read in full. The same card as Today (golden rule 1), without the dismiss control: the row opens a Sheet, so the full text is never behind a truncated caption. Sheet's own close button gives focus back to the row. -->
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div class="hm-overlay">
+<section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="ins-title">
+<span class="hm-sheet__grab" aria-hidden="true"></span>
+<div class="hm-sheet__head"><span class="hm-stack" style="gap: 0"><span class="hm-label"><i class="ri ri-sparkles" aria-hidden="true"></i> {{t.week}}</span><h1 id="ins-title" class="hm-sheet__title">{{t.readRange}}</h1></span><a class="br-iconbtn br-iconbtn--sm" href="MeInsights.dc.html" aria-label="{{t.close}}"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<p style="margin: 0; font: 400 16px/24px var(--font-sans); color: var(--text)">{{t.summary}}</p>
+<div class="hm-stack" style="gap: 8px; padding: 16px; border-radius: var(--radius-md); background: var(--brand-soft)">
+<span class="hm-label" style="color: var(--text)">{{t.idea}}</span>
+<p style="margin: 0; font: 400 16px/24px var(--font-sans); color: var(--text)">{{t.rec}}</p>
+</div>
+</section>
+</div>
+</sc-if>
+<dc-import name="BottomBar" active="me" hint-size="390px,88px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["list","more","read","empty","error","loading"],"default":"list"},"$preview":{"width":390,"height":844}}'>
+// The list is newest first, about 50 weeks a page: `more` shows the next page loading under the last row. A row's caption is the first line of the summary and truncates like every Bedrock row; the full text lives in the Sheet. A dismissed week stays in the list.
+const COPY = {
+  'pt-BR': { back: 'Eu', title: 'Resumos da semana', loadingLabel: 'Carregando os resumos', moreLabel: 'Carregando mais semanas', errorTitle: 'Não deu para carregar os resumos', errorText: 'Confira a conexão e tente de novo.', retry: 'Tentar de novo', emptyTitle: 'Seu primeiro resumo chega na segunda.', emptyText: 'Toda segunda, contamos como foi a semana do lar e damos uma ideia para a próxima.', week: 'Resumo da semana', close: 'Fechar', idea: 'Uma ideia', readRange: '24 a 30 de nov.',
+    summary: 'Esta semana vocês concluíram 18 de 24 tarefas, uma a mais que na semana anterior. Cozinha e Banheiro foram os mais cuidados. Roupas ficou para trás: quatro tarefas passaram do dia, quase sempre em dias de energia baixa para quem as pegou. Ninguém ficou sobrecarregado.',
+    rec: 'Que tal pôr Roupas nos dias de energia média, como quarta e sábado? Se não servir, tudo bem: o plano segue se ajustando ao que vocês fazem, e você pode mudar as preferências em Eu quando quiser.',
+    weeks: [['24 a 30 de nov.', 'Esta semana vocês concluíram 18 de 24 tarefas, uma a mais que na semana anterior.'], ['17 a 23 de nov.', 'Semana mais leve: 17 de 22 tarefas concluídas, e Plantas ganhou um novo ritmo.'], ['10 a 16 de nov.', 'Vocês cuidaram do banheiro três vezes. A cozinha ficou para o fim de semana.'], ['3 a 9 de nov.', 'Uma semana cheia: 21 de 26 tarefas, com o lixo sempre em dia.'], ['27 de out. a 2 de nov.', 'A primeira semana com o plano completo. Vocês concluíram 12 de 15 tarefas.']] },
+  en: { back: 'Me', title: 'Weekly insights', loadingLabel: 'Loading insights', moreLabel: 'Loading more weeks', errorTitle: 'Could not load the insights', errorText: 'Check your connection and try again.', retry: 'Try again', emptyTitle: 'Your first insight arrives on Monday.', emptyText: 'Every Monday, we tell you how the home’s week went and offer an idea for the next.', week: 'Weekly insight', close: 'Close', idea: 'An idea', readRange: 'Nov 24 to 30',
+    summary: 'This week you finished 18 of 24 tasks, one more than the week before. Kitchen and Bathroom got the most care. Laundry fell behind: four tasks slipped past their day, almost always on low-energy days for whoever took them. Nobody was overloaded.',
+    rec: 'How about putting Laundry on medium-energy days, like Wednesday and Saturday? If that does not suit, that is fine: the plan keeps adjusting to what you do, and you can change preferences in Me.',
+    weeks: [['Nov 24 to 30', 'This week you finished 18 of 24 tasks, one more than the week before.'], ['Nov 17 to 23', 'A lighter week: 17 of 22 tasks done, and Plants found a new rhythm.'], ['Nov 10 to 16', 'You looked after the bathroom three times. The kitchen waited for the weekend.'], ['Nov 3 to 9', 'A full week: 21 of 26 tasks, with the trash always on time.'], ['Oct 27 to Nov 2', 'The first week with the full plan. You finished 12 of 15 tasks.']] }
+};
+class Component extends DCLogic {
+renderVals() {
+  const view = this.props.view ?? 'list';
+  const t = COPY[this.props.locale ?? 'pt-BR'];
+  return { theme: this.props.theme ?? 'dark', t, rows: [1, 2, 3, 4, 5], weeks: t.weeks.map(([range, line]) => ({ range, line })),
+    loading: view === 'loading', error: view === 'error', empty: view === 'empty', sheet: view === 'read', noSheet: view !== 'read',
+    hasList: view === 'list' || view === 'more' || view === 'read', more: view === 'more' };
+}
+}
+</script>
+</body>
+</html>
