@@ -16,6 +16,7 @@ import { planActions, type TaskAction, type TaskActions, type TaskRole } from ".
 import { recordFailureKey } from "../logic/failureMessages";
 import { EXPLANATION_SOURCES } from "../logic/explanationSource";
 import { lastDoneText } from "../logic/lastDone";
+import { RESCUE_DAY } from "../logic/reasons";
 import { initialPicks, stillNeeded } from "../logic/markDone";
 import { useRecordCompletion } from "../hooks/useRecordCompletion";
 import { ResidentChecklist } from "../../residents/components/ResidentChecklist";
@@ -267,7 +268,8 @@ export function TaskSheet({
             {reason && <p className="body my-0">{reason}</p>}
             {explanation && source && (
               <>
-                <p className="body my-0 text-text-muted">{explanation.detail[locale]}</p>
+                {/* A rescue Task is told by its own sentence: the day's detail (a light day) would contradict it. */}
+                {task.reason !== RESCUE_DAY && <p className="body my-0 text-text-muted">{explanation.detail[locale]}</p>}
                 <span className="caption text-text-muted">{t(source.labelKey)}</span>
               </>
             )}

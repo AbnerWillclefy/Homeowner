@@ -57,7 +57,7 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
             <ProgressBar value={done} max={total} tone="brand" label={t("today.hero.label")} valueText={figure} />
           </div>
         )}
-        <span className="text-text-muted">
+        <span className="body text-text-muted">
           {grew && streak.streak ? t("today.hero.streakGrew", { count: streak.streak.current }) : t(LINE_KEYS[view], { time })}
         </span>
       </Card>

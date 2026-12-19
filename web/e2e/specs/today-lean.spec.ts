@@ -65,6 +65,24 @@ for (const l of LOCALES) {
       });
     });
 
+    test("a rescue Task's Sheet tells its own sentence, not the day's detail line, and keeps the source", async ({ page, baseURL, fakeApi }) => {
+      const plan = fakeApi.state.dayPlan!;
+      fakeApi.state.dayPlan = { ...plan, mine: [{ ...plan.mine[0]!, reason: "rescue_day", windowEnd: "2030-01-03" }] };
+      await launchApp(page, baseURL!);
+      await page.getByRole("button", { name: "Wash the dishes", exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: "Wash the dishes" });
+      await expect(sheet.getByText(/Faz 12 dias/)).toBeVisible();
+      await expect(sheet.getByText("Escrito pelo assistente", { exact: true })).toBeVisible();
+      await expect(sheet.getByText(l.detail, { exact: true })).toHaveCount(0);
+    });
+
+    // The same Sheet of an ordinary Task keeps the line, so the test above fails if the rescue guard goes.
+    test("an ordinary Task's Sheet keeps the day's detail line", async ({ page, baseURL }) => {
+      await launchApp(page, baseURL!);
+      await page.getByRole("button", { name: "Wash the dishes", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Wash the dishes" }).getByText(l.detail, { exact: true })).toBeVisible();
+    });
+
     test.describe("rejected run", () => {
       test.use({
         fakeState: (() => {

@@ -75,7 +75,8 @@ function PoolRow({
   const { category, due, dueKind, reason, lateAgo, effort } = useTaskFacts(task, "pool", today);
   // A Task that waits for its rescue day says how late it is, never a date: the API does not give one.
   const dueText = lateAgo ?? (dueKind === "today" ? t("dayplan.pool.dueToday") : dueKind === "past" ? due : null);
-  const meta = [labelText(t, categoryLabel(category.id)), effort.name, dueText].filter(Boolean).join(" · ");
+  // A waiting Task is told by its lateness alone, as the artboard draws it: no Effort.
+  const meta = [labelText(t, categoryLabel(category.id)), lateAgo ? null : effort.name, dueText].filter(Boolean).join(" · ");
 
   return (
     <>

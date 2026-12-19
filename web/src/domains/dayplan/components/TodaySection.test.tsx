@@ -254,6 +254,10 @@ describe("TodaySection rescue day", () => {
     expect(row.textContent).toContain("Waits for a better day");
     expect(row.textContent).toContain("15 days overdue");
     expect(row.textContent).not.toMatch(/Sep|Oct|\d{4}/);
+    // Told by its lateness alone, as the artboard draws it: the Effort is left out, a plain row keeps it.
+    const effort = /Very light|Light|Medium|Heavy|Very heavy/;
+    expect(row.textContent).not.toMatch(effort);
+    expect(rows().find((r) => r.textContent?.includes("Chore p1"))!.textContent).toMatch(effort);
     expect(button(/^Take Chore w/)).toBeUndefined();
     expect(button(/^Take Chore p1/)).toBeTruthy();
   });
