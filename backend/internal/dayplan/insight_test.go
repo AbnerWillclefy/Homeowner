@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -554,5 +555,27 @@ func TestTheModelIsSentNothingOnTheNeverSentList(t *testing.T) {
 		if !seen[n] {
 			t.Errorf("no request was written for %s", n)
 		}
+	}
+}
+
+// Two ticks that overlap both list the same Residents as due; the claim, not
+// the list, keeps each to one call.
+func TestOverlappingTicksAskOncePerResident(t *testing.T) {
+	t.Parallel()
+	h := newInsightHome(t)
+	h.app.Clock.Set(atMonday(7, 0))
+	var wg sync.WaitGroup
+	for range 6 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := h.app.Planner.RunDue(context.Background(), h.app.Clock.Now()); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := h.fake.Calls(); got != 3 {
+		t.Errorf("model calls = %d, want 3", got)
 	}
 }

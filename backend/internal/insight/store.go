@@ -2,6 +2,7 @@ package insight
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -66,7 +67,7 @@ func (s store) claim(ctx context.Context, d due, now time.Time) (bool, error) {
 		VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING resident_id::text`,
 		d.residentID, d.homeID, d.week.Time(), now).Scan(&id)
 	switch {
-	case err == pgx.ErrNoRows:
+	case errors.Is(err, pgx.ErrNoRows):
 		return false, nil
 	case err != nil:
 		return false, fmt.Errorf("insight: claim: %w", err)
