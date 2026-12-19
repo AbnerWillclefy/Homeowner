@@ -326,7 +326,7 @@ func TestEveryRecordedReasonIsHandled(t *testing.T) {
 	// Task can fall back to the generic clause.
 	pool := map[string]bool{
 		"no_energy_left": true, "restricted_for_all": true, "two_person_deferred": true, "weekday_not_allowed": true,
-		"invalid_effort": true, "refused": true, "added_after_plan": true, "waiting_for_responsible": true,
+		"invalid_effort": true, "awaiting_rescue": true, "refused": true, "added_after_plan": true, "waiting_for_responsible": true,
 	}
 	for _, r := range reasons {
 		if pool[r] {

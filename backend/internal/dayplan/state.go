@@ -107,18 +107,24 @@ func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Da
 		if c, ok := checkIns[r.id]; ok {
 			ci = &c
 		}
-		res := allocation.Resident{ID: r.id, Energy: energyOn(p, today, ci), ChoreRestrictions: choreRestrictions[r.id],
+		res := allocation.Resident{ID: r.id, ChoreRestrictions: choreRestrictions[r.id],
 			DemandRestrictions: demandRestrictions(p, ci),
 			Preferences:        preferencesOf(p, homeChores, specific[r.id]), LastDone: lastDone[r.id]}
+		// Until learned Energy is wired in, each weekday is its Baseline and
+		// today's is scaled by the Check-in.
+		for w, points := range p.Baseline {
+			res.WeekEnergy[w] = points
+		}
+		res.WeekEnergy[today.Weekday()] = energyOn(p, today, ci)
 		out.state.Residents = append(out.state.Residents, res)
-		out.energy[r.id] = res.Energy
+		out.energy[r.id] = res.EnergyOn(today)
 	}
 	return out, nil
 }
 
 func loadTasks(ctx context.Context, q pgx.Tx, homeID string) ([]allocation.Task, error) {
 	rows, err := q.Query(ctx, `
-		SELECT t.id, c.id, t.current_effort, c.importance, c.people, c.demands, c.allowed_weekdays,
+		SELECT t.id, c.id, t.current_effort, c.category, c.importance, c.people, c.demands, c.allowed_weekdays,
 		       t.window_start, t.window_end, c.responsible_resident_id
 		FROM tasks t JOIN chores c ON c.id = t.chore_id
 		WHERE c.home_id = $1 AND t.status = 'open'
@@ -128,17 +134,18 @@ func loadTasks(ctx context.Context, q pgx.Tx, homeID string) ([]allocation.Task,
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (t allocation.Task, err error) {
 		var (
-			effort, people int16
-			importance     string
-			demands        []string
-			weekdays       []int16
-			ws, we         time.Time
-			responsible    *string
+			effort, people       int16
+			category, importance string
+			demands              []string
+			weekdays             []int16
+			ws, we               time.Time
+			responsible          *string
 		)
-		if err := r.Scan(&t.ID, &t.ChoreID, &effort, &importance, &people, &demands, &weekdays, &ws, &we, &responsible); err != nil {
+		if err := r.Scan(&t.ID, &t.ChoreID, &effort, &category, &importance, &people, &demands, &weekdays, &ws, &we, &responsible); err != nil {
 			return t, err
 		}
 		t.Effort, t.People, t.Importance = int(effort), int(people), allocation.Importance(importance)
+		t.Category = allocation.Category(category)
 		t.WindowStart, t.WindowEnd = allocation.DateOf(ws), allocation.DateOf(we)
 		if responsible != nil {
 			t.Responsible = *responsible

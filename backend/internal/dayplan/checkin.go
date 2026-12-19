@@ -140,7 +140,7 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 	if !ok {
 		return nil, fmt.Errorf("check in: resident %s is not in the home", residentID)
 	}
-	sub.Residents[0].Energy = two.left
+	sub.Residents[0].WeekEnergy[st.state.Today.Weekday()] = two.left
 
 	res, err := p.alloc.Plan(sub)
 	if err != nil {
@@ -179,7 +179,7 @@ func settleTwoPerson(ctx context.Context, tx pgx.Tx, st loaded, runID, residentI
 	found := false
 	for _, r := range st.state.Residents {
 		if r.ID == residentID {
-			energy, found = r.Energy, true
+			energy, found = r.EnergyOn(st.state.Today), true
 		}
 	}
 	if !found {
