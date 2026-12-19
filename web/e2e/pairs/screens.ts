@@ -128,6 +128,7 @@ export const SCREENS: Record<string, Entry> = {
   TodayDone: at("/", TODAY, { data: "done" }),
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
+  TodayInsight: none("Not built yet: #1179."),
   CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
   TaskSheet: at("/", TODAY, {
     state: "task",
@@ -209,6 +210,7 @@ export const SCREENS: Record<string, Entry> = {
   // Eu
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
   Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
+  MeInsights: none("Not built yet: #1180."),
   NameEdit: at("/me/edit", ["profile"]),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
