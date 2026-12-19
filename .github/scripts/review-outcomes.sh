@@ -61,5 +61,5 @@ summary() {
 case "${1:-}" in
   threads) threads "$2" ;;
   summary) summary ;;
-  *) sed -n '8,10p' "$0" >&2; exit 2 ;;
+  *) sed -n '9,11p' "$0" >&2; exit 2 ;;
 esac
