@@ -7,12 +7,12 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
 // What this covers, in pt-BR and en-US: the Task card on Today shows its Category (as text), Chore, Effort and a
-// one-line why with only the buttons that make sense now (Recusar and Aceitar on a Proposed Task, Concluir on a
-// Committed one, Pegar on a pool Task), and "Aceitar todas" only with two or more Proposed. Tapping the card opens
+// one-line why with only the buttons that make sense now (Recusar and Concluir on your own Task, Pegar on a pool
+// Task). Tapping the card opens
 // a Sheet with the whole story. Recusar and Concluir are shown at once and sent only when their toast closes
 // (ADR 0029): Desfazer sends nothing, a tab change sends one, closing the toast sends one. Each of those would fail
 // if the write were sent at tap time, because they read the fake API's request log before the toast closes.
-// Sample Home: you hold "Wash the dishes" and "Mop the floors" (both Proposed); "Take out the trash" is in the pool.
+// Sample Home: you hold "Wash the dishes" and "Mop the floors" (both proposed); "Take out the trash" is in the pool.
 
 const LOCALES = [
   {
@@ -21,12 +21,10 @@ const LOCALES = [
     effort: "Esforço: Leve",
     why: "Vence hoje.",
     refuse: (task: string) => `Recusar ${task}`,
-    accept: (task: string) => `Aceitar ${task}`,
     done: (task: string) => `Concluir ${task}`,
     take: (task: string) => `Pegar ${task}`,
     more: (task: string) => `Mais ações, ${task}`,
     doneItem: "Concluir",
-    acceptAll: "Aceitar todas as 2 tarefas",
     undo: "Desfazer",
     dismiss: "Dispensar mensagem",
     refused: "Tarefa recusada.",
@@ -38,13 +36,11 @@ const LOCALES = [
     last: "Última vez",
     lastValue: "Ontem",
     sheetRefuse: "Recusar",
-    sheetAccept: "Aceitar",
+    sheetDone: "Concluir",
     close: "Fechar",
     lar: "Lar",
     hoje: "Hoje",
-    committed: "Assumida",
     stateProposed: "proposta para você",
-    stateCommitted: "assumida por você",
   },
   {
     locale: "en-US",
@@ -52,12 +48,10 @@ const LOCALES = [
     effort: "Effort: Light",
     why: "It is due today.",
     refuse: (task: string) => `Refuse ${task}`,
-    accept: (task: string) => `Accept ${task}`,
     done: (task: string) => `Done with ${task}`,
     take: (task: string) => `Take ${task}`,
     more: (task: string) => `More actions, ${task}`,
     doneItem: "Done",
-    acceptAll: "Accept all 2 Tasks",
     undo: "Undo",
     dismiss: "Dismiss message",
     refused: "Task refused.",
@@ -69,13 +63,11 @@ const LOCALES = [
     last: "Last time",
     lastValue: "Yesterday",
     sheetRefuse: "Refuse",
-    sheetAccept: "Accept",
+    sheetDone: "Done",
     close: "Close",
     lar: "Home",
     hoje: "Today",
-    committed: "Committed",
     stateProposed: "proposed for you",
-    stateCommitted: "taken by you",
   },
 ] as const;
 
@@ -102,7 +94,7 @@ for (const l of LOCALES) {
     // Radix also writes the toast into a visually hidden live region, so only the one on screen counts.
     const toast = (page: Page, text: string) => page.getByText(text, { exact: true }).filter({ visible: true });
 
-    test("a Proposed card shows its Category, Chore, Effort and why, with Recusar then Aceitar", async ({ page, baseURL }) => {
+    test("a Proposed card shows its Category, Chore, Effort and why, with Recusar then Concluir", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
       const dishes = card(page, DISHES);
       await expect(dishes.getByText(l.category, { exact: true })).toBeVisible();
@@ -110,36 +102,17 @@ for (const l of LOCALES) {
       await expect(dishes.getByText(l.why, { exact: true })).toBeVisible();
       const buttons = dishes.getByRole("button");
       await expect(buttons.nth(1)).toHaveAccessibleName(l.refuse(DISHES));
-      await expect(buttons.nth(2)).toHaveAccessibleName(l.accept(DISHES));
-      await expect(dishes.getByText(l.committed, { exact: true })).toHaveCount(0);
-      // No button is Concluir on a Proposed Task, and a Proposed Task has no ⋯ menu.
-      await expect(button(page, l.done(DISHES))).toHaveCount(0);
+      await expect(buttons.nth(2)).toHaveAccessibleName(l.done(DISHES));
+      // A proposed Task has no ⋯ menu.
       await expect(dishes.getByRole("button", { name: l.more(DISHES) })).toHaveCount(0);
-    });
-
-    test("Aceitar todas shows with two Proposed Tasks and goes with one", async ({ page, baseURL, fakeApi }) => {
-      await launchApp(page, baseURL!);
-      await expect(button(page, l.acceptAll)).toBeVisible();
-      await button(page, l.accept(DISHES)).click();
-      // Accepting sends at once (nothing to undo); with one Proposed Task left it has its own Aceitar.
-      await expect(card(page, DISHES).getByText(l.committed, { exact: true })).toBeVisible();
-      await expect(button(page, l.acceptAll)).toHaveCount(0);
-      await expect(button(page, l.accept(MOP))).toBeVisible();
-      expect(posts(fakeApi.requests, "accept")).toHaveLength(1);
     });
 
     // A pool Task is a compact row: its open button is named by the Chore and then what the row says.
     const poolRow = (page: Page, chore: string) => page.getByRole("listitem").filter({ has: page.getByText(chore, { exact: true }) }).last();
     const openPool = (page: Page, chore: string) => poolRow(page, chore).getByRole("button", { name: new RegExp(`^${chore}\\.`) });
 
-    test("a Committed card has Concluir alone, and a pool row Pegar with Concluir in its Sheet's menu", async ({ page, baseURL, fakeApi }) => {
-      fakeApi.state.dayPlan!.mine[0]!.committed = true;
+    test("a pool row has Pegar with Concluir in its Sheet's menu", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
-      const dishes = card(page, DISHES);
-      await expect(dishes.getByRole("button", { name: l.done(DISHES) })).toBeVisible();
-      await expect(dishes.getByRole("button", { name: l.refuse(DISHES) })).toHaveCount(0);
-      await expect(dishes.getByText(l.committed, { exact: true })).toBeVisible();
-
       const pool = poolRow(page, TRASH);
       await expect(pool.getByRole("button", { name: l.take(TRASH) })).toBeVisible();
       await expect(pool.getByRole("button", { name: l.done(TRASH) })).toHaveCount(0);
@@ -175,7 +148,7 @@ for (const l of LOCALES) {
       await expect(opener).toBeFocused();
     });
 
-    test("the Sheet says when it was last done, and has Recusar and Aceitar at its foot", async ({ page, baseURL, fakeApi }) => {
+    test("the Sheet says when it was last done, and has Recusar and Concluir at its foot", async ({ page, baseURL, fakeApi }) => {
       fakeApi.state.dayPlan!.mine[0]!.lastDone = { date: "2030-01-14", residentIds: [] };
       await launchApp(page, baseURL!);
       await page.getByRole("button", { name: DISHES, exact: true }).click();
@@ -183,15 +156,7 @@ for (const l of LOCALES) {
       await expect(sheet.getByText(l.last, { exact: true })).toBeVisible();
       await expect(sheet.getByText(l.lastValue, { exact: true })).toBeVisible();
       const foot = sheet.locator("footer").getByRole("button");
-      await expect(foot).toHaveText([l.sheetRefuse, l.sheetAccept]);
-    });
-
-    test("Aceitar in the Sheet closes it and commits the Task", async ({ page, baseURL, fakeApi }) => {
-      await launchApp(page, baseURL!);
-      await page.getByRole("button", { name: DISHES, exact: true }).click();
-      await page.getByRole("dialog", { name: DISHES }).locator("footer").getByRole("button", { name: l.sheetAccept, exact: true }).click();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect.poll(() => posts(fakeApi.requests, "accept")).toHaveLength(1);
+      await expect(foot).toHaveText([l.sheetRefuse, l.sheetDone]);
     });
 
     test("Recusar in the Sheet closes it and offers Desfazer, sending nothing yet", async ({ page, baseURL, fakeApi }) => {
@@ -203,22 +168,15 @@ for (const l of LOCALES) {
       expect(posts(fakeApi.requests, "refuse")).toHaveLength(0);
     });
 
-    test("the Sheet of a Committed Task says it is taken by you", async ({ page, baseURL, fakeApi }) => {
-      fakeApi.state.dayPlan!.mine[0]!.committed = true;
-      await launchApp(page, baseURL!);
-      await page.getByRole("button", { name: DISHES, exact: true }).click();
-      await expect(page.getByRole("dialog", { name: DISHES })).toHaveAccessibleDescription(`${l.category} · ${l.stateCommitted}`);
-    });
-
     test("Recusar shows at once and Desfazer sends nothing", async ({ page, baseURL, fakeApi }) => {
       await launchApp(page, baseURL!);
       await button(page, l.refuse(DISHES)).click();
-      await expect(button(page, l.accept(DISHES))).toHaveCount(0);
+      await expect(button(page, l.done(DISHES))).toHaveCount(0);
       await expect(button(page, l.take(DISHES))).toBeVisible();
       await expect(toast(page, l.refused)).toBeVisible();
       expect(posts(fakeApi.requests, "refuse")).toHaveLength(0);
       await button(page, l.undo).click();
-      await expect(button(page, l.accept(DISHES))).toBeVisible();
+      await expect(button(page, l.done(DISHES))).toBeVisible();
       await expect(button(page, l.take(DISHES))).toHaveCount(0);
       // Give a wrongly sent write time to arrive.
       await page.waitForTimeout(300);
@@ -238,7 +196,6 @@ for (const l of LOCALES) {
     });
 
     test("Concluir then closing the toast sends one request, and a second Concluir sends the first", async ({ page, baseURL, fakeApi }) => {
-      fakeApi.state.dayPlan!.mine.forEach((task) => (task.committed = true));
       await launchApp(page, baseURL!);
       await button(page, l.done(DISHES)).click();
       await expect(button(page, l.done(DISHES))).toHaveCount(0);
@@ -252,7 +209,6 @@ for (const l of LOCALES) {
     });
 
     test("closing the Concluir toast sends it once", async ({ page, baseURL, fakeApi }) => {
-      fakeApi.state.dayPlan!.mine[0]!.committed = true;
       await launchApp(page, baseURL!);
       await button(page, l.done(DISHES)).click();
       await expect(toast(page, l.finished)).toBeVisible();

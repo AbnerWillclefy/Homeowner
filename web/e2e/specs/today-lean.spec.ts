@@ -6,7 +6,7 @@ import { launchApp } from "../pages/launch";
 
 // What this covers: the lean Today. Under its page header ("Hoje", with the Streak and mic at its end, then the hero card) it goes straight to the
 // Tasks: the day's explanation is not a line on Today any more (the Task's Sheet tells it), and nothing is shown before planning or on a rejected
-// run. The greeting, the Energy card and the Check-in card are gone once checked in. Today holds at 320px. Each test runs in pt-BR.
+// run. The greeting, the Energy chip and the Check-in are gone. Today holds at 320px. Each test runs in pt-BR.
 
 const LOCALES = [
   {
@@ -14,7 +14,7 @@ const LOCALES = [
     headline: "Um dia leve para você",
     detail: "Duas tarefas pequenas, o resto pode esperar.",
     mine: "Hoje",
-    gone: [/Bom dia|Boa tarde|Boa noite/, "Como você está hoje?", "Mudar", /^Energia \d/],
+    gone: [/Bom dia|Boa tarde|Boa noite/, "Como está a sua energia hoje?", "Mudar", /^Energia: /, "Aceitar", "Enquanto isso"],
   },
 ] as const;
 
@@ -48,11 +48,11 @@ for (const l of LOCALES) {
       await expect(card.getByRole("list")).toHaveCount(0);
     });
 
-    test("the greeting, the date, the Energy card and the Check-in card are gone", async ({ page, baseURL }) => {
+    test("the greeting, the Energy chip, the Check-in question and Aceitar are gone", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
       await expect(page.getByText("Wash the dishes", { exact: true })).toBeVisible();
       for (const text of l.gone) await expect(page.getByText(text)).toHaveCount(0);
-      await expect(page.getByRole("region", { name: "Check-in" })).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     });
 
     test.describe("before planning", () => {

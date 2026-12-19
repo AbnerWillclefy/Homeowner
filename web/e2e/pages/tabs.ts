@@ -14,7 +14,7 @@ export const tabs = {
     othersProgress: (page: Page, text: string) => page.getByText(text, { exact: true }),
     pool: (page: Page) => h2(page, "Still to do"),
     task: (page: Page, name: string) => page.getByText(name, { exact: true }),
-    empty: (page: Page) => page.getByText("Nothing for you today. Enjoy the day."),
+    empty: (page: Page) => page.getByText("Nothing for you today", { exact: true }),
     loadError: (page: Page) => page.getByRole("alert").filter({ hasText: "Something went wrong loading today's plan." }),
     retry: (page: Page) => page.getByRole("button", { name: "Try again" }),
   },

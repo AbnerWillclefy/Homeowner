@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
-import { json, signedIn } from "../mocks/api";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
+import { tasksHandlers } from "../mocks/handlers/tasks";
 import { hold } from "../mocks/hold";
 import { RESIDENT_EMAIL, SECOND_RESIDENT_EMAIL, secondResident, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
@@ -21,19 +21,20 @@ const LOCALES = [
     today: "Hoje",
     me: "Eu",
     refreshing: "Atualizando",
-    committed: "Assumida",
     signOut: "Sair",
     account: "Conta",
     email: "E-mail",
     password: "Senha",
     signIn: "Entrar",
-    accept: (task: string) => `Aceitar ${task}`,
+    take: (task: string) => `Pegar ${task}`,
+    done: (task: string) => `Concluir ${task}`,
   },
 ] as const;
 
 const FIRST_NAME = "Ana Alvarenga";
 const SECOND_NAME = "Beto Bezerra";
 const DISHES = "Wash the dishes";
+const TRASH = "Take out the trash";
 
 const DAY_PLAN = /\/home\/day-plan$/;
 
@@ -95,26 +96,16 @@ for (const l of LOCALES) {
       await expect(dishes(page)).toBeVisible();
     });
 
-    test("accepting a Proposed Task marks it Committed and sends no new read of the plan", async ({ page, baseURL, fakeApi }) => {
-      // The fake has no Task actions yet: accept answers the plan with the Task Committed, as the API does.
-      fakeApi.on(
-        "POST /home/tasks/{id}/accept",
-        signedIn((request, state) => {
-          const task = state.dayPlan!.mine.find((candidate) => candidate.id === request.params.id);
-          if (!task) return json(404, { error: "not_found" });
-          task.committed = true;
-          return json(200, state.dayPlan);
-        }),
-      );
+    test("taking a Task from the pool moves it to yours and sends no new read of the plan", async ({ page, baseURL, fakeApi }) => {
+      fakeApi.use(tasksHandlers);
       await launchApp(page, baseURL!);
       await expect(dishes(page)).toBeVisible();
       const readsBefore = planReads(fakeApi.requests);
       expect(readsBefore).toBeGreaterThan(0);
 
-      await page.getByRole("button", { name: l.accept(DISHES), exact: true }).click();
-      const card = page.getByRole("listitem").filter({ hasText: DISHES });
-      await expect(card.getByText(l.committed, { exact: true })).toBeVisible();
-      expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/tasks/task-1/accept")).toHaveLength(1);
+      await page.getByRole("button", { name: l.take(TRASH), exact: true }).click();
+      await expect(page.getByRole("button", { name: l.done(TRASH), exact: true })).toBeVisible();
+      expect(fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/tasks/task-4/take")).toHaveLength(1);
       expect(planReads(fakeApi.requests)).toBe(readsBefore);
     });
 

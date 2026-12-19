@@ -1,4 +1,3 @@
-import type { CheckIn } from "../../src/domains/checkin/api/api";
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import type { Home } from "../../src/domains/home/api/api";
@@ -33,8 +32,7 @@ export interface FakeState {
   demands: string[];
   /** The Home's stored Chores, in creation order. */
   chores: Chore[];
-  /** Today's Check-in and Day Plan. Absent means nothing yet: the handlers answer an unplanned day. */
-  checkIn?: CheckIn;
+  /** Today's Day Plan. Absent means nothing yet: the handlers answer an unplanned day. */
   dayPlan?: DayPlan;
   /** The Home's Residents as `GET /home/residents` lists them. Absent means only the caller. */
   residents?: FakeResident[];
@@ -100,7 +98,7 @@ export const shownName = ({ email, displayName }: { email: string; displayName?:
 
 /** A Resident the fake stores. The fake adds `initials` and `avatarTone` from the name, as the API does. */
 export type FakeResident = Pick<Resident, "id" | "you" | "name" | "photoUrl"> &
-  Partial<Pick<Resident, "streak" | "doneToday" | "checkedInToday">> & {
+  Partial<Pick<Resident, "streak" | "doneToday">> & {
     /** What the Resident completed, as `GET /home/residents/{id}` groups it by the Home's local day. Absent means nothing. */
     completions?: FakeCompletion[];
     /** The Home-local date they joined, YYYY-MM-DD, as the detail's `joinedAt`. Absent means today (FAKE_TODAY). */
@@ -298,7 +296,7 @@ export function coreHandlers(api: FakeApi): void {
 }
 
 /** The launch reads GET /boot answers, as backend/internal/server/boot.go keys them. */
-const BOOT_READS = ["/me", "/me/onboarding", "/demands", "/home", "/home/day-plan", "/home/check-in", "/home/streak", "/home/residents"];
+const BOOT_READS = ["/me", "/me/onboarding", "/demands", "/home", "/home/day-plan", "/home/streak", "/home/residents"];
 
 /**
  * Each section is what the fake's own handler for that path answers, so the two cannot drift. A path no handler is
