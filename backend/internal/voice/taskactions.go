@@ -8,10 +8,9 @@ import (
 
 // Relations of an open Task to the speaker.
 const (
-	relProposed  = "proposed_to_you"
-	relCommitted = "committed_by_you"
-	relPool      = "pool"
-	relOther     = "held_by_other"
+	relProposed = "proposed_to_you"
+	relPool     = "pool"
+	relOther    = "held_by_other"
 )
 
 // taskRef is an open Task as sent to the model, plus the Chore name kept for
@@ -19,7 +18,6 @@ const (
 type taskRef struct {
 	id, choreID, choreName, relation string
 	people                           int
-	partnerCommitted                 bool
 	openedOn                         string // the window start, YYYY-MM-DD; response only
 }
 
@@ -33,24 +31,14 @@ func taskRefs(v dayplan.View) []taskRef {
 		return out
 	}
 	seen := map[string]bool{}
-	byPartner := map[string]bool{} // Refuse fails once either partner of a two-person Task committed
-	for _, o := range v.Others {
-		for _, t := range o.Tasks {
-			byPartner[t.ID] = byPartner[t.ID] || t.Committed
-		}
-	}
 	add := func(t dayplan.TaskView, rel string) {
 		if !seen[t.ID] {
 			seen[t.ID] = true
-			out = append(out, taskRef{t.ID, t.ChoreID, t.ChoreName, rel, t.People, byPartner[t.ID], t.WindowStart})
+			out = append(out, taskRef{t.ID, t.ChoreID, t.ChoreName, rel, t.People, t.WindowStart})
 		}
 	}
 	for _, t := range v.Mine {
-		if t.Committed {
-			add(t, relCommitted)
-		} else {
-			add(t, relProposed)
-		}
+		add(t, relProposed)
 	}
 	for _, t := range v.Pool {
 		add(t, relPool)
@@ -64,16 +52,15 @@ func taskRefs(v dayplan.View) []taskRef {
 }
 
 // taskVerb is the Task endpoint a tool maps to for a Task in this relation, or
-// "" when the tool is not allowed for it. Go decides it, never the model.
-// Restrictions, weekday limits and Drained are not checked here: the endpoint's
-// restricted and drained errors cover them when the action is applied, and
-// reading Check-ins and Restrictions is what voice must not do.
+// "" when the tool is not allowed for it. Go decides it, never the model: a
+// Proposed Task can only be refused, a one-person pool Task only taken.
+// Restrictions and weekday limits are not checked here: the endpoint's
+// restricted error covers them when the action is applied, and reading
+// Restrictions is what voice must not do.
 func taskVerb(tool string, t taskRef) string {
 	switch {
-	case t.relation == relProposed && t.partnerCommitted:
-		return map[string]string{toolCommitTask: "accept"}[tool]
 	case t.relation == relProposed:
-		return map[string]string{toolCommitTask: "accept", toolRefuseTask: "refuse"}[tool]
+		return map[string]string{toolRefuseTask: "refuse"}[tool]
 	case t.relation == relPool && t.people == 1:
 		return map[string]string{toolCommitTask: "take"}[tool]
 	}

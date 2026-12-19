@@ -14,7 +14,6 @@ type Situation string
 // The situations, in the order SituationOf checks them.
 const (
 	SituationRest        Situation = "rest"
-	SituationLow         Situation = "low"
 	SituationNothingFits Situation = "nothing_fits"
 	SituationFree        Situation = "free"
 	SituationFull        Situation = "full"
@@ -32,15 +31,16 @@ const (
 // reasonNoEnergyLeft is the pool reason that says the open work did not fit.
 const reasonNoEnergyLeft = "no_energy_left"
 
+// reasonAwaitingRescue is the pool reason of a long-overdue Task whose rescue
+// day is not today.
+const reasonAwaitingRescue = "awaiting_rescue"
+
 // SituationOf is the one situation the facts are in. The first that matches
-// wins: rest, low, nothing_fits, free, full, shared, light. Normal and
-// Energized Check-ins have no situation of their own.
+// wins: rest, nothing_fits, free, full, shared, light.
 func SituationOf(f Facts) Situation {
 	switch {
-	case f.Checkin == CheckinDrained || f.Energy <= 0:
+	case f.Energy <= 0:
 		return SituationRest
-	case f.Checkin == CheckinLow:
-		return SituationLow
 	case slices.Contains(f.Pool, reasonNoEnergyLeft):
 		return SituationNothingFits
 	case len(f.Tasks) == 0:
@@ -98,8 +98,6 @@ func headline(s Situation, hasTasks bool) Texts {
 	switch s {
 	case SituationRest:
 		return Texts{"Rest is the plan today.", "Hoje o plano é descansar."}
-	case SituationLow:
-		return Texts{"A lighter day, with Low Energy.", "Dia mais leve, com energia baixa."}
 	case SituationNothingFits:
 		if hasTasks {
 			return Texts{"Nothing more fits today.", "Nada mais cabe hoje."}
@@ -117,7 +115,11 @@ func headline(s Situation, hasTasks bool) Texts {
 
 func detail(s Situation, f Facts) Texts {
 	var en, pt []string
-	add := func(t Texts) { en, pt = append(en, t.EnUS), append(pt, t.PtBR) }
+	add := func(t Texts) {
+		if t.EnUS != "" {
+			en, pt = append(en, t.EnUS), append(pt, t.PtBR)
+		}
+	}
 	pool := len(f.Pool)
 	switch s {
 	case SituationRest:
@@ -134,16 +136,12 @@ func detail(s Situation, f Facts) Texts {
 		}
 	case SituationFree:
 		add(Texts{"There is no work for you today.", "Não há nenhum trabalho para você hoje."})
-		if pool > 0 {
-			add(poolSentence(pool))
-		}
+		add(poolLine(f.Pool))
 	default:
 		if len(f.Tasks) > 0 {
 			add(reasonsSentence(f.Tasks))
 		}
-		if pool > 0 {
-			add(poolSentence(pool))
-		}
+		add(poolLine(f.Pool))
 	}
 	if len(en) == 0 {
 		add(Texts{"Nothing else is open.", "Não há mais nada em aberto."})
@@ -151,13 +149,10 @@ func detail(s Situation, f Facts) Texts {
 	return Texts{strings.Join(en, " "), strings.Join(pt, " ")}
 }
 
-// restLead is the lead of a day of rest. Without a Drained Check-in to rest on,
-// it first says that no energy is set; then it says what happens to the open work.
+// restLead is the lead of a day of rest: it says the day has Energy 0, then what
+// happens to the open work.
 func restLead(f Facts) Texts {
-	var en, pt []string
-	if f.Checkin != CheckinDrained {
-		en, pt = append(en, "No energy is set for today."), append(pt, "Não há energia definida para hoje.")
-	}
+	en, pt := []string{"Your day has Energy 0."}, []string{"Seu dia tem energia 0."}
 	wait := Texts{"The open work waits for tomorrow.", "O trabalho em aberto fica para amanhã."}
 	if n := len(f.Pool); n > 0 {
 		wait = counted(n,
@@ -166,6 +161,28 @@ func restLead(f Facts) Texts {
 	}
 	en, pt = append(en, wait.EnUS), append(pt, wait.PtBR)
 	return Texts{strings.Join(en, " "), strings.Join(pt, " ")}
+}
+
+// poolLine says what waits in the pool, empty for an empty pool. A Task left as
+// awaiting_rescue is long overdue and waits for a better day, not for tomorrow,
+// so the line tells it by itself, ahead of the others, which it leaves
+// uncounted (a day has room for one sentence about the pool).
+func poolLine(pool []string) Texts {
+	n := 0
+	for _, r := range pool {
+		if r == reasonAwaitingRescue {
+			n++
+		}
+	}
+	if n > 0 {
+		return counted(n,
+			"%d long-overdue task waits for a better day.", "%d long-overdue tasks wait for a better day.",
+			"%d tarefa muito atrasada espera um dia melhor.", "%d tarefas muito atrasadas esperam um dia melhor.")
+	}
+	if len(pool) == 0 {
+		return Texts{}
+	}
+	return poolSentence(len(pool))
 }
 
 func poolSentence(n int) Texts {

@@ -54,14 +54,12 @@ func (e *Explainer) Explain(ctx context.Context, residents []explain.ResidentFac
 const explainSystemPrompt = `You explain today's household Day Plan to each Resident of one Home.
 
 The user message is JSON: for each Resident, their energy, the Tasks they were given and the reasons of the Tasks left in the pool.
-Each Task has the reason it was given (deadline_today, importance, lateness, fits_energy, liked, spared_dislike, turn_taking, taken), its category, effort, importance and people (2 means shared with a partner). Pool reasons say why Tasks nobody holds were left out.
-
-checkin is the level of the Resident's Check-in today (drained, low, normal or energized); it is absent when they have not checked in.
+Each Task has the reason it was given (deadline_today, importance, lateness, fits_energy, liked, spared_dislike, turn_taking, rescue_day, taken), its category, effort, importance and people (2 means shared with a partner). Pool reasons say why Tasks nobody holds were left out (awaiting_rescue means a long-overdue Task waits for the day with the most Energy, then it is done alone, reason rescue_day).
 
 Write for each Resident, in the second person ("you"), a summary of the whole day made of a headline and a detail.
 The headline is one plain sentence about the whole day, at most 120 characters.
 The detail is one or two plain, warm sentences, at most 280 characters, saying why the day looks the way it does. Do not restate each Task's reason: mention at most the main reason or two, and the pool.
-A drained day reads as rest being the plan, with no blame or urgency.
+A day with energy 0 reads as rest being the plan, with no blame or urgency.
 Use only the facts given. Do not invent reasons, names, times or promises, and do not mention other Residents.
 Write the headline and the detail twice: once in English (en_US) and once in Brazilian Portuguese (pt_BR), plain text only with no links, markup or line breaks.
 Answer for every Resident, using their resident_id exactly as given.`

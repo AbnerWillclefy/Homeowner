@@ -9,8 +9,8 @@ import (
 
 func TestFingerprintIsOrderIndependent(t *testing.T) {
 	t.Parallel()
-	a := explain.Fingerprint(4, "", []explain.Pair{{TaskID: "t1", Reason: "importance"}, {TaskID: "t2", Reason: "liked"}})
-	b := explain.Fingerprint(4, "", []explain.Pair{{TaskID: "t2", Reason: "liked"}, {TaskID: "t1", Reason: "importance"}})
+	a := explain.Fingerprint(4, []explain.Pair{{TaskID: "t1", Reason: "importance"}, {TaskID: "t2", Reason: "liked"}})
+	b := explain.Fingerprint(4, []explain.Pair{{TaskID: "t2", Reason: "liked"}, {TaskID: "t1", Reason: "importance"}})
 	if a != b || a == "" {
 		t.Fatalf("a = %q, b = %q", a, b)
 	}
@@ -19,17 +19,15 @@ func TestFingerprintIsOrderIndependent(t *testing.T) {
 func TestFingerprintChangesWithAnyPairOrEnergy(t *testing.T) {
 	t.Parallel()
 	base := []explain.Pair{{TaskID: "t1", Reason: "importance"}}
-	want := explain.Fingerprint(4, "", base)
+	want := explain.Fingerprint(4, base)
 	for name, got := range map[string]string{
-		"energy": explain.Fingerprint(3, "", base),
-		"reason": explain.Fingerprint(4, "", []explain.Pair{{TaskID: "t1", Reason: "taken"}}),
-		"task":   explain.Fingerprint(4, "", []explain.Pair{{TaskID: "t2", Reason: "importance"}}),
-		"extra":  explain.Fingerprint(4, "", append(append([]explain.Pair{}, base...), explain.Pair{TaskID: "t2", Reason: "x"})),
-		"none":   explain.Fingerprint(4, "", nil),
-		// the Check-in level changes what the text must say, so it changes the print
-		"checkin": explain.Fingerprint(4, explain.CheckinLow, base),
+		"energy": explain.Fingerprint(3, base),
+		"reason": explain.Fingerprint(4, []explain.Pair{{TaskID: "t1", Reason: "taken"}}),
+		"task":   explain.Fingerprint(4, []explain.Pair{{TaskID: "t2", Reason: "importance"}}),
+		"extra":  explain.Fingerprint(4, append(append([]explain.Pair{}, base...), explain.Pair{TaskID: "t2", Reason: "x"})),
+		"none":   explain.Fingerprint(4, nil),
 		// a shifted boundary between task and reason must not collide
-		"shift": explain.Fingerprint(4, "", []explain.Pair{{TaskID: "t", Reason: "1importance"}}),
+		"shift": explain.Fingerprint(4, []explain.Pair{{TaskID: "t", Reason: "1importance"}}),
 	} {
 		if got == want {
 			t.Errorf("%s: fingerprint did not change", name)
@@ -37,21 +35,10 @@ func TestFingerprintChangesWithAnyPairOrEnergy(t *testing.T) {
 	}
 }
 
-func TestFingerprintIgnoresCheckInsThatDoNotChangeTheWording(t *testing.T) {
-	t.Parallel()
-	base := []explain.Pair{{TaskID: "t1", Reason: "importance"}}
-	want := explain.Fingerprint(4, "", base)
-	for _, level := range []string{explain.CheckinNormal, explain.CheckinEnergized} {
-		if got := explain.Fingerprint(4, level, base); got != want {
-			t.Errorf("%s: fingerprint changed", level)
-		}
-	}
-}
-
 func TestFingerprintDoesNotReorderTheCallersSlice(t *testing.T) {
 	t.Parallel()
 	ps := []explain.Pair{{TaskID: "b"}, {TaskID: "a"}}
-	explain.Fingerprint(1, "", ps)
+	explain.Fingerprint(1, ps)
 	if ps[0].TaskID != "b" {
 		t.Fatal("the caller's slice was sorted")
 	}
