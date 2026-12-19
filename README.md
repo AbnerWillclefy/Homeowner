@@ -20,22 +20,22 @@ Homeowner takes that negotiation off the table:
 
 The daily plan is made by a deterministic baseline planner written in Go, and a referee checks every plan against the rules ([ADR 0004](docs/adr/0004-ai-allocates-behind-a-deterministic-referee.md), [ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)). An LLM (Claude Haiku), when switched on, writes the plain-language explanation of each Day Plan. The model only sees opaque ids and numbers, never names or health-related details, and every call is recorded with its cost for the admin dashboard.
 
-The domain language (Home, Resident, Chore, Task, Energy, Check-in, Day Plan, Streak and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
+The domain language (Home, Resident, Chore, Task, Energy, Day Plan, Streak and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
 
 ## Screenshots
 
 Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR first.
 
-| Today | Check-in | Chores | Home | Me |
-|---|---|---|---|---|
-| <img src="docs/screenshots/today-pt-BR.png" width="160" alt="Today: the Resident's Energy and their Tasks for the day"> | <img src="docs/screenshots/checkin-pt-BR.png" width="160" alt="Check-in: choose today's Energy and any one-day Restrictions"> | <img src="docs/screenshots/chores-pt-BR.png" width="160" alt="Chores: the Home's Chores grouped by Category"> | <img src="docs/screenshots/home-pt-BR.png" width="160" alt="Home: Residents, invite and Home settings"> | <img src="docs/screenshots/me-pt-BR.png" width="160" alt="Me: Baseline, Preferences and Restrictions"> |
+| Today | Chores | Home | Me |
+|---|---|---|---|
+| <img src="docs/screenshots/today-pt-BR.png" width="160" alt="Today: the plan for the day and the Resident's Tasks"> | <img src="docs/screenshots/chores-pt-BR.png" width="160" alt="Chores: the Home's Chores grouped by Category"> | <img src="docs/screenshots/home-pt-BR.png" width="160" alt="Home: Residents, invite and Home settings"> | <img src="docs/screenshots/me-pt-BR.png" width="160" alt="Me: Baseline, Preferences and Restrictions"> |
 
 <details>
 <summary>The same screens in English</summary>
 
-| Today | Check-in | Chores | Home | Me |
-|---|---|---|---|---|
-| <img src="docs/screenshots/today-en.png" width="160" alt="Today"> | <img src="docs/screenshots/checkin-en.png" width="160" alt="Check-in"> | <img src="docs/screenshots/chores-en.png" width="160" alt="Chores"> | <img src="docs/screenshots/home-en.png" width="160" alt="Home"> | <img src="docs/screenshots/me-en.png" width="160" alt="Me"> |
+| Today | Chores | Home | Me |
+|---|---|---|---|
+| <img src="docs/screenshots/today-en.png" width="160" alt="Today"> | <img src="docs/screenshots/chores-en.png" width="160" alt="Chores"> | <img src="docs/screenshots/home-en.png" width="160" alt="Home"> | <img src="docs/screenshots/me-en.png" width="160" alt="Me"> |
 
 </details>
 
@@ -43,10 +43,9 @@ Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR firs
 
 ## A day in Homeowner
 
-1. **Check in.** Open the app and pick Drained, Low, Normal or Energized, plus anything you cannot do today. Your weekly Baseline is adjusted for the day.
-2. **Get your Day Plan.** At the Home's Allocation time the plan is made for everyone, and a push notification nudges you. You can also ask to be planned right away.
-3. **Commit.** Accept or refuse your Tasks, or take one nobody could fit. Accepted Tasks are your promise for the day.
-4. **Mark it done.** Finishing what you committed to keeps your Streak going. Whatever nobody could take rolls over, most urgent first.
+1. **Get your Day Plan.** At the Home's Allocation time the plan is made for everyone, sized to what each Resident usually gets done, and a push notification nudges you. You can also ask to be planned right away.
+2. **Refuse or take.** Refuse a Task you cannot do, or take one nobody could fit. Nothing needs accepting: what is proposed is yours until you refuse it.
+3. **Mark it done.** Finishing a Task keeps your Streak going. Whatever nobody could take rolls over, most urgent first; a Task that waits too long comes alone on a rescue day, and you still decide.
 
 ## How it is built
 
