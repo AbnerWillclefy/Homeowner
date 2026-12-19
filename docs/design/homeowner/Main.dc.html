@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ds/bedrock/tokens.css">
 <link rel="stylesheet" href="ds/bedrock/components/bundle.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
 </head>
 <body>
 <x-dc>
@@ -18,7 +19,7 @@
 <header class="hm-head">
 <div class="hm-head__text"><h1 class="hm-title">Hoje</h1><span class="hm-sub">Terça, 25 de novembro</span></div>
 <div class="hm-tools">
-<a class="br-streak" href="StreakSheet.dc.html" aria-label="Sequência: 6 dias"><i class="ri ri-flame" aria-hidden="true"></i>6</a>
+<dc-import name="TierChip" tier="{{chipTier}}" state="{{chip}}"></dc-import>
 <a class="br-iconbtn" href="VoiceSheet.dc.html" aria-label="Comando de voz"><i class="ri ri-mic" aria-hidden="true"></i></a>
 </div>
 </header>
@@ -92,7 +93,7 @@
 <dc-import name="BottomBar" active="today" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"chip":{"editor":"enum","options":["normal","protected","start","max"],"default":"normal"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 constructor(props) {
 super(props);
@@ -130,6 +131,7 @@ const total = visible.length;
 const pending = mine.filter((t) => t.proposed).length;
 return {
 theme: this.props.theme ?? 'dark',
+chip: this.props.chip ?? 'normal', chipTier: { start: 'bronze', max: 'diamond' }[this.props.chip] ?? 'gold',
 mine, done, hasDone: done.length > 0, doneCount: done.length, total,
 pct: total ? Math.round((done.length / total) * 100) + '%' : '0%',
 showAcceptAll: pending >= 2,

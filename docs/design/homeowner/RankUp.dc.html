@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Subida de nível</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}" role="dialog" aria-modal="true" aria-labelledby="ru-title" style="background: var(--bg)">
+<div class="hm-bar" style="justify-content: flex-end"><a class="br-iconbtn" href="Main.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="hm-scroll" style="align-items: center; justify-content: center; gap: 24px; text-align: center">
+<div class="ru" style="--tier: var(--tier-{{tier}})" aria-hidden="true">
+<sc-if value="{{l2}}" hint-placeholder-val="{{ true }}"><span class="ru__halo"></span></sc-if>
+<sc-if value="{{l4}}" hint-placeholder-val="{{ true }}"><svg class="ru__layer ru__rays" viewBox="0 0 224 224"><g style="stroke: var(--tier); stroke-width: 3; stroke-linecap: round"><sc-for list="{{rays}}" as="r" hint-placeholder-count="12"><line x1="{{r.x1}}" y1="{{r.y1}}" x2="{{r.x2}}" y2="{{r.y2}}"></line></sc-for></g></svg></sc-if>
+<sc-if value="{{l3}}" hint-placeholder-val="{{ true }}"><svg class="ru__layer ru__orbit" viewBox="0 0 224 224"><sc-for list="{{dots}}" as="d" hint-placeholder-count="6"><circle cx="{{d.x}}" cy="{{d.y}}" r="4" style="fill: var(--tier)"></circle></sc-for></svg></sc-if>
+<span class="ru__emblem"><dc-import name="TierEmblem" tier="{{tier}}" size="144" shaded="true" decor="true"></dc-import></span>
+<svg class="ru__layer" viewBox="0 0 224 224"><polygon class="ru__draw" pathLength="1" points="{{rim}}" fill="none" style="stroke: var(--tier); stroke-width: 2; stroke-linejoin: round"></polygon></svg>
+<sc-if value="{{l5}}" hint-placeholder-val="{{ true }}"><svg class="ru__layer" viewBox="0 0 224 224"><sc-for list="{{sparks}}" as="s" hint-placeholder-count="4"><path class="ru__spark" d="{{s.d}}" style="fill: var(--tier)"></path></sc-for></svg></sc-if>
+</div>
+<div class="hm-stack" style="align-items: center; gap: 8px">
+<span class="hm-label" role="status">{{from}}</span>
+<h1 id="ru-title" class="hm-title" style="font-size: 32px; line-height: 40px">Você chegou a {{name}}</h1>
+<p class="hm-muted" style="max-width: 296px">{{text}}</p>
+</div>
+<div class="ru-ladder" aria-label="Os cinco níveis">
+<sc-for list="{{ladder}}" as="s" hint-placeholder-count="5"><span class="ru-ladder__step {{s.on}}"><dc-import name="TierEmblem" tier="{{s.tier}}" size="24" decor="true"></dc-import>{{s.name}}</span></sc-for>
+</div>
+</div>
+<div class="hm-foot" style="padding: 8px 16px 32px"><button class="br-btn br-btn--primary br-btn--lg br-btn--block" onclick="location.href='Main.dc.html'">Continuar</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"tier":{"editor":"enum","options":["silver","gold","platinum","diamond"],"default":"platinum"},"skipped":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+// Where and when: over Today, once per rise, when the app reads GET /me/rank at launch and `tier` is above `seenTier`; in the app only, no push.
+// A drop never shows this. Dismiss with the X or "Continuar", both at Bedrock's target size; focus starts on "Continuar" and the title is announced (role="dialog", aria-modal).
+// The motion is one SVG that gains a layer with each tier, and plays once: Prata, the outline draws in and the halo breathes; Ouro adds orbiting dots; Platina adds rays; Diamante adds sparkles.
+// Under reduced motion it is the final image shown here, with no movement at all (tier.css).
+const ORDER = [['bronze', 'Bronze'], ['silver', 'Prata'], ['gold', 'Ouro'], ['platinum', 'Platina'], ['diamond', 'Diamante']];
+const on = (v) => v === true || v === 'true';
+const pt = (r, deg) => { const a = (deg * Math.PI) / 180; return [112 + r * Math.cos(a), 112 + r * Math.sin(a)]; };
+const star = (cx, cy, s) => `M${cx},${cy - s} Q${cx},${cy} ${cx + s},${cy} Q${cx},${cy} ${cx},${cy + s} Q${cx},${cy} ${cx - s},${cy} Q${cx},${cy} ${cx},${cy - s}Z`;
+class Component extends DCLogic {
+renderVals() {
+const tier = this.props.tier ?? 'platinum';
+const i = ORDER.findIndex(([k]) => k === tier);
+const n = i + 3;
+const skipped = on(this.props.skipped) && i >= 2;
+const from = ORDER[skipped ? i - 2 : i - 1][1];
+const f = (v) => v.toFixed(1);
+const corner = (k) => { const a = (((n === 4 ? -135 : -90) + (360 / n) * k) * Math.PI) / 180; const r = 72 * 0.92 * (n === 3 ? 1.05 : 1) + 4 * 0.72; return `${f(112 + (r + 12) * Math.cos(a))},${f(112 + (r + 12) * Math.sin(a))}`; };
+return {
+theme: this.props.theme ?? 'dark', tier, name: ORDER[i][1],
+from: 'De ' + from + ' para ' + ORDER[i][1],
+text: skipped ? 'Você pulou um nível: seu ritmo no plano rendeu pontos de sobra. Siga no seu tempo.' : 'Seu ritmo no plano chegou ao nível ' + ORDER[i][1] + '. Siga no seu tempo.',
+l2: i >= 1, l3: i >= 2, l4: i >= 3, l5: i >= 4,
+rim: Array.from({ length: n }, (_, k) => corner(k)).join(' '),
+dots: [0, 60, 120, 180, 240, 300].map((d) => { const [x, y] = pt(104, d - 90); return { x: f(x), y: f(y) }; }),
+rays: Array.from({ length: 12 }, (_, k) => { const [x1, y1] = pt(k % 2 ? 94 : 90, k * 30); const [x2, y2] = pt(k % 2 ? 100 : 108, k * 30); return { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) }; }),
+sparks: [[300, 10], [0, 8], [120, 10], [180, 8]].map(([deg, s]) => { const [x, y] = pt(120, deg); return { d: star(x, y, s) }; }),
+ladder: ORDER.map(([k, name]) => ({ tier: k, name, on: k === tier ? 'ru-ladder__step--on' : '' }))
+};
+}
+}
+</script>
+</body>
+</html>

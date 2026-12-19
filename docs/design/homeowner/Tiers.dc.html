@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Níveis: emblemas, moldura e chip</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}" style="height: 1160px">
+<div class="hm-scroll" style="padding-top: 24px; overflow: visible">
+<h1 class="hm-section">Emblemas de nível</h1>
+<p class="hm-muted">O número de lados é o nível, de 3 a 7. Sem números dentro, e sempre com o nome ao lado: a cor nunca diz o nível sozinha.</p>
+<div class="hm-row" style="align-items: flex-start">
+<div class="hm-stack" style="align-items: center; gap: 8px; flex: 1"><dc-import name="TierEmblem" tier="bronze" size="56"></dc-import><span class="hm-caption" style="color: var(--text)">Bronze</span><span class="hm-caption">3 lados</span></div>
+<div class="hm-stack" style="align-items: center; gap: 8px; flex: 1"><dc-import name="TierEmblem" tier="silver" size="56"></dc-import><span class="hm-caption" style="color: var(--text)">Prata</span><span class="hm-caption">4 lados</span></div>
+<div class="hm-stack" style="align-items: center; gap: 8px; flex: 1"><dc-import name="TierEmblem" tier="gold" size="56"></dc-import><span class="hm-caption" style="color: var(--text)">Ouro</span><span class="hm-caption">5 lados</span></div>
+<div class="hm-stack" style="align-items: center; gap: 8px; flex: 1"><dc-import name="TierEmblem" tier="platinum" size="56"></dc-import><span class="hm-caption" style="color: var(--text)">Platina</span><span class="hm-caption">6 lados</span></div>
+<div class="hm-stack" style="align-items: center; gap: 8px; flex: 1"><dc-import name="TierEmblem" tier="diamond" size="56"></dc-import><span class="hm-caption" style="color: var(--text)">Diamante</span><span class="hm-caption">7 lados</span></div>
+</div>
+<h2 class="hm-section" style="padding-top: 8px">Moldura da foto</h2>
+<p class="hm-muted">Anel da cor do nível e o emblema no canto. Com foto e com as iniciais. Decorativa: o leitor de tela lê o nível na linha.</p>
+<div class="hm-row" style="align-items: flex-start">
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="bronze" size="lg" photo="true" text="AM"></dc-import></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="platinum" size="lg" photo="false" text="AM"></dc-import></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="diamond" size="lg" photo="true" text="AM"></dc-import></div>
+</div>
+<div class="hm-row" style="align-items: flex-start">
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="bronze" size="md" photo="false" text="AS"></dc-import></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="silver" size="md" photo="true" text="AS"></dc-import></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="gold" size="md" photo="false" text="AS"></dc-import></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="platinum" size="md" photo="true" text="AS"></dc-import></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierFrame" tier="diamond" size="md" photo="false" text="AS"></dc-import></div>
+</div>
+<h2 class="hm-section" style="padding-top: 8px">Chip de Hoje</h2>
+<span class="hm-label">Normal, com a distância até o próximo nível</span>
+<div class="hm-row"><dc-import name="TierChip" tier="platinum" state="normal"></dc-import><dc-import name="TierChip" tier="bronze" state="normal"></dc-import></div>
+<span class="hm-label">Protegido até uma data, e sem pontos</span>
+<div class="hm-row"><dc-import name="TierChip" tier="gold" state="protected"></dc-import><dc-import name="TierChip" tier="bronze" state="start"></dc-import></div>
+<span class="hm-label">Nível máximo, e carregando (o mesmo espaço)</span>
+<div class="hm-row"><dc-import name="TierChip" tier="diamond" state="max"></dc-import><dc-import name="TierChip" state="loading"></dc-import></div>
+<h2 class="hm-section" style="padding-top: 8px">Pedra lapidada</h2>
+<p class="hm-muted">Só no momento da subida: uma faceta por canto, luz no alto à esquerda. Cada nível é uma pedra, a de Bronze fosca e a de Diamante a mais brilhante.</p>
+<div class="hm-row" style="align-items: flex-start">
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierEmblem" tier="bronze" size="56" shaded="true"></dc-import><span class="hm-caption">Bronze</span></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierEmblem" tier="silver" size="56" shaded="true"></dc-import><span class="hm-caption">Prata</span></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierEmblem" tier="gold" size="56" shaded="true"></dc-import><span class="hm-caption">Ouro</span></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierEmblem" tier="platinum" size="56" shaded="true"></dc-import><span class="hm-caption">Platina</span></div>
+<div class="hm-stack" style="align-items: center; flex: 1"><dc-import name="TierEmblem" tier="diamond" size="56" shaded="true"></dc-import><span class="hm-caption">Diamante</span></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

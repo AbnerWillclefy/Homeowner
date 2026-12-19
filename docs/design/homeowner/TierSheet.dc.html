@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nível</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<header class="hm-head"><div class="hm-head__text"><span class="hm-title">Hoje</span><span class="hm-sub">Terça, 25 de novembro</span></div></header>
+<div class="hm-scroll"><div class="br-skel" style="height: 152px; border-radius: 24px; animation: none"></div></div>
+<div class="hm-overlay">
+<section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="ts-title">
+<span class="hm-sheet__grab" aria-hidden="true"></span>
+<div class="hm-sheet__head"><h1 id="ts-title" class="hm-sheet__title">Seu nível</h1><a class="br-iconbtn br-iconbtn--sm" href="Main.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="hm-row" style="gap: 16px">
+<dc-import name="TierEmblem" tier="{{tier}}" size="56"></dc-import>
+<div class="hm-stack" style="gap: 0"><span class="hm-hero__value">{{name}}</span><span class="hm-muted">{{points}}</span></div>
+</div>
+<sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
+<div class="hm-stack" style="gap: 8px">
+<div class="br-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" aria-label="{{progressLabel}}"><div class="br-progress__track"><div class="br-progress__fill" style="width: {{pct}}%"></div></div></div>
+<span class="hm-caption">{{toNext}}</span>
+</div>
+</sc-if>
+<p class="hm-muted" style="display: flex; gap: 8px; align-items: flex-start"><i class="ri ri-{{noteIcon}}" aria-hidden="true" style="margin-top: 2px"></i><span>{{note}}</span></p>
+<div class="ru-ladder" aria-label="Os cinco níveis">
+<sc-for list="{{ladder}}" as="s" hint-placeholder-count="5"><span class="ru-ladder__step {{s.on}}"><dc-import name="TierEmblem" tier="{{s.tier}}" size="24" decor="true"></dc-import>{{s.name}}</span></sc-for>
+</div>
+<ul class="hm-stack" style="list-style: none; padding: 0; margin: 0; gap: 0">
+<li class="hm-check" style="cursor: default"><span class="hm-icotile hm-icotile--brand" style="width: 32px; height: 32px"><i class="ri ri-check" aria-hidden="true"></i></span><span>Tarefas que o plano propôs e você concluiu no dia somam pontos, mais quanto mais esforço.</span></li>
+<li class="hm-check" style="cursor: default"><span class="hm-icotile" style="width: 32px; height: 32px"><i class="ri ri-sparkles" aria-hidden="true"></i></span><span>Um dia de resgate soma um bônus.</span></li>
+<li class="hm-check" style="cursor: default"><span class="hm-icotile" style="width: 32px; height: 32px"><i class="ri ri-pause" aria-hidden="true"></i></span><span>A partir do terceiro dia seguido sem nenhuma conclusão, os pontos baixam aos poucos.</span></li>
+<li class="hm-check" style="cursor: default"><span class="hm-icotile" style="width: 32px; height: 32px"><i class="ri ri-heart" aria-hidden="true"></i></span><span>Recusar uma tarefa nunca custa pontos, e dias fora também não.</span></li>
+</ul>
+<div class="hm-sheet__foot"><a class="br-btn br-btn--secondary br-btn--lg br-btn--block" href="Main.dc.html">Fechar</a></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["climbing","protected","start","max","falling"],"default":"climbing"},"$preview":{"width":390,"height":844}}'>
+// The sheet the Today chip opens, from GET /me/rank. It shows the Resident's own points; Housemates see the tier only.
+// "falling" has no red and no loss word: the points are a number that moves, and the way back is told as an invitation.
+const ORDER = [['bronze', 'Bronze'], ['silver', 'Prata'], ['gold', 'Ouro'], ['platinum', 'Platina'], ['diamond', 'Diamante']];
+const VIEWS = {
+  climbing: { tier: 'gold', points: '1.760 pontos', pct: 59, toNext: 'Faltam 1.240 pontos para Platina.', note: 'Conclua uma tarefa hoje e o próximo nível fica mais perto.', icon: 'sparkles' },
+  protected: { tier: 'gold', points: '1.760 pontos', pct: 59, toNext: 'Faltam 1.240 pontos para Platina.', note: 'Protegido até 28/11: seus pontos não baixam até lá.', icon: 'shield' },
+  start: { tier: 'bronze', points: 'Sem pontos ainda', pct: 0, toNext: 'Seus primeiros pontos chegam com a primeira tarefa concluída.', note: 'Comece pela mais leve do plano. Sem pressa.', icon: 'sparkles' },
+  max: { tier: 'diamond', points: '9.420 pontos', pct: 0, toNext: '', note: 'Nível máximo. Seguir o plano, no seu ritmo, mantém você aqui.', icon: 'sparkles' },
+  falling: { tier: 'gold', points: '1.480 pontos', pct: 49, toNext: 'Faltam 1.520 pontos para Platina.', note: 'Os pontos baixaram nos últimos dias sem tarefas concluídas. Uma tarefa concluída já os faz subir de novo.', icon: 'pause' }
+};
+class Component extends DCLogic {
+renderVals() {
+const v = VIEWS[this.props.view ?? 'climbing'];
+const name = ORDER.find(([k]) => k === v.tier)[1];
+const next = ORDER[ORDER.findIndex(([k]) => k === v.tier) + 1];
+return { theme: this.props.theme ?? 'dark', tier: v.tier, name, points: v.points, pct: v.pct, toNext: v.toNext, hasNext: !!next, progressLabel: next ? 'Progresso até ' + next[1] : null, note: v.note, noteIcon: v.icon, ladder: ORDER.map(([tier, n]) => ({ tier, name: n, on: tier === v.tier ? 'ru-ladder__step--on' : '' })) };
+}
+}
+</script>
+</body>
+</html>

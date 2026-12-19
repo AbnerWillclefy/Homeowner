@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ds/bedrock/tokens.css">
 <link rel="stylesheet" href="ds/bedrock/components/bundle.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
 </head>
 <body>
 <x-dc>
@@ -16,8 +17,8 @@
 </helmet>
 <div class="hm-phone" data-theme="{{theme}}">
 <div class="hm-scroll" style="padding-top: 24px">
-<a class="hm-row" href="NameEdit.dc.html" style="gap: 16px; padding-bottom: 8px" aria-label="Abner, abner@exemplo.com. Editar nome e foto">
-<span class="br-avatar br-avatar--lg">AM</span>
+<a class="hm-row" href="NameEdit.dc.html" style="gap: 16px; padding-bottom: 8px" aria-label="Abner, nível {{tierName}}, abner@exemplo.com. Editar nome e foto">
+<dc-import name="TierFrame" tier="{{tier}}" size="lg" text="AM" photo="{{photo}}"></dc-import>
 <span class="hm-stack hm-fill" style="gap: 0; min-width: 0"><h1 class="hm-title">Abner</h1><span class="hm-sub">abner@exemplo.com</span></span>
 <span class="br-iconbtn br-iconbtn--sm" aria-hidden="true"><i class="ri ri-pencil" aria-hidden="true"></i></span>
 </a>
@@ -44,15 +45,16 @@
 <dc-import name="BottomBar" active="me" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"voiceConfirm":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"voiceConfirm":{"editor":"boolean","default":false},"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"gold"},"photo":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 // The voice row shows only where the microphone shows (web/src/domains/voice/hooks/useMicHidden.ts); the setting is per device, like Aparência e idioma.
 const COPY = {
   'pt-BR': { know: 'Como o plano te conhece', energy: 'Energia base', energyMeta: 'Baixa às sextas e domingos', prefs: 'Preferências', prefsMeta: 'Gosta de Roupas e Cozinha', restr: 'Restrições', restrMeta: 'Altura', app: 'App', look: 'Aparência e idioma', lookMeta: 'Sistema · Português', voice: 'Confirmar comandos de voz', voiceMeta: 'Sem contagem: nada muda até você tocar em Confirmar.', remind: 'Lembretes', remindMeta: 'Ligados, às 7:00', account: 'Conta', accountMeta: 'E-mail e sair' },
   en: { know: 'How the plan knows you', energy: 'Base energy', energyMeta: 'Low on Fridays and Sundays', prefs: 'Preferences', prefsMeta: 'Likes Laundry and Kitchen', restr: 'Restrictions', restrMeta: 'Height', app: 'App', look: 'Appearance and language', lookMeta: 'System · English', voice: 'Confirm voice actions', voiceMeta: 'No countdown: nothing changes until you tap Confirm.', remind: 'Reminders', remindMeta: 'On, at 7:00', account: 'Account', accountMeta: 'Email and sign out' }
 };
+const TIERS = { bronze: 'Bronze', silver: 'Prata', gold: 'Ouro', platinum: 'Platina', diamond: 'Diamante' };
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { on: props.voiceConfirm === true || props.voiceConfirm === 'true' }; }
-renderVals() { return { theme: this.props.theme ?? 'dark', t: COPY[this.props.locale ?? 'pt-BR'], showVoice: true, voiceConfirm: this.state.on ? 'true' : 'false', toggleVoice: () => this.setState({ on: !this.state.on }) }; }
+renderVals() { return { theme: this.props.theme ?? 'dark', tier: this.props.tier ?? 'gold', tierName: TIERS[this.props.tier ?? 'gold'], photo: this.props.photo === true || this.props.photo === 'true', t: COPY[this.props.locale ?? 'pt-BR'], showVoice: true, voiceConfirm: this.state.on ? 'true' : 'false', toggleVoice: () => this.setState({ on: !this.state.on }) }; }
 }
 </script>
 </body>

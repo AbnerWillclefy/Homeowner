@@ -234,6 +234,12 @@ export const SCREENS: Record<string, Entry> = {
   // Partes
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
+  Tiers: none("A component sheet (emblems, frame, chip), not a screen: built by #1168."),
+  TierEmblem: none("A part: built by #1168."),
+  TierFrame: none("A part: built by #1168."),
+  TierChip: none("A part: built by #1168."),
+  TierSheet: none("built by #1168"),
+  RankUp: none("built by #1170"),
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 
