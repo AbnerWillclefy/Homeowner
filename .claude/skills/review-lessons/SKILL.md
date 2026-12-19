@@ -17,9 +17,8 @@ The workflow gives you two files:
 
 - **threads**: one entry per pr-review comment on pull requests merged in the last 30 days, from
   `.github/scripts/review-outcomes.sh threads`. Each has `pr`, `path`, `area` (`backend`, `web`, `admin`,
-  `infra`, `revenue`, `other`), `kind`, `category`, `title`, `outcome` (`accepted` or `rejected`), `reply` (the rejection
-  reason) and `first_round`.
-- **summary**: first-round accepted and rejected counts per ISO week and category.
+  `infra`, `revenue`, `other`), `kind`, `category`, `title`, `outcome` (`accepted`, `rejected` or `deferred`), `reply` (the reply, if any) and `first_round`.
+- **summary**: first-round accepted, rejected and deferred counts per ISO week and category.
 
 Read the comments' full text with `gh api repos/<owner>/<repo>/pulls/<pr>/comments` when the title is not
 enough to judge the pattern.
@@ -45,7 +44,8 @@ enough to judge the pattern.
    open an issue labelled `needs-refinement` titled `Enforce: <the rule>`, with the evidence (the pull requests)
    and the enforcement you propose. Search open issues first (`gh issue list --search "Enforce:"`) and comment
    on an existing one rather than opening a duplicate.
-4. **Rejections teach the reviewer.** Group the rejected findings by their reason. When the same kind of
+4. **Rejections teach the reviewer.** Only `rejected` findings teach it: a `deferred` finding is a correct one whose
+   fix moved to another ticket, never a suppression, and it counts like `accepted` in step 1. Group the rejected findings by their reason. When the same kind of
    finding is rejected for the same valid reason in at least two different pull requests, add a suppression:
    `- Do not flag <what>. Why: <reason> (#<pr>, #<pr>).` If a rejection reason looks wrong (the finding was
    right), do nothing with it.
@@ -72,7 +72,7 @@ Change only the files named above. Then:
   `Review lessons <YYYY-MM-DD>: no new rules` with the trend table and the `Enforce:` issues, if any.
 - **If no pull request was reviewed**, publish nothing.
 
-The trend table has one row per category with first-round comments in the window: the last week's accepted and
-rejected counts, and the average per week over the earlier weeks. A falling accepted count with a steady rejected
+The trend table has one row per category with first-round comments in the window: the last week's accepted,
+rejected and deferred counts, and the average per week over the earlier weeks. A falling accepted count with a steady rejected
 count means the lessons work; a falling accepted count with a rising rejected count means the reviewer is drifting,
 so say that plainly.

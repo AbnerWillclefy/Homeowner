@@ -36,6 +36,14 @@ jq -n '{data: {repository: {pullRequest: {reviewThreads: {pageInfo: {hasNextPage
   "$(thread backend/c.go "$(comment claude '**[Finding] (security) Token logged**' 2026-11-03T10:00:00Z c2)")" \
   "$(thread revenue/src/domains/plan/e.tsx "$(comment claude '**[Finding] (tests) Branch without a test**' 2026-11-03T10:01:00Z c2)")" \
   "$(thread docs/x.md "$(comment claude 'Old thermo-nuclear comment without a kind' 2026-11-02T10:02:00Z c1)")" \
+  "$(thread docs/r.md "$(comment claude '**[Finding] (docs) README is stale**' 2026-11-02T10:04:00Z c1)" \
+     "$(comment homeowner-agents '**Backend Engineer:** Fixed: the README now says so.' 2026-11-02T11:00:00Z c1)")" \
+  "$(thread web/f.tsx "$(comment claude '**[Finding] (naming) Name is vague**' 2026-11-02T10:05:00Z c1)" \
+     "$(comment homeowner-agents '**Backend Engineer:** Fixedness is a non-goal here; keeping the name.' 2026-11-02T11:00:00Z c1)")" \
+  "$(thread web/g.tsx "$(comment claude '**[Finding] (design) Toggle differs from artboard**' 2026-11-02T10:06:00Z c1)" \
+     "$(comment homeowner-agents "**Frontend Engineer:** Returned to the epic's refinement: the toggle needs an endpoint." 2026-11-02T11:00:00Z c1)")" \
+  "$(thread web/h.tsx "$(comment claude '**[Finding] (lint) Unused import**' 2026-11-02T10:07:00Z c1)" \
+     "$(comment homeowner-agents 'fixed in abc123' 2026-11-02T11:00:00Z c1)")" \
   "$(thread web/d.ts "$(comment maintainer 'A human thread' 2026-11-02T10:03:00Z c1)")" \
   >"$tmp/threads-7.json"
 
@@ -44,16 +52,24 @@ out=$("$here/review-outcomes.sh" threads 2026-10-08)
 check() { # check <name> <jq expression that must be true>
   if jq -e "$2" <<<"$out" >/dev/null; then echo "ok   $1"; else echo "FAIL $1"; echo "$out"; failures=$((failures + 1)); fi
 }
-check "keeps only pr-review comments by Claude" 'length == 4'
+check "keeps only pr-review comments by Claude" 'length == 8'
 check "a comment with no reply is accepted" '.[0] | .outcome == "accepted" and .kind == "Finding" and .category == "correctness"'
 check "a reply from anyone but Claude is a rejection, with its reason" '.[1] | .outcome == "rejected" and (.reply | startswith("Rejected:"))'
-check "the area is the top folder" '[.[].area] == ["backend", "web", "backend", "revenue"]'
-check "only the first review commit is the first round" '[.[].first_round] == [true, true, false, false]'
+check "the area is the top folder" '[.[].area] == ["backend", "web", "other", "web", "web", "web", "backend", "revenue"]'
+check "only the first review commit is the first round" '[.[].first_round] == [true, true, true, true, true, true, false, false]'
+check "a Fixed reply after a role prefix is accepted" '.[] | select(.category == "docs") | .outcome == "accepted"'
+check "a lowercase fixed reply is accepted" '.[] | select(.category == "lint") | .outcome == "accepted"'
+check "a reply returning to refinement is deferred" '.[] | select(.category == "design") | .outcome == "deferred"'
+check "a word that only starts with Fixed is rejected" '.[] | select(.category == "naming") | .outcome == "rejected"'
 check "the week is the ISO week of the comment" '.[0].week == "2026-W45"'
 
 summary=$("$here/review-outcomes.sh" summary <<<"$out")
-if jq -e '. == [{week: "2026-W45", category: "correctness", accepted: 1, rejected: 0},
-               {week: "2026-W45", category: "tests", accepted: 0, rejected: 1}]' <<<"$summary" >/dev/null; then
+if jq -e '. == [{week: "2026-W45", category: "correctness", accepted: 1, rejected: 0, deferred: 0},
+               {week: "2026-W45", category: "design", accepted: 0, rejected: 0, deferred: 1},
+               {week: "2026-W45", category: "docs", accepted: 1, rejected: 0, deferred: 0},
+               {week: "2026-W45", category: "lint", accepted: 1, rejected: 0, deferred: 0},
+               {week: "2026-W45", category: "naming", accepted: 0, rejected: 1, deferred: 0},
+               {week: "2026-W45", category: "tests", accepted: 0, rejected: 1, deferred: 0}]' <<<"$summary" >/dev/null; then
   echo "ok   the summary counts first-round outcomes per week and category"
 else
   echo "FAIL the summary counts first-round outcomes per week and category"; echo "$summary"; failures=$((failures + 1))
