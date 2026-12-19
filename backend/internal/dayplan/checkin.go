@@ -136,6 +136,20 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 	for _, id := range two.held {
 		given[id] = true
 	}
+	// A rescue Task is decided by the Home's plan: a one-Resident re-plan would
+	// ignore the other Residents' rescue days and the Energy a Commitment spent.
+	for _, t := range st.state.Tasks {
+		if allocation.InRescueQueue(t, st.state.Today) {
+			given[t.ID] = true
+		}
+	}
+	rescue, err := heldRescue(ctx, tx, runID, residentID)
+	if err != nil {
+		return nil, err
+	}
+	if len(rescue) > 0 {
+		two.left = 0 // a rescue day is the Task alone
+	}
 	sub, ok := subState(st.state, residentID, given)
 	if !ok {
 		return nil, fmt.Errorf("check in: resident %s is not in the home", residentID)
@@ -151,10 +165,6 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 			p.alloc.Name(), len(vs), vs[0].Detail)
 	}
 
-	rescue, err := heldRescue(ctx, tx, runID, residentID)
-	if err != nil {
-		return nil, err
-	}
 	oldPool := rs.Pool
 	rs.replan(residentID, st.energy[residentID], res)
 	// The re-plan did not see rescue Tasks: the ones waiting stay in the pool,
@@ -267,7 +277,7 @@ func releaseTwoPerson(ctx context.Context, tx pgx.Tx, runID string, rs *reasons,
 }
 
 // subState narrows st to one Resident and to the Tasks not given to someone
-// else today and not waiting for a rescue day. ok is false when the Resident is not in st.
+// else today. ok is false when the Resident is not in st.
 func subState(st allocation.State, residentID string, given map[string]bool) (sub allocation.State, ok bool) {
 	sub = allocation.State{Today: st.Today}
 	for _, r := range st.Residents {
@@ -276,10 +286,7 @@ func subState(st allocation.State, residentID string, given map[string]bool) (su
 		}
 	}
 	for _, t := range st.Tasks {
-		// A rescue Task is decided by the Home's plan: a one-Resident re-plan
-		// would ignore the other Residents' rescue days and the Energy a
-		// Commitment already spent.
-		if !given[t.ID] && !allocation.InRescueQueue(t, st.Today) {
+		if !given[t.ID] {
 			sub.Tasks = append(sub.Tasks, t)
 		}
 	}

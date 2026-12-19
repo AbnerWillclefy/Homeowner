@@ -13,7 +13,7 @@ func TestSubStateKeepsOneResidentAndTheTasksNotGivenToOthers(t *testing.T) {
 	full := allocation.State{
 		Today:     today,
 		Residents: []allocation.Resident{{ID: "r1", WeekEnergy: [7]int{3, 3, 3, 3, 3, 3, 3}}, {ID: "r2", WeekEnergy: [7]int{5, 5, 5, 5, 5, 5, 5}}},
-		Tasks:     []allocation.Task{{ID: "t1"}, {ID: "t2"}, {ID: "t3"}, {ID: "old", WindowEnd: -11}},
+		Tasks:     []allocation.Task{{ID: "t1"}, {ID: "t2"}, {ID: "t3"}},
 	}
 
 	tests := []struct {
