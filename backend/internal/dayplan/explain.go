@@ -157,9 +157,18 @@ type explainSkip struct {
 	err       error
 }
 
-// explainReason is the id logged for a failed LLM call, derived from the
-// allocator's fallback reason so both read the same: "explain_llm_timeout".
-func explainReason(r fallbackReason) string { return "explain_" + string(r) }
+// callFailure is why an explainer call failed; its value is what the log shows
+// after "explain_".
+type callFailure string
+
+const (
+	failError   callFailure = "llm_error"
+	failTimeout callFailure = "llm_timeout"
+	failInvalid callFailure = "llm_invalid_response"
+)
+
+// explainReason is the id logged for a failed LLM call: "explain_llm_timeout".
+func explainReason(r callFailure) string { return "explain_" + string(r) }
 
 // explainDBError is the id logged when the database fails around the call.
 const explainDBError = "explain_db_error"
@@ -258,24 +267,23 @@ func (p *Planner) callExplainer(ctx context.Context, deadline time.Time, h HomeD
 	kept := len(texts)
 	if kept == 0 {
 		p.recordExplainerEvent(ctx, h, in, now, eventInvalidResponse, a, 0)
-		return &explainSkip{reason: explainReason(fallbackInvalid), residents: n}
+		return &explainSkip{reason: explainReason(failInvalid), residents: n}
 	}
 	p.recordExplainerEvent(ctx, h, in, now, eventAccepted, a, kept)
 	if missing := n - kept; missing > 0 {
-		return &explainSkip{reason: explainReason(fallbackInvalid), residents: missing}
+		return &explainSkip{reason: explainReason(failInvalid), residents: missing}
 	}
 	return nil
 }
 
 // recordExplainerEvent records the explainer's attempt for the Home. accepted
 // is how many texts were kept; it is recorded only when a call was made, that
-// is when a.latency is set. Best effort, like the allocator's: see
-// recordLLMEvent.
+// is when a.latency is set. Best effort: see recordLLMEvent.
 func (p *Planner) recordExplainerEvent(ctx context.Context, h HomeDay, in explainInput, now time.Time, outcome eventOutcome, a attempt, accepted int) {
 	runID, sent := in.run.id, len(in.ask)
 	e := event{
 		service: explainerEventService, home: h.ID, date: allocation.DateOf(h.Date.Time()), now: now,
-		run: &runID, outcome: outcome, kinds: []string{}, latency: a.latency, usage: a.usage,
+		run: &runID, outcome: outcome, latency: a.latency, usage: a.usage,
 		itemsSent: &sent,
 	}
 	if a.latency != nil {
@@ -284,16 +292,16 @@ func (p *Planner) recordExplainerEvent(ctx context.Context, h HomeDay, in explai
 	p.recordLLMEvent(ctx, e)
 }
 
-// llmFailure maps a failed LLM call to the fallback reason it is recorded as.
+// llmFailure maps a failed LLM call to the failure it is recorded as.
 // ctx is the one the call ran under, bounded by the explain budget.
-func llmFailure(ctx context.Context, err error) fallbackReason {
+func llmFailure(ctx context.Context, err error) callFailure {
 	switch {
 	case ctx.Err() != nil, errors.Is(err, context.DeadlineExceeded):
-		return fallbackTimeout
+		return failTimeout
 	case errors.Is(err, llmalloc.ErrInvalidResponse):
-		return fallbackInvalid
+		return failInvalid
 	}
-	return fallbackError
+	return failError
 }
 
 // storeExplanations inserts the texts in one transaction. A row already there
