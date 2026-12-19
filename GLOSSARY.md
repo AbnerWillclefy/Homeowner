@@ -69,7 +69,7 @@ _Avoid_: Log, Activity feed
 ### Capacity
 
 **Energy**:
-How much Effort a Resident can give on a given day, in the same points as Effort.
+How much Effort a Resident can give on a given day, on the same scale as Effort.
 _Avoid_: Mood, Capacity, Stamina
 
 **Baseline**:
