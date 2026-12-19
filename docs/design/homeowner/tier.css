@@ -1,6 +1,6 @@
 /* The tier emblem, its photo frame, the Today chip and the rank-up moment (#1161). Drawn here until Bedrock builds them (#1168, #1170):
    the colours are local values, to become --tier-bronze to --tier-diamond tokens. Every colour is at least 4.5:1 on the surfaces of its theme. */
-.hm-phone, [data-theme="dark"] .hm-phone { --tier-bronze: #d9915f; --tier-silver: #bcc6cd; --tier-gold: #e6b53c; --tier-platinum: #7fd3e8; --tier-diamond: #b79df7; }
+:root, .hm-phone, [data-theme="dark"] .hm-phone { --tier-bronze: #d9915f; --tier-silver: #bcc6cd; --tier-gold: #e6b53c; --tier-platinum: #7fd3e8; --tier-diamond: #b79df7; }
 .hm-phone[data-theme="light"] { --tier-bronze: #a35a26; --tier-silver: #5f6e7a; --tier-gold: #8a6400; --tier-platinum: #12768e; --tier-diamond: #6a47cc; }
 .te { display: block; flex: none; }
 
