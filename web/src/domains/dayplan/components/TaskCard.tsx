@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
 import { TaskCard as HomeTaskCard, type TaskAction as HomeAction } from "@homeowner/bedrock/home";
 import type { MenuItem } from "@homeowner/bedrock";
-import { Check } from "lucide-react";
+import { Check, Pencil } from "lucide-react";
+import { useNavigate } from "react-router";
+import { CHORES_PATH } from "../../../app/logic/routes";
+import { EDIT_PARAM } from "../../chores/components/ChoresSection";
 import type { Explanation, PlanTask } from "../api/api";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { actionsFor, planActions, type TaskAction, type TaskRole } from "../logic/actions";
@@ -45,6 +48,7 @@ const ACTION_LABELS: Record<TaskAction, { label: MessageKey; named: MessageKey }
  */
 export function TaskCard({ task, role, today, explanation, busy, pending, onAction, note }: Props) {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const item = useRef<HTMLLIElement>(null);
   // The card's name button opens the Sheet and gets focus back when it closes (iOS Safari does not focus a tapped button).
@@ -70,6 +74,14 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
     onSelect: () => onAction(action, task),
   });
 
+  // Your own card draws a ⋯ menu as its artboard does; its one item is the Sheet menu's edit of the Chore.
+  const menuItems: MenuItem[] = [
+    ...(role === "mine"
+      ? [{ label: t("dayplan.task.sheet.edit"), icon: Pencil, onSelect: () => navigate(`${CHORES_PATH}?${EDIT_PARAM}=${encodeURIComponent(task.choreId)}`) }]
+      : []),
+    ...planActions(menu).map(menuItem),
+  ];
+
   return (
     <li ref={item} className="my-0 list-none">
       <HomeTaskCard
@@ -84,11 +96,11 @@ export function TaskCard({ task, role, today, explanation, busy, pending, onActi
           setOpen(true);
         }}
         menu={
-          planActions(menu).length > 0
+          menuItems.length > 0
             ? {
                 label: t("dayplan.task.menu", { task: task.choreName }),
                 closeLabel: t("dayplan.task.sheet.close"),
-                items: planActions(menu).map(menuItem),
+                items: menuItems,
               }
             : undefined
         }

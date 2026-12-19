@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { MemoryRouter } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ShellContext } from "../../../app/components/ShellContext";
@@ -39,7 +40,7 @@ function render(task: PlanTask, locale: Locale, residents: Resident[], role: Tas
     createElement(
       I18nContext.Provider,
       { value: { locale, setLocale: () => {}, t } },
-      createElement(ShellContext.Provider, { value: shell as never }, createElement(TaskCard, all)),
+      createElement(MemoryRouter, null, createElement(ShellContext.Provider, { value: shell as never }, createElement(TaskCard, all))),
     ),
   );
 }
@@ -111,6 +112,11 @@ describe("TaskCard buttons per role", () => {
     expect(names(html)).toEqual(["Recusar Wash dishes", "Concluir Wash dishes"]);
   });
 
+  it("gives your own card the ⋯ menu its artboard draws", () => {
+    expect(render(mine, "pt-BR", [], "mine")).toContain("Mais ações, Wash dishes");
+    expect(render(mine, "pt-BR", [], "other")).not.toContain("Mais ações, Wash dishes");
+  });
+
   it("gives a pool Task Pegar, with the one-step Concluir in its menu rather than as a button", () => {
     const html = render(TASK, "pt-BR", [], "pool");
     expect(names(html)).toEqual(["Pegar Wash dishes"]);
@@ -125,7 +131,7 @@ describe("TaskCard buttons per role", () => {
 
   it("disables every button while an action runs, and spins only the one that is running", () => {
     const html = render(mine, "pt-BR", [], "mine", { busy: true, pending: "done" });
-    expect([...html.matchAll(/<button[^>]*disabled/g)]).toHaveLength(2);
+    expect([...html.matchAll(/<button[^>]* disabled=""/g)]).toHaveLength(2);
     expect(html.match(/aria-busy="true"/g)).toHaveLength(1);
   });
 
