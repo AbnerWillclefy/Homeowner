@@ -79,16 +79,20 @@ their `locals`, backend key, `environment` tag, Neon project and budget.
 
 7. **Anthropic API key (#26, #460)**, required in staging. The API reads it at
    cold start for voice commands and fails to start without it, whatever
-   `LLM_ALLOCATOR_ENABLED` says.
+   `LLM_EXPLAINER_ENABLED` says.
    ```sh
    aws ssm put-parameter --name /homeowner/staging/anthropic-api-key \
      --type SecureString --value '<an Anthropic API key>'
    ```
-   The LLM allocator (#26) is optional and off by default; without it the daily
-   Allocation uses the baseline allocator only. To switch it on, set the
-   repository variable `LLM_ALLOCATOR_ENABLED` to `true`; the deploy passes it
-   as `TF_VAR_llm_allocator_enabled` and the Allocation job gets the key too.
-   Set it back to `false` (or delete it) to switch the LLM off. Create the
+   The LLM explainer (#28) is optional and off by default; the baseline plans
+   every Day Plan either way, and without the explainer the explanations are the
+   template. To switch it on, set the repository variable
+   `LLM_EXPLAINER_ENABLED` to `true`; the deploy passes it as
+   `TF_VAR_llm_explainer_enabled` and the Allocation job gets the key too. Set
+   it back to `false` (or delete it) to switch the LLM off. Until the old
+   repository variables `LLM_ALLOCATOR_ENABLED` and
+   `PRODUCTION_LLM_ALLOCATOR_ENABLED` are renamed, the deploy reads them as a
+   fallback. Create the
    parameter by hand so the key never lands in Terraform state.
    The AWS Budget does not see Anthropic spend; the monthly spend limit in
    "Production" below caps it. The per-Home daily cap (3 calls) bounds it in code.
@@ -161,7 +165,7 @@ distribution, which takes 3 to 10 minutes.
 
 The workflow never runs `terraform destroy`.
 
-Repository variables and secrets that feed Terraform (`LLM_ALLOCATOR_ENABLED`,
+Repository variables and secrets that feed Terraform (`LLM_EXPLAINER_ENABLED`,
 `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `BUDGET_EMAIL`, `NEON_ORG_ID` and the
 `PRODUCTION_*` ones) now apply only on a deploy that runs `api`: a merge touching
 `backend/` or `infra/`, or a manual run. After changing one, run **Deploy staging**
@@ -225,9 +229,9 @@ One-off human steps, in order, before the first promotion:
    with `aws ssm put-parameter --name /homeowner/production/vapid-private-key
    --type SecureString`, and the public key as the variable
    `PRODUCTION_VAPID_PUBLIC_KEY`. `VAPID_SUBJECT` is shared.
-3. Optional LLM allocator: a separate Anthropic API key at
+3. Optional LLM explainer: a separate Anthropic API key at
    `/homeowner/production/anthropic-api-key` and the variable
-   `PRODUCTION_LLM_ALLOCATOR_ENABLED=true`.
+   `PRODUCTION_LLM_EXPLAINER_ENABLED=true`.
 4. Create the branch (`git push origin main:production`) and a ruleset on it
    that requires a pull request approved by the maintainer and blocks force
    pushes. The role trusts the branch, not the person pushing, so this rule is
@@ -258,8 +262,8 @@ Worst case: a 100-merchant call is about 1.6k input and 1.2k output tokens; at
 `claude-haiku-5-5`'s $0.10 / $0.50 per MTok (`llmalloc/pricing.go`) that is about
 $0.0008 a call, so 10 calls x 30 days is about $0.25 a month per User. Past the
 cap, uncategorised Expenses stay Other and are retried the next day. The job
-needs `LLM_ALLOCATOR_ENABLED` and the `anthropic-api-key` parameter, like the
-allocator.
+needs `LLM_EXPLAINER_ENABLED` and the `anthropic-api-key` parameter, like the
+explainer.
 
 ### Migrations: expand, then contract
 
@@ -306,78 +310,14 @@ terraform init -backend-config="bucket=homeowner-tfstate-<account id>" -backend-
 terraform force-unlock <lock id>
 ```
 
-## Measuring the LLM allocator
+## Cost per LLM call
 
-The referee (`allocation.Check`) refuses any LLM plan that breaks a hard rule,
-and the run records why in `allocation_runs.fallback_reason` (see
-`docs/architecture/allocation.md`). Measure how often that happens before
-tuning the model:
-
-```sh
-U=$(aws ssm get-parameter --region us-east-1 --name /homeowner/staging/migrate-database-url \
-  --with-decryption --query Parameter.Value --output text)
-psql "$U" -X -c "
-SELECT allocator, coalesce(fallback_reason, '-') AS fallback, count(*) AS runs
-FROM allocation_runs GROUP BY 1, 2 ORDER BY 3 DESC;" -c "
-SELECT v->>'kind' AS violation, count(*) FROM allocation_runs, jsonb_array_elements(reasons->'llmViolations') v
-GROUP BY 1 ORDER BY 2 DESC;"
-unset U
-```
-
-The first table shows how many runs used the LLM's plan (`llm`) against those
-that fell back, and why. The second shows which rules the model broke. Only the
-daily Allocation asks the LLM, once per Home and day, and only when there is an
-open Task and a Resident with Energy. Check-ins and "get my tasks right away"
-use the baseline, so test with several Homes, not several presses.
-
-**Baseline 2026-10-18** (before the fix of issue #195: thinking off, the model
-given the Restrictions and weekdays to honour itself):
-
-| | Runs | LLM plan refused |
-|---|---|---|
-| Staging | 10 | 7 |
-| Production | 5 | 1 |
-
-Violations across all runs: `broken_restriction` 16, `over_energy` 10,
-`weekday_not_allowed` 2. `over_energy` appeared in 6 of the 8 refused runs.
-
-The fix has two parts. Go now decides what the model must not: a Task not
-allowed today is pooled as `weekday_not_allowed`, a Task with too few eligible
-Residents as `restricted_for_all`, and each Task sent carries an `eligible`
-list (`allocation.Eligible`), so the model no longer sees Restrictions. And the
-client (`backend/internal/llmalloc/anthropic.go`) turns on adaptive thinking
-(effort stays `low`, thinking text omitted) with `max_tokens` = 4096 thinking
-allowance + 128 per Task sent, capped at 8192 (`maxTokens` in
-`backend/internal/llmalloc/llmalloc.go`). The 15 second call deadline
-(`LLM_TIMEOUT_SECONDS`) still bounds the time; a slower call falls back as
-`llm_timeout`.
-
-**Compare after the deploy.** Note the deploy date (staging first, measure,
-then production) and re-run both queries restricted to runs after it, by adding
-`WHERE created_at >= '<deploy date>'` (and `AND` before it for the baseline
-window); `allocation_runs.created_at` is the run's time. The expected movement:
-
-- `llm` rises and `llm_rejected_by_checker` falls. `broken_restriction` and
-  `weekday_not_allowed` should vanish from the second table, since the model
-  can no longer get them wrong from its input; `over_energy` should drop.
-- Watch `llm_timeout` and `llm_invalid_response`: they are the regression
-  signals. Thinking that is too slow moves refusals into `llm_timeout`; a
-  truncated answer (stop reason `max_tokens`) is `llm_invalid_response`. If
-  `llm_timeout` appears, raise the tick budget first (`defaultLLMBudget` in
-  `backend/internal/dayplan/planner.go`; the Lambda has 25 seconds of slack),
-  keeping the comments and `infra/*/main.tf` in step.
-- Runs with no Task left for the model make no call at all, so they do not
-  show up as LLM runs of either kind.
-
-**Cost per call.** Every call logs one `llm_usage` line (`model`, `thinking`,
+Every call logs one `llm_usage` line (`model`, `thinking`,
 `input_tokens`, `output_tokens`, `stop_reason`; never the prompt) in the
 Allocation Lambda's log group. Average the tokens per call with CloudWatch Logs
 Insights, for example
-`filter msg = "llm_usage" | stats avg(input_tokens), avg(output_tokens), count() by thinking`,
-over the days before and after the deploy (the `thinking` field tells the
-allocator's calls from the explainer's, which also log a line and stay
-thinking-off; before the deploy the line does not exist, so for the "before"
-cost use the Anthropic console usage page). Cost per call = input tokens x $0.10 / 1M + output tokens x
+`filter msg = "llm_usage" | stats avg(input_tokens), avg(output_tokens), count()`,
+over the days you compare (the Anthropic console usage page is the source of truth). Cost per call = input tokens x $0.10 / 1M + output tokens x
 $0.50 / 1M for `claude-haiku-5-5` (prompts up to 100K tokens; prices from the
 `claude-api` skill, 2026-10-18; check them again before relying on them). The
 ceiling of one call is 8192 output tokens, about $0.004.
@@ -423,6 +363,3 @@ customer-managed KMS keys, RDS/Aurora, DynamoDB, EC2.
 - A missing file such as an old `/assets/<hash>.js` returns `index.html` with
   200 (the SPA fallback maps 403 and 404), so a stale client may get HTML where
   JavaScript was expected. `registerType: "autoUpdate"` recovers on the next load.
-- The LLM allocator runs with adaptive thinking at effort `low` (issue #195).
-  Its cost and refusal rate are compared before and after in "Measuring the
-  LLM allocator".

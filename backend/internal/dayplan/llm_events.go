@@ -27,10 +27,7 @@ const (
 
 // attempt is the facts of asking the explainer model.
 type attempt struct {
-	// skipped is set when the model was not called: the daily cap, the spent
-	// budget, or a failed reservation. Empty means a call was made.
-	skipped eventOutcome
-	usage   *llmalloc.Usage
+	usage *llmalloc.Usage
 	// latency is nil when no call was made.
 	latency *time.Duration
 }
