@@ -72,14 +72,12 @@ func TestCompleteRecordsTheCompletionWithTheResidentAndTheTime(t *testing.T) {
 	}
 }
 
-func TestCompleteWorksOnAnAcceptedTaskAndTwiceIsAlreadyDone(t *testing.T) {
+func TestCompleteTwiceIsAlreadyDone(t *testing.T) {
 	t.Parallel()
 	app, a, _ := apitest.TwoResidents(t)
 	id := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", id)
 	apitest.MustAct(t, a, "complete", id)
 	wantConflict(t, apitest.Act(a, "complete", id), "already_done")
-	wantConflict(t, apitest.Act(a, "accept", id), "already_done")
 	wantConflict(t, apitest.Act(a, "refuse", id), "already_done")
 	if got := apitest.Count(t, app, `SELECT count(*) FROM completions`); got != 1 {
 		t.Fatalf("%d completions, want 1", got)
@@ -91,7 +89,6 @@ func TestCompleteNeedsTheCallerToHoldTheTask(t *testing.T) {
 	app, a, b := apitest.TwoResidents(t)
 	other := apitest.MineOf(t, b)
 	wantConflict(t, apitest.Act(a, "complete", other[0]["id"].(string)), "not_yours")
-	apitest.MustAct(t, b, "accept", other[1]["id"].(string))
 	wantConflict(t, apitest.Act(a, "complete", other[1]["id"].(string)), "not_yours")
 	if got := apitest.Count(t, app, `SELECT count(*) FROM completions`); got != 0 {
 		t.Fatalf("%d completions", got)
@@ -166,20 +163,6 @@ func TestCompleteCannotFinishATwoPersonPoolTask(t *testing.T) {
 	before := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments`)
 	wantConflict(t, apitest.Act(me, "complete", apitest.Pool(t, me)[0]["id"].(string)), "two_person_task")
 	wantNothingWritten(t, app, before)
-}
-
-func TestCompleteOnAPoolTaskNoLongerRefusesADrainedResident(t *testing.T) {
-	t.Parallel()
-	app, a, _ := apitest.TwoResidents(t)
-	apitest.CheckIn(t, a, "drained")
-	pool := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])
-	if len(pool) == 0 {
-		t.Fatal("setup: empty pool")
-	}
-	apitest.MustAct(t, a, "complete", pool[0]["id"].(string))
-	if got := apitest.Count(t, app, `SELECT count(*) FROM completions`); got != 1 {
-		t.Fatalf("%d completions, want 1", got)
-	}
 }
 
 func wantNothingWritten(t *testing.T, app *apitest.App, assignments int) {

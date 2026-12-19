@@ -17,7 +17,7 @@ func overdue(t *testing.T, app *apitest.App, me *apitest.Client, name string) {
 	}
 }
 
-func TestACheckInKeepsARescueTaskWaitingAndLetsItBeTaken(t *testing.T) {
+func TestARightAwayPlanKeepsARescueTaskWaitingAndLetsItBeTaken(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	me := apitest.HomeWithResident(t, app, "a@example.com")
@@ -34,10 +34,10 @@ func TestACheckInKeepsARescueTaskWaitingAndLetsItBeTaken(t *testing.T) {
 		t.Fatalf("setup: %s", r.Raw)
 	}
 
-	apitest.CheckIn(t, me, "normal")
+	planMe(t, me)
 	r = apitest.DayPlan(t, me)
 	if reasonOf(apitest.TaskList(t, r.Body["pool"]), "Old") != "awaiting_rescue" {
-		t.Fatalf("after the Check-in: %s", r.Raw)
+		t.Fatalf("after the re-plan: %s", r.Raw)
 	}
 	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Small" {
 		t.Fatalf("mine = %v, the re-plan must not place the rescue Task", got)
@@ -50,7 +50,7 @@ func TestACheckInKeepsARescueTaskWaitingAndLetsItBeTaken(t *testing.T) {
 	}
 }
 
-func TestACheckInKeepsTheRescueTaskAloneOnTheRescueDay(t *testing.T) {
+func TestARightAwayPlanKeepsTheRescueTaskAloneOnTheRescueDay(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	me := apitest.HomeWithResident(t, app, "a@example.com")
@@ -66,7 +66,7 @@ func TestACheckInKeepsTheRescueTaskAloneOnTheRescueDay(t *testing.T) {
 		t.Fatalf("setup: %s", r.Raw)
 	}
 
-	apitest.CheckIn(t, me, "normal")
+	planMe(t, me)
 	r = apitest.DayPlan(t, me)
 	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Old" {
 		t.Fatalf("mine = %v, want the rescue Task alone: %s", got, r.Raw)
@@ -82,7 +82,7 @@ func reasonedID(tasks []map[string]any, name string) string {
 	return ""
 }
 
-func TestACheckInKeepsTheMorningPoolReasonOfARescueQueueTask(t *testing.T) {
+func TestARightAwayPlanKeepsTheMorningPoolReasonOfARescueQueueTask(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	me := apitest.HomeWithResident(t, app, "a@example.com")
@@ -96,9 +96,9 @@ func TestACheckInKeepsTheMorningPoolReasonOfARescueQueueTask(t *testing.T) {
 		t.Fatalf("setup: %s", r.Raw)
 	}
 
-	apitest.CheckIn(t, me, "normal")
+	planMe(t, me)
 	if r := apitest.DayPlan(t, me); reasonOf(apitest.TaskList(t, r.Body["pool"]), "Carry") != "two_person_deferred" {
-		t.Fatalf("after the Check-in: %s", r.Raw)
+		t.Fatalf("after the re-plan: %s", r.Raw)
 	}
 }
 
@@ -122,7 +122,7 @@ func TestAReplanKeepsATwoPersonRescueTaskWhateverTheEnergy(t *testing.T) {
 	}
 
 	apitest.SetBaseline(t, a, map[string]any{"monday": 3}) // 3 Energy cannot carry Effort 5
-	apitest.CheckIn(t, a, "normal")
+	planMe(t, a)
 	r := apitest.DayPlan(t, a)
 	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Carry" {
 		t.Fatalf("mine = %v, want Carry alone: %s", got, r.Raw)

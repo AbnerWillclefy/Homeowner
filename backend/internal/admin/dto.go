@@ -36,8 +36,7 @@ type Totals struct {
 	Chores    int `json:"chores"`
 }
 
-// Active counts the Homes and Residents with a Check-in, Commitment or
-// Completion in the range. Residents who left a Home are gone (their rows
+// Active counts the Homes and Residents with a Completion in the range. Residents who left a Home are gone (their rows
 // cascade), so this describes current Residents only.
 type Active struct {
 	Homes     int `json:"homes"`
@@ -61,7 +60,6 @@ type Day struct {
 type DayCounts struct {
 	Runs        int    `json:"runs"`
 	Rejected    int    `json:"rejected"`
-	Checkins    int    `json:"checkins"`
 	Completions int    `json:"completions"`
 	Refuses     int    `json:"refuses"`
 	Takes       int    `json:"takes"`

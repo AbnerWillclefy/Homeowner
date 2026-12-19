@@ -3,9 +3,9 @@ package residents
 // listResponse is GET /home/residents on the wire.
 //
 // This file is the privacy boundary of the Residents list. The types here are
-// plain structs filled field by field: they embed no User, profile, Check-in or
+// plain structs filled field by field: they embed no User, profile or
 // Day Plan type, so a field added to one of those can never reach this body by
-// accident. Nothing about Energy, Baseline, Check-ins, Preferences,
+// accident. Nothing about Energy, Baseline, Preferences,
 // Restrictions, email or user id is ever sent, not even for the caller.
 type listResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
@@ -31,17 +31,13 @@ type residentView struct {
 	// today (a two-person Completion counts for both).
 	Streak    int `json:"streak"`
 	DoneToday int `json:"doneToday"`
-	// CheckedInToday says whether they made today's Check-in, in the Home's
-	// zone. It is a boolean derived from the Check-in: the Energy level it holds
-	// is never sent, not even for the caller.
-	CheckedInToday bool `json:"checkedInToday"`
 }
 
 // detailResponse is GET /home/residents/{id} on the wire: one Resident, their
 // Streak and what they completed in the last 30 days. Like listResponse it is
-// plain structs filled field by field, with no embedded User, profile, Check-in
+// plain structs filled field by field, with no embedded User, profile
 // or Day Plan type, and the same privacy rule: never Energy, Baseline,
-// Check-ins, Preferences, Restrictions, email or user id.
+// Preferences, Restrictions, email or user id.
 type detailResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
 	Date string `json:"date"`

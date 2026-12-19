@@ -28,13 +28,12 @@ func walk(v any, key func(string), str func(string)) {
 
 func TestOverviewLeaksNoPersonalData(t *testing.T) {
 	t.Parallel()
-	app, a, b := apitest.TwoResidents(t) // Chores One..Five
+	app, a, _ := apitest.TwoResidents(t) // Chores One..Five
 	if r := a.Put("/me/name", map[string]any{"name": "Alice Anderson"}); r.Status != http.StatusOK && r.Status != http.StatusNoContent {
 		t.Fatalf("PUT /me/name = %d %s", r.Status, r.Raw)
 	}
-	apitest.CheckIn(t, b, "normal")
 	mine := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", mine)
+	apitest.MustAct(t, a, "complete", mine)
 	secrets := []string{"a@example.com", "b@example.com", "Alice Anderson", "One", "Two", "Three", "Four", "Five"}
 	res := app.SignInAsSuperAdmin("admin@example.com").Get("/admin/overview?range=30d")
 	if res.Status != http.StatusOK {
@@ -63,7 +62,7 @@ func TestOverviewLeaksNoPersonalData(t *testing.T) {
 	keys := map[string]bool{}
 	walk(decoded, func(k string) { keys[k] = true }, func(string) {})
 	for _, k := range []string{"range", "from", "to", "totals", "users", "homes", "residents", "chores", "active",
-		"days", "date", "runs", "rejected", "checkins", "completions", "refuses", "takes",
+		"days", "date", "runs", "rejected", "completions", "refuses", "takes",
 		"pushes", "delivered", "failed", "gone", "unknown", "previous"} {
 		if !keys[k] {
 			t.Errorf("response lacks the key %q", k)

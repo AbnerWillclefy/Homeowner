@@ -1,6 +1,5 @@
-// Package nudge sends the two pushes the Allocation job owns: the Check-in
-// reminder an hour before a Home's Allocation time, for Residents who have not
-// checked in, and "Day Plan ready" when the Home has just been planned. Push is
+// Package nudge sends the push the Allocation job owns: "Day Plan ready" when
+// the Home has just been planned. Push is
 // a best-effort nudge (ADR 0005): every failure here is logged and swallowed,
 // and nothing in this package can fail or delay an Allocation. The caller runs
 // it after planning (dayplan.Planner.RunDue).
@@ -19,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
@@ -33,9 +31,6 @@ const (
 
 	// outcomeTimeout bounds the update that records a send's outcome.
 	outcomeTimeout = 2 * time.Second
-
-	// reminderLead is how long before the Allocation time the reminder goes.
-	reminderLead = time.Hour
 )
 
 // Nudger sends the nudges. Build it with New; the zero value does nothing useful.
@@ -58,76 +53,6 @@ var _ dayplan.Nudger = (*Nudger)(nil)
 type target struct {
 	residentID, homeID, userID string
 	date                       allocation.Date
-}
-
-// inReminderWindow reports whether a Home whose local time of day is local and
-// whose Allocation time is alloc (both offsets since local midnight) is
-// between its reminder moment and its Allocation time. The reminder moment is
-// an hour before, clamped to local midnight: an Allocation time before 01:00
-// would otherwise fall on the previous date, where "checked in today" means
-// something else. The test is "at or after", never "equal", so a late or
-// skipped tick still works. Wall-clock arithmetic in the Home's zone, like
-// dayplan.DueHomes: a daylight-saving change can shift the reminder by an hour
-// on two days a year.
-func inReminderWindow(local, alloc time.Duration) bool {
-	return local >= max(alloc-reminderLead, 0) && local < alloc
-}
-
-// CheckinReminders sends a Check-in reminder to every Resident of a Home that
-// is in its reminder window at now, has no run for its local date, and has not
-// checked in for that date.
-func (n *Nudger) CheckinReminders(ctx context.Context, now time.Time) {
-	window, err := dayplan.UnplannedHomes(ctx, n.db, n.log, now, inReminderWindow)
-	if err != nil {
-		n.log.Error("check-in reminders: find homes failed", "error", err.Error())
-		return
-	}
-	if len(window) == 0 {
-		return
-	}
-	homes := make(map[string]allocation.Date, len(window))
-	ids := make([]string, 0, len(window))
-	for _, h := range window {
-		homes[h.ID] = h.Date
-		ids = append(ids, h.ID)
-	}
-	all, err := n.residents(ctx, ids, now)
-	if err != nil {
-		n.log.Error("check-in reminders: find residents failed", "error", err.Error())
-		return
-	}
-
-	byHome := map[string][]string{}
-	for _, t := range all {
-		byHome[t.homeID] = append(byHome[t.homeID], t.residentID)
-	}
-	checked := map[string]bool{}
-	unknown := map[string]bool{}
-	for id, residents := range byHome {
-		got, err := checkin.LoadMany(ctx, n.db, residents, homes[id])
-		if err != nil {
-			// One Home's failure must not cost the others their reminder. This
-			// Home is left out: without its Check-ins nobody can be told apart.
-			n.log.Error("check-in reminders: load check-ins failed", "home", id, "error", err.Error())
-			unknown[id] = true
-			continue
-		}
-		for r := range got {
-			checked[r] = true
-		}
-	}
-	var todo []target
-	for _, t := range all {
-		if !checked[t.residentID] && !unknown[t.homeID] {
-			todo = append(todo, t)
-		}
-	}
-	n.deliver(ctx, todo, push.KindCheckinReminder, push.Payload{
-		Title: "Time to check in",
-		Body:  "Tell Homeowner how you feel today so your tasks fit your energy.",
-		URL:   "/",
-		Kind:  push.KindCheckinReminder,
-	}, now)
 }
 
 // DayPlanReady tells every Resident of each of the Homes that today's Day Plan

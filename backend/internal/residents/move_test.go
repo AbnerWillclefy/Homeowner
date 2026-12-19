@@ -315,16 +315,14 @@ func TestMoveRedatesTheCompletionTheTaskAndEveryReadModel(t *testing.T) {
 	}
 }
 
-// The Streak regression of ADR 0018: a Task Committed on Tuesday, completed,
-// then moved to Monday is not an undone Tuesday.
-func TestMovingACommittedTaskBackDoesNotBreakTheStreak(t *testing.T) {
+// A Task completed on Tuesday and then moved to Monday leaves Tuesday a pause.
+func TestMovingATaskBackDoesNotBreakTheStreak(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	a := dailyHome(t, app, "a@example.com")[0]
 	doneOn(t, app, a, apitest.MondayAt(9))
 	tue := planAt(t, app, a, apitest.MondayAt(7).AddDate(0, 0, 1))[0]
 	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 1))
-	apitest.MustAct(t, a, "accept", tue)
 	apitest.MustAct(t, a, "complete", tue)
 	apitest.ExpectStatus(t, move(a, completionOf(t, app, tue), apitest.MondayAt(20)), http.StatusOK)
 

@@ -24,9 +24,6 @@ const ReasonAddedAfterPlan = "added_after_plan"
 type TaskView struct {
 	tasks.Open
 	Reason string `json:"reason,omitempty"`
-	// Committed: the Resident it is assigned to accepted it today. Always
-	// false in the pool.
-	Committed bool `json:"committed"`
 	// With are the ids of the other Residents the Task is also given to: the
 	// partner of a two-person Task. Absent for a one-person Task and in the
 	// pool. A two-person Task is listed under each of its Residents.
@@ -228,10 +225,6 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 	for _, a := range run.assigned {
 		by[a.task] = append(by[a.task], a.given)
 	}
-	committed, err := s.committedToday(ctx, homeID, date)
-	if err != nil {
-		return View{}, err
-	}
 
 	at := map[string]int{} // index in v.Others by Resident id, in first-seen order
 	for _, o := range open {
@@ -246,7 +239,7 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 			continue
 		}
 		for _, g := range holders {
-			tv := TaskView{Open: o, LastDone: lastDone[o.ChoreID], Reason: g.reason, Committed: committed[commitment{o.ID, g.resident}], With: partnersOf(holders, g.resident)}
+			tv := TaskView{Open: o, LastDone: lastDone[o.ChoreID], Reason: g.reason, With: partnersOf(holders, g.resident)}
 			if g.resident == residentID {
 				v.Mine = append(v.Mine, tv)
 				continue
@@ -414,29 +407,4 @@ func (s *Store) addOthersDone(ctx context.Context, v *View, homeID, residentID s
 		v.Others[i].Done = append(v.Others[i].Done, x.OtherDone)
 	}
 	return nil
-}
-
-// commitment is a Resident's promise of a Task.
-type commitment struct{ task, resident string }
-
-// committedToday is every Commitment of the Home dated the given day.
-func (s *Store) committedToday(ctx context.Context, homeID string, date time.Time) (map[commitment]bool, error) {
-	rows, err := s.db.Query(ctx, `
-		SELECT tr.task_id, tr.resident_id
-		FROM task_residents tr JOIN residents r ON r.id = tr.resident_id
-		WHERE r.home_id = $1 AND tr.committed_on = $2`, homeID, date)
-	if err != nil {
-		return nil, fmt.Errorf("day plan: load commitments: %w", err)
-	}
-	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c commitment, err error) {
-		return c, r.Scan(&c.task, &c.resident)
-	})
-	if err != nil {
-		return nil, fmt.Errorf("day plan: load commitments: %w", err)
-	}
-	out := make(map[commitment]bool, len(list))
-	for _, c := range list {
-		out[c] = true
-	}
-	return out, nil
 }

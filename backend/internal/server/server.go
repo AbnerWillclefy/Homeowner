@@ -13,7 +13,6 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/admin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/catalog"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/chores"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/choresettings"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
@@ -141,7 +140,7 @@ func New(deps Deps) http.Handler {
 	choreSettings := choresettings.NewHandler(choresettings.NewStore(db), log)
 	task := tasks.NewHandler(tasks.NewStore(db), clk, log)
 	planner := dayplan.New(db, deps.Allocator, log)
-	dayPlan := dayplan.NewHandler(planner, dayplan.NewStore(db), checkin.NewStore(db), clk, log)
+	dayPlan := dayplan.NewHandler(planner, dayplan.NewStore(db), clk, log)
 	prof := profile.NewHandler(profile.NewStore(db), log)
 	streakStore := streak.NewStore(db)
 	streaks := streak.NewHandler(streakStore, clk, log)
@@ -158,7 +157,7 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /boot", user(s.boot(financeAllow, []bootRead{
 		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
 		{"/home", home.Get, gateResident, ""}, {"/home/day-plan", dayPlan.Get, gateResident, ""},
-		{"/home/check-in", dayPlan.GetCheckIn, gateResident, ""}, {"/home/streak", streaks.Get, gateResident, ""},
+		{"/home/streak", streaks.Get, gateResident, ""},
 		{"/home/residents", residentsH.List, gateResident, ""},
 		{"/me/finance", fin.Status, gateFinance, ""}, {"/me/finance/bills", fin.ListBills, gateFinance, "month"},
 		{"/me/finance/commitments", fin.Commitments, gateFinance, "from"},
@@ -198,14 +197,10 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /home/tasks", resident(task.List))
 	mux.HandleFunc("GET /home/day-plan", resident(dayPlan.Get))
 	mux.HandleFunc("POST /home/day-plan/me", resident(dayPlan.PlanMe))
-	mux.HandleFunc("POST /home/tasks/{id}/accept", resident(dayPlan.Accept))
 	mux.HandleFunc("POST /home/chores/{id}/completions", resident(dayPlan.Record))
 	mux.HandleFunc("POST /home/tasks/{id}/refuse", resident(dayPlan.Refuse))
 	mux.HandleFunc("POST /home/tasks/{id}/take", resident(dayPlan.Take))
 	mux.HandleFunc("POST /home/tasks/{id}/complete", resident(dayPlan.Complete))
-	mux.HandleFunc("POST /home/day-plan/accept-all", resident(dayPlan.AcceptAll))
-	mux.HandleFunc("GET /home/check-in", resident(dayPlan.GetCheckIn))
-	mux.HandleFunc("PUT /home/check-in", resident(dayPlan.PutCheckIn))
 	mux.HandleFunc("GET /home/streak", resident(streaks.Get))
 	mux.HandleFunc("GET /categories", user(vocab.ServeCategories))
 	mux.HandleFunc("GET /demands", user(vocab.ServeDemands))

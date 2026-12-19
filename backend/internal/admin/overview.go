@@ -63,7 +63,6 @@ func (s *Store) Overview(ctx context.Context, cur, prev window) (Overview, error
 func (c *DayCounts) add(o DayCounts) {
 	c.Runs += o.Runs
 	c.Rejected += o.Rejected
-	c.Checkins += o.Checkins
 	c.Completions += o.Completions
 	c.Refuses += o.Refuses
 	c.Takes += o.Takes
@@ -92,7 +91,7 @@ func readDays(ctx context.Context, tx pgx.Tx, w window) (map[string]Day, error) 
 	days := map[string]Day{}
 	for rows.Next() {
 		var d Day
-		if err := rows.Scan(&d.Date, &d.Runs, &d.Rejected, &d.Checkins,
+		if err := rows.Scan(&d.Date, &d.Runs, &d.Rejected,
 			&d.Completions, &d.Refuses, &d.Takes,
 			&d.Pushes.Delivered, &d.Pushes.Failed, &d.Pushes.Gone, &d.Pushes.Unknown); err != nil {
 			return nil, fmt.Errorf("daily: %w", err)
@@ -106,17 +105,11 @@ const totalsSQL = `
 SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM homes),
        (SELECT count(*) FROM residents), (SELECT count(*) FROM chores)`
 
-// activeSQL: a Resident is active with a Check-in, a Commitment or a
-// Completion on a stored date in $1..$2. UNION de-duplicates the Residents.
+// activeSQL: a Resident is active with a Completion on a stored date in
+// $1..$2. DISTINCT counts each Resident once.
 const activeSQL = `
 WITH active AS (
-    SELECT resident_id FROM checkins
-     WHERE checkin_date BETWEEN $1::text::date AND $2::text::date
-    UNION
-    SELECT resident_id FROM task_residents
-     WHERE committed_on BETWEEN $1::text::date AND $2::text::date
-    UNION
-    SELECT cr.resident_id FROM completion_residents cr
+    SELECT DISTINCT cr.resident_id FROM completion_residents cr
       JOIN completions c ON c.id = cr.completion_id
      WHERE c.completed_on BETWEEN $1::text::date AND $2::text::date
 )
@@ -132,33 +125,30 @@ SELECT count(*), count(DISTINCT r.home_id)
 // is an array.
 const dailySQL = `
 WITH w AS (SELECT $1::text::date AS lo, $2::text::date AS hi)
-SELECT day::text, sum(runs)::int, sum(rejected)::int, sum(checkins)::int,
+SELECT day::text, sum(runs)::int, sum(rejected)::int,
        sum(completions)::int, sum(refuses)::int, sum(takes)::int,
        sum(delivered)::int, sum(failed)::int, sum(gone)::int, sum(unknown)::int
 FROM (
     SELECT plan_date AS day, count(*) AS runs,
            count(*) FILTER (WHERE outcome = $3) AS rejected,
-           0 AS checkins, 0 AS completions, 0 AS refuses, 0 AS takes,
+           0 AS completions, 0 AS refuses, 0 AS takes,
            0 AS delivered, 0 AS failed, 0 AS gone, 0 AS unknown
       FROM allocation_runs, w WHERE plan_date BETWEEN w.lo AND w.hi GROUP BY 1
     UNION ALL
-    SELECT checkin_date, 0, 0, count(*), 0, 0, 0, 0, 0, 0, 0
-      FROM checkins, w WHERE checkin_date BETWEEN w.lo AND w.hi GROUP BY 1
-    UNION ALL
-    SELECT completed_on, 0, 0, 0, count(*), 0, 0, 0, 0, 0, 0
+    SELECT completed_on, 0, 0, count(*), 0, 0, 0, 0, 0, 0
       FROM completions, w WHERE completed_on BETWEEN w.lo AND w.hi GROUP BY 1
     UNION ALL
-    SELECT ar.plan_date, 0, 0, 0, 0, count(*), 0, 0, 0, 0, 0
+    SELECT ar.plan_date, 0, 0, 0, count(*), 0, 0, 0, 0, 0
       FROM w CROSS JOIN allocation_runs ar
       CROSS JOIN LATERAL jsonb_array_elements(
           CASE WHEN jsonb_typeof(ar.reasons->'pool') = 'array' THEN ar.reasons->'pool' ELSE '[]'::jsonb END) e
      WHERE ar.plan_date BETWEEN w.lo AND w.hi AND e->>'reason' = $4 GROUP BY 1
     UNION ALL
-    SELECT ar.plan_date, 0, 0, 0, 0, 0, count(*), 0, 0, 0, 0
+    SELECT ar.plan_date, 0, 0, 0, 0, count(*), 0, 0, 0, 0
       FROM day_plan_assignments dpa JOIN allocation_runs ar ON ar.id = dpa.run_id, w
      WHERE ar.plan_date BETWEEN w.lo AND w.hi AND dpa.reason = $5 GROUP BY 1
     UNION ALL
-    SELECT local_date, 0, 0, 0, 0, 0, 0,
+    SELECT local_date, 0, 0, 0, 0, 0,
            count(*) FILTER (WHERE outcome = $6), count(*) FILTER (WHERE outcome = $7),
            count(*) FILTER (WHERE outcome = $8), count(*) FILTER (WHERE outcome IS NULL)
       FROM nudges, w WHERE local_date BETWEEN w.lo AND w.hi GROUP BY 1

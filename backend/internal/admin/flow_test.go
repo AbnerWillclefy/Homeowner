@@ -1,7 +1,6 @@
 package admin_test
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -55,8 +54,7 @@ var flowOrder = []string{"homesDue", "runs", "rejectedRuns",
 //	4 Mar: Home B (no Energy) is created. The stand-in allocator breaks a rule,
 //	       so both Homes' runs are rejected by the checker.
 //
-// Plus one check-in reminder delivered on 4 March, which the flow ignores and
-// the overview counts. The clock ends at 09:00 UTC on 4 March.
+// The clock ends at 09:00 UTC on 4 March.
 func flowWeek(t *testing.T) (*apitest.App, string) {
 	t.Helper()
 	app := apitest.Start(t, apitest.WithPush("k"))
@@ -88,11 +86,6 @@ func flowWeek(t *testing.T) (*apitest.App, string) {
 	soloHome(t, app, "d@example.com", 0)
 	app.UseAllocator(overEnergy{})
 	app.RunAllocation(t)
-	if _, err := app.DB.Exec(context.Background(), `
-		INSERT INTO nudges (resident_id, kind, local_date, sent_at, outcome)
-		VALUES ($1, 'checkin_reminder', '2026-03-04', $2, 'delivered')`, ra, app.Clock.Now()); err != nil {
-		t.Fatal(err)
-	}
 	return app, ra
 }
 
@@ -159,11 +152,9 @@ func TestFlowAgreesWithOverviewAndAIForTheSameRange(t *testing.T) {
 		if flow["explanationsLlm"] != ai.ExplanationShare.LLM || flow["explanationsTemplate"] != ai.ExplanationShare.Template {
 			t.Errorf("%s explanations = %d/%d, ai %+v", rng, flow["explanationsLlm"], flow["explanationsTemplate"], ai.ExplanationShare)
 		}
-		// The overview counts both nudge kinds; the seeded check-in reminder
-		// was delivered, so it is the only difference.
-		if flow["pushesDelivered"]+1 != pushes.Delivered || flow["pushesFailed"] != pushes.Failed ||
+		if flow["pushesDelivered"] != pushes.Delivered || flow["pushesFailed"] != pushes.Failed ||
 			flow["pushesGone"] != pushes.Gone || flow["pushesUnknown"] != pushes.Unknown {
-			t.Errorf("%s pushes = %v, overview %+v (one reminder more delivered)", rng, flow, pushes)
+			t.Errorf("%s pushes = %v, overview %+v", rng, flow, pushes)
 		}
 	}
 }

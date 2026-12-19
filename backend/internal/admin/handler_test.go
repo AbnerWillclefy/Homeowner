@@ -47,10 +47,14 @@ func TestOverviewCountsTotalsAndActiveHomesAndResidents(t *testing.T) {
 	d := apitest.HomeWithResident(t, app, "d@example.com") // Home 2, no Chores
 
 	one := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", one)   // a: Commitment
 	apitest.MustAct(t, a, "complete", one) // a: Completion
-	apitest.CheckIn(t, b, "normal")        // b: Check-in
-	apitest.CheckIn(t, d, "low")           // d: Check-in, in the other Home
+	// b: a Commitment an old build wrote, which no longer makes anyone active.
+	if _, err := app.DB.Exec(t.Context(), `
+		INSERT INTO task_residents (task_id, resident_id, committed_on, committed_at) VALUES ($1, $2, '2026-03-02', now())`,
+		apitest.MineOf(t, b)[0]["id"], apitest.ResidentID(t, b)); err != nil {
+		t.Fatal(err)
+	}
+	_ = d // d: nothing, in the other Home
 	su := app.SignInAsSuperAdmin("admin@example.com")
 
 	got := overview(t, su, "7d")
@@ -58,7 +62,7 @@ func TestOverviewCountsTotalsAndActiveHomesAndResidents(t *testing.T) {
 	if want := (admin.Totals{Users: 4, Homes: 2, Residents: 4, Chores: 5}); got.Totals != want {
 		t.Errorf("totals = %+v, want %+v (the super admin has no users row)", got.Totals, want)
 	}
-	if want := (admin.Active{Homes: 2, Residents: 3}); got.Active != want {
+	if want := (admin.Active{Homes: 1, Residents: 1}); got.Active != want {
 		t.Errorf("active = %+v, want %+v", got.Active, want)
 	}
 	if got.Range != "7d" || got.From != "2026-02-24" || got.To != "2026-03-02" || len(got.Days) != 7 {
@@ -69,8 +73,8 @@ func TestOverviewCountsTotalsAndActiveHomesAndResidents(t *testing.T) {
 func TestOverviewActiveCountsOnlyTheRange(t *testing.T) {
 	t.Parallel()
 	app, a, _ := apitest.TwoResidents(t)
-	apitest.CheckIn(t, a, "normal") // on 2 March
-	apitest.AtDay(app, 20)          // 18 days later
+	apitest.MustAct(t, a, "complete", apitest.MineOf(t, a)[0]["id"].(string)) // on 2 March
+	apitest.AtDay(app, 20)                                                    // 18 days later
 	su := app.SignInAsSuperAdmin("admin@example.com")
 
 	if got := overview(t, su, "7d"); got.Active != (admin.Active{}) {

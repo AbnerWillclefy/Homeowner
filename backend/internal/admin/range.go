@@ -34,8 +34,8 @@ func ParseRange(s string) (Range, error) {
 // Window lists the days of the range as YYYY-MM-DD, oldest first, ending at
 // the UTC date of now.
 //
-// The rule for Home-local dates: plan_date, checkin_date, completed_on,
-// committed_on and local_date are dates in the Home's zone, so for a Home east
+// The rule for Home-local dates: plan_date, completed_on
+// and local_date are dates in the Home's zone, so for a Home east
 // of UTC they can be one day ahead of the UTC date of now. Those rows are not
 // clamped into the last day: they are simply outside the window until UTC
 // reaches that date, and then they appear on their own day. `from` and `to` in

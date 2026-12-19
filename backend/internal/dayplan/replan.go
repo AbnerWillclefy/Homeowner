@@ -15,16 +15,6 @@ import (
 
 type replanned struct{ assigned, pooled int }
 
-// replan plans one Resident again inside the day's planned run, or does
-// nothing (nil) when there is no run or it was rejected.
-func (p *Planner) replan(ctx context.Context, tx pgx.Tx, homeID, residentID string, date allocation.Date) (*replanned, error) {
-	run, found, err := loadRun(ctx, tx, homeID, date)
-	if err != nil || !found || run.outcome != Planned {
-		return nil, err
-	}
-	return p.replanRun(ctx, tx, homeID, residentID, date, run)
-}
-
 // storedRun is a run row as the re-plan needs it.
 type storedRun struct {
 	id      string
@@ -59,8 +49,7 @@ func loadRun(ctx context.Context, tx pgx.Tx, homeID string, date allocation.Date
 // taken. The rows it keeps (taken, two-person, and the rescue day, which is
 // decided by the Home's plan) cost their Effort off the Energy it may hand out,
 // never below 0. It loads the whole Home's State, not only the Resident, so
-// Energy and Restrictions come from the one code path PlanHome uses. A Check-in
-// and "get my tasks right away" share it.
+// Energy and Restrictions come from the one code path PlanHome uses. "Get my tasks right away" uses it.
 func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID string, date allocation.Date, run storedRun) (*replanned, error) {
 	rs := run.reasons
 	runID := run.id
@@ -98,16 +87,16 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 	}
 	sub, ok := subState(st.state, residentID, given)
 	if !ok {
-		return nil, fmt.Errorf("check in: resident %s is not in the home", residentID)
+		return nil, fmt.Errorf("replan: resident %s is not in the home", residentID)
 	}
 	sub.Residents[0].WeekEnergy[st.state.Today.Weekday()] = left
 
 	res, err := p.alloc.Plan(sub)
 	if err != nil {
-		return nil, fmt.Errorf("check in: allocator %s failed: %w", p.alloc.Name(), err)
+		return nil, fmt.Errorf("replan: allocator %s failed: %w", p.alloc.Name(), err)
 	}
 	if vs := allocation.Check(res.DayPlan, sub); len(vs) > 0 {
-		return nil, fmt.Errorf("check in: allocator %s proposal refused by the checker: %d violations, first: %s",
+		return nil, fmt.Errorf("replan: allocator %s proposal refused by the checker: %d violations, first: %s",
 			p.alloc.Name(), len(vs), vs[0].Detail)
 	}
 
@@ -138,7 +127,7 @@ func keptRows(ctx context.Context, tx pgx.Tx, runID, residentID string) (kept ma
 		WHERE d.run_id = $1 AND d.resident_id = $2 AND (d.reason IN ($3, $4) OR c.people > 1 OR t.status = 'done')`,
 		runID, residentID, ReasonTaken, string(allocation.ReasonRescueDay))
 	if err != nil {
-		return nil, false, fmt.Errorf("check in: load kept rows: %w", err)
+		return nil, false, fmt.Errorf("replan: load kept rows: %w", err)
 	}
 	kept = map[string]int{}
 	for rows.Next() {
@@ -147,7 +136,7 @@ func keptRows(ctx context.Context, tx pgx.Tx, runID, residentID string) (kept ma
 			effort     int
 		)
 		if err := rows.Scan(&id, &reason, &effort); err != nil {
-			return nil, false, fmt.Errorf("check in: load kept rows: %w", err)
+			return nil, false, fmt.Errorf("replan: load kept rows: %w", err)
 		}
 		kept[id], rescueDay = effort, rescueDay || reason == string(allocation.ReasonRescueDay)
 	}
@@ -181,18 +170,10 @@ func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, date allo
 		DELETE FROM day_plan_assignments
 		WHERE run_id = $1 AND resident_id = $2 AND NOT (task_id = ANY($3::uuid[]))`,
 		runID, residentID, kept); err != nil {
-		return fmt.Errorf("check in: clear assignments: %w", err)
-	}
-	// An old build's Commitment on a dropped Task would read as an undone promise (a Streak break).
-	if _, err := tx.Exec(ctx, `
-		DELETE FROM task_residents tr
-		WHERE tr.resident_id = $1 AND tr.committed_on = $2 AND NOT (tr.task_id = ANY($3::uuid[]))
-		  AND NOT EXISTS (SELECT 1 FROM completions k WHERE k.task_id = tr.task_id)`,
-		residentID, date.Time(), kept); err != nil {
-		return fmt.Errorf("check in: clear commitments: %w", err)
+		return fmt.Errorf("replan: clear assignments: %w", err)
 	}
 	if err := insertAssignments(ctx, tx, runID, res.DayPlan.Assignments); err != nil {
-		return fmt.Errorf("check in: store assignment: %w", err)
+		return fmt.Errorf("replan: store assignment: %w", err)
 	}
 	return writeReasons(ctx, tx, runID, rs)
 }
@@ -202,11 +183,11 @@ func persist(ctx context.Context, tx pgx.Tx, runID, residentID string, date allo
 func givenToOthers(ctx context.Context, tx pgx.Tx, runID, residentID string) (map[string]bool, error) {
 	rows, err := tx.Query(ctx, `SELECT task_id FROM day_plan_assignments WHERE run_id = $1 AND resident_id <> $2`, runID, residentID)
 	if err != nil {
-		return nil, fmt.Errorf("check in: load assignments: %w", err)
+		return nil, fmt.Errorf("replan: load assignments: %w", err)
 	}
 	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, fmt.Errorf("check in: load assignments: %w", err)
+		return nil, fmt.Errorf("replan: load assignments: %w", err)
 	}
 	out := make(map[string]bool, len(ids))
 	for _, id := range ids {

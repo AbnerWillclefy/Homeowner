@@ -12,9 +12,8 @@ import (
 
 // PlanResident is "get my tasks right away": it plans one Resident for the
 // Home's local date at now from what is still in today's pool, without
-// touching anyone else's assignments. It is a Check-in re-plan without the
-// Check-in (see CheckIn), and the Resident's Energy comes from the same
-// loadState.
+// touching anyone else's assignments. The Resident's Energy comes from the same
+// loadState as PlanHome's.
 //
 // Steps, in the order PlanHome uses (refreshedHomeTx): lock the Home, refresh the
 // Tasks (a Home made minutes ago has Chores but no Tasks yet), then look for
@@ -24,8 +23,8 @@ import (
 //   - No run yet: today's run is created in the same transaction, with only
 //     this Resident's Energy and assignments. The job then sees a run for the
 //     date and skips the Home, so Residents who did not ask are not planned
-//     until tomorrow's Allocation (they can still Check in, which plans them
-//     from the pool).
+//     until tomorrow's Allocation (they can still ask for their tasks right
+//     away, which plans them from the pool).
 //
 // A proposal that errors or breaks a rule rolls everything back, the new run
 // included, and returns an error: an unchecked plan is never stored (ADR 0004).

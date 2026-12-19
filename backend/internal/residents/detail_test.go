@@ -239,8 +239,6 @@ func TestDetailOfATwoPersonCompletionAppearsOnBothPagesNamingTheOther(t *testing
 	app, a, b := apitest.DuoHome(t, 4, 4)
 	app.Clock.Set(apitest.MondayAt(9))
 	task := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", task)
-	apitest.MustAct(t, b, "accept", task)
 	apitest.MustAct(t, b, "complete", task)
 
 	for _, c := range []struct {
@@ -266,15 +264,12 @@ func TestDetailHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 	app.Clock.Set(apitest.MondayAt(9))
 	apitest.ExpectStatus(t, a.Put("/me/name", map[string]any{"name": "Abner"}), http.StatusOK)
 	task := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", task)
-	apitest.MustAct(t, b, "accept", task)
 	apitest.MustAct(t, a, "complete", task)
 
 	// B has every private thing a Resident can have.
 	chore := apitest.CreateChore(t, b, apitest.Chore("Secret chore", 7, 2, "normal", []string{"heavy_lifting"}))
 	apitest.SetPreference(t, b, chore, "dislike")
 	apitest.ExpectStatus(t, b.Put("/me/restrictions/heavy_lifting", nil), http.StatusNoContent)
-	apitest.CheckIn(t, b, "drained", "bending")
 
 	for _, viewer := range []*apitest.Client{a, b} {
 		res := detailOf(t, viewer, ownID(t, a))

@@ -2,7 +2,6 @@ package dayplan_test
 
 import (
 	"context"
-	"net/http"
 	"slices"
 	"testing"
 
@@ -54,7 +53,7 @@ func TestATwoPersonTaskIsInBothResidentsPlans(t *testing.T) {
 	}{{a, aID, bID}, {b, bID, aID}} {
 		r := apitest.DayPlan(t, who.c)
 		mine := apitest.TaskList(t, r.Body["mine"])
-		if len(mine) != 1 || mine[0]["choreName"] != "Carry" || mine[0]["reason"] != "importance" || mine[0]["committed"] != false {
+		if len(mine) != 1 || mine[0]["choreName"] != "Carry" || mine[0]["reason"] != "importance" {
 			t.Fatalf("mine = %s", r.Raw)
 		}
 		if w, _ := mine[0]["with"].([]any); len(w) != 1 || w[0] != who.with {
@@ -76,23 +75,17 @@ func TestATwoPersonTaskIsInBothResidentsPlans(t *testing.T) {
 func TestEitherResidentCompletesAndTheCompletionListsBoth(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		name     string
-		accepted []string // who accepted first: "a", "b"
-		by       string
+		name string
+		by   string
 	}{
-		{"A completes without anyone accepting", nil, "a"},
-		{"B completes without anyone accepting", nil, "b"},
-		{"B completes after only A accepted", []string{"a"}, "b"},
-		{"A completes after both accepted", []string{"a", "b"}, "a"},
+		{"A completes", "a"},
+		{"B completes", "b"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			app, a, b := apitest.DuoHome(t, 2, 3)
 			who := map[string]*apitest.Client{"a": a, "b": b}
 			id := apitest.MineOf(t, a)[0]["id"].(string)
-			for _, x := range tc.accepted {
-				apitest.MustAct(t, who[x], "accept", id)
-			}
 			other := "a"
 			if tc.by == "a" {
 				other = "b"
@@ -141,7 +134,7 @@ func TestATwoPersonTaskNeedsBothResidentsToHaveEnergy(t *testing.T) {
 	wantConflict(t, apitest.Act(b, "take", id), "two_person_task")
 }
 
-func TestRefusingATwoPersonTaskFreesBothWhileNobodyCommitted(t *testing.T) {
+func TestRefusingATwoPersonTaskFreesBoth(t *testing.T) {
 	t.Parallel()
 	app, a, b := apitest.DuoHome(t, 2, 3)
 	id := apitest.MineOf(t, a)[0]["id"].(string)
@@ -159,60 +152,22 @@ func TestRefusingATwoPersonTaskFreesBothWhileNobodyCommitted(t *testing.T) {
 	}
 }
 
-// A Commitment from an old PWA build no longer stops a refusal (#1186).
-func TestATwoPersonTaskAcceptedByAPartnerCanStillBeRefused(t *testing.T) {
+// A re-plan no longer releases a two-person Task for lack of Energy: both
+// rows stand.
+func TestAReplanKeepsATwoPersonTaskWhateverTheEnergy(t *testing.T) {
 	t.Parallel()
 	app, a, b := apitest.DuoHome(t, 2, 3)
 	id := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", id)
 
-	apitest.MustAct(t, b, "refuse", id)
-	if rowsFor(t, app) != 0 {
-		t.Fatalf("%d rows, want none: refusing frees both", rowsFor(t, app))
+	apitest.SetBaseline(t, a, map[string]any{"monday": 0}) // Energy 0 today
+	planMe(t, a)
+	if rowsFor(t, app) != 2 {
+		t.Fatalf("%d rows, want both kept", rowsFor(t, app))
 	}
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 0 {
-		t.Fatalf("%d commitments, want none: an undone one would break the Streak", got)
-	}
-}
-
-func TestAcceptAllCommitsOnlyTheCallersOwnHalf(t *testing.T) {
-	t.Parallel()
-	app, a, b := apitest.DuoHome(t, 2, 3)
-	if r := a.Post("/home/day-plan/accept-all", nil); r.Status != http.StatusOK {
-		t.Fatalf("accept-all = %d %s", r.Status, r.Raw)
-	}
-	if committedOf(apitest.MineOf(t, a), "Carry") != true || committedOf(apitest.MineOf(t, b), "Carry") != false {
-		t.Fatalf("A: %s B: %s", apitest.DayPlan(t, a).Raw, apitest.DayPlan(t, b).Raw)
-	}
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 1 {
-		t.Fatalf("%d commitments, want 1", got)
-	}
-}
-
-// A re-plan no longer releases a two-person Task for lack of Energy, whoever
-// promised it: both rows stand.
-func TestAReplanKeepsATwoPersonTaskWhateverTheEnergyAndCommitments(t *testing.T) {
-	t.Parallel()
-	for _, committer := range []string{"nobody", "a", "b"} {
-		t.Run("committed by "+committer, func(t *testing.T) {
-			t.Parallel()
-			app, a, b := apitest.DuoHome(t, 2, 3)
-			id := apitest.MineOf(t, a)[0]["id"].(string)
-			if c := map[string]*apitest.Client{"a": a, "b": b}[committer]; c != nil {
-				apitest.MustAct(t, c, "accept", id)
-			}
-
-			apitest.SetBaseline(t, a, map[string]any{"monday": 0}) // Energy 0 today
-			apitest.CheckIn(t, a, "normal")
-			if rowsFor(t, app) != 2 {
-				t.Fatalf("%d rows, want both kept", rowsFor(t, app))
-			}
-			for _, c := range []*apitest.Client{a, b} {
-				if m := apitest.MineOf(t, c); len(m) != 1 || m[0]["id"] != id {
-					t.Fatalf("mine = %v", m)
-				}
-			}
-		})
+	for _, c := range []*apitest.Client{a, b} {
+		if m := apitest.MineOf(t, c); len(m) != 1 || m[0]["id"] != id {
+			t.Fatalf("mine = %v", m)
+		}
 	}
 }
 
@@ -223,7 +178,7 @@ func TestAPinnedTwoPersonTaskUsesUpTheCallersEnergyInAReplan(t *testing.T) {
 	apitest.CreateChore(t, a, apitest.Chore("Wipe", 7, 1, "normal", []string{}))
 	apitest.Pool(t, a) // opens the Tasks
 
-	apitest.CheckIn(t, a, "normal") // 3 Energy, 2 of it already spent on Carry
+	planMe(t, a) // 3 Energy, 2 of it already spent on Carry
 	names := map[string]bool{}
 	for _, tk := range apitest.MineOf(t, a) {
 		names[tk["choreName"].(string)] = true
@@ -243,10 +198,10 @@ func TestAReplanNeverLeavesExactlyOneRowOfATwoPersonTask(t *testing.T) {
 	apitest.Pool(t, a) // opens the Task
 
 	for _, step := range []func(){
-		func() { apitest.CheckIn(t, a, "normal") },
+		func() { planMe(t, a) },
 		func() { planMe(t, b) },
-		func() { apitest.CheckIn(t, b, "energized") },
-		func() { apitest.CheckIn(t, a, "low") },
+		func() { planMe(t, b) },
+		func() { planMe(t, a) },
 	} {
 		step()
 		n := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments d JOIN tasks t ON t.id = d.task_id JOIN chores c ON c.id = t.chore_id WHERE c.people = 2`)
@@ -305,7 +260,7 @@ func TestACompletionStillWorksForAPartnerLeftHoldingHalf(t *testing.T) {
 		`DELETE FROM day_plan_assignments WHERE resident_id = $1`, residentIDOf(t, app, "b@example.com")); err != nil {
 		t.Fatal(err)
 	}
-	apitest.CheckIn(t, a, "normal") // a re-plan keeps the lone row instead of dropping it
+	planMe(t, a) // a re-plan keeps the lone row instead of dropping it
 	apitest.MustAct(t, a, "complete", id)
 	if got := completionResidents(t, app); !slices.Equal(got, []string{"a@example.com"}) {
 		t.Fatalf("completion residents = %v", got)

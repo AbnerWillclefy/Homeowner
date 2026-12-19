@@ -90,15 +90,6 @@ func TestTheNudgeRecordsWhatThePushServiceAnswered(t *testing.T) {
 			t.Fatalf("outcome = %s", got)
 		}
 	})
-	t.Run("the check-in reminder is recorded too", func(t *testing.T) {
-		t.Parallel()
-		app := soloPlanned(t, "a")
-		app.Clock.Set(utc(4, 9, 0))
-		app.RunAllocation(t)
-		if got := outcomeOf(t, app, reminder); got != "delivered" {
-			t.Fatalf("outcome = %s", got)
-		}
-	})
 }
 
 func TestAFailedOutcomeUpdateIsLoggedAndTheResidentStillGetsThePush(t *testing.T) {

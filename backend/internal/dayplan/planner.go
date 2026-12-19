@@ -1,6 +1,6 @@
 // Package dayplan runs Allocation for Homes and keeps the Day Plan it makes
 // (see GLOSSARY.md and docs/adr/0004). The Planner is the one orchestrator the
-// scheduled job calls, and that later features (a Check-in, a new Home that
+// scheduled job calls, and that later features (a new Home that
 // wants its first Day Plan) can call too: it builds the allocation.State from
 // the database, asks an Allocator for a proposal, has allocation.Check referee
 // it, and stores the run and the assignments in one transaction. The Store
@@ -61,16 +61,13 @@ type Planner struct {
 // out is lost, by design.
 const defaultNudgeTimeout = 30 * time.Second
 
-// Nudger sends the pushes that hang off the Allocation tick. It is an
-// interface so this package knows nothing of push or subscriptions. Both
-// methods log their own failures and never return one: push is best effort and
-// must not touch Allocation.
+// Nudger sends the push that hangs off the Allocation tick. It is an
+// interface so this package knows nothing of push or subscriptions. It logs
+// its own failures and never returns one: push is best effort and must not
+// touch Allocation.
 type Nudger interface {
 	// DayPlanReady tells the Residents of the Homes their Day Plan is ready.
 	DayPlanReady(ctx context.Context, homeIDs []string, now time.Time)
-	// CheckinReminders reminds Residents who have not checked in, for Homes an
-	// hour from their Allocation time.
-	CheckinReminders(ctx context.Context, now time.Time)
 }
 
 // Option adjusts a Planner built by New.
@@ -190,24 +187,11 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 	p.explainHomes(ctx, planned, now)
 	// The insights stored are for the push that announces them (#1177).
 	_ = p.writeInsights(ctx, now)
-	p.nudgePlanned(ctx, planned, now, plannedAndReminders)
+	p.nudgePlanned(ctx, planned, now)
 	p.log.Info("allocation tick done", "due", sum.Due, "planned", sum.Planned,
 		"already_planned", sum.AlreadyPlanned, "rejected", sum.Rejected, "failed", sum.Failed)
 	return sum, nil
 }
-
-// nudgeScope says which pushes follow planning. The Check-in reminders scan
-// every Home in the reminder window, not just the Homes planned, so they are a
-// scope of their own: the tick wants them, a replan of one Home must not send
-// them to other Homes' Residents.
-type nudgeScope int
-
-const (
-	// plannedOnly sends "Day Plan ready" for the Homes just planned.
-	plannedOnly nudgeScope = iota
-	// plannedAndReminders also sends the Check-in reminders.
-	plannedAndReminders
-)
 
 // finishPlanned is what follows planning, for the Homes just planned: the
 // explanations, then the pushes. RunDue and ReplanHome both call it, so the two
@@ -219,18 +203,18 @@ const (
 // so a slow or failing push service can never delay or fail an Allocation.
 //
 // Weekly insights are not part of it: only the tick writes them, a replan must not.
-func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time, scope nudgeScope) {
+func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time) {
 	p.explainHomes(ctx, planned, now)
-	p.nudgePlanned(ctx, planned, now, scope)
+	p.nudgePlanned(ctx, planned, now)
 }
 
 // nudgePlanned sends the pushes that follow planning, for the Homes just planned.
-func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.Time, scope nudgeScope) {
+func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.Time) {
 	ids := make([]string, len(planned))
 	for i, h := range planned {
 		ids[i] = h.ID
 	}
-	p.sendNudges(ctx, ids, now, scope)
+	p.sendNudges(ctx, ids, now)
 }
 
 // ReplanHome discards the Home's Day Plan for its local date and plans it again
@@ -243,9 +227,7 @@ func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.
 // "Day Plan ready" ledger rows for the date go too, or the nudge would be
 // claimed already and a second replan of the day would send nothing.
 //
-// Existing Commitments to Tasks (task_residents) are left in place, so a
-// Resident may still hold a Commitment to a Task the new plan gives to someone
-// else. llm_calls is not touched: the daily cap still applies.
+// llm_calls is not touched: the daily cap still applies.
 //
 // A tick landing between step 1 and step 2 may plan the Home first. Then
 // PlanHome answers AlreadyPlanned, nothing is explained or nudged twice (the
@@ -272,17 +254,15 @@ func (p *Planner) ReplanHome(ctx context.Context, homeID string, now time.Time) 
 		return "", err
 	}
 	if outcome == Planned {
-		p.finishPlanned(ctx, []HomeDay{{ID: homeID, Date: date}}, now, plannedOnly)
+		p.finishPlanned(ctx, []HomeDay{{ID: homeID, Date: date}}, now)
 	}
 	p.log.Info("home replanned", "home", homeID, "outcome", string(outcome))
 	return outcome, nil
 }
 
 // sendNudges sends "Day Plan ready" for the Homes this tick planned (not for
-// ones already planned or rejected), then the Check-in reminders when scope
-// is plannedAndReminders. A panic is logged and swallowed: nothing here may change the answer.
-// Both calls share one deadline.
-func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Time, scope nudgeScope) {
+// ones already planned or rejected). A panic is logged and swallowed: nothing here may change the answer.
+func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Time) {
 	if p.nudge == nil {
 		return
 	}
@@ -294,9 +274,6 @@ func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Tim
 	ctx, cancel := context.WithTimeout(ctx, p.nudgeTimeout)
 	defer cancel()
 	p.nudge.DayPlanReady(ctx, planned, now)
-	if scope == plannedAndReminders {
-		p.nudge.CheckinReminders(ctx, now)
-	}
 }
 
 // DueHomes returns the ids of the Homes whose local time at now is at or past
@@ -333,8 +310,7 @@ type HomeDay struct {
 // UnplannedHomes returns, ordered by id, the Homes that have no run for their
 // local date at now and for which inWindow(local, alloc) holds, where local is
 // the Home's time of day at now and alloc its Allocation time, both as offsets
-// since local midnight. It is the one scan behind DueHomes and the Check-in
-// reminder window: the zone conversion, the skip of an unknown zone (logged)
+// since local midnight. It is the one scan behind DueHomes: the zone conversion, the skip of an unknown zone (logged)
 // and the check for a run live here only.
 func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now time.Time, inWindow func(local, alloc time.Duration) bool) ([]HomeDay, error) {
 	homes, err := localHomes(ctx, db, log, now)
