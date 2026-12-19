@@ -60,15 +60,19 @@ func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Tim
 	}
 	var stored []Stored
 	for _, d := range list {
+		spent := time.Now().After(deadline)
 		facts, err := j.store.facts(ctx, d)
 		if err != nil {
 			j.log.Error("insight not written", "home", d.homeID, "fallback_reason", "insight_db_error", "error", err.Error())
 			continue
 		}
 		if !facts.Worked() {
+			if spent {
+				return stored // an idle Resident's reads must not outlast the budget either
+			}
 			continue
 		}
-		if time.Now().After(deadline) {
+		if spent {
 			j.record(ctx, d, now, outcomeSkippedBudget, nil, nil, false)
 			j.log.Warn("insight not written", "home", d.homeID, "fallback_reason", "insight_budget_spent")
 			return stored

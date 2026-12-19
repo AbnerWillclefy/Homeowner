@@ -579,3 +579,48 @@ func TestOverlappingTicksAskOncePerResident(t *testing.T) {
 		t.Errorf("model calls = %d, want 3", got)
 	}
 }
+
+// The counts the model writes from: the setup has Ana and Bruno finishing one Task
+// each, so every reader sees two done in all, and a Task closed on the Monday before
+// the tick still counts as overdue at the end of the week.
+func TestTheModelIsSentTheWeeksCounts(t *testing.T) {
+	t.Parallel()
+	h := newInsightHome(t)
+	h.app.Clock.Set(atMonday(6, 0))
+	type facts struct {
+		Chores []struct {
+			Title                      string
+			DoneByReader, DoneByOthers int
+			OverdueDays                int
+		}
+	}
+	// The week ends Sunday 1 March: window ended Friday, closed Monday 2 March.
+	mustExec(t, h.app, `
+		UPDATE tasks SET window_start = '2026-02-27', window_end = '2026-02-27',
+		       status = 'done', closed_on = '2026-03-02'
+		WHERE id = (SELECT id FROM tasks WHERE status = 'open' ORDER BY id LIMIT 1)`)
+	h.app.Clock.Set(atMonday(7, 0))
+	h.app.RunAllocation(t)
+	reqs := h.fake.Requests()
+	if len(reqs) != 3 {
+		t.Fatalf("requests = %d, want 3", len(reqs))
+	}
+	for _, req := range reqs {
+		var f facts
+		if err := json.Unmarshal([]byte(req.User), &f); err != nil {
+			t.Fatal(err)
+		}
+		mine, others, overdue := 0, 0, 0
+		for _, c := range f.Chores {
+			mine += c.DoneByReader
+			others += c.DoneByOthers
+			overdue = max(overdue, c.OverdueDays)
+		}
+		if mine+others != 2 || mine > 1 {
+			t.Errorf("done by the reader = %d, by others = %d, want 2 in all and at most 1 by the reader", mine, others)
+		}
+		if overdue != 2 {
+			t.Errorf("overdueDays = %d, want 2 for a Task closed after the week", overdue)
+		}
+	}
+}

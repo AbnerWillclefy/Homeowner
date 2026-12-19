@@ -288,11 +288,11 @@ func (s store) chores(ctx context.Context, d due, start, end allocation.Date, f 
 	}); err != nil {
 		return fmt.Errorf("insight: read chores: %w", err)
 	}
-	// Open and past its window at the end of the week.
+	// Open and past its window at the end of the week; a Task closed after Sunday was still open then.
 	rows, err = s.db.Query(ctx, `
 		SELECT c.id::text, c.name, c.category, max($2::date - t.window_end)
 		FROM tasks t JOIN chores c ON c.id = t.chore_id
-		WHERE c.home_id = $1 AND t.status = 'open' AND t.window_end < $2
+		WHERE c.home_id = $1 AND (t.status = 'open' OR t.closed_on > $2) AND t.window_end < $2
 		GROUP BY c.id, c.name, c.category`, d.homeID, end.Time())
 	if err != nil {
 		return fmt.Errorf("insight: read chores: %w", err)
