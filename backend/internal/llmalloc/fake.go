@@ -105,6 +105,13 @@ func (f *FakeClient) Calls() int {
 	return len(f.calls)
 }
 
+// Requests returns a copy of every call's Request, oldest first.
+func (f *FakeClient) Requests() []Request {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.calls)
+}
+
 // LastRequest returns the most recent call's Request.
 func (f *FakeClient) LastRequest() Request {
 	f.mu.Lock()
