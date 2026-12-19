@@ -61,15 +61,20 @@ it("TaskCard gives an action an accessible name that starts with its label, and 
   expect(button.disabled).toBe(true);
 });
 
-it("TaskCard writes its status at the start of the caption row, not above the actions", () => {
-  render(
+it("TaskCard writes its late badge under the meta row, with a clock, and not on a done card", () => {
+  const { container, rerender } = render(
     <TaskCard
-      category={kitchen} categoryLabel="Cozinha" name="Lavar a louça" why="Leve." status="Assumida"
-      effort={{ level: 2, name: "Leve", label: "Esforço: leve" }}
+      category={kitchen} categoryLabel="Cozinha" name="Limpar a geladeira" why="Hoje ela vem sozinha." late="Atrasada há 12 dias"
+      effort={{ level: 4, name: "Pesado", label: "Esforço: pesado" }}
       actions={[{ label: "Concluir", onClick: vi.fn() }]}
     />,
   );
-  expect(screen.getByText("Assumida").closest("p")?.textContent).toMatch(/^AssumidaCozinha/);
+  const badge = screen.getByText("Atrasada há 12 dias");
+  expect(badge.querySelector("svg.lucide-clock")).not.toBeNull();
+  expect(badge.closest("p")).toBeNull();
+  expect(badge.previousElementSibling?.textContent).toMatch(/^Cozinha/);
+  rerender(<TaskCard category={kitchen} categoryLabel="Cozinha" name="Limpar a geladeira" caption="Concluída às 9:02" late="Atrasada há 12 dias" done />);
+  expect(container.textContent).not.toContain("Atrasada");
 });
 
 it("TaskCard without a why draws no why row, and writes its note under the actions", () => {

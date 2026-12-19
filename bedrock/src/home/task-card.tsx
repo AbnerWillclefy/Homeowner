@@ -1,4 +1,4 @@
-import { CircleCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { CircleCheck, Clock, Sparkles, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "../components/badge";
 import { Button, type ButtonProps } from "../components/button";
@@ -30,8 +30,8 @@ type TaskCardProps = {
   caption?: string;
   /** The one-line why. Without it the card has no why row (a Task that is done). */
   why?: string;
-  /** Such as "Assumida": a brand badge at the start of the caption. */
-  status?: string;
+  /** Such as "Atrasada há 12 dias": a warning badge with a clock under the meta row, for a Task that waited long. */
+  late?: string;
   /** Dashed, the name struck through, and the meta row is a check and the caption alone (no Category, no Effort). */
   done?: boolean;
   /** Opens the whole Task. Without it the name is plain text. */
@@ -47,7 +47,7 @@ type TaskCardProps = {
 };
 
 /** One Task of the Day Plan. Presentational: which actions it has is the caller's decision. */
-export function TaskCard({ category, categoryLabel, name, effort, caption, why, status, done, onOpen, menu, trailing, actions = [], note }: TaskCardProps) {
+export function TaskCard({ category, categoryLabel, name, effort, caption, why, late, done, onOpen, menu, trailing, actions = [], note }: TaskCardProps) {
   return (
     <article
       className={cn(
@@ -69,7 +69,6 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
             )}
           </h3>
           <p className="m-0 flex items-center gap-2 overflow-hidden whitespace-nowrap caption text-text-muted">
-            {status && <Badge tone="brand" className="shrink-0">{status}</Badge>}
             {done ? (
               <>
                 <CircleCheck aria-hidden className="size-4 shrink-0" />
@@ -83,6 +82,7 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
               </>
             )}
           </p>
+          {late && !done && <Badge tone="warning" icon={Clock} className="mt-1 self-start">{late}</Badge>}
         </div>
         {(menu || trailing) && <div className="relative z-10">{menu ? <Menu {...menu} /> : trailing}</div>}
       </div>
