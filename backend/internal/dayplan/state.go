@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/chores"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/profile"
 )
@@ -22,40 +21,12 @@ type loaded struct {
 	energy map[string]int
 }
 
-// energyOn is a Resident's Energy on the day: the points of their Baseline for
-// that weekday, scaled by their Check-in when they made one. A weekday they
-// have not set is 0, not an error, and no Check-in can raise it: that Resident
-// is given nothing. This is the one place the Check-in scales the Baseline.
-func energyOn(p profile.Profile, day allocation.Date, ci *checkin.CheckIn) int {
-	base := p.Baseline[time.Weekday(day.Weekday())]
-	if ci == nil {
-		return base
-	}
-	return checkin.Scale(base, ci.Level)
-}
-
-// demandRestrictions are the Demands the Resident cannot do on the day: their
-// lasting Restrictions, then the day-only ones from the Check-in that do not
-// repeat one.
-func demandRestrictions(p profile.Profile, ci *checkin.CheckIn) []allocation.Demand {
-	var out []allocation.Demand
-	for _, d := range p.Restrictions {
-		out = append(out, allocation.Demand(d))
-	}
-	if ci != nil {
-		for _, d := range ci.Demands {
-			if !slices.Contains(out, allocation.Demand(d)) {
-				out = append(out, allocation.Demand(d))
-			}
-		}
-	}
-	return out
-}
-
 // loadState reads the Home's open Tasks (overdue ones too: nothing is tied to a
-// day until it is assigned), its Residents with their Energy for the day, and
-// both levels of Restriction, their effective Preferences (non-neutral only)
-// and the Date of their last Completion of each Chore.
+// day until it is assigned), its Residents with their Energy for each weekday
+// (learned from the last 4 weeks of Completions, never from a Check-in), their
+// lasting Restrictions, their effective Preferences (non-neutral only), the
+// Date of their last Completion of each Chore and the Home's Completions per
+// Category.
 func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Date) (loaded, error) {
 	out := loaded{state: allocation.State{Today: today}, energy: map[string]int{}}
 
@@ -79,12 +50,11 @@ func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Da
 	if err != nil {
 		return loaded{}, err
 	}
-	residentIDs := make([]string, len(residents))
-	for i, r := range residents {
-		residentIDs[i] = r.id
-	}
-	checkIns, err := checkin.LoadMany(ctx, q, residentIDs, today)
+	done, joined, err := loadHistory(ctx, q, homeID, today)
 	if err != nil {
+		return loaded{}, err
+	}
+	if out.state.CategoryDone, err = loadCategoryDone(ctx, q, homeID, today); err != nil {
 		return loaded{}, err
 	}
 
@@ -103,19 +73,21 @@ func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Da
 
 	for _, r := range residents {
 		p := profiles[r.userID]
-		var ci *checkin.CheckIn
-		if c, ok := checkIns[r.id]; ok {
-			ci = &c
+		var baseline [7]*int
+		for w, points := range p.Baseline {
+			baseline[w] = &points
 		}
 		res := allocation.Resident{ID: r.id, ChoreRestrictions: choreRestrictions[r.id],
-			DemandRestrictions: demandRestrictions(p, ci),
-			Preferences:        preferencesOf(p, homeChores, specific[r.id]), LastDone: lastDone[r.id]}
-		// Until learned Energy is wired in, each weekday is its Baseline and
-		// today's is scaled by the Check-in.
-		for w, points := range p.Baseline {
-			res.WeekEnergy[w] = points
+			Preferences: preferencesOf(p, homeChores, specific[r.id]), LastDone: lastDone[r.id]}
+		for _, d := range p.Restrictions {
+			res.DemandRestrictions = append(res.DemandRestrictions, allocation.Demand(d))
 		}
-		res.WeekEnergy[today.Weekday()] = energyOn(p, today, ci)
+		res.WeekEnergy = allocation.LearnEnergy(baseline, done[r.id], joined[r.id], today)
+		// A Resident with Energy is never left with a day too small for any Task.
+		w := today.Weekday()
+		if baseline[w] != nil {
+			res.WeekEnergy[w] = max(res.WeekEnergy[w], min(allocation.Floor(res, out.state), *baseline[w]))
+		}
 		out.state.Residents = append(out.state.Residents, res)
 		out.energy[r.id] = res.EnergyOn(today)
 	}
@@ -162,6 +134,82 @@ func loadTasks(ctx context.Context, q pgx.Tx, homeID string) ([]allocation.Task,
 		return nil, fmt.Errorf("load open tasks: %w", err)
 	}
 	return out, nil
+}
+
+// loadHistory reads the Effort each Resident completed on each local date of
+// the 4 weeks before today (today excluded), and the local date each joined. A
+// two-person Completion lists both Residents, so each gets its full Effort. A
+// done Task keeps the Effort it had when it was done (the Refresh rewrites only
+// open Tasks), so current_effort is the Effort at completion.
+func loadHistory(ctx context.Context, q pgx.Tx, homeID string, today allocation.Date) (done map[string][]allocation.DayEffort, joined map[string]allocation.Date, err error) {
+	rows, err := q.Query(ctx, `
+		SELECT cr.resident_id, k.completed_on, sum(t.current_effort)
+		FROM completions k
+		JOIN completion_residents cr ON cr.completion_id = k.id
+		JOIN tasks t ON t.id = k.task_id
+		WHERE k.home_id = $1 AND k.completed_on >= $2 AND k.completed_on < $3
+		GROUP BY cr.resident_id, k.completed_on`, homeID, (today - 28).Time(), today.Time())
+	if err != nil {
+		return nil, nil, fmt.Errorf("load history: %w", err)
+	}
+	done = map[string][]allocation.DayEffort{}
+	for rows.Next() {
+		var (
+			id     string
+			on     time.Time
+			effort int64
+		)
+		if err := rows.Scan(&id, &on, &effort); err != nil {
+			return nil, nil, fmt.Errorf("load history: %w", err)
+		}
+		done[id] = append(done[id], allocation.DayEffort{Date: allocation.DateOf(on), Effort: int(effort)})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, fmt.Errorf("load history: %w", err)
+	}
+	rows, err = q.Query(ctx, `
+		SELECT r.id, (r.created_at AT TIME ZONE h.timezone)::date
+		FROM residents r JOIN homes h ON h.id = r.home_id WHERE r.home_id = $1`, homeID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("load history: %w", err)
+	}
+	joined = map[string]allocation.Date{}
+	for rows.Next() {
+		var (
+			id string
+			on time.Time
+		)
+		if err := rows.Scan(&id, &on); err != nil {
+			return nil, nil, fmt.Errorf("load history: %w", err)
+		}
+		joined[id] = allocation.DateOf(on)
+	}
+	return done, joined, rows.Err()
+}
+
+// loadCategoryDone counts the Home's Completions per Chore category over the 4
+// weeks before today.
+func loadCategoryDone(ctx context.Context, q pgx.Tx, homeID string, today allocation.Date) (map[allocation.Category]int, error) {
+	rows, err := q.Query(ctx, `
+		SELECT c.category, count(*)
+		FROM completions k JOIN tasks t ON t.id = k.task_id JOIN chores c ON c.id = t.chore_id
+		WHERE k.home_id = $1 AND k.completed_on >= $2 AND k.completed_on < $3
+		GROUP BY c.category`, homeID, (today - 28).Time(), today.Time())
+	if err != nil {
+		return nil, fmt.Errorf("load category history: %w", err)
+	}
+	out := map[allocation.Category]int{}
+	for rows.Next() {
+		var (
+			cat string
+			n   int64
+		)
+		if err := rows.Scan(&cat, &n); err != nil {
+			return nil, fmt.Errorf("load category history: %w", err)
+		}
+		out[allocation.Category(cat)] = int(n)
+	}
+	return out, rows.Err()
 }
 
 type residentRow struct{ id, userID string }

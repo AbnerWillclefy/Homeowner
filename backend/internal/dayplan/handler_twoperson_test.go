@@ -159,21 +159,19 @@ func TestRefusingATwoPersonTaskFreesBothWhileNobodyCommitted(t *testing.T) {
 	}
 }
 
-func TestATwoPersonTaskEitherPartnerCommittedCannotBeRefused(t *testing.T) {
+// A Commitment from an old PWA build no longer stops a refusal (#1186).
+func TestATwoPersonTaskAcceptedByAPartnerCanStillBeRefused(t *testing.T) {
 	t.Parallel()
 	app, a, b := apitest.DuoHome(t, 2, 3)
 	id := apitest.MineOf(t, a)[0]["id"].(string)
 	apitest.MustAct(t, a, "accept", id)
 
-	wantConflict(t, apitest.Act(b, "refuse", id), "already_committed") // the partner promised it
-	wantConflict(t, apitest.Act(a, "refuse", id), "already_committed")
-	if rowsFor(t, app) != 2 {
-		t.Fatal("a refused-but-rejected action changed the rows")
+	apitest.MustAct(t, b, "refuse", id)
+	if rowsFor(t, app) != 0 {
+		t.Fatalf("%d rows, want none: refusing frees both", rowsFor(t, app))
 	}
-	// Accepting is per Resident: B's accept does not need A's.
-	apitest.MustAct(t, b, "accept", id)
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 2 {
-		t.Fatalf("%d commitments, want one per Resident", got)
+	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 0 {
+		t.Fatalf("%d commitments, want none: an undone one would break the Streak", got)
 	}
 }
 
@@ -191,34 +189,21 @@ func TestAcceptAllCommitsOnlyTheCallersOwnHalf(t *testing.T) {
 	}
 }
 
-func TestADrainedCheckInReleasesAnUncommittedTwoPersonTaskForBoth(t *testing.T) {
+// A re-plan no longer releases a two-person Task for lack of Energy, whoever
+// promised it: both rows stand.
+func TestAReplanKeepsATwoPersonTaskWhateverTheEnergyAndCommitments(t *testing.T) {
 	t.Parallel()
-	app, a, b := apitest.DuoHome(t, 2, 3)
-	apitest.CheckIn(t, a, "drained")
-
-	if rowsFor(t, app) != 0 {
-		t.Fatalf("%d rows, want none: no orphan half", rowsFor(t, app))
-	}
-	for _, c := range []*apitest.Client{a, b} {
-		r := apitest.DayPlan(t, c)
-		pooled := apitest.TaskList(t, r.Body["pool"])
-		if len(pooled) != 1 || pooled[0]["reason"] != "no_energy_left" || len(apitest.TaskList(t, r.Body["mine"])) != 0 {
-			t.Fatalf("day plan = %s", r.Raw)
-		}
-	}
-}
-
-func TestACommittedTwoPersonTaskIsPinnedForBothThroughACheckIn(t *testing.T) {
-	t.Parallel()
-	for _, committer := range []string{"a", "b"} {
+	for _, committer := range []string{"nobody", "a", "b"} {
 		t.Run("committed by "+committer, func(t *testing.T) {
 			t.Parallel()
 			app, a, b := apitest.DuoHome(t, 2, 3)
 			id := apitest.MineOf(t, a)[0]["id"].(string)
-			apitest.MustAct(t, map[string]*apitest.Client{"a": a, "b": b}[committer], "accept", id)
+			if c := map[string]*apitest.Client{"a": a, "b": b}[committer]; c != nil {
+				apitest.MustAct(t, c, "accept", id)
+			}
 
-			apitest.CheckIn(t, a, "drained")
-			apitest.CheckIn(t, b, "low")
+			apitest.SetBaseline(t, a, map[string]any{"monday": 0}) // Energy 0 today
+			apitest.CheckIn(t, a, "normal")
 			if rowsFor(t, app) != 2 {
 				t.Fatalf("%d rows, want both kept", rowsFor(t, app))
 			}
@@ -233,8 +218,7 @@ func TestACommittedTwoPersonTaskIsPinnedForBothThroughACheckIn(t *testing.T) {
 
 func TestAPinnedTwoPersonTaskUsesUpTheCallersEnergyInAReplan(t *testing.T) {
 	t.Parallel()
-	app, a, b := apitest.DuoHome(t, 3, 3)
-	apitest.MustAct(t, b, "accept", apitest.MineOf(t, a)[0]["id"].(string)) // the partner promised it
+	app, a, _ := apitest.DuoHome(t, 3, 3)
 	apitest.CreateChore(t, a, apitest.Chore("Dust", 7, 2, "normal", []string{}))
 	apitest.CreateChore(t, a, apitest.Chore("Wipe", 7, 1, "normal", []string{}))
 	apitest.Pool(t, a) // opens the Tasks

@@ -141,7 +141,14 @@ func planAt(t *testing.T, app *apitest.App, c *apitest.Client, at time.Time) []s
 		ids = append(ids, tk["id"].(string))
 	}
 	if len(ids) == 0 {
-		t.Fatalf("no Task planned at %s", at)
+		// The Energy learned from earlier days can be 0 for a weekday, so take from the pool.
+		pool := apitest.TaskList(t, apitest.DayPlan(t, c).Body["pool"])
+		if len(pool) == 0 {
+			t.Fatalf("no Task planned or pooled at %s: %s", at, apitest.DayPlan(t, c).Raw)
+		}
+		id := pool[0]["id"].(string)
+		apitest.MustAct(t, c, "take", id)
+		ids = append(ids, id)
 	}
 	return ids
 }

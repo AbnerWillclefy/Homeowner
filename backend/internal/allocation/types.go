@@ -85,7 +85,7 @@ type Resident struct {
 	ID string
 	// WeekEnergy is the Resident's Energy for each weekday (0 = Sunday, as
 	// Date.Weekday counts). Today's slot is already computed by the caller from
-	// what they usually do, the floor (Floor) and the Check-in; read it with
+	// what they did in recent weeks (LearnEnergy) and the floor (Floor); read it with
 	// EnergyOn.
 	WeekEnergy [7]int
 	// DemandRestrictions are the Demands the Resident cannot do today.

@@ -25,10 +25,14 @@ func TestTheReadNamesTheBaselineAndNoFallbackReason(t *testing.T) {
 	if v, ok := reason(body); body["allocator"] != "baseline" || ok {
 		t.Errorf("allocator = %v, fallbackReason = %v (present %v)", body["allocator"], v, ok)
 	}
+	if got := apitest.Count(t, app, `SELECT count(*) FROM allocation_runs WHERE allocator = 'baseline' AND fallback_reason IS NULL`); got != 1 {
+		t.Errorf("%d baseline runs with a null fallback_reason, want 1", got)
+	}
 }
 
-// Runs made while the LLM allocator existed keep their fallback_reason.
-func TestTheReadReportsAFallbackReasonAsStored(t *testing.T) {
+// Runs made while the LLM allocator existed keep their fallback_reason in the
+// table, but the read no longer returns it.
+func TestTheReadIgnoresAStoredFallbackReason(t *testing.T) {
 	t.Parallel()
 	app, a, _, _ := llmHome(t)
 	app.RunAllocation(t)
@@ -36,8 +40,8 @@ func TestTheReadReportsAFallbackReasonAsStored(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if body := apitest.DayPlan(t, a).Body; body["fallbackReason"] != "llm_error" {
-		t.Errorf("fallbackReason = %v, want llm_error", body["fallbackReason"])
+	if v, ok := reason(apitest.DayPlan(t, a).Body); ok {
+		t.Errorf("fallbackReason = %v, want no such key", v)
 	}
 }
 
@@ -50,8 +54,8 @@ func TestTheReadWithoutARunHasNeitherAllocatorNorFallbackReason(t *testing.T) {
 	}
 }
 
-// A client written before fallbackReason existed decodes the same body: the
-// key is additive, so every older key keeps its name and type.
+// A client written before fallbackReason was removed decodes the same body:
+// every other key keeps its name and type.
 func TestAnOlderClientStillReadsTheDayPlan(t *testing.T) {
 	t.Parallel()
 	app, a, _, _ := llmHome(t)

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 
@@ -45,13 +44,15 @@ func TestACheckInAfterThePlanPlansThatResidentAgain(t *testing.T) {
 		t.Fatalf("setup: %s", apitest.DayPlan(t, a).Raw)
 	}
 
-	// Low: 5 -> 2, so A keeps one Task and the other goes back to the pool.
+	// A's Baseline drops to 2, so the re-plan keeps one Task and the other goes
+	// back to the pool.
 	app.Clock.Set(apitest.MondayAt(9))
-	apitest.CheckIn(t, a, "low")
+	apitest.SetBaseline(t, a, map[string]any{"monday": 2})
+	apitest.CheckIn(t, a, "normal")
 	r := apitest.DayPlan(t, a)
 	mine := apitest.TaskList(t, r.Body["mine"])
 	if r.Body["energy"] != float64(2) || effortSum(mine) > 2 || len(mine) != 1 {
-		t.Fatalf("after Low: %s", r.Raw)
+		t.Fatalf("after the drop: %s", r.Raw)
 	}
 	if got := len(apitest.TaskList(t, r.Body["pool"])); got != 1 {
 		t.Fatalf("pool = %d Tasks, want the released one: %s", got, r.Raw)
@@ -66,18 +67,19 @@ func TestACheckInAfterThePlanPlansThatResidentAgain(t *testing.T) {
 		t.Fatalf("%d runs, want the same one", got)
 	}
 
-	// Energized: 5 -> 6, so A is planned again and can take more.
-	apitest.CheckIn(t, a, "energized")
+	// The Baseline rises to 6, so A is planned again and can take more.
+	apitest.SetBaseline(t, a, map[string]any{"monday": 6})
+	apitest.CheckIn(t, a, "normal")
 	r = apitest.DayPlan(t, a)
 	if r.Body["energy"] != float64(6) || len(apitest.TaskList(t, r.Body["mine"])) != 2 {
-		t.Fatalf("after Energized: %s", r.Raw)
+		t.Fatalf("after the rise: %s", r.Raw)
 	}
 	if got := names(apitest.TaskList(t, apitest.DayPlan(t, b).Body["mine"])); !slices.Equal(got, bBefore) {
 		t.Fatalf("B's Tasks changed from %v to %v", bBefore, got)
 	}
 }
 
-func TestDrainedYieldsAnEmptyDayPlanBeforeAndAfterThePlan(t *testing.T) {
+func TestEnergyZeroYieldsAnEmptyDayPlanBeforeAndAfterThePlan(t *testing.T) {
 	t.Parallel()
 	for _, after := range []bool{false, true} {
 		name := "before"
@@ -93,7 +95,7 @@ func TestDrainedYieldsAnEmptyDayPlanBeforeAndAfterThePlan(t *testing.T) {
 			apitest.CreateChore(t, me, apitest.Chore("Dishes", 7, 2, "essential", []string{}))
 			apitest.CreateChore(t, me, apitest.Chore("Mop", 7, 2, "normal", []string{}))
 			if !after {
-				apitest.CheckIn(t, me, "drained")
+				apitest.SetBaseline(t, me, map[string]any{"monday": 0})
 			}
 			app.Clock.Set(apitest.MondayAt(7))
 			app.RunAllocation(t)
@@ -101,7 +103,8 @@ func TestDrainedYieldsAnEmptyDayPlanBeforeAndAfterThePlan(t *testing.T) {
 				if got := len(apitest.TaskList(t, apitest.DayPlan(t, me).Body["mine"])); got != 2 {
 					t.Fatalf("setup: mine = %d", got)
 				}
-				apitest.CheckIn(t, me, "drained")
+				apitest.SetBaseline(t, me, map[string]any{"monday": 0})
+				apitest.CheckIn(t, me, "normal")
 			}
 			r := apitest.DayPlan(t, me)
 			if r.Body["planned"] != true || r.Body["energy"] != float64(0) || len(apitest.TaskList(t, r.Body["mine"])) != 0 {
@@ -115,7 +118,9 @@ func TestDrainedYieldsAnEmptyDayPlanBeforeAndAfterThePlan(t *testing.T) {
 	}
 }
 
-func TestADayRestrictionAfterThePlanReleasesTheTask(t *testing.T) {
+// The Check-in is saved for old builds, but it no longer scales Energy or adds
+// day Restrictions: the re-plan it triggers changes nothing.
+func TestACheckInAfterThePlanNoLongerChangesEnergyOrRestrictsATask(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	me := apitest.HomeWithResident(t, app, "a@example.com")
@@ -129,22 +134,10 @@ func TestADayRestrictionAfterThePlanReleasesTheTask(t *testing.T) {
 		t.Fatalf("setup: %v", got)
 	}
 
-	apitest.CheckIn(t, me, "normal", "heavy_lifting")
+	apitest.CheckIn(t, me, "drained", "heavy_lifting")
 	r := apitest.DayPlan(t, me)
-	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 1 || got[0] != "Cook" {
-		t.Fatalf("mine = %v, want only Cook: %s", got, r.Raw)
-	}
-	if reasonOf(apitest.TaskList(t, r.Body["pool"]), "Move sofa") != "restricted_for_all" {
-		t.Fatalf("pool = %s", r.Raw)
-	}
-	if p := string(me.Get("/me/profile").Raw); !strings.Contains(p, `"restrictions":[]`) {
-		t.Fatalf("profile gained a Restriction: %s", p)
-	}
-
-	// Changing the Check-in back lets the Task return to the Resident.
-	apitest.CheckIn(t, me, "normal")
-	if got := names(apitest.TaskList(t, apitest.DayPlan(t, me).Body["mine"])); len(got) != 2 {
-		t.Fatalf("after clearing the Restriction: %v", got)
+	if got := names(apitest.TaskList(t, r.Body["mine"])); len(got) != 2 || r.Body["energy"] != float64(10) {
+		t.Fatalf("mine = %v energy = %v, want both Tasks on the Baseline 10: %s", got, r.Body["energy"], r.Raw)
 	}
 }
 
@@ -241,15 +234,15 @@ func TestAReplanThatBreaksARuleFailsAndLeavesTheCheckInAndPlanAsTheyWere(t *test
 	me := apitest.HomeWithResident(t, app, "a@example.com")
 	apitest.SetBaseline(t, me, map[string]any{"monday": 5})
 	app.Clock.Set(apitest.MondayAt(6))
-	apitest.CreateChore(t, me, apitest.Chore("Dishes", 7, 2, "normal", []string{}))
-	apitest.CreateChore(t, me, apitest.Chore("Mop", 7, 2, "normal", []string{}))
+	apitest.CreateChore(t, me, apitest.Chore("Dishes", 7, 3, "normal", []string{}))
+	apitest.CreateChore(t, me, apitest.Chore("Mop", 7, 3, "normal", []string{}))
 	app.Clock.Set(apitest.MondayAt(7))
-	app.RunAllocation(t)
+	app.RunAllocation(t) // one Effort-3 Task fits 5 points; both would not
 	apitest.CheckIn(t, me, "normal")
 	planBefore := string(apitest.DayPlan(t, me).Raw)
 
 	app.UseAllocator(overEnergy{})
-	r := me.Put("/home/check-in", map[string]any{"level": "drained", "restrictions": []string{"bending"}})
+	r := me.Put("/home/check-in", map[string]any{"level": "low", "restrictions": []string{"bending"}})
 	if r.Status != http.StatusInternalServerError {
 		t.Fatalf("PUT = %d %s, want 500", r.Status, r.Raw)
 	}
@@ -293,7 +286,7 @@ func TestACheckInRacingTheJobLeavesOneRunAndAConsistentPlan(t *testing.T) {
 		t.Fatalf("%d runs, want 1", got)
 	}
 	r := apitest.DayPlan(t, me)
-	if r.Body["energy"] != float64(5) || effortSum(apitest.TaskList(t, r.Body["mine"])) > 5 {
+	if r.Body["energy"] != float64(10) || effortSum(apitest.TaskList(t, r.Body["mine"])) > 10 {
 		t.Fatalf("inconsistent plan: %s", r.Raw)
 	}
 }

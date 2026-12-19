@@ -81,8 +81,8 @@ func TestTaskToolsByRelationMatrix(t *testing.T) {
 	}
 	// "" means dropped.
 	want := map[string]map[string]string{
-		"proposed":  {"commit_task": "accept", "refuse_task": "refuse"},
-		"committed": {"commit_task": "", "refuse_task": ""},
+		"proposed":  {"commit_task": "", "refuse_task": "refuse"},
+		"committed": {"commit_task": "", "refuse_task": "refuse"}, // accepted by an old build
 		"pool":      {"commit_task": "take", "refuse_task": ""},
 		"pool2":     {"commit_task": "", "refuse_task": ""},
 		"other":     {"commit_task": "", "refuse_task": ""},
@@ -112,7 +112,7 @@ func TestTaskToolsByRelationMatrix(t *testing.T) {
 func TestEveryProposedTaskRequestIsAcceptedByItsEndpoint(t *testing.T) {
 	app, a, _, ids := planned(t)
 	for _, c := range []struct{ tool, task string }{
-		{"commit_task", ids["One"]}, {"refuse_task", ids["Two"]}, {"commit_task", ids["Five"]},
+		{"refuse_task", ids["One"]}, {"refuse_task", ids["Two"]}, {"commit_task", ids["Five"]},
 	} {
 		say(app, taskTool(c.tool, c.task))
 		req := first(t, interpret(a, "go"))["request"].(map[string]any)
@@ -124,15 +124,15 @@ func TestEveryProposedTaskRequestIsAcceptedByItsEndpoint(t *testing.T) {
 
 func TestTwoMatchingTasksAreCandidatesEachWithItsOwnKind(t *testing.T) {
 	app, a, _, ids := planned(t)
-	say(app, taskTool("commit_task", ids["One"], ids["Five"], ids["One"]))
-	cs := first(t, interpret(a, "I will do it"))["candidates"].([]any)
+	say(app, taskTool("refuse_task", ids["One"], ids["Two"], ids["One"]))
+	cs := first(t, interpret(a, "I will not do them"))["candidates"].([]any)
 	if len(cs) != 2 {
 		t.Fatalf("candidates = %v, want 2", cs)
 	}
-	if c := cs[0].(map[string]any); c["kind"] != "accept" || c["taskId"] != ids["One"] {
+	if c := cs[0].(map[string]any); c["kind"] != "refuse" || c["taskId"] != ids["One"] {
 		t.Fatalf("candidate 0 = %v", c)
 	}
-	if c := cs[1].(map[string]any); c["kind"] != "take" || c["taskId"] != ids["Five"] {
+	if c := cs[1].(map[string]any); c["kind"] != "refuse" || c["taskId"] != ids["Two"] {
 		t.Fatalf("candidate 1 = %v", c)
 	}
 }
@@ -148,11 +148,11 @@ func TestEveryTaskActionCarriesTheDayItOpened(t *testing.T) {
 	if opened[ids["One"]] == nil || opened[ids["One"]] == "" {
 		t.Fatalf("setup: windowStart = %v", opened)
 	}
-	say(app, taskTool("commit_task", ids["One"], ids["Five"]), taskTool("refuse_task", ids["Two"]))
+	say(app, taskTool("commit_task", ids["Five"]), taskTool("refuse_task", ids["One"], ids["Two"]))
 	as := actions(t, interpret(a, "go"))
-	cs := as[0].(map[string]any)["candidates"].([]any)
-	got := []map[string]any{cs[0].(map[string]any), cs[1].(map[string]any), as[1].(map[string]any)}
-	for i, task := range []string{ids["One"], ids["Five"], ids["Two"]} {
+	cs := as[1].(map[string]any)["candidates"].([]any)
+	got := []map[string]any{as[0].(map[string]any), cs[0].(map[string]any), cs[1].(map[string]any)}
+	for i, task := range []string{ids["Five"], ids["One"], ids["Two"]} {
 		if got[i]["taskId"] != task || got[i]["openedOn"] != opened[task] {
 			t.Errorf("action %d = %v, want openedOn %v", i, got[i], opened[task])
 		}
@@ -161,11 +161,11 @@ func TestEveryTaskActionCarriesTheDayItOpened(t *testing.T) {
 
 func TestTaskAndChoreActionsShareTheFiveActionCap(t *testing.T) {
 	app, a, _, ids := planned(t)
-	say(app, taskTool("commit_task", ids["One"]), taskTool("refuse_task", ids["Two"]), taskTool("commit_task", ids["Five"]))
+	say(app, taskTool("refuse_task", ids["One"]), taskTool("refuse_task", ids["Two"]), taskTool("commit_task", ids["Five"]))
 	if r := interpret(a, "three"); r.Body["status"] != "ok" || len(actions(t, r)) != 3 {
 		t.Fatalf("three tasks = %s", r.Raw)
 	}
-	say(app, taskTool("commit_task", ids["One"]), taskTool("refuse_task", ids["Two"]), taskTool("commit_task", ids["Five"]),
+	say(app, taskTool("refuse_task", ids["One"]), taskTool("refuse_task", ids["Two"]), taskTool("commit_task", ids["Five"]),
 		create(trash()), create(trash()), create(trash()))
 	if r := interpret(a, "six"); r.Body["status"] != "too_many" || len(actions(t, r)) != 0 {
 		t.Fatalf("six calls = %s", r.Raw)
@@ -210,12 +210,12 @@ func TestATaskOfAnotherHomeIsNotSentAndIsDroppedIfReturned(t *testing.T) {
 	app.RunAllocation(t)
 	theirs := apitest.IDOf(t, apitest.TaskList(t, apitest.DayPlan(t, other).Body["mine"]), "Secret")
 
-	say(app, taskTool("commit_task", theirs))
+	say(app, taskTool("refuse_task", theirs))
 	r := interpret(a, "x")
 	if r.Body["status"] != "nothing_understood" || strings.Contains(app.Voice.LastRequest().User, theirs) {
 		t.Fatalf("foreign task = %s", r.Raw)
 	}
-	say(app, taskTool("commit_task", theirs, ids["One"]))
+	say(app, taskTool("refuse_task", theirs, ids["One"]))
 	if act := first(t, interpret(a, "x")); act["taskId"] != ids["One"] {
 		t.Fatalf("mixed ids = %v, want only Home A's Task", act)
 	}

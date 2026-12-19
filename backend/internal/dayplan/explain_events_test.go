@@ -195,21 +195,21 @@ func TestAStoreFailureAfterAGoodAnswerIsRecordedAsErrorWithItsTokens(t *testing.
 
 func TestNoExplainerEventWhenThereIsNoResidentToExplain(t *testing.T) {
 	t.Parallel()
-	t.Run("everyone drained", func(t *testing.T) {
+	t.Run("everyone resting", func(t *testing.T) {
 		t.Parallel()
 		h := newExHome(t)
-		apitest.CheckIn(t, h.a, "drained")
-		apitest.CheckIn(t, h.b, "drained")
+		apitest.SetBaseline(t, h.a, map[string]any{"monday": 0})
+		apitest.SetBaseline(t, h.b, map[string]any{"monday": 0})
 		h.app.RunAllocation(t)
 		if es := explainerEvents(t, h.app); len(es) != 0 {
 			t.Fatalf("events = %+v, want none", es)
 		}
 	})
-	t.Run("drained and budget spent", func(t *testing.T) {
+	t.Run("resting and budget spent", func(t *testing.T) {
 		t.Parallel()
 		h := newExHome(t)
-		apitest.CheckIn(t, h.a, "drained")
-		apitest.CheckIn(t, h.b, "drained")
+		apitest.SetBaseline(t, h.a, map[string]any{"monday": 0})
+		apitest.SetBaseline(t, h.b, map[string]any{"monday": 0})
 		h.app.UseExplainer(llmalloc.NewExplainer(h.expl), time.Nanosecond)
 		h.app.RunAllocation(t)
 		if es := explainerEvents(t, h.app); len(es) != 0 {

@@ -29,14 +29,16 @@ func TestTemplateSituations(t *testing.T) {
 		// key phrases: headline en, headline pt, detail en, detail pt
 		hEn, hPt, dEn, dPt string
 	}{
-		{"rest by Drained", explain.Facts{Energy: 0, Checkin: explain.CheckinDrained, Pool: []string{"no_energy_left", "refused"}},
+		{"rest with open work", explain.Facts{Energy: 0, Pool: []string{"no_energy_left", "refused"}},
+			"rest", "Rest is the plan", "descansar", "Energy 0", "energia 0"},
+		{"rest says what waits", explain.Facts{Energy: 0, Pool: []string{"no_energy_left", "refused"}},
 			"rest", "Rest is the plan", "descansar", "2 open tasks wait for tomorrow", "2 tarefas em aberto ficam para amanhã"},
-		{"rest by Energy 0 without a Check-in", explain.Facts{Energy: 0, Pool: []string{"refused"}},
-			"rest", "Rest is the plan", "descansar", "No energy is set for today", "Não há energia definida para hoje"},
-		{"rest with kept Tasks", explain.Facts{Energy: 0, Checkin: explain.CheckinDrained, Tasks: tasks(2, "taken", 2, 1)},
+		{"rest with kept Tasks", explain.Facts{Energy: 0, Tasks: tasks(2, "taken", 2, 1)},
 			"rest", "Rest is the plan", "descansar", "You still hold 2 tasks", "Você ainda tem 2 tarefas"},
-		{"low", explain.Facts{Energy: 2, Checkin: explain.CheckinLow, Tasks: tasks(1, "importance", 1, 1)},
-			"low", "lighter", "baixa", "important work", "tarefas importantes"},
+		{"a long-overdue task waits for a better day", explain.Facts{Energy: 3, Tasks: tasks(1, "importance", 1, 1), Pool: []string{"awaiting_rescue", "refused"}},
+			"light", "light day", "Dia leve", "1 long-overdue task waits for a better day", "1 tarefa muito atrasada espera um dia melhor"},
+		{"a rescue day", explain.Facts{Energy: 5, Tasks: tasks(1, "rescue_day", 5, 1)},
+			"full", "full day", "Dia cheio", "a task that waited too long, done on its own", "uma tarefa que esperou demais, feita sozinha"},
 		{"nothing fits with Tasks", explain.Facts{Energy: 3, Tasks: tasks(1, "fits_energy", 1, 1), Pool: []string{"no_energy_left", "no_energy_left"}},
 			"nothing_fits", "Nothing more fits today", "Nada mais cabe hoje", "need more Energy than you have left", "pedem mais energia"},
 		{"nothing fits without Tasks", explain.Facts{Energy: 3, Pool: []string{"no_energy_left"}},
@@ -73,14 +75,6 @@ func TestTemplateSituations(t *testing.T) {
 	}
 }
 
-func TestLowHeadlineMentionsLowEnergy(t *testing.T) {
-	t.Parallel()
-	got := explain.Template(explain.Facts{Energy: 2, Checkin: explain.CheckinLow})
-	if !strings.Contains(got.Headline.EnUS, "Low Energy") || !strings.Contains(got.Headline.PtBR, "energia baixa") {
-		t.Fatalf("got %+v", got.Headline)
-	}
-}
-
 // Facts that match two situations get the earlier one.
 func TestSituationOrder(t *testing.T) {
 	t.Parallel()
@@ -88,18 +82,12 @@ func TestSituationOrder(t *testing.T) {
 		facts explain.Facts
 		want  explain.Situation
 	}{
-		"low beats shared":           {explain.Facts{Energy: 6, Checkin: explain.CheckinLow, Tasks: tasks(1, "liked", 1, 2)}, "low"},
-		"full beats shared":          {explain.Facts{Energy: 4, Tasks: tasks(1, "liked", 3, 2)}, "full"},
-		"rest beats nothing fits":    {explain.Facts{Energy: 0, Checkin: explain.CheckinDrained, Pool: []string{"no_energy_left"}}, "rest"},
-		"rest beats low":             {explain.Facts{Energy: 0, Checkin: explain.CheckinLow}, "rest"},
-		"Drained beats Energy":       {explain.Facts{Energy: 3, Checkin: explain.CheckinDrained}, "rest"},
-		"low beats nothing fits":     {explain.Facts{Energy: 1, Checkin: explain.CheckinLow, Pool: []string{"no_energy_left"}}, "low"},
-		"nothing fits beats full":    {explain.Facts{Energy: 4, Tasks: tasks(2, "liked", 2, 1), Pool: []string{"no_energy_left"}}, "nothing_fits"},
-		"free needs nobody waiting":  {explain.Facts{Energy: 4, Pool: []string{"refused", "no_energy_left"}}, "nothing_fits"},
-		"normal has no situation":    {explain.Facts{Energy: 10, Checkin: explain.CheckinNormal, Tasks: tasks(1, "liked", 1, 1)}, "light"},
-		"energized has no situation": {explain.Facts{Energy: 10, Checkin: explain.CheckinEnergized, Tasks: tasks(1, "liked", 1, 1)}, "light"},
-		"three quarters is full":     {explain.Facts{Energy: 4, Tasks: tasks(1, "liked", 3, 1)}, "full"},
-		"just under three quarters":  {explain.Facts{Energy: 5, Tasks: tasks(1, "liked", 3, 1)}, "light"},
+		"full beats shared":         {explain.Facts{Energy: 4, Tasks: tasks(1, "liked", 3, 2)}, "full"},
+		"rest beats nothing fits":   {explain.Facts{Energy: 0, Pool: []string{"no_energy_left"}}, "rest"},
+		"nothing fits beats full":   {explain.Facts{Energy: 4, Tasks: tasks(2, "liked", 2, 1), Pool: []string{"no_energy_left"}}, "nothing_fits"},
+		"free needs nobody waiting": {explain.Facts{Energy: 4, Pool: []string{"refused", "no_energy_left"}}, "nothing_fits"},
+		"three quarters is full":    {explain.Facts{Energy: 4, Tasks: tasks(1, "liked", 3, 1)}, "full"},
+		"just under three quarters": {explain.Facts{Energy: 5, Tasks: tasks(1, "liked", 3, 1)}, "light"},
 	} {
 		if got := explain.SituationOf(tc.facts); got != tc.want {
 			t.Errorf("%s: %q, want %q", name, got, tc.want)
@@ -183,7 +171,7 @@ func TestTemplateOfAnUnknownReasonIsGenericNeverEmpty(t *testing.T) {
 }
 
 var allReasons = []string{
-	"deadline_today", "importance", "lateness", "turn_taking", "liked", "spared_dislike", "fits_energy", "taken", "swapped", // swapped: legacy, old rows only
+	"deadline_today", "importance", "lateness", "turn_taking", "liked", "spared_dislike", "fits_energy", "taken", "swapped", "rescue_day", "awaiting_rescue", // swapped: legacy, old rows only
 	"no_energy_left", "restricted_for_all", "two_person_deferred", "weekday_not_allowed", "invalid_effort", "refused", "added_after_plan",
 	"waiting_for_responsible", "brand_new",
 }
@@ -197,9 +185,7 @@ func situationFacts(reason, poolReason string, n int) map[string]explain.Facts {
 	}
 	noEnergy := append(append([]string{}, pool...), "no_energy_left")
 	return map[string]explain.Facts{
-		"rest":         {Energy: 0, Checkin: explain.CheckinDrained, Tasks: tasks(n, reason, 1, 1), Pool: pool},
-		"rest nobase":  {Energy: 0, Tasks: tasks(n, reason, 1, 1), Pool: pool},
-		"low":          {Energy: 3, Checkin: explain.CheckinLow, Tasks: append(tasks(n, reason, 1, 1), explain.Task{Reason: "importance"}), Pool: pool},
+		"rest":         {Energy: 0, Tasks: tasks(n, reason, 1, 1), Pool: pool},
 		"nothing fits": {Energy: 3, Tasks: tasks(n, reason, 1, 1), Pool: noEnergy},
 		"nothing none": {Energy: 3, Pool: noEnergy},
 		"free":         {Energy: 3, Pool: pool},

@@ -7,21 +7,16 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
 )
 
-// Refuse fails once either partner of a two-person Task committed.
-func TestRefuseIsDroppedWhenThePartnerCommitted(t *testing.T) {
-	task := func(committed bool) dayplan.TaskView {
-		tv := dayplan.TaskView{Committed: committed}
-		tv.ID, tv.People = "t1", 2
-		return tv
-	}
-	v := dayplan.View{Planned: true, Mine: []dayplan.TaskView{task(false)},
-		Others: []dayplan.ResidentTasks{{ResidentID: "b", Tasks: []dayplan.TaskView{task(true)}}}}
+// A Proposed Task can only be refused: the web no longer accepts (#1188).
+func TestAProposedTaskOnlyAllowsRefuse(t *testing.T) {
+	v := dayplan.View{Planned: true, Mine: []dayplan.TaskView{{}}}
+	v.Mine[0].ID, v.Mine[0].People = "t1", 1
 	ref := taskRefs(v)[0]
-	if got := taskVerb(toolRefuseTask, ref); got != "" {
-		t.Errorf("refuse = %q, want dropped", got)
+	if got := taskVerb(toolRefuseTask, ref); got != "refuse" {
+		t.Errorf("refuse = %q, want refuse", got)
 	}
-	if got := taskVerb(toolCommitTask, ref); got != "accept" {
-		t.Errorf("commit = %q, want accept", got)
+	if got := taskVerb(toolCommitTask, ref); got != "" {
+		t.Errorf("commit = %q, want dropped", got)
 	}
 }
 
