@@ -66,6 +66,7 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0035](../adr/0035-voice-actions-may-apply-after-a-visible-timer-amends-0020.md) | Voice actions may apply after a visible timer; names and earlier turns reach the model (amends 0020, 0029 and 0031) |
 | [0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md) | A designer agent owns the Homeowner and Revenue artboards in the repo (amends 0028) |
 | [0037](../adr/0037-ui-screenshots-fails-on-a-new-or-worse-measured-difference-amends-0030.md) | `ui-screenshots` fails on a new or worse measured difference (amends 0030) |
+| [0041](../adr/0041-the-weekly-insight-sends-names-chore-titles-and-the-readers-own-week-to-the-model.md) | The weekly insight sends names, Chore titles and the reader's own week to the model |
 
 ## Keeping this current
 

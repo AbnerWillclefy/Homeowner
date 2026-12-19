@@ -115,6 +115,10 @@ _Avoid_: Assigned, Claimed
 Something a Resident says to the app, such as "I'll take the dishes", that it turns into proposed changes to Chores or Tasks, shown before they apply. Task actions and Completions apply after a short timer unless the Resident cancels; Chore changes wait for Confirm.
 _Avoid_: Voice assistant, Speech command
 
+**Weekly insight**:
+A short reading of a Resident's past week, written by the model each Monday for that Resident only: one summary and exactly one recommendation. Advisory text; it changes nothing ([ADR 0041](docs/adr/0041-the-weekly-insight-sends-names-chore-titles-and-the-readers-own-week-to-the-model.md)).
+_Avoid_: Report, Digest, Coach
+
 ### Rewards
 
 Points, Tiers and the Ranking replace the Streak ([ADR 0038](docs/adr/0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md), [ADR 0039](docs/adr/0039-the-global-ranking-is-opt-in-under-a-nickname.md)). The values (Points per Effort, the rescue bonus, the daily loss, the thresholds and the protection length) are named constants the product manager sets.
