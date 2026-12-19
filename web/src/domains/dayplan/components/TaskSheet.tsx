@@ -194,7 +194,7 @@ export function TaskSheet({
   const who = step === "who";
   // The artboard leaves another Resident's Task a footer with nothing in it until something is recorded: the room stays, with the banner in it later.
   // The rescue artboard ends its facts 8px closer to the buttons than the others do.
-  const bodyPad = outcome ? "pb-1" : role === "other" ? "pb-10" : lateAgo ? "pb-2" : "pb-4";
+  const bodyPad = outcome ? "pb-1" : role === "other" ? "pb-6" : lateAgo ? "pb-2" : "pb-4";
   // "com a Ana": who has it, when they can be named; a Resident who left the Home leaves the generic "de outro morador".
   const heldBy = holders.flatMap((id) => residents.byResidentId(id)?.name ?? []);
   const state =
@@ -262,7 +262,8 @@ export function TaskSheet({
         {/* Another Resident's Task has no why of yours to tell: its artboard goes straight to the facts. */}
         {role !== "other" && (
           <Card variant="compact" className="gap-2">
-            <div className="caption flex items-center gap-2 font-medium text-text-muted">
+            {/* The rescue artboard sets its label at 16px of line; the others at 20px. */}
+            <div className={`flex items-center gap-2 text-text-muted ${lateAgo ? "caption font-medium" : "card-label"}`}>
               <Sparkles className="size-4" aria-hidden />
               {t(role === "mine" ? "dayplan.task.sheet.why" : "dayplan.task.sheet.why.other")}
             </div>
