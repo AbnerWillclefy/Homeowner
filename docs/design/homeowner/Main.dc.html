@@ -133,7 +133,7 @@ class Component extends DCLogic {
 constructor(props) {
 super(props);
 const [tasks, pool] = LAYOUT[props.view ?? 'plan'];
-this.state = { tasks: tasks.map((k) => TASKS[k]), pool: pool.map((k) => POOL[k]), toast: props.view === 'taken' ? 'Regar as plantas agora é sua.' : null, prev: null };
+this.state = { tasks: tasks.map((k) => TASKS[k]), pool: pool.map((k) => POOL[k]), toast: props.view === 'taken' ? 'Regar as plantas agora é sua.' : null, prev: props.view === 'taken' ? { tasks: LAYOUT.plan[0].map((k) => TASKS[k]), pool: LAYOUT.plan[1].map((k) => POOL[k]) } : null };
 }
 set(id, status, toastText) {
 const prev = { tasks: this.state.tasks, pool: this.state.pool };
@@ -152,7 +152,7 @@ complete: () => this.set(t.id, 'done', t.name + ' concluída.')
 }));
 const done = visible.filter((t) => t.status === 'done').map((t) => ({ ...t, undo: () => this.set(t.id, 'proposed', null) }));
 const total = visible.length;
-const empty = EMPTY[view];
+const empty = total === 0 ? EMPTY[view] : undefined; // a Task taken from the pool ends the empty state
 const settled = total > 0 && mine.length === 0;
 const cleared = view === 'rescue' && total === 0; // the rescue Task was refused
 const heroValue = empty ? { rest: 'Dia de descanso', empty: 'Nada proposto', before: 'Plano às 7:00' }[view] : cleared ? 'Dia livre' : `${done.length} de ${total} feitas`;
