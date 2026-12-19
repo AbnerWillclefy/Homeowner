@@ -12,8 +12,8 @@ Chore apps track what needs doing. That is rarely the hard part. The hard part i
 
 Homeowner takes that negotiation off the table:
 
-- **Advise, never command.** The app proposes a plan. Only a Task a Resident explicitly commits to counts as a promise.
-- **Rest is never punished.** A Drained day gets no Tasks and simply pauses your Streak. Only a broken commitment breaks it.
+- **Advise, never command.** The app proposes a plan. What the plan proposes can be refused at no cost.
+- **Rest is never punished.** A rest day gets no Tasks and simply pauses your Streak, and refusing or ignoring a Task never breaks it.
 - **Never past the limit.** No plan puts a Resident over their Energy or gives them work they told the app they cannot do (bending, heavy lifting, heights, strong chemicals).
 - **Explain every decision** in plain language, so the plan feels fair instead of bossy.
 - **Fair over time.** Preferences are honoured where possible, essential work still comes first, and the load evens out across the week.

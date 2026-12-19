@@ -30,7 +30,7 @@ const LINE_KEYS = {
  * and the progress bar on a day with Tasks, or what the day is when it has none (a rest day, nothing proposed,
  * the plan not made yet), and one line under it. A rescue day says it is one Task only. When everything of yours
  * is done and today counted toward the Streak, the line says so instead of repeating the plan. A Day Plan that
- * could not be read shows no card: the plan section says so, with Retry.
+ * could not be read, or that the checker refused with no Tasks, shows no card: the plan section says so, with Retry.
  */
 export function TodayHero({ plan }: { plan: DayPlan | null }) {
   const { t, locale } = useI18n();
@@ -41,6 +41,8 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
   const { done, total } = heroCounts(plan);
   const time = formatAllocationTime(plan.allocationTime, locale);
   const counted = view === "tasks" || view === "rescue" || view === "all-done";
+  // A refused plan says so in the section below; the hero must not call it a rest or empty day.
+  if (plan.rejected && !counted) return null;
   const grew = view === "all-done" && streak.streak?.todayGrew === true;
   const figure = t(FIGURE_KEYS[view], { count: total, done, total, time });
 

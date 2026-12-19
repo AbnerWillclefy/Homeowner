@@ -53,6 +53,11 @@ async function noViolations() {
 describe.each(["pt-BR", "en-US"] as const)("TodayHero in %s", (locale) => {
   const pt = locale === "pt-BR";
 
+  it("shows no card for a plan the checker refused with no Tasks", () => {
+    show(locale, dayPlan({ planned: false, rejected: true, energy: 3, mine: [] }));
+    expect(container.querySelector("section")).toBeNull();
+  });
+
   it("shows the count, the bar and the plan line, and no Energy chip and no button", async () => {
     show(locale, { ...dayPlan({ mine: [task("a"), task("b")] }), doneToday: [done("d")] });
     const bar = container.querySelector('[role="progressbar"]')!;
