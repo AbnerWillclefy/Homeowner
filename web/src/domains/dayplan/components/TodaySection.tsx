@@ -1,25 +1,20 @@
-import { CircleCheck, Clock } from "lucide-react";
+import { CircleCheck, Clock, Pause, Sparkles, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, type RefObject } from "react";
-import { Link } from "react-router";
 import { useShell } from "../../../app/components/ShellContext";
 import type { DayPlan, PlanTask } from "../api/api";
 import { actionsFor, pendingAction, type Acting, type TaskAction } from "../logic/actions";
-import { ME_PATH } from "../../../app/logic/routes";
-import type { EnergyNote } from "../../checkin/logic/state";
-import type { NoTasksReason } from "../../checkin/logic/state";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
-import { Button, EmptyState, SectionHeading } from "@homeowner/bedrock";
+import { EmptyState, SectionHeading } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { Button as RetryButton } from "../../../shared/ui/Button";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
-import { dayView } from "../logic/dayView";
+import { dayView, type DayView } from "../logic/dayView";
 import { otherRows } from "../logic/others";
 import { DoneToday } from "./DoneToday";
 import { OthersList } from "./OthersList";
 import { PoolList } from "./PoolList";
 import { useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { DayPlanSkeleton } from "./DayPlanSkeleton";
-import { proposedCount, showAcceptAll } from "../logic/summaryCounts";
 import { TaskCard } from "./TaskCard";
 import type { ActionNotice, useDayPlan } from "../hooks/useDayPlan";
 
@@ -29,20 +24,17 @@ type Day = ReturnType<typeof useDayPlan>;
 
 /**
  * Today's Day Plan: your Tasks, other Residents' Tasks and the pool that remains, and what you did today. A Day
- * Plan is a proposal: you accept, refuse, take or complete Tasks, and the plan only changes from the server's
+ * Plan is a proposal: you refuse, take or complete Tasks, and the plan only changes from the server's
  * answer. Rendered inside the Home section, so it only exists while the signed-in User has a Home. The owner
- * loads the plan; `note` is the Shell's Energy note, which only decides why an empty list is empty, and is
- * null while the Check-in is not known.
+ * loads the plan. A day with no Tasks says why in words (a rest day, nothing proposed, or the plan not made yet).
  */
 export function TodaySection({
   day,
-  note,
   offline,
   headingId,
   headingRef,
 }: {
   day: Day;
-  note: EnergyNote | null;
   /** The browser has no connection, so every action is disabled. */
   offline: boolean;
   /** The id of the page's header title, which names this section. */
@@ -51,7 +43,7 @@ export function TodaySection({
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useI18n();
-  const { state, reload, run, acceptAll, acting, notice, changed } = day;
+  const { state, reload, run, acting, notice, changed } = day;
   // The page's one status announces the wait; the skeleton shows after 300ms and only for a first load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   const section = useRef<HTMLElement>(null);
@@ -88,10 +80,8 @@ export function TodaySection({
       {state.kind === "ready" && (
         <PlanView
           plan={state.plan}
-          note={note}
           offline={offline}
           acting={acting}
-          onAccept={acceptAll}
           onAction={run}
           headingRef={headingRef}
         />
@@ -121,54 +111,32 @@ function Notice({ notice }: { notice: ActionNotice | null }) {
   );
 }
 
-const EMPTY_MINE = {
-  drained: "dayplan.mine.empty.drained",
-  "no-baseline": "dayplan.mine.empty.noBaseline",
-  "nothing-due": "dayplan.mine.empty",
-} as const satisfies Record<NoTasksReason, MessageKey>;
+const EMPTY = {
+  before: { icon: Clock, title: "dayplan.empty.before.title", text: "dayplan.empty.before.text" },
+  rest: { icon: Pause, title: "dayplan.empty.rest.title", text: "dayplan.empty.rest.text" },
+  "nothing-proposed": { icon: Sparkles, title: "dayplan.empty.nothing.title", text: "dayplan.empty.nothing.text" },
+} as const satisfies Partial<Record<DayView, { icon: LucideIcon; title: MessageKey; text: MessageKey }>>;
 
-/** Why the Resident has no Tasks today; without a Baseline it also points to where to set one. */
-function EmptyMine({ reason }: { reason: NoTasksReason | null }) {
-  const { t } = useI18n();
-  // Without a known Check-in the reason is unknown, so say nothing rather than guess.
-  if (!reason) return null;
-  return (
-    <>
-      <p className="my-0 text-text-muted">{t(EMPTY_MINE[reason])}</p>
-      {reason === "no-baseline" && (
-        <p className="mt-1 mb-0">
-          <Link to={ME_PATH} className="font-semibold text-brand underline">
-            {t("dayplan.mine.empty.noBaseline.link")}
-          </Link>
-        </p>
-      )}
-    </>
-  );
-}
+const emptyOf = (view: DayView) => (view === "before" || view === "rest" || view === "nothing-proposed" ? EMPTY[view] : null);
 
 function PlanView({
   plan,
-  note,
   offline,
   acting,
-  onAccept,
   onAction,
   headingRef,
 }: {
   plan: DayPlan;
-  note: EnergyNote | null;
   /** The browser has no connection: every action waits, and the first card with actions says why. */
   offline: boolean;
   acting: Acting;
-  onAccept(): void;
   onAction(action: TaskAction, task: PlanTask): void;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t, locale } = useI18n();
   // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
   const busy = acting !== null || offline;
-  const proposed = proposedCount(plan);
-  const view = dayView(plan, note);
+  const view = dayView(plan);
   const allDone = view === "all-done";
   const others = otherRows(plan.others);
   const { home } = useShell();
@@ -189,48 +157,24 @@ function PlanView({
     />
   );
 
+  const time = formatAllocationTime(plan.allocationTime, locale);
+  // A day with no Tasks of yours says why in words, in the place the Tasks would be. A refused plan says so on its own.
+  const why = plan.rejected ? null : emptyOf(view);
+
   return (
     <div className="flex flex-col gap-4">
-      {!plan.planned && !plan.rejected && (
-        <p role="status" className="my-0 flex items-center gap-2 font-semibold text-text-muted">
-          <Clock aria-hidden="true" size={18} className="shrink-0" />
-          {t("dayplan.notPlanned", { time: formatAllocationTime(plan.allocationTime, locale) })}
-        </p>
-      )}
       {plan.rejected && (
         <p role="status" className="my-0 text-text-muted">
           {t("dayplan.rejected")}
         </p>
       )}
 
-      {plan.planned && allDone && (
-        <EmptyState compact kind="done" icon={CircleCheck} title={t("dayplan.allDone.title")} message={t("dayplan.allDone.text")} />
-      )}
-      {plan.planned && !allDone && (
+      {allDone && <EmptyState compact kind="done" icon={CircleCheck} title={t("dayplan.allDone.title")} message={t("dayplan.allDone.text")} />}
+      {why && <EmptyState compact icon={why.icon} title={t(why.title)} message={t(why.text, { time })} />}
+      {plan.mine.length > 0 && (
         <div className="flex flex-col gap-3">
-          <SectionHeading
-            variant="title"
-            title={t("dayplan.mine.heading")}
-            end={
-              showAcceptAll(plan) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t("dayplan.action.acceptAll", { count: proposed })}
-                  disabled={busy}
-                  loading={acting?.action === "acceptAll"}
-                  onClick={onAccept}
-                >
-                  {t("dayplan.action.acceptAll.short")}
-                </Button>
-              )
-            }
-          />
-          {view === "tasks" ? (
-            <ul className={LIST}>{plan.mine.map(card)}</ul>
-          ) : (
-            <EmptyMine reason={view === "unknown" ? null : view} />
-          )}
+          <SectionHeading variant="title" title={t("dayplan.mine.heading")} />
+          <ul className={LIST}>{plan.mine.map(card)}</ul>
         </div>
       )}
 
@@ -238,15 +182,17 @@ function PlanView({
 
       {plan.planned && <OthersList rows={others} timeZone={timeZone} today={plan.date} busy={busy} headingRef={headingRef} />}
 
-      <PoolList
-        pool={plan.pool}
-        today={plan.date}
-        explanation={plan.explanation}
-        allDone={allDone}
-        busy={busy}
-        acting={acting}
-        onAction={onAction}
-      />
+      {view !== "before" && (
+        <PoolList
+          pool={plan.pool}
+          today={plan.date}
+          explanation={plan.explanation}
+          allDone={allDone}
+          busy={busy}
+          acting={acting}
+          onAction={onAction}
+        />
+      )}
     </div>
   );
 }

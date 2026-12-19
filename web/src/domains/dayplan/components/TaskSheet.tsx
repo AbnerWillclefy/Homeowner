@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, CircleCheck, Pencil, Sparkles } from "lucide-react";
-import { Banner, Button, Card, CardLabel, DescriptionList, Menu, Sheet, type DescriptionListItem, type MenuItem } from "@homeowner/bedrock";
+import { Banner, Button, Card, DescriptionList, Menu, Sheet, type DescriptionListItem, type MenuItem } from "@homeowner/bedrock";
 import { ChoreIcon, Effort, type EffortProps } from "@homeowner/bedrock/home";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
@@ -16,21 +16,20 @@ import { planActions, type TaskAction, type TaskActions, type TaskRole } from ".
 import { recordFailureKey } from "../logic/failureMessages";
 import { EXPLANATION_SOURCES } from "../logic/explanationSource";
 import { lastDoneText } from "../logic/lastDone";
+import { RESCUE_DAY } from "../logic/reasons";
 import { initialPicks, stillNeeded } from "../logic/markDone";
 import { useRecordCompletion } from "../hooks/useRecordCompletion";
 import { ResidentChecklist } from "../../residents/components/ResidentChecklist";
 import { ResidentsError } from "../../residents/components/ResidentsError";
 
-// What the Task's state says in the subtitle: yours Proposed or Committed, another Resident's, or still in the pool.
+// What the Task's state says in the subtitle: proposed to you, another Resident's, or still in the pool.
 const STATE_KEYS = {
   mine: "dayplan.task.sheet.state.proposed",
-  committed: "dayplan.task.sheet.state.committed",
   other: "dayplan.task.sheet.state.other",
   pool: "dayplan.task.sheet.state.pool",
 } as const satisfies Record<string, MessageKey>;
 
 const ACTION_LABEL = {
-  accept: "dayplan.action.accept",
   refuse: "dayplan.action.refuse",
   take: "dayplan.action.take",
   done: "dayplan.action.done",
@@ -56,6 +55,7 @@ export function TaskSheet({
   today,
   due,
   reason,
+  lateAgo,
   explanation,
   effort,
   actions,
@@ -73,8 +73,10 @@ export function TaskSheet({
   today: string;
   /** "Para hoje" and the like, worded by the card. */
   due: string;
-  /** The one-line why in full; null before the day is planned. */
+  /** The why in full; null before the day is planned. */
   reason: string | null;
+  /** "atrasada há 12 dias", for a Task that waited long: it takes the place of the state in the subtitle. */
+  lateAgo?: string | null;
   explanation?: Explanation;
   effort: EffortProps;
   /** What `actionsFor` gives this Task: the footer buttons and the menu's one-step actions. */
@@ -180,7 +182,7 @@ export function TaskSheet({
       key={action}
       size="lg"
       variant={action === "refuse" ? "secondary" : "primary"}
-      icon={action === "accept" || action === "done" ? Check : undefined}
+      icon={action === "done" ? Check : undefined}
       disabled={busy}
       className="flex-1"
       onClick={() => run(action)}
@@ -191,13 +193,14 @@ export function TaskSheet({
 
   const who = step === "who";
   // The artboard leaves another Resident's Task a footer with nothing in it until something is recorded: the room stays, with the banner in it later.
-  const bodyPad = outcome ? "pb-1" : role === "other" ? "pb-10" : "pb-4";
+  // The rescue artboard ends its facts 8px closer to the buttons than the others do.
+  const bodyPad = outcome ? "pb-1" : role === "other" ? "pb-6" : lateAgo ? "pb-2" : "pb-4";
   // "com a Ana": who has it, when they can be named; a Resident who left the Home leaves the generic "de outro morador".
   const heldBy = holders.flatMap((id) => residents.byResidentId(id)?.name ?? []);
   const state =
     role === "other" && heldBy.length > 0
       ? t("dayplan.task.sheet.state.with", { names: list.format(heldBy) })
-      : t(STATE_KEYS[role === "mine" && task.committed ? "committed" : role]);
+      : t(STATE_KEYS[role]);
   const banner = outcome && (
     <Banner tone={outcome.tone}>{outcome.message}</Banner>
   );
@@ -207,7 +210,7 @@ export function TaskSheet({
       open
       onOpenChange={(open) => !open && onClose()}
       title={who ? t("dayplan.markDone.who") : task.choreName}
-      subtitle={who ? task.choreName : `${labelText(t, categoryLabel(category.id))} · ${state}`}
+      subtitle={who ? task.choreName : `${labelText(t, categoryLabel(category.id))} · ${lateAgo ?? state}`}
       closeLabel={t("dayplan.task.sheet.close")}
       returnFocusRef={returnFocusRef}
       leading={
@@ -259,14 +262,16 @@ export function TaskSheet({
         {/* Another Resident's Task has no why of yours to tell: its artboard goes straight to the facts. */}
         {role !== "other" && (
           <Card variant="compact" className="gap-2">
-            <CardLabel className="flex items-center gap-2">
+            {/* The rescue artboard sets its label at 16px of line; the others at 20px. */}
+            <div className={`flex items-center gap-2 text-text-muted ${lateAgo ? "caption font-medium" : "card-label"}`}>
               <Sparkles className="size-4" aria-hidden />
               {t(role === "mine" ? "dayplan.task.sheet.why" : "dayplan.task.sheet.why.other")}
-            </CardLabel>
+            </div>
             {reason && <p className="body my-0">{reason}</p>}
             {explanation && source && (
               <>
-                <p className="body my-0 text-text-muted">{explanation.detail[locale]}</p>
+                {/* A rescue Task is told by its own sentence: the day's detail (a light day) would contradict it. */}
+                {task.reason !== RESCUE_DAY && <p className="body my-0 text-text-muted">{explanation.detail[locale]}</p>}
                 <span className="caption text-text-muted">{t(source.labelKey)}</span>
               </>
             )}

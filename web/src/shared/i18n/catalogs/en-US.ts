@@ -224,7 +224,8 @@ export const enUS = {
   "profile.photo.removeError": "The photo was not removed. Try again.",
   "profile.photo.notSignedIn": "You are not signed in any more. Sign in again to change your photo.",
   "profile.baseline.heading": "Baseline",
-  "profile.baseline.hint": "How much you usually get done each day. Your Check-in adjusts only that day.",
+  "profile.baseline.hint":
+    "How much you usually get done each day. The plan proposes up to that.",
   "profile.baseline.level.low": "Low",
   "profile.baseline.level.normal": "Normal",
   "profile.baseline.level.high": "High",
@@ -234,7 +235,8 @@ export const enUS = {
   "profile.preference.neutral": "Neutral",
   "profile.preference.dislike": "Dislike",
   "profile.restrictions.heading": "Restrictions",
-  "profile.restrictions.hint": "The plan never gives you a Chore that needs this. For one day only, use the Check-in.",
+  "profile.restrictions.hint":
+    "The plan never gives you a Chore that needs this.",
   "profile.restriction.added": "Restriction added. Responsibilities it removed do not come back.",
   "me.group.plan": "How the plan knows you",
   "me.group.app": "App",
@@ -424,14 +426,18 @@ export const enUS = {
     "Something went wrong loading today's plan. Try again in a moment.",
   "dayplan.notSignedIn": "Your sign-in has ended. Sign in again to continue.",
   "dayplan.retry": "Try again",
-  "dayplan.notPlanned": "Today's plan is made at {time}.",
   "dayplan.rejected":
     "Today's plan could not be used, so no Tasks were given today.",
-  "dayplan.mine.empty": "Nothing for you today. Enjoy the day.",
-  "dayplan.mine.empty.noBaseline":
-    "No Baseline for today, so no Tasks for you.",
-  "dayplan.mine.empty.noBaseline.link": "Set your Baseline",
   "dayplan.mine.heading": "Your Tasks",
+  "dayplan.empty.rest.title": "Today is a rest day",
+  "dayplan.empty.rest.text":
+    "Your Baseline for today is zero, so nothing was proposed. Resting counts too.",
+  "dayplan.empty.nothing.title": "Nothing for you today",
+  "dayplan.empty.nothing.text":
+    "Nothing is due today, or nothing fit your Energy. If you have some left, see what is still to do.",
+  "dayplan.empty.before.title": "Today's plan is not out yet",
+  "dayplan.empty.before.text":
+    "It comes out at {time}. After that, the Tasks show up here.",
   "dayplan.others.heading": "From others",
   "dayplan.others.progress": {
     one: "{name} · {done} of {total} done",
@@ -439,8 +445,7 @@ export const enUS = {
   },
   "dayplan.others.progress.all": { one: "{done} of {total} done", other: "{done} of {total} done" },
   "dayplan.others.row.done": "{category} · {name} · done {time}",
-  "dayplan.others.row.committed": "{category} · {name} · taken",
-  "dayplan.others.row.proposed": "{category} · {name} · proposed",
+  "dayplan.others.row.proposed": "{category} · {name} · for today",
   "dayplan.others.someone": "A housemate",
   "dayplan.summary.source.llm": "Written by the assistant",
   "dayplan.summary.source.template": "Standard summary of today's reasons",
@@ -454,6 +459,18 @@ export const enUS = {
   "dayplan.task.due": "Due {date}",
   "dayplan.task.dueToday": "Due today",
   "dayplan.task.duePast": "Was due {date}",
+  "dayplan.task.dueAgo": {
+    one: "{count} day ago",
+    other: "{count} days ago",
+  },
+  "dayplan.task.late": {
+    one: "{count} day overdue",
+    other: "{count} days overdue",
+  },
+  "dayplan.pool.late": {
+    one: "{count} day overdue",
+    other: "{count} days overdue",
+  },
   "dayplan.assigned.reason.deadline_today": "It is due today.",
   "dayplan.assigned.reason.importance": "It matters most.",
   "dayplan.assigned.reason.lateness": "It has waited the longest.",
@@ -469,9 +486,8 @@ export const enUS = {
     "Its Effort is not valid, so it was left out. Edit the Chore to fix it.",
   "dayplan.pool.reason.added_after_plan":
     "It was added after today's plan was made.",
-  "dayplan.mine.empty.drained":
-    "You checked in as Drained, so no Tasks today. Rest up.",
   "dayplan.pool.reason.refused": "It was refused, so it is back in the pool.",
+  "dayplan.pool.reason.awaiting_rescue": "Waits for a better day",
   "dayplan.pool.reason.waiting_for_responsible": "Waiting for {name}.",
   "dayplan.pool.reason.waiting_for_responsible.you": "Waiting for you.",
   "dayplan.pool.reason.waiting_for_responsible.unknown": "Waiting for the responsible person.",
@@ -480,24 +496,20 @@ export const enUS = {
   "dayplan.assigned.reason.spared_dislike": "Spared a Chore you dislike.",
   "dayplan.assigned.reason.turn_taking": "It is your turn.",
   "dayplan.assigned.reason.swapped": "It came from a Swap.",
-  "dayplan.action.accept": "Accept",
-  "dayplan.action.accept.named": "Accept {task}",
-  "dayplan.action.acceptAll": {
-    one: "Accept {count} Task",
-    other: "Accept all {count} Tasks",
+  "dayplan.assigned.reason.rescue_day": "Today it comes alone. You decide.",
+  "dayplan.assigned.reason.rescue_day.full": {
+    one: "It has waited {count} day, so today it comes alone, even above your Energy. You decide: you can decline it.",
+    other: "It has waited {count} days, so today it comes alone, even above your Energy. You decide: you can decline it.",
   },
-  "dayplan.action.acceptAll.short": "Accept all",
   "dayplan.action.refuse": "Refuse",
   "dayplan.action.refuse.named": "Refuse {task}",
   "dayplan.action.take": "Take",
   "dayplan.action.take.named": "Take {task}",
   "dayplan.action.done": "Done",
   "dayplan.action.done.named": "Done with {task}",
-  "dayplan.task.committed": "Committed",
   "dayplan.task.menu": "More actions, {task}",
   "dayplan.task.sheet.close": "Close",
   "dayplan.task.sheet.state.proposed": "proposed for you",
-  "dayplan.task.sheet.state.committed": "taken by you",
   "dayplan.task.sheet.state.other": "another Resident's",
   "dayplan.task.sheet.state.with": "with {names}",
   "dayplan.task.sheet.state.pool": "still to do",
@@ -532,8 +544,6 @@ export const enUS = {
   "dayplan.conflict.already_done":
     "That Task was already done. It is in Done today now.",
   "dayplan.conflict.not_proposed":
-    "That Task changed since you looked. Your list is up to date.",
-  "dayplan.conflict.already_committed":
     "That Task changed since you looked. Your list is up to date.",
   "dayplan.conflict.not_in_pool":
     "Someone else already has that Task. Your list is up to date.",
@@ -586,10 +596,6 @@ export const enUS = {
     other: "Streak: {count} days",
   },
   "streak.button.zero": "Streak: 0 days",
-  "streak.button.paused": {
-    one: "Streak paused: {count} day",
-    other: "Streak paused: {count} days",
-  },
   "streak.dialog.title": "Your Streak",
   "streak.value": {
     one: "{count} day",
@@ -607,65 +613,26 @@ export const enUS = {
     other: "Last 7 days: {count} with a Completion, today still open",
   },
   "streak.rule.grow": "Finishing one Task in a day grows it.",
-  "streak.rule.pause": "A day with nothing taken on, or a Drained day, pauses it.",
-  "streak.rule.break": "Taking on Tasks and finishing none breaks it.",
+  "streak.rule.pause": "A day with no Tasks, or a rest day, pauses it.",
   "streak.rule.refuse": "Refusing or ignoring a proposed Task never breaks it.",
   "streak.close": "Close",
   "streak.empty": "Finish a Task to start one",
   "streak.todayCounts": "Today counts",
 
-  // Check-in
-  "checkin.heading": "Today's Check-in",
-  "checkin.load.offline":
-    "Your Check-in could not be loaded because Homeowner cannot reach the service. Check your connection and try again.",
-  "checkin.load.error":
-    "Something went wrong loading your Check-in. Try again in a moment.",
-  "checkin.notSignedIn": "Your sign-in has ended. Sign in again to continue.",
-  "checkin.level.legend": "How is your Energy today?",
-  "checkin.level.drained": "Drained",
-  "checkin.level.drained.hint": "No Tasks today. The Streak pauses.",
-  "checkin.level.low": "Low",
-  "checkin.level.low.hint": "Half your Baseline",
-  "checkin.level.normal": "Normal",
-  "checkin.level.normal.hint": "Your Baseline",
-  "checkin.level.energized": "Energized",
-  "checkin.level.energized.hint": "A bit more than normal",
-  "checkin.level.required": "Choose how your Energy is today, then save.",
-  "checkin.restrictions.legend": "Only today, avoid",
-  "checkin.submit": "Save Check-in",
-  "checkin.subtitle": "Changes only today's plan.",
-  "checkin.restrictions.hint": "For good? Use Restrictions, on the Me tab.",
-  "checkin.close": "Close",
-  "checkin.saved": "Check-in saved",
-  "checkin.save.offline":
-    "Your Check-in was not saved because Homeowner cannot reach the service. Check your connection and try again.",
-  "checkin.save.error":
-    "Something went wrong saving your Check-in. Try again in a moment.",
-  "checkin.save.invalid":
-    "Homeowner did not accept that Check-in. Choose again and try once more.",
   // Today's hero card
   "today.hero.label": "Your day",
   "today.hero.progress": { one: "{done} of {total} done", other: "{done} of {total} done" },
-  "today.hero.question": "How is your Energy today?",
-  "today.hero.plan.drained": "The {time} plan, made for a rest day.",
-  "today.hero.plan.low": "The {time} plan, made for low Energy.",
-  "today.hero.plan.normal": "The {time} plan, made for normal Energy.",
-  "today.hero.plan.energized": "The {time} plan, made for high Energy.",
+  "today.hero.before": "Plan at {time}",
+  "today.hero.rest": "Rest day",
+  "today.hero.nothing": "Nothing proposed",
+  "today.hero.line.plan": "The {time} plan, up to the limit of your Energy.",
+  "today.hero.line.rescue": "Today is a rescue day: one Task only.",
+  "today.hero.line.rest": "No Tasks for you today.",
+  "today.hero.line.nothing": "The {time} plan proposed nothing.",
+  "today.hero.line.before": "Until then, the day is free.",
   "today.hero.streakGrew": { one: "Your Streak went up to {count} day.", other: "Your Streak went up to {count} days." },
-  "today.greeting.morning": "Good morning, {name}",
-  "today.greeting.afternoon": "Good afternoon, {name}",
-  "today.greeting.evening": "Good evening, {name}",
-  "today.meanwhile.heading": "Meanwhile",
-  "today.meanwhile.checkedIn": "{name} has checked in",
-  "today.meanwhile.tasks": { one: "{count} Task for today", other: "{count} Tasks for today" },
   "today.offline.banner": "No connection. Showing the {time} plan.",
   "today.offline.actions": "No connection, the actions return when the internet does.",
-  "today.hero.hint": "Your {time} plan adjusts to your answer.",
-  "today.hero.restrictions": "Any Restriction just for today?",
-  "today.hero.energy": "Energy: {level}. Change",
-  "today.hero.energy.offline": "Energy: {level}",
-  "today.hero.unavailable": "Energy unavailable.",
-  "today.hero.retry": "Try again",
 
   // Sign up
   "signUp.heading": "Let's share the house",
@@ -776,7 +743,8 @@ export const enUS = {
   "invite.signedOut.heading": "You were invited to a Home",
   "invite.signedOut.label": "Invite",
   "invite.signedOut.title": "To live in a Home",
-  "invite.signedOut.explain": "There, chores are shared by each person's energy. You only take on what you accept.",
+  "invite.signedOut.explain":
+    "There, chores are shared by each person's energy. You can decline what does not fit.",
   "invite.signedOut.next": "The Invite is kept while you create your account.",
   "invite.signedOut.haveLogin": "I already have a login",
   "invite.signedOut.create": "Create account and join the Home",
@@ -988,7 +956,7 @@ export const enUS = {
     "Your sign-in has ended. Sign in again to carry on.",
   "onboarding.reminders.heading": "A reminder in the morning?",
   "onboarding.reminders.intro":
-    "A nudge on this device when your Check-in is due. The app also asks for it whenever you open it, so reminders are optional.",
+    "A nudge on this device when the Day Plan is ready. Reminders are optional.",
   "onboarding.reminders.needsInstall":
     "Open Homeowner from its Home Screen icon to turn on reminders, or skip this step.",
   "onboarding.reminders.unsupported": "This browser cannot show reminders.",
@@ -1010,7 +978,8 @@ export const enUS = {
   "onboarding.home.link.placeholder": "Paste the link here",
   "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",
   "onboarding.home.link.invalid": "This is not an Invite link.",
-  "onboarding.baseline.subtitle": "On an ordinary day. On hard days, the Check-in adjusts it.",
+  "onboarding.baseline.subtitle":
+    "On an ordinary day. The plan proposes up to that.",
   "onboarding.baseline.choice": "Baseline",
   "onboarding.baseline.hint.low": "A few light Tasks",
   "onboarding.baseline.hint.normal": "Some Tasks, light and medium",
@@ -1075,7 +1044,6 @@ export const enUS = {
   "voice.result.refused": "refused",
   "voice.verb.create": "Create Chore",
   "voice.verb.edit": "Change Chore",
-  "voice.verb.accept": "Accept",
   "voice.verb.take": "Take",
   "voice.verb.refuse": "Refuse",
   "voice.verb.record": "Complete",

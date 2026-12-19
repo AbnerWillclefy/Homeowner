@@ -35,8 +35,7 @@ const COPY = {
     days: ["qua", "qui", "sex", "sáb", "dom", "seg", "hoje"],
     rules: [
       "Concluir uma tarefa no dia aumenta a sequência.",
-      "Um dia sem tarefas assumidas, ou esgotado, pausa a sequência.",
-      "Assumir tarefas e não concluir nenhuma quebra a sequência.",
+      "Um dia sem tarefas, ou de descanso, pausa a sequência.",
       "Recusar ou ignorar uma tarefa proposta nunca quebra a sequência.",
     ],
   },
@@ -51,8 +50,7 @@ const COPY = {
     days: ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "today"],
     rules: [
       "Finishing one Task in a day grows it.",
-      "A day with nothing taken on, or a Drained day, pauses it.",
-      "Taking on Tasks and finishing none breaks it.",
+      "A day with no Tasks, or a rest day, pauses it.",
       "Refusing or ignoring a proposed Task never breaks it.",
     ],
   },
@@ -96,10 +94,10 @@ describe.each(["pt-BR", "en-US"] as const)("StreakDialog in %s", (locale) => {
     expect(render({ current: 6, todayGrew: false }, locale)).not.toContain('role="group"');
   });
 
-  it("lists the four rules in order as a real list", () => {
+  it("lists the three rules in order as a real list", () => {
     const html = render({ current: 3, todayGrew: false }, locale);
     expect(html).toMatch(/<ul /);
-    expect(html.match(/<li[ >]/g)).toHaveLength(4);
+    expect(html.match(/<li[ >]/g)).toHaveLength(3);
     const positions = c.rules.map((rule) => html.indexOf(rule));
     for (const position of positions) expect(position).toBeGreaterThan(-1);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);

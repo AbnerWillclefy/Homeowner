@@ -15,7 +15,7 @@ import { shell } from "../pages/shell";
 import { tabs } from "../pages/tabs";
 
 // What this covers (ADR 0016): launching on Today with a stored session asks the API once, `GET /boot`, for the
-// Day Plan, Check-in, Streak, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
+// Day Plan, Streak, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
 // answers from it. A boot that fails, or a section that fails, falls back to that read's own endpoint. Other paths
 // start none of it, and a person still in onboarding sees no error from the reads that answer "none".
 
@@ -27,7 +27,7 @@ const PROFILE: WalkInput = {
   home: { name: "Nosso lar", allocationTime: "07:30" },
 };
 
-const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/check-in", "/home/streak", "/home/residents", "/demands"];
+const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/streak", "/home/residents", "/demands"];
 
 const ALL_READS = ["/me", "/home", ...TODAY_READS];
 
@@ -93,13 +93,11 @@ test.describe("signed in with a Home", () => {
 
     await expect(tabs.chores.heading(page)).toBeVisible();
     await expect(tabs.chores.chore(page, "Wash the dishes")).toBeVisible();
-    // The Shell reads the Residents, the Streak, the Check-in and the Day Plan on every tab once the Home answers
-    // (the Check-in's dialog and Today's tools need them), but the launch wave is Today's only (ADR 0016). Each is
-    // asked once, not twice. The hero card is on Today only.
-    await expect(page.getByRole("button", { name: /check-in|check in/i })).toHaveCount(0);
-    for (const path of ["/home/day-plan", "/home/check-in", "/home/streak"]) {
-      await expect.poll(() => count(fakeApi, path), { message: path }).toBe(1);
-    }
+    // The Shell reads the Residents and the Streak on every tab once the Home answers (Today's tools need them), but
+    // the launch wave is Today's only (ADR 0016): the Streak is asked once, not twice, and the Day Plan, which only
+    // Today shows, is not asked at all.
+    await expect.poll(() => count(fakeApi, "/home/streak"), { message: "/home/streak" }).toBe(1);
+    expect(count(fakeApi, "/home/day-plan")).toBe(0);
   });
 });
 
@@ -136,7 +134,7 @@ test.describe("still in onboarding", () => {
 
     // The cached "none" answers did not outlive the new Home: the boot's sections were used up, so Today read them
     // from their own endpoints and shows them.
-    for (const path of ["/home/day-plan", "/home/check-in", "/home/streak"]) {
+    for (const path of ["/home/day-plan", "/home/streak"]) {
       expect(count(fakeApi, path), path).toBe(1);
     }
     await expect(tabs.today.mine(page)).toBeVisible();

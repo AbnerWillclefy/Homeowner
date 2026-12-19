@@ -255,8 +255,8 @@ test("an open pick has no remove button, and speaking again is the way out", asy
 });
 
 test("one failed action does not stop the others and its reason is shown", async ({ page, baseURL, fakeApi }) => {
-  fakeApi.override("POST /home/tasks/{id}/accept", (request, state) =>
-    request.params.id === "task-b" ? json(409, { error: "already_committed" }) : json(200, state.dayPlan),
+  fakeApi.override("POST /home/tasks/{id}/take", (request, state) =>
+    request.params.id === "task-b" ? json(409, { error: "not_proposed" }) : json(200, state.dayPlan),
   );
   await fakeRecognition(page, "three tasks");
   await launchApp(page, baseURL!);
@@ -265,10 +265,10 @@ test("one failed action does not stop the others and its reason is shown", async
   await dialog.getByRole("button", { name: /^Apply now · 3$/ }).click();
   await expect(dialog.getByText(/ · done$/)).toHaveCount(2);
   await expect(dialog.getByRole("listitem").filter({ hasText: "Dishes" })).toContainText("Dishes · That Task changed since you looked.");
-  expect(fakeApi.requests.filter((r) => r.path.endsWith("/accept")).map((r) => r.path)).toEqual([
-    "/home/tasks/task-a/accept",
-    "/home/tasks/task-b/accept",
-    "/home/tasks/task-c/accept",
+  expect(fakeApi.requests.filter((r) => r.path.endsWith("/take")).map((r) => r.path)).toEqual([
+    "/home/tasks/task-a/take",
+    "/home/tasks/task-b/take",
+    "/home/tasks/task-c/take",
   ]);
 });
 
@@ -547,7 +547,7 @@ test.describe("apply timer (pt-BR)", () => {
   test.use({ locale: "pt-BR" });
 
   const sheet = (page: Page) => page.getByRole("dialog", { name: "Comando de voz" });
-  const completions = (fakeApi: { requests: { path: string }[] }) => fakeApi.requests.filter((r) => r.path.endsWith("/completions") || r.path.endsWith("/accept"));
+  const completions = (fakeApi: { requests: { path: string }[] }) => fakeApi.requests.filter((r) => r.path.endsWith("/completions") || r.path.endsWith("/take"));
 
   /** Opens the Sheet and freezes the page clock once the countdown shows, so `runFor` decides when it ends. */
   async function listen(page: Page, baseURL: string | undefined, ...spoken: string[]) {
@@ -570,7 +570,7 @@ test.describe("apply timer (pt-BR)", () => {
   });
 
   test("three actions apply after 5 seconds, announced once", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.override("POST /home/tasks/{id}/accept", (_, state) => json(200, state.dayPlan));
+    fakeApi.override("POST /home/tasks/{id}/take", (_, state) => json(200, state.dayPlan));
     await listen(page, baseURL, "three tasks");
     await expect(sheet(page).getByRole("status").filter({ hasText: "Aplica em 5 segundos" })).toHaveCount(1);
     await page.clock.runFor(3600);

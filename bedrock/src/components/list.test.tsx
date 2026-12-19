@@ -61,3 +61,14 @@ it("draws the badge after a title that truncates, and a node as the caption", ()
   expect(screen.getByText(longTitle).nextElementSibling?.textContent).toBe("Você");
   expect(screen.getByText("6 dias")).toBeTruthy();
 });
+
+it("below sits on its own line under the caption, and the row stays at least as tall", () => {
+  render(
+    <List>
+      <Row leading={<span>L</span>} title="Title" caption="Caption" below={<span>Aguarda dia melhor</span>} />
+    </List>,
+  );
+  const below = screen.getByText("Aguarda dia melhor");
+  expect(below.parentElement?.previousElementSibling?.textContent).toBe("Caption");
+  expect(screen.getByRole("listitem").className).toContain("min-h-16");
+});

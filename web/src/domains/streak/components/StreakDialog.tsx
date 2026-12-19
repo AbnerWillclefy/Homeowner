@@ -1,4 +1,4 @@
-import { Check, CircleX, Flame, Heart, Pause, type LucideIcon } from "lucide-react";
+import { Check, Flame, Heart, Pause, type LucideIcon } from "lucide-react";
 import { Badge } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import type { Streak } from "../api/api";
@@ -7,14 +7,13 @@ import { weekBadges, weekdayShort, weekSummary } from "../logic/streakWeek";
 const RULES = [
   { key: "streak.rule.grow", icon: Check, tile: "bg-brand-soft text-brand" },
   { key: "streak.rule.pause", icon: Pause, tile: "bg-surface-hover text-text-muted" },
-  { key: "streak.rule.break", icon: CircleX, tile: "bg-surface-hover text-text-muted" },
   { key: "streak.rule.refuse", icon: Heart, tile: "bg-surface-hover text-text-muted" },
 ] as const satisfies readonly { key: MessageKey; icon: LucideIcon; tile: string }[];
 
 /**
  * The body of the Streak Sheet: the flame tile with the current number, one line about today ("Hoje conta" when
  * today already grew it, the way to the next number when not, the empty line at 0), the last seven days when the
- * API gave them, and the four rules. Calm at every number (ADR 0003): a Streak of 0 is a quiet line, with no alarm
+ * API gave them, and the three rules. Calm at every number (ADR 0003): a Streak of 0 is a quiet line, with no alarm
  * colour, alert or nudge; the only danger mark is a broken day in the strip, which is history. Presentational,
  * so it renders to static markup in tests.
  */

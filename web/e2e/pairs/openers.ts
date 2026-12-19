@@ -229,11 +229,10 @@ const choreWrites = (page: Page, respond: (count: number) => { status: number; b
 const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "out_of_range" } } };
 
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
-  "check-in": opened,
-  // The Sheet is closed with its ✕, as its artboard's "Fechar" link does.
-  "check-in-later": async (page) => {
-    await dialog(page).getByRole("button", { name: ptBR["checkin.close"], exact: true }).click();
-    await dialog(page).waitFor({ state: "hidden" });
+  // "Pegar" of the pool's first row, then the Task shows among yours.
+  take: async (page) => {
+    await page.getByRole("button", { name: ptBR["dayplan.action.take"], exact: false }).first().click();
+    await page.getByRole("heading", { name: "Regar as plantas", level: 3 }).first().waitFor();
   },
   // The Task cards' name buttons are the h3's buttons; the first card is the first of your own Tasks.
   task: async (page) => {
@@ -305,8 +304,8 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     {
       kind: "choice",
       candidates: [
-        { kind: "accept", taskId: "task-hoje", choreName: "Limpar o banheiro", openedOn: TODAY_ISO },
-        { kind: "accept", taskId: "task-antes", choreName: "Limpar o banheiro", openedOn: "2030-01-13" },
+        { kind: "refuse", taskId: "task-hoje", choreName: "Limpar o banheiro", openedOn: TODAY_ISO },
+        { kind: "refuse", taskId: "task-antes", choreName: "Limpar o banheiro", openedOn: "2030-01-13" },
       ],
     },
   ]),

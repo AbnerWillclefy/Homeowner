@@ -20,7 +20,7 @@ export type VoiceAction =
   /** Several matches: the Resident picks one, which replaces this; until then it is never sent. */
   | { kind: "choice"; candidates: PlainAction[] };
 
-const TASK_KINDS = ["accept", "take", "refuse"] as const;
+const TASK_KINDS = ["take", "refuse"] as const;
 type TaskKind = (typeof TASK_KINDS)[number];
 
 const CHANGED_FIELDS = ["name", "category", "baseEffort", "importance", "intervalDays", "allowedWeekdays"] as const;
@@ -99,13 +99,14 @@ function parseAction(raw: unknown, allowChoice: boolean): VoiceAction | null {
   return null;
 }
 
-/** Strict: anything outside the closed set makes the whole answer an error, so nothing odd is ever applied. */
+/** Strict: anything outside the closed set makes the whole answer an error, so nothing odd is ever applied (but see "accept"). */
 /** @internal used only by tests or e2e/ */
 export function parseInterpretation(body: unknown): Interpretation | null {
   if (!isRecord(body) || !Array.isArray(body.actions) || typeof body.remaining !== "number") return null;
   const status = body.status;
   if (status !== "ok" && status !== "partial" && status !== "nothing_understood" && status !== "too_many") return null;
-  const actions = body.actions.map((a) => parseAction(a, true));
+  // An older server may still propose "accept", which the app no longer has: that one action is dropped, not the whole answer.
+  const actions = body.actions.filter((a) => !(isRecord(a) && a.kind === "accept")).map((a) => parseAction(a, true));
   if (actions.some((a) => a === null)) return null;
   const quotes = body.notUnderstood ?? [];
   if (!isList(quotes, "string")) return null;

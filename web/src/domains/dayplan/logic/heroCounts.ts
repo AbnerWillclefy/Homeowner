@@ -7,7 +7,7 @@ export interface HeroCounts {
 }
 
 /**
- * N is what the caller finished today and M is N plus the caller's open Tasks, accepted or still Proposed (both are on
+ * N is what the caller finished today and M is N plus the caller's open Tasks, proposed to them (they are on
  * their list). A Task shared with another Resident sits once in `mine`; other Residents' Tasks and the pool are not the
  * caller's. Before the plan exists (`planned: false`) there is no M.
  */

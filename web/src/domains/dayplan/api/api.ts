@@ -21,8 +21,6 @@ export interface PlanTask {
    * optional and a card without a known one renders neutral.
    */
   category?: string;
-  /** The Resident it is assigned to accepted it today. Absent from an older API. */
-  committed?: boolean;
   /**
    * The Chore has reached its Effort cap, so a two-person Task would be kinder. Absent from an older API,
    * which reads as false.
@@ -138,15 +136,13 @@ function parseTask(body: unknown): PlanTask | null {
     typeof baseEffort !== "number" ||
     typeof people !== "number" ||
     typeof importance !== "string" ||
-    !(reason === undefined || typeof reason === "string") ||
-    !(body.committed === undefined || typeof body.committed === "boolean")
+    !(reason === undefined || typeof reason === "string")
   ) {
     return null;
   }
   const task: PlanTask = { id, choreId, choreName, windowStart, windowEnd, currentEffort, baseEffort, people, importance };
   // Lenient on purpose: a missing or odd category must never turn the whole plan into an error.
   if (typeof body.category === "string") task.category = body.category;
-  if (typeof body.committed === "boolean") task.committed = body.committed;
   if (body.suggestTwoPerson === true) task.suggestTwoPerson = true;
   if (Array.isArray(body.with)) {
     const partners = body.with.filter((id): id is string => typeof id === "string");
@@ -289,10 +285,6 @@ const post = (path: string, { keepalive }: KeepAlive = {}) =>
   send(path, { method: "POST", ...(keepalive && { fetchOptions: { keepalive } }) });
 const taskPath = (id: string, action: string) => `/home/tasks/${encodeURIComponent(id)}/${action}`;
 
-/** Accepts one of the caller's Proposed Tasks: it becomes Committed. */
-export const acceptTask = (id: string) => post(taskPath(id, "accept"));
-/** Accepts every Proposed Task of the caller at once. */
-export const acceptAll = () => post("/home/day-plan/accept-all");
 /** Refuses one of the caller's Proposed Tasks: it goes back to the pool. */
 export const refuseTask = (id: string, options?: KeepAlive) => post(taskPath(id, "refuse"), options);
 /** Takes a Task from the pool. */

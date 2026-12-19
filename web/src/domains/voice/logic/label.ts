@@ -41,7 +41,6 @@ export interface Who {
 const VERB = {
   create_chore: "voice.verb.create",
   edit_chore: "voice.verb.edit",
-  accept: "voice.verb.accept",
   take: "voice.verb.take",
   refuse: "voice.verb.refuse",
   record: "voice.verb.record",

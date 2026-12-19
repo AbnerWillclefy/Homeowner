@@ -133,25 +133,25 @@ describe("confirm", () => {
 });
 
 describe("factsOf", () => {
-  const accept: PlainAction = { kind: "accept", taskId: "t1", choreName: "Laundry" };
+  const taking: PlainAction = { kind: "take", taskId: "t1", choreName: "Laundry" };
   const recorded: PlainAction = { kind: "record", choreId: "c", choreName: "Dishes", on: "2030-01-14", people: [["r1"]], heldBy: [], alreadyRecorded: true };
-  const choice: VoiceAction = { kind: "choice", candidates: [accept, accept] };
+  const choice: VoiceAction = { kind: "choice", candidates: [taking, taking] };
   const edit = { kind: "edit_chore", choreId: "c", choreName: "x", changed: ["name"], body: {} } as unknown as VoiceAction;
 
   it("leaves already recorded actions out of the count", () => {
-    expect(factsOf([accept, recorded], false, false, false).sendable).toBe(1);
+    expect(factsOf([taking, recorded], false, false, false).sendable).toBe(1);
     expect(factsOf([recorded], false, false, false).sendable).toBe(0);
   });
   it("sees a Chore edit, a pick, partial, the setting and missing names", () => {
     expect(factsOf([edit], false, false, false).chore).toBe(true);
     expect(factsOf([choice], false, false, false).pick).toBe(true);
-    expect(factsOf([accept], true, false, false).partial).toBe(true);
-    expect(factsOf([accept], false, true, false).setting).toBe(true);
-    expect(factsOf([accept], false, false, true).pick).toBe(true);
-    expect(factsOf([accept], false, false, false)).toEqual(facts());
+    expect(factsOf([taking], true, false, false).partial).toBe(true);
+    expect(factsOf([taking], false, true, false).setting).toBe(true);
+    expect(factsOf([taking], false, false, true).pick).toBe(true);
+    expect(factsOf([taking], false, false, false)).toEqual(facts());
   });
   it("needs names for a Completion or a pick only", () => {
-    expect(usesNames([accept])).toBe(false);
+    expect(usesNames([taking])).toBe(false);
     expect(usesNames([recorded])).toBe(true);
     expect(usesNames([choice])).toBe(true);
   });

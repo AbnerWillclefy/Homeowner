@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueWhen, formatDay, formatDayTitle, formatTime, readAtTime } from "./format";
+import { daysLate, dueWhen, formatDay, formatDayTitle, formatTime, readAtTime } from "./format";
 
 describe("formatDay", () => {
   it("writes a calendar date the way the locale does, whatever the device's time zone", () => {
@@ -34,6 +34,20 @@ describe("dueWhen", () => {
     expect(dueWhen("2026-10-11", "2026-10-12")).toBe("past");
     expect(dueWhen("2026-10-12", "2026-10-12")).toBe("today");
     expect(dueWhen("2026-10-13", "2026-10-12")).toBe("later");
+  });
+});
+
+describe("daysLate", () => {
+  it("counts the calendar days between a Task's last day and the plan's day, across a month and a year", () => {
+    expect(daysLate("2026-10-30", "2026-11-11")).toBe(12);
+    expect(daysLate("2025-12-25", "2026-01-05")).toBe(11);
+    expect(daysLate("2026-10-10", "2026-10-11")).toBe(1);
+  });
+
+  it("is 0 for today, for a later day and for text it cannot read", () => {
+    expect(daysLate("2026-10-11", "2026-10-11")).toBe(0);
+    expect(daysLate("2026-10-12", "2026-10-11")).toBe(0);
+    expect(daysLate("soon", "2026-10-11")).toBe(0);
   });
 });
 

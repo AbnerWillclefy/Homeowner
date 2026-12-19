@@ -110,18 +110,18 @@ describe("a record's words", () => {
 });
 
 describe("pickOption", () => {
-  const accept = (openedOn?: string): PlainAction => ({ kind: "accept", taskId: "t", choreName: "Limpar o banheiro", ...(openedOn && { openedOn }) });
+  const taking = (openedOn?: string): PlainAction => ({ kind: "take", taskId: "t", choreName: "Limpar o banheiro", ...(openedOn && { openedOn }) });
 
   it("tells two Tasks of the same Chore apart by the day each opened, with no hint", () => {
-    expect(pickOption(accept("2026-11-25"), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro · hoje", hint: null });
-    expect(pickOption(accept("2026-11-23"), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro · anteontem", hint: null });
-    expect(pickOption(accept("2026-11-25"), en, "en-US", who()).name).toBe("Limpar o banheiro · today");
-    expect(pickOption(accept("2026-11-23"), en, "en-US", who()).name).toBe("Limpar o banheiro · day before yesterday");
-    expect(pickOption(accept("2026-11-20"), pt, "pt-BR", who()).name).toBe("Limpar o banheiro · sexta-feira, 20 de novembro");
+    expect(pickOption(taking("2026-11-25"), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro · hoje", hint: null });
+    expect(pickOption(taking("2026-11-23"), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro · anteontem", hint: null });
+    expect(pickOption(taking("2026-11-25"), en, "en-US", who()).name).toBe("Limpar o banheiro · today");
+    expect(pickOption(taking("2026-11-23"), en, "en-US", who()).name).toBe("Limpar o banheiro · day before yesterday");
+    expect(pickOption(taking("2026-11-20"), pt, "pt-BR", who()).name).toBe("Limpar o banheiro · sexta-feira, 20 de novembro");
   });
 
   it("is the name alone for a Task with no day, and shows no verb", () => {
-    expect(pickOption(accept(), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro", hint: null });
+    expect(pickOption(taking(), pt, "pt-BR", who())).toEqual({ name: "Limpar o banheiro", hint: null });
   });
 
   it("shows when a Chore was last done as the hint", () => {

@@ -1,7 +1,6 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
 import type { FakeState } from "../mocks/api";
-import { uncheckedDay } from "../mocks/handlers/today";
 import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
 
@@ -31,30 +30,41 @@ const chore = ([id, name, category, effort, intervalDays, demands = [], responsi
   id, name, category, demands, baseEffort: effort, importance: "normal", people: 1, intervalDays, allowedWeekdays: [], buildsUp: false, responsibleResidentId: responsibleResidentId ?? null,
 });
 
-const task = (id: string, due: string, reason: string, committed = false, lastDone?: PlanTask["lastDone"]): PlanTask => {
+const task = (id: string, due: string, reason: string, lastDone?: PlanTask["lastDone"]): PlanTask => {
   const [, name, category, effort] = CHORES.find(([c]) => c === id)!;
-  return { id: `task-${id}`, choreId: id, choreName: name, windowStart: "2030-01-14", windowEnd: due, currentEffort: effort, baseEffort: effort, importance: "normal", people: 1, reason, category, committed, ...(lastDone && { lastDone }) };
+  return { id: `task-${id}`, choreId: id, choreName: name, windowStart: "2030-01-14", windowEnd: due, currentEffort: effort, baseEffort: effort, importance: "normal", people: 1, reason, category, ...(lastDone && { lastDone }) };
 };
 
-function plan(done: boolean): DayPlan {
+// Main.dc.html's rescue Task (12 days late) and the pool row that waits for a better day (15 days late). Neither Chore is in
+// the Home's 14, as the artboards' own; they exist only on the plan.
+const rescueTask = (): PlanTask => ({ id: "task-geladeira", choreId: "geladeira", choreName: "Limpar a geladeira", windowStart: "2029-12-30", windowEnd: "2030-01-03", currentEffort: 4, baseEffort: 4, importance: "essential", people: 1, reason: "rescue_day", category: "kitchen", lastDone: { date: "2030-01-14", residentIds: ["resident-2"] } });
+const freezerTask = (): PlanTask => ({ id: "task-freezer", choreId: "freezer", choreName: "Descongelar o freezer", windowStart: "2029-12-25", windowEnd: "2029-12-31", currentEffort: 3, baseEffort: 3, importance: "normal", people: 1, reason: "awaiting_rescue", category: "kitchen" });
+
+/** The days Main.dc.html's `view` shows besides the plan: each changes who is proposed what, not the household. */
+type Day = "plan" | "done" | "rescue" | "rest" | "empty" | "before";
+
+function plan(day: Day): DayPlan {
+  const done = day === "done";
+  const proposed = day === "plan" || day === "done";
   return {
     date: "2030-01-15",
     allocationTime: "07:00",
-    planned: true,
+    planned: day !== "before",
     rejected: false,
     allocator: "template",
-    energy: 4, // the "low" Check-in below, as ENERGY_OF_LEVEL in mocks/handlers/today.ts
-    mine: done ? [] : [task("louca", "2030-01-16", "fits_energy", false, { date: "2030-01-14", residentIds: ["resident-2"] }), task("lixo", "2030-01-16", "liked"), task("roupa", "2030-01-16", "deadline_today", true)],
+    energy: day === "rest" ? 0 : 4, // Low (4) of the Residente's Friday and Sunday
+    mine: day === "rescue" ? [rescueTask()] : proposed && !done ? [task("louca", "2030-01-16", "fits_energy", { date: "2030-01-14", residentIds: ["resident-2"] }), task("lixo", "2030-01-16", "liked"), task("roupa", "2030-01-16", "deadline_today")] : [],
     // TodayDone draws no "Dos outros": Ana's day is not on that artboard.
-    others: done ? [] : [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking", true)],
+    others: done || day === "before" ? [] : [{ residentId: "resident-2", tasks: [task("cama", "2030-01-16", "turn_taking")],
       // Ana's two Completions of today, as her Resident page lists them (8:40 and 9:15 in UTC-3).
       done: [
         { id: "task-aspirar", choreName: "Aspirar a sala", completedAt: "2030-01-15T11:40:00Z", category: "floors", with: [] },
         { id: "task-fogao", choreName: "Limpar o fogão", completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] },
       ],
     }],
-    pool: done ? [task("plantas", "2030-01-15", "no_energy_left")] : [task("plantas", "2030-01-15", "no_energy_left"), task("areia", "2030-01-16", "no_energy_left")],
-    doneToday: [
+    pool: day === "before" ? [] : done ? [task("plantas", "2030-01-15", "no_energy_left")] : [task("plantas", "2030-01-15", "no_energy_left"), task("areia", "2030-01-16", "no_energy_left"), freezerTask()],
+    // The rescue day and the empty ones draw no finished Task: the artboards' hero counts none.
+    doneToday: day !== "plan" && day !== "done" ? [] : [
       { id: "task-pia", choreName: "Limpar a pia do banheiro", completedAt: "2030-01-15T12:02:00Z", category: "bathroom", with: [] },
       // TodayDone.dc.html's times in UTC-3: 10:24, 13:10 and 19:45.
       ...(done ? ([["roupa", "13:24"], ["louca", "16:10"], ["lixo", "22:45"]] as const).map(([id, at]) => ({ id: `task-${id}`, choreName: CHORES.find(([c]) => c === id)![1], completedAt: `2030-01-15T${at}:00Z`, category: CHORES.find(([c]) => c === id)![2], with: [] })) : []),
@@ -70,7 +80,7 @@ function withOthersTask(state: FakeState, two: boolean): void {
   const dayPlan = state.dayPlan!;
   const louca = dayPlan.mine.find((t) => t.choreId === "louca")!;
   dayPlan.mine = dayPlan.mine.filter((t) => t !== louca);
-  const held = (partner: string) => ({ ...louca, committed: false, ...(two && { people: 2, with: [partner] }) });
+  const held = (partner: string) => ({ ...louca, ...(two && { people: 2, with: [partner] }) });
   dayPlan.others[0]!.tasks.unshift(held("resident-3"));
   if (two) {
     dayPlan.others.push({ residentId: "resident-3", tasks: [held("resident-2")], done: [] });
@@ -99,7 +109,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
       ],
     },
     {
-      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, checkedInToday: true, joinedAt: "2029-09-10",
+      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, joinedAt: "2029-09-10",
       completions: [
         { id: "c-fogao", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2030-01-15T12:15:00Z" },
         { id: "c-aspirar", choreName: "Aspirar a sala", category: "floors", completedAt: "2030-01-15T11:40:00Z" },
@@ -133,16 +143,17 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     louca.completedAt = "2030-01-15T12:15:00Z";
     louca.with = [{ id: "resident-1", name: "Abner" }];
   }
-  state.dayPlan = plan(data === "done");
+  state.dayPlan = plan(data === "done" || data === "rescue" || data === "rest" || data === "empty" || data === "before" ? data : "plan");
   if (data === "other-task" || data === "other-task-two") withOthersTask(state, data === "other-task-two");
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
+  // TaskSheet.dc.html's rescue view lists Demands too, so the Home has the Chore of the rescue Task.
+  if (data === "rescue") state.chores.push({ ...chore(["geladeira", "Limpar a geladeira", "kitchen", 4, 14]) });
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"
   state.streakTodayGrew = data === "done";
   // Sunday the 9th to today; Saturday the 12th was a paused day. Streak.dc.html's week.
   const week = ["grew", "grew", "grew", "paused", "grew", "grew", data === "done" ? "grew" : "open"] as const;
   state.streakWeek = week.map((s, i) => ({ date: `2030-01-${String(9 + i).padStart(2, "0")}`, state: s }));
   state.voiceRemaining = 4;
-  state.checkIn = data === "unchecked" ? uncheckedDay() : { date: "2030-01-15", checkedIn: true, level: "low", restrictions: [] };
   if (data === "onboarding") {
     // With `stored` the Home exists and that step is done; without it the Resident has no Home yet.
     if (!stored) state.home = null;

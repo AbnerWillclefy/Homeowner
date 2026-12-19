@@ -66,9 +66,9 @@ describe("notificationFromPush", () => {
   });
 
   describe.each(LOCALES)("a known kind in %s", (locale) => {
-    it.each(["checkin_reminder", "day_plan_ready"] as const)("shows the device-language text for %s", (kind) => {
-      const text = JSON.stringify({ kind, title: "Server title", body: "Server body", url: "/" });
-      expect(notificationFromPush(text, locale)).toEqual({ ...KIND_TEXT[kind][locale], url: "/" });
+    it("shows the device-language text for day_plan_ready", () => {
+      const text = JSON.stringify({ kind: "day_plan_ready", title: "Server title", body: "Server body", url: "/" });
+      expect(notificationFromPush(text, locale)).toEqual({ ...KIND_TEXT.day_plan_ready[locale], url: "/" });
     });
 
     it("still shows the kind text when the server sent no title", () => {
@@ -77,17 +77,25 @@ describe("notificationFromPush", () => {
     });
   });
 
-  it("words the two kinds differently per language", () => {
-    const reminder = JSON.stringify({ kind: "checkin_reminder", title: "x" });
-    expect(notificationFromPush(reminder, "pt-BR").title).not.toBe(notificationFromPush(reminder, "en-US").title);
-    expect(notificationFromPush(reminder, "en-US").title).not.toBe(
-      notificationFromPush(JSON.stringify({ kind: "day_plan_ready", title: "x" }), "en-US").title,
-    );
+  it("words the kind differently per language", () => {
+    const ready = JSON.stringify({ kind: "day_plan_ready", title: "x" });
+    expect(notificationFromPush(ready, "pt-BR").title).not.toBe(notificationFromPush(ready, "en-US").title);
   });
 
   it("keeps the same-origin rule for a known kind", () => {
-    const text = JSON.stringify({ kind: "checkin_reminder", url: "https://evil.example/" });
+    const text = JSON.stringify({ kind: "day_plan_ready", url: "https://evil.example/" });
     expect(notificationFromPush(text, "en-US").url).toBe("/");
+  });
+
+  // The server may still send the reminder until the backend drops it. It must show a notification, with the server's own words:
+  // iOS revokes a subscription whose pushes show none.
+  it.each(LOCALES)("shows the server's own title for the removed checkin_reminder kind in %s", (locale) => {
+    const sent = { kind: "checkin_reminder", title: "Hora do check-in", body: "Conte como você está.", url: "/" };
+    expect(notificationFromPush(JSON.stringify(sent), locale)).toEqual({ title: sent.title, body: sent.body, url: "/" });
+  });
+
+  it("falls back for the removed checkin_reminder kind without a title, never dropping the notification", () => {
+    expect(notificationFromPush(JSON.stringify({ kind: "checkin_reminder" }), "pt-BR")).toEqual({ ...FALLBACK["pt-BR"], url: "/" });
   });
 
   it.each([

@@ -10,14 +10,13 @@ const TODAY_KEYS = [
   ["me", "onboarding"],
   ["home"],
   ["home", "day-plan"],
-  ["home", "check-in"],
   ["home", "streak"],
   ["home", "residents"],
   ["demands"],
 ];
 
 describe("launchReads", () => {
-  it("starts the eight reads Today needs when launching on Today with a stored session", () => {
+  it("starts the seven reads Today needs when launching on Today with a stored session", () => {
     expect(keysOf("/", true)).toEqual(TODAY_KEYS);
   });
 

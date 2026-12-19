@@ -1,13 +1,12 @@
 import { test, expect } from "../fixtures";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
-import { uncheckedDay } from "../mocks/handlers/today";
 import { RESIDENT_EMAIL, signedInResident, withExplanation } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import type { FakeState } from "../mocks/api";
 import type { PlanTask } from "../../src/domains/dayplan/api/api";
 
-// The README screenshots: five screens per locale, a 390x844 phone in the default dark theme, sample data only.
+// The README screenshots: four screens per locale, a 390x844 phone in the default dark theme, sample data only.
 // Run with `npx playwright test -c playwright.readme.config.ts` after `npm run build:e2e`.
 
 const OUT = "../docs/screenshots";
@@ -28,7 +27,7 @@ const LOCALES = [
 ] as const;
 
 /** The sample Home, with a named Resident and the Chore names in the locale. */
-function sample(names: Record<string, string>, checkedIn: boolean): FakeState {
+function sample(names: Record<string, string>): FakeState {
   const state = withExplanation(signedInResident(), "llm");
   state.user = { ...state.user!, displayName: "Abner" };
   state.residents = state.residents?.map((r) => (r.you ? { ...r, name: "Abner" } : r));
@@ -42,7 +41,6 @@ function sample(names: Record<string, string>, checkedIn: boolean): FakeState {
   plan.mine = [as(dishes, "liked"), as(trash, "deadline_today", "2030-01-15")];
   plan.others = [{ residentId: "resident-2", tasks: [as(mop, "lateness")], done: [] }];
   plan.pool = [];
-  if (!checkedIn) state.checkIn = uncheckedDay();
   return state;
 }
 
@@ -57,8 +55,8 @@ for (const l of LOCALES) {
       await page.clock.setFixedTime(new Date("2030-01-15T10:30:00-03:00"));
     });
 
-    test.describe("checked in", () => {
-      test.use({ fakeState: sample(l.chores, true) });
+    test.describe("sample home", () => {
+      test.use({ fakeState: sample(l.chores) });
 
       test("today, chores, home, me", async ({ page, baseURL }) => {
         await launchApp(page, baseURL!);
@@ -73,19 +71,6 @@ for (const l of LOCALES) {
           await page.waitForLoadState("networkidle");
           await page.screenshot({ path: `${OUT}/${tab}-${l.file}.png` });
         }
-      });
-    });
-
-    test.describe("not checked in", () => {
-      test.use({ fakeState: sample(l.chores, false) });
-
-      test("check-in", async ({ page, baseURL }) => {
-        await launchApp(page, baseURL!);
-        await expect(page.getByRole("dialog")).toBeVisible();
-        await page.waitForLoadState("networkidle");
-        // The dialog focuses its title on open; drop the focus ring from the picture.
-        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-        await page.screenshot({ path: `${OUT}/checkin-${l.file}.png` });
       });
     });
   });

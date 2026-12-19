@@ -4,14 +4,12 @@ import type { ChoreWire } from "../../chores/api/api";
 const calls = vi.hoisted(() => ({
   createChore: vi.fn(),
   updateChore: vi.fn(),
-  acceptTask: vi.fn(),
   takeTask: vi.fn(),
   refuseTask: vi.fn(),
   recordCompletion: vi.fn(),
 }));
 vi.mock("../../chores/api/api", () => ({ createChore: calls.createChore, updateChore: calls.updateChore }));
 vi.mock("../../dayplan/api/api", () => ({
-  acceptTask: calls.acceptTask,
   takeTask: calls.takeTask,
   refuseTask: calls.refuseTask,
   recordCompletion: calls.recordCompletion,
@@ -50,7 +48,7 @@ describe("sendAction", () => {
     expect(calls.updateChore).toHaveBeenCalledWith("c1", body);
   });
 
-  it.each(["accept", "take", "refuse"] as const)("%s calls its own Task function with the id", async (kind) => {
+  it.each(["take", "refuse"] as const)("%s calls its own Task function with the id", async (kind) => {
     await sendAction({ kind, taskId: "t9", choreName: "x" }, KNOWN);
     expect(calls[`${kind}Task`]).toHaveBeenCalledWith("t9");
     for (const [name, fn] of Object.entries(calls)) if (name !== `${kind}Task`) expect(fn).not.toHaveBeenCalled();
