@@ -1,19 +1,18 @@
-import { CircleX, Pause, type LucideIcon } from "lucide-react";
+import { Pause, type LucideIcon } from "lucide-react";
 import type { StreakDay } from "../api/api";
 
 /** One badge of the week strip. The words (the weekday, or "hoje") always carry the meaning; the icon repeats it. */
 export interface WeekBadge {
   date: string;
   state: StreakDay["state"];
-  tone: "positive" | "neutral" | "danger" | "brand";
+  tone: "positive" | "neutral" | "brand";
   icon?: LucideIcon;
 }
 
-// Broken days are history, the strip's only danger mark (ADR 0003). A day that is still open is today.
+// The strip has no danger mark: a Streak never breaks (ADR 0003). A day that is still open is today.
 const BADGES = {
   grew: { tone: "positive" },
   paused: { tone: "neutral", icon: Pause },
-  broken: { tone: "danger", icon: CircleX },
   open: { tone: "brand" },
 } as const satisfies Record<StreakDay["state"], Pick<WeekBadge, "tone" | "icon">>;
 
