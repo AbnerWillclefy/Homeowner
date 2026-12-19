@@ -2,13 +2,10 @@ package admin_test
 
 import (
 	"context"
-	"errors"
 	"testing"
-	"time"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/admin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
@@ -88,15 +85,11 @@ func TestOverviewCountsEveryEventOnItsOwnDay(t *testing.T) {
 	apitest.MustAct(t, b, "take", other)                                      // 1 take
 	apitest.MustAct(t, a, "complete", apitest.MineOf(t, a)[0]["id"].(string)) // 1 completion
 
-	// Home 2: the checker rejects the stub's plan. Home 3: the LLM fails, so
-	// the baseline plans with a fallback reason.
+	// Home 2: the checker rejects the stub's plan. Home 3: the baseline plans.
 	app.UseAllocator(overEnergy{})
 	soloHome(t, app, "d@example.com", 0)
 	app.RunAllocation(t)
 	app.UseAllocator(allocation.Baseline{})
-	fake := llmalloc.NewFakeClient()
-	fake.Fail(errors.New("503 overloaded"))
-	app.UseLLM(llmalloc.New(fake), 3, time.Second)
 	soloHome(t, app, "e@example.com", 4)
 	app.RunAllocation(t)
 
@@ -113,7 +106,7 @@ func TestOverviewCountsEveryEventOnItsOwnDay(t *testing.T) {
 
 	want := map[string]admin.DayCounts{
 		"2026-03-01": {Pushes: admin.Pushes{Unknown: 1}},
-		"2026-03-02": {Runs: 3, Rejected: 1, Fallbacks: 1, Completions: 1, Refuses: 1, Takes: 1,
+		"2026-03-02": {Runs: 3, Rejected: 1, Completions: 1, Refuses: 1, Takes: 1,
 			Pushes: admin.Pushes{Delivered: 1, Failed: 1, Gone: 1}},
 		"2026-03-03": {Checkins: 1},
 	}

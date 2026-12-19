@@ -47,51 +47,14 @@ func (s *Store) Worth(ctx context.Context, cur, prev []string, now time.Time) (W
 
 	err := readOnly(ctx, s.db, func(tx pgx.Tx) error {
 		err := scanDays(ctx, tx, "outcome", worthOutcomeSQL,
-			[]any{from, to, allocatorLLM, outcomePlanned, reasonTaken, reasonRefused},
+			[]any{from, to, outcomePlanned, reasonTaken, reasonRefused},
 			func(rows pgx.Rows) error {
 				var date string
-				var isLLM bool
 				var a ArmOutcome
-				if err := rows.Scan(&date, &isLLM, &a.Proposed, &a.Completed, &a.Refused); err != nil {
+				if err := rows.Scan(&date, &a.Proposed, &a.Completed, &a.Refused); err != nil {
 					return err
 				}
-				if isLLM {
-					day(date).Outcome.LLM = a
-				} else {
-					day(date).Outcome.Baseline = a
-				}
-				return nil
-			})
-		if err != nil {
-			return err
-		}
-
-		err = scanDays(ctx, tx, "runs", worthRunsSQL, []any{from, to, allocatorLLM},
-			func(rows pgx.Rows) error {
-				var date string
-				var r WorthReliability
-				if err := rows.Scan(&date, &r.RunsLLM, &r.RunsFallback, &r.RunsLLMNotAsked); err != nil {
-					return err
-				}
-				c := day(date)
-				c.Reliability.RunsLLM, c.Reliability.RunsFallback, c.Reliability.RunsLLMNotAsked =
-					r.RunsLLM, r.RunsFallback, r.RunsLLMNotAsked
-				return nil
-			})
-		if err != nil {
-			return err
-		}
-
-		err = scanDays(ctx, tx, "calls", worthCallsSQL, []any{from, to, serviceAllocator},
-			func(rows pgx.Rows) error {
-				var date string
-				var calls, rejected int
-				var cost WorthCost
-				if err := rows.Scan(&date, &calls, &rejected, &cost.AllocatorCostMicros, &cost.UncostedCalls); err != nil {
-					return err
-				}
-				c := day(date)
-				c.Reliability.AllocatorCalls, c.Reliability.RefereeRejected, c.Cost = calls, rejected, cost
+				day(date).Outcome = a
 				return nil
 			})
 		if err != nil {
@@ -151,15 +114,7 @@ func scanDays(ctx context.Context, tx pgx.Tx, name, sql string, args []any, row 
 
 // add returns the sum of two sets of counts.
 func (a WorthCounts) add(b WorthCounts) WorthCounts {
-	a.Outcome.LLM = a.Outcome.LLM.add(b.Outcome.LLM)
-	a.Outcome.Baseline = a.Outcome.Baseline.add(b.Outcome.Baseline)
-	a.Reliability.RunsLLM += b.Reliability.RunsLLM
-	a.Reliability.RunsFallback += b.Reliability.RunsFallback
-	a.Reliability.RunsLLMNotAsked += b.Reliability.RunsLLMNotAsked
-	a.Reliability.AllocatorCalls += b.Reliability.AllocatorCalls
-	a.Reliability.RefereeRejected += b.Reliability.RefereeRejected
-	a.Cost.AllocatorCostMicros += b.Cost.AllocatorCostMicros
-	a.Cost.UncostedCalls += b.Cost.UncostedCalls
+	a.Outcome = a.Outcome.add(b.Outcome)
 	a.Explanations.LLM += b.Explanations.LLM
 	a.Explanations.Template += b.Explanations.Template
 	return a
@@ -169,10 +124,9 @@ func (a ArmOutcome) add(b ArmOutcome) ArmOutcome {
 	return ArmOutcome{Proposed: a.Proposed + b.Proposed, Completed: a.Completed + b.Completed, Refused: a.Refused + b.Refused}
 }
 
-// worthOutcomeSQL: per (plan date, is_llm) of the planned runs, the Tasks the
-// plan proposed and how they ended. $3 is the LLM allocator's name, $4 the
-// planned outcome, $5 the taken assignment reason and $6 the refused pool
-// reason.
+// worthOutcomeSQL: per plan date of the planned runs, the Tasks the plan
+// proposed and how they ended. $3 is the planned outcome, $4 the taken
+// assignment reason and $5 the refused pool reason.
 //
 // A proposed Task is a distinct (run, Task) assignment not taken from the pool
 // (a two-person Task has two rows), or a refused entry of the run's pool. A
@@ -182,50 +136,23 @@ func (a ArmOutcome) add(b ArmOutcome) ArmOutcome {
 // join matches at most one row.
 const worthOutcomeSQL = `
 WITH runs AS (
-    SELECT id, plan_date, allocator = $3 AS is_llm, reasons
+    SELECT id, plan_date, reasons
       FROM allocation_runs
-     WHERE plan_date BETWEEN $1::text::date AND $2::text::date AND outcome = $4
+     WHERE plan_date BETWEEN $1::text::date AND $2::text::date AND outcome = $3
 ), proposed AS (
-    SELECT r.plan_date, r.is_llm, a.task_id, false AS refused
+    SELECT r.plan_date, a.task_id, false AS refused
       FROM runs r
-      JOIN (SELECT DISTINCT run_id, task_id FROM day_plan_assignments WHERE reason <> $5) a ON a.run_id = r.id
+      JOIN (SELECT DISTINCT run_id, task_id FROM day_plan_assignments WHERE reason <> $4) a ON a.run_id = r.id
     UNION ALL
-    SELECT r.plan_date, r.is_llm, (e->>'taskId')::uuid, true
+    SELECT r.plan_date, (e->>'taskId')::uuid, true
       FROM runs r
       CROSS JOIN LATERAL jsonb_array_elements(
           CASE WHEN jsonb_typeof(r.reasons->'pool') = 'array' THEN r.reasons->'pool' ELSE '[]'::jsonb END) e
-     WHERE e->>'reason' = $6
+     WHERE e->>'reason' = $5
 )
-SELECT p.plan_date::text, p.is_llm, count(*)::int, count(c.id)::int, count(*) FILTER (WHERE p.refused)::int
+SELECT p.plan_date::text, count(*)::int, count(c.id)::int, count(*) FILTER (WHERE p.refused)::int
   FROM proposed p
   LEFT JOIN completions c ON c.task_id = p.task_id AND c.completed_on = p.plan_date
- GROUP BY 1, 2`
-
-// worthRunsSQL: per plan date, every run (planned or rejected) split into
-// three counts that partition them: planned by the LLM ($3), fell back to the
-// baseline (has a fallback reason, a spent tick budget and a reached daily cap
-// included), and everything else, where the LLM was not asked.
-const worthRunsSQL = `
-SELECT plan_date::text,
-       count(*) FILTER (WHERE allocator = $3)::int,
-       count(*) FILTER (WHERE allocator <> $3 AND fallback_reason IS NOT NULL)::int,
-       count(*) FILTER (WHERE allocator <> $3 AND fallback_reason IS NULL)::int
-  FROM allocation_runs
- WHERE plan_date BETWEEN $1::text::date AND $2::text::date
- GROUP BY 1`
-
-// worthCallsSQL: per local date, the calls of service $3: those made (not
-// skipped by the cap or the budget), those the referee refused, and the cost
-// of every row, fallbacks and rows with no run included. Uncosted is a call
-// with no estimate, as in serviceDaysSQL.
-const worthCallsSQL = `
-SELECT local_date::text,
-       count(*) FILTER (WHERE outcome NOT IN ('skipped_cap', 'skipped_budget'))::int,
-       count(*) FILTER (WHERE outcome = 'rejected_by_referee')::int,
-       coalesce(sum(est_cost_micros), 0)::bigint,
-       count(*) FILTER (WHERE latency_ms IS NOT NULL AND est_cost_micros IS NULL)::int
-  FROM llm_call_events
- WHERE service = $3 AND local_date BETWEEN $1::text::date AND $2::text::date
  GROUP BY 1`
 
 // worthExplanationsSQL: per plan date of the planned runs ($3), the stored LLM
