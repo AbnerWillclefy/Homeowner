@@ -32,7 +32,6 @@
 <section class="br-card br-card--hero br-card--compact hm-hero" aria-label="{{t.day}}">
 <div class="hm-hero__top">
 <div class="hm-stack" style="gap: 0"><span class="br-card__label">{{t.day}}</span><span class="hm-hero__value">{{t.done}}</span></div>
-<a class="br-energy" href="CheckIn.dc.html" aria-label="{{t.energyLabel}}"><span class="br-energy__bars"><i class="on"></i><i class="on"></i><i></i><i></i></span>{{t.energy}}</a>
 </div>
 <div class="br-progress"><div class="br-progress__track"><div class="br-progress__fill" style="width: 25%"></div></div></div>
 <span class="br-muted">{{t.plan}}</span>
@@ -64,7 +63,7 @@
 <span class="br-chore__icon br-chore__icon--lg" style="background: var(--chore-kitchen-soft); color: var(--chore-kitchen)"><i class="ri ri-lg ri-kitchen" aria-hidden="true"></i></span>
 <div class="br-task__main"><a class="br-task__title" href="TaskSheet.dc.html">{{t.task1}}</a><span class="br-task__meta">{{t.cat1}}</span></div>
 </div>
-<div class="br-task__actions"><button class="br-btn br-btn--secondary br-btn--lg" disabled="{{offline}}">{{t.refuse}}</button><button class="br-btn br-btn--primary br-btn--lg" disabled="{{offline}}"><i class="ri ri-check" aria-hidden="true"></i>{{t.accept}}</button></div>
+<div class="br-task__actions"><button class="br-btn br-btn--secondary br-btn--lg" disabled="{{offline}}">{{t.refuse}}</button><button class="br-btn br-btn--primary br-btn--lg" disabled="{{offline}}"><i class="ri ri-check" aria-hidden="true"></i>{{t.complete}}</button></div>
 </article>
 <article class="br-task">
 <div class="br-task__head">
@@ -85,12 +84,12 @@ const COPY = {
     week: 'Resumo da semana', range: '17 a 23 de nov.', dismissing: 'Dispensando o resumo', failed: 'Não deu para dispensar. Tente de novo.', offlineHint: 'Sem conexão, dispensar volta quando a internet voltar.', idea: 'Uma ideia',
     summary: 'Na semana passada vocês concluíram 18 de 24 tarefas, uma a mais que na semana anterior. Cozinha e Banheiro foram os mais bem cuidados. Roupas ficou para trás: quatro tarefas passaram do prazo, quase sempre em dias de energia baixa para quem as pegou. Ninguém ficou sobrecarregado.',
     rec: 'Que tal colocar Roupas nos dias de energia média, como quarta e sábado? Se não servir, tudo certo: o plano segue se ajustando ao que vocês fazem, e você pode mudar as preferências em Eu quando quiser.',
-    tasks: 'Suas tarefas', task1: 'Lavar a louça', cat1: 'Cozinha · Leve', task2: 'Dobrar a roupa', cat2: 'Roupas · Leve', refuse: 'Recusar', accept: 'Aceitar', complete: 'Concluir', dismissLabel: 'Dispensar o resumo da semana de 17 a 23 de novembro' },
+    tasks: 'Suas tarefas', task1: 'Lavar a louça', cat1: 'Cozinha · Leve', task2: 'Dobrar a roupa', cat2: 'Roupas · Leve', refuse: 'Recusar', complete: 'Concluir', dismissLabel: 'Dispensar o resumo da semana de 17 a 23 de novembro' },
   en: { title: 'Today', date: 'Tuesday, November 25', streak: 'Streak: 6 days', offline: 'No connection. Showing the 10:42 plan.', loading: 'Loading today’s plan', day: 'Your day', done: '1 of 4 done', energyLabel: 'Energy: low. Change', energy: 'Low', plan: '7:00 plan, built for low energy.',
     week: 'Weekly insight', range: 'Nov 17 to 23', dismissing: 'Dismissing the insight', failed: 'Could not dismiss. Try again.', offlineHint: 'Offline, dismissing returns when the internet does.', idea: 'An idea',
     summary: 'Last week you finished 18 of 24 tasks, one more than the week before. Kitchen and Bathroom got the most care. Laundry fell behind: four tasks slipped past their day, almost always on low-energy days for whoever took them. Nobody was overloaded.',
     rec: 'How about putting Laundry on medium-energy days, like Wednesday and Saturday? If that does not suit, that is fine: the plan keeps adjusting to what you do, and you can change preferences in Me.',
-    tasks: 'Your tasks', task1: 'Wash the dishes', cat1: 'Kitchen · Light', task2: 'Fold the laundry', cat2: 'Laundry · Light', refuse: 'Refuse', accept: 'Accept', complete: 'Complete', dismissLabel: 'Dismiss the weekly insight for November 17 to 23' }
+    tasks: 'Your tasks', task1: 'Wash the dishes', cat1: 'Kitchen · Light', task2: 'Fold the laundry', cat2: 'Laundry · Light', refuse: 'Refuse', complete: 'Complete', dismissLabel: 'Dismiss the weekly insight for November 17 to 23' }
 };
 class Component extends DCLogic {
 renderVals() {

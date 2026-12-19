@@ -124,12 +124,10 @@ const TODAY = ["dayplan"];
 export const SCREENS: Record<string, Entry> = {
   // Hoje
   Main: at("/", [...TODAY, "streak", "voice"]),
-  TodayCheckIn: at("/", ["checkin", ...TODAY], { data: "unchecked", state: "check-in-later" }),
   TodayDone: at("/", TODAY, { data: "done" }),
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
   TodayInsight: none("Not built yet: #1179."),
-  CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
   TaskSheet: at("/", TODAY, {
     state: "task",
     // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
