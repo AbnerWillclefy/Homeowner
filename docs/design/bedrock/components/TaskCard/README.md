@@ -3,7 +3,7 @@
 One Task of the Day Plan, with the actions that apply in its state. **Home** layer.
 
 - **When to use**: on Today, for the Resident's tasks, other Residents' tasks and the leftovers. **When not**: in the Chores list (use a list row with the bare `ChoreIcon`, under a heading that names the Category).
-- **Anatomy**: `ChoreTag` 40px · the chore's name (16/24, one line) · caption (category, `Effort`, due) · ⋯ (`Menu` with Trocar and Ver detalhes) · one line of the why, truncated · actions.
+- **Anatomy**: `ChoreTag` 40px · the chore's name (16/24, one line) · caption (category, `Effort`, due) · ⋯ (`Menu` with Trocar and Ver detalhes) · one line of the why, truncated · actions. Under 12rem wide (320px at 200% text) the name drops to its own line below the `ChoreTag` and the ⋯, so it keeps its width.
 - **States**:
   - **Proposed**: Recusar (`secondary`) and Concluir (`primary`), side by side, 48px.
   - **Late** (`late`): a `warning` `Badge` with a clock under the caption, "Atrasada há 12 dias", for a Task that waited long (a rescue day's). The one-line why stays one line; the full sentence is in the `Sheet`.

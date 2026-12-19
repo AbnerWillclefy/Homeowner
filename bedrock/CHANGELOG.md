@@ -6,7 +6,7 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 - Core: `Row` takes `below`, a node on its own line under the caption (a `Badge`), as the Main artboard draws the pool row that waits for a better day (#1188).
 
-- Home: `TaskCard` drops `status` (the brand "Assumida" badge) and takes `late`, a `warning` `Badge` with a clock under the caption row ("Atrasada há 12 dias"), as the Main artboard draws a rescue day's Task. The Check-in's Commitment is gone (#1188).
+- Home: `TaskCard` drops `status` (the brand "Assumida" badge) and takes `late`, a `warning` `Badge` with a clock under the caption row ("Atrasada há 12 dias"), as the Main artboard draws a rescue day's Task. The Check-in's Commitment is gone. When the card is under 12rem wide (320px at 200% text) the name takes its own line below the icon and the menu, which left it no width (#1188).
 
 - Core: `SegmentedControl` and `MultiSegmentedControl` take `compact` (items stay 32px on a phone, 42px overall with a 48px hit area, as the Catalog's artboards draw them inside a Card) and `SectionHeading` takes `leading` (a tile before the title, inside the heading's row) (#1142).
 

@@ -51,13 +51,14 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
   return (
     <article
       className={cn(
-        "relative isolate flex flex-col gap-4 rounded-lg border p-4",
+        "@container relative isolate flex flex-col gap-4 rounded-lg border p-4",
         done ? "border-dashed border-border bg-transparent" : "border-border bg-surface motion-safe:transition-colors duration-(--duration-fast) hover:bg-surface-hover",
       )}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4">
         <ChoreIcon category={category} size="lg" />
-        <div className="flex min-w-0 flex-col">
+        {/* At large text the row cannot hold icon, name and menu, so the name takes a line of its own below them. */}
+        <div className="flex min-w-0 flex-col @max-[12rem]:col-span-3 @max-[12rem]:row-start-2">
           <h3 className={cn("m-0 truncate text-[16px] leading-6 font-semibold", done && "text-text-muted line-through")}>
             {onOpen ? (
               // The button's ::after covers the card, so tapping anywhere but the buttons above it opens the Task.
@@ -84,7 +85,7 @@ export function TaskCard({ category, categoryLabel, name, effort, caption, why, 
           </p>
           {late && !done && <Badge tone="warning" icon={Clock} className="mt-1 self-start">{late}</Badge>}
         </div>
-        {(menu || trailing) && <div className="relative z-10">{menu ? <Menu {...menu} /> : trailing}</div>}
+        {(menu || trailing) && <div className="relative z-10 col-start-3">{menu ? <Menu {...menu} /> : trailing}</div>}
       </div>
       {why && (
         <p className="m-0 flex items-start gap-2 body text-text-muted">
