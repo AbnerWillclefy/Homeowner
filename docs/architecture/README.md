@@ -31,7 +31,7 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 |---|---|
 | [0001](../adr/0001-chores-come-due-in-flexible-windows.md) | Chores come due in flexible windows |
 | [0002](../adr/0002-mirror-the-work-stack.md) | Go, React, Terraform on AWS serverless, under $20 a month |
-| [0003](../adr/0003-only-broken-commitments-break-a-streak.md) | Only broken commitments break a Streak (amended by 0014 and 0040) |
+| [0003](../adr/0003-only-broken-commitments-break-a-streak.md) | Only broken commitments break a Streak (superseded by 0038) |
 | [0004](../adr/0004-ai-allocates-behind-a-deterministic-referee.md) | AI allocates behind a deterministic referee (its allocation part superseded by 0040) |
 | [0005](../adr/0005-ship-a-react-pwa-not-a-native-app.md) | React PWA, not a native app |
 | [0006](../adr/0006-localize-with-a-small-typed-module.md) | Localize with a small typed module, not a library |
@@ -42,11 +42,11 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0011](../adr/0011-split-each-domain-into-layer-folders.md) | Split each domain into the same layers, in the PWA and the backend |
 | [0012](../adr/0012-serve-resident-photos-from-a-private-bucket-through-the-web-cloudfront.md) | Serve Resident photos from a private bucket through the web CloudFront under unguessable keys |
 | [0013](../adr/0013-own-server-state-with-tanstack-query-over-one-axios-client.md) | Own server state with TanStack Query over one Axios client |
-| [0014](../adr/0014-a-day-with-any-completion-keeps-the-streak.md) | A day with any Completion keeps the Streak (amended by 0040) |
+| [0014](../adr/0014-a-day-with-any-completion-keeps-the-streak.md) | A day with any Completion keeps the Streak (superseded by 0038) |
 | [0015](../adr/0015-merge-agent-pull-requests-by-risk-tier.md) | Merge agent pull requests by risk tier |
 | [0016](../adr/0016-start-todays-reads-at-launch-not-in-route-loaders.md) | Start Today's reads at launch, not in route loaders |
 | [0017](../adr/0017-operate-through-a-separate-admin-app-per-environment.md) | Operate through a separate admin app per environment, gated by a Cognito group, fed by a per-call LLM record |
-| [0018](../adr/0018-a-resident-can-re-date-a-completion-up-to-30-days-back.md) | A Resident can re-date a Completion up to 30 days back (amends 0014; amended by 0031) |
+| [0018](../adr/0018-a-resident-can-re-date-a-completion-up-to-30-days-back.md) | A Resident can re-date a Completion up to 30 days back (amends 0014; amended by 0031 and 0038) |
 | [0019](../adr/0019-take-bank-data-from-pluggy-with-per-user-credentials-encrypted-by-the-app.md) | Take bank data from Pluggy with per-User credentials encrypted by the app |
 | [0020](../adr/0020-voice-commands-send-chore-titles-and-the-residents-words-behind-a-confirmation.md) | Voice commands send Chore titles and the Resident's words to the LLM, behind a confirmation (amended by 0035) |
 | [0021](../adr/0021-a-closed-card-bill-takes-the-banks-total.md) | A closed card bill takes the bank's total; the app computes only the open bill |
@@ -59,13 +59,15 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime (amended by 0030 and 0036) |
 | [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes (amended by 0035) |
 | [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` (amended by 0037) |
-| [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018; amended by 0035) |
+| [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018; amended by 0035 and 0038) |
 | [0032](../adr/0032-the-projection-follows-the-bank-balance.md) | The Projection follows the bank balance |
 | [0033](../adr/0033-a-pantry-items-duration-is-days-per-amount-over-whole-cycles.md) | A Pantry item's duration is days per amount over whole cycles |
 | [0034](../adr/0034-revenue-offers-sign-up-into-the-shared-pool-amends-0023.md) | Revenue offers sign-up into the shared pool (amends 0023) |
 | [0035](../adr/0035-voice-actions-may-apply-after-a-visible-timer-amends-0020.md) | Voice actions may apply after a visible timer; names and earlier turns reach the model (amends 0020, 0029 and 0031) |
 | [0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md) | A designer agent owns the Homeowner and Revenue artboards in the repo (amends 0028) |
 | [0037](../adr/0037-ui-screenshots-fails-on-a-new-or-worse-measured-difference-amends-0030.md) | `ui-screenshots` fails on a new or worse measured difference (amends 0030) |
+| [0038](../adr/0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md) | Points follow the Day Plan and settle after the correction window (supersedes 0003 and 0014; amends 0018 and 0031) |
+| [0039](../adr/0039-the-global-ranking-is-opt-in-under-a-nickname.md) | The global Ranking is opt-in under a Nickname |
 | [0040](../adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md) | Plan from what Residents do, with the baseline as the only allocator (supersedes the allocation part of 0004; amends 0003 and 0014) |
 | [0041](../adr/0041-the-weekly-insight-sends-names-chore-titles-and-the-readers-own-week-to-the-model.md) | The weekly insight sends names, Chore titles and the reader's own week to the model |
 
