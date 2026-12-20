@@ -13,6 +13,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/nudge"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
@@ -68,6 +69,10 @@ func TestAMondayTickPushesTheWeeklyInsightOncePerResidentWithADevice(t *testing.
 	if got := weeklyRows(t, h.app); got != 2 {
 		t.Errorf("ledger rows = %d, want 2 (Carla has no device, so no claim)", got)
 	}
+	// The admin overview counts a push on its local_date, so that is the tick's Monday.
+	if got := apitest.Count(t, h.app, `SELECT count(*) FROM nudges WHERE kind = 'weekly_insight' AND local_date = $1::date`, atMonday(7, 0).Format("2006-01-02")); got != 2 {
+		t.Errorf("ledger rows dated the tick's Monday = %d, want 2", got)
+	}
 }
 
 func TestASecondTickOrANewDeviceSendsNoSecondWeeklyInsightPush(t *testing.T) {
@@ -78,6 +83,27 @@ func TestASecondTickOrANewDeviceSendsNoSecondWeeklyInsightPush(t *testing.T) {
 	subscribe(t, h.a, "a2")
 	h.app.Clock.Set(atMonday(7, 15))
 	h.app.RunAllocation(t)
+	// The 07:15 tick stores nothing, so ask the nudger again for the stored insights.
+	rows, err := h.app.DB.Query(context.Background(), `
+		SELECT w.resident_id, r.home_id, w.week_start FROM weekly_insights w JOIN residents r ON r.id = w.resident_id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored []insight.Stored
+	for rows.Next() {
+		var s insight.Stored
+		var d time.Time
+		if err := rows.Scan(&s.ResidentID, &s.HomeID, &d); err != nil {
+			t.Fatal(err)
+		}
+		s.WeekStart = allocation.NewDate(d.Year(), d.Month(), d.Day())
+		stored = append(stored, s)
+	}
+	rows.Close()
+	if len(stored) == 0 {
+		t.Fatal("no stored insights to repeat")
+	}
+	nudge.New(h.app.DB, h.app.Push, slog.New(slog.NewJSONHandler(io.Discard, nil))).WeeklyInsightReady(context.Background(), stored, atMonday(7, 15))
 	if got := len(weeklyPushes(h.app)); got != 2 {
 		t.Errorf("weekly pushes = %d, want 2", got)
 	}

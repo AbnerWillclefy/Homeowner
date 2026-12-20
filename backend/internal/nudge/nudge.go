@@ -77,8 +77,8 @@ func (n *Nudger) DayPlanReady(ctx context.Context, homeIDs []string, now time.Ti
 }
 
 // WeeklyInsightReady tells each Resident whose weekly insight was just stored
-// that it is ready. The ledger date is the insight's week_start, so a Resident
-// is told once per insight. The payload carries no insight text.
+// that it is ready. The ledger date is the Monday the insight is read on, the day
+// the push goes out: one per insight, and the day the admin overview counts it. The payload carries no insight text.
 func (n *Nudger) WeeklyInsightReady(ctx context.Context, written []insight.Stored, now time.Time) {
 	if len(written) == 0 {
 		return
@@ -103,7 +103,7 @@ func (n *Nudger) WeeklyInsightReady(ctx context.Context, written []insight.Store
 			n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
 			return
 		}
-		t.date = weeks[t.residentID]
+		t.date = weeks[t.residentID] + 7
 		targets = append(targets, t)
 	}
 	if err := rows.Err(); err != nil {
