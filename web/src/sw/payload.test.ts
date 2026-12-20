@@ -66,14 +66,14 @@ describe("notificationFromPush", () => {
   });
 
   describe.each(LOCALES)("a known kind in %s", (locale) => {
-    it("shows the device-language text for day_plan_ready", () => {
-      const text = JSON.stringify({ kind: "day_plan_ready", title: "Server title", body: "Server body", url: "/" });
-      expect(notificationFromPush(text, locale)).toEqual({ ...KIND_TEXT.day_plan_ready[locale], url: "/" });
+    it.each(["day_plan_ready", "weekly_insight"] as const)("shows the device-language text for %s", (kind) => {
+      const text = JSON.stringify({ kind, title: "Server title", body: "Server body", url: "/" });
+      expect(notificationFromPush(text, locale)).toEqual({ ...KIND_TEXT[kind][locale], url: "/" });
     });
 
-    it("still shows the kind text when the server sent no title", () => {
-      const text = JSON.stringify({ kind: "day_plan_ready" });
-      expect(notificationFromPush(text, locale)).toEqual({ ...KIND_TEXT.day_plan_ready[locale], url: "/" });
+    it.each(["day_plan_ready", "weekly_insight"] as const)("still shows the kind text for %s when the server sent no title", (kind) => {
+      const text = JSON.stringify({ kind });
+      expect(notificationFromPush(text, locale)).toEqual({ ...KIND_TEXT[kind][locale], url: "/" });
     });
   });
 
@@ -82,9 +82,15 @@ describe("notificationFromPush", () => {
     expect(notificationFromPush(ready, "pt-BR").title).not.toBe(notificationFromPush(ready, "en-US").title);
   });
 
-  it("keeps the same-origin rule for a known kind", () => {
-    const text = JSON.stringify({ kind: "day_plan_ready", url: "https://evil.example/" });
-    expect(notificationFromPush(text, "en-US").url).toBe("/");
+  it.each(["day_plan_ready", "weekly_insight"])("keeps the same-origin rule for the known kind %s", (kind) => {
+    for (const url of ["https://evil.example/", "//evil.example", "javascript:alert(1)"]) {
+      expect(notificationFromPush(JSON.stringify({ kind, url }), "en-US")).toEqual({ ...KIND_TEXT[kind as "weekly_insight"]["en-US"], url: "/" });
+    }
+  });
+
+  it("words weekly_insight differently from day_plan_ready and without insight text", () => {
+    expect(KIND_TEXT.weekly_insight["pt-BR"]).not.toEqual(KIND_TEXT.day_plan_ready["pt-BR"]);
+    expect(KIND_TEXT.weekly_insight["en-US"]).not.toEqual(KIND_TEXT.day_plan_ready["en-US"]);
   });
 
   // The server may still send the reminder until the backend drops it. It must show a notification, with the server's own words:

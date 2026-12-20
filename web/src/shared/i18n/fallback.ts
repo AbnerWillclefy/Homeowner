@@ -8,7 +8,7 @@ export const FALLBACK: Record<Locale, { title: string; body: string }> = {
   "pt-BR": { title: "Homeowner", body: "Você tem uma nova atualização." },
 };
 
-export type NotificationKind = "day_plan_ready";
+export type NotificationKind = "day_plan_ready" | "weekly_insight";
 
 // The text for the push kinds the server names (`kind` in the push payload). The server sends English
 // text too, but it has no per-User language, so the worker words these for the device language.
@@ -17,6 +17,10 @@ export const KIND_TEXT: Record<NotificationKind, Record<Locale, { title: string;
   day_plan_ready: {
     "en-US": { title: "Your Day Plan is ready", body: "See what is on your plate today." },
     "pt-BR": { title: "Seu plano do dia está pronto", body: "Veja o que está na sua lista hoje." },
+  },
+  weekly_insight: {
+    "en-US": { title: "Your week summary is ready", body: "Take a look when you have a moment." },
+    "pt-BR": { title: "Seu resumo da semana está pronto", body: "Dê uma olhada quando puder." },
   },
 };
 
