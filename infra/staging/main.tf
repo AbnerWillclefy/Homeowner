@@ -212,8 +212,8 @@ module "allocation_job" {
       # variable and no repository variable to set.
       REPLAN_ENABLED = "true"
     },
-    # The same VAPID settings as the API (#25): the tick sends the Check-in
-    # reminder and "Day Plan ready" pushes. Without the public key the job only
+    # The same VAPID settings as the API (#25): the tick sends the "Day Plan
+    # ready" push. Without the public key the job only
     # plans. The module's SSM read policy already covers the private key.
     var.vapid_public_key == "" ? {} : {
       VAPID_PUBLIC_KEY            = var.vapid_public_key
