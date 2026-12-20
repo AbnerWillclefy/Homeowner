@@ -57,8 +57,8 @@ type Deps struct {
 	// Verifier checks the bearer token; nil means auth is not configured and
 	// routes that need a signed-in User answer 503.
 	Verifier auth.Verifier
-	// Allocator plans a Resident again when they check in after the Day Plan
-	// was made; nil means allocation.Baseline. It must be the Allocator the
+	// Allocator plans a Resident again when they ask for their Tasks right
+	// away; nil means allocation.Baseline. It must be the Allocator the
 	// scheduled job uses.
 	Allocator allocation.Allocator
 	// Voice is the model behind POST /home/voice/interpret; nil means voice is

@@ -68,7 +68,7 @@ type DayCounts struct {
 
 // Pushes counts nudges by what the push service answered. Unknown is a NULL
 // outcome: a row from before the column, a crash, or a send dropped by the
-// tick's deadline. Both nudge kinds are counted together. Delivered means
+// tick's deadline. Every nudge is counted; day_plan_ready is the only kind. Delivered means
 // accepted by the push service, not shown on a phone.
 type Pushes struct {
 	Delivered int `json:"delivered"`

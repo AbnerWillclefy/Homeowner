@@ -21,7 +21,7 @@ const PROBLEM_KEY: Record<Exclude<SetNameResult["kind"], "ok">, MessageKey> = {
  * The state of the name field on the edit screen. The typed value is never reset by a failure, so a retry sends
  * exactly what was typed. The length is checked on every keystroke with the server's own rule, so a name that is
  * too long is stopped before any request; the API's `too_long` and `invalid` answers are shown the same way.
- * On success the User the API answered goes into the `me` cache (so Me and Today's greeting change with no reload),
+ * On success the User the API answered goes into the `me` cache (so the Me header changes with no reload),
  * the Residents are marked stale (the name is shown to housemates) and the screen returns to Me.
  */
 export function useNameForm(initial: string) {

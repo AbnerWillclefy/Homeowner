@@ -108,7 +108,7 @@ var recordErrors = []struct {
 // the Home (ADR 0035). Body: {"on": "YYYY-MM-DD", "residentIds": [...]}, the
 // Home-local day from today back to 29 days ago and at least as many distinct
 // current Residents as the Chore takes. It needs no Day Plan, and no
-// Restriction, Drained or Responsible check.
+// Restriction or Responsible check.
 //
 // 201 {"completionId": "..."}. 404 "chore not found" for a malformed, unknown
 // or other-Home id. 400: invalid_on, in_future, too_old, wrong_resident_count

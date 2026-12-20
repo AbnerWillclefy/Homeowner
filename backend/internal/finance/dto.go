@@ -180,8 +180,7 @@ type DailyResponse struct {
 	AverageMonths int     `json:"averageMonths"`
 }
 
-// MonthCommitment is what a month already owes. Not the Task "commitments"
-// table: that one is unrelated.
+// MonthCommitment is what a month already owes.
 //
 // Installments are the parts of plans still to come; the rest is the outlook
 // worked out by Outlook, plus the Daily allowance and the Pace worked out from
