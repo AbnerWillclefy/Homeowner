@@ -148,11 +148,31 @@ describe("AwayCard", () => {
   });
 
   it("a failed save says so and keeps the editor open", async () => {
-    show(null, { onSave: vi.fn(async (): Promise<SetAwayResult> => ({ kind: "offline" })) });
+    const { onSave } = show(null, { onSave: vi.fn(async (): Promise<SetAwayResult> => ({ kind: "offline" })) });
     await click(button(ptBR["away.mark"]));
     await click(button(ptBR["away.save"]));
     expect(container.querySelector("[role=alert]")?.textContent).toBe(ptBR["away.saveFailed"]);
     expect(container.querySelector("input")).not.toBeNull();
+    expect(button(ptBR["away.save"]).disabled).toBe(false);
+    await click(button(ptBR["away.save"]));
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failed save then Cancel leaves no alert", async () => {
+    show(null, { onSave: vi.fn(async (): Promise<SetAwayResult> => ({ kind: "error" })) });
+    await click(button(ptBR["away.mark"]));
+    await click(button(ptBR["away.save"]));
+    await click(button(ptBR["away.cancel"]));
+    expect(container.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("a failed clear then a successful one leaves no alert", async () => {
+    const onClear = vi.fn<() => Promise<WriteResult>>().mockResolvedValueOnce({ kind: "error" }).mockResolvedValue({ kind: "ok" });
+    show({ startsOn: "2030-01-20", endsOn: "2030-01-30" }, { onClear });
+    await click(button(ptBR["away.remove"]));
+    expect(container.querySelector("[role=alert]")).not.toBeNull();
+    await click(button(ptBR["away.remove"]));
+    expect(container.querySelector("[role=alert]")).toBeNull();
   });
 
   it("a failed clear says so", async () => {

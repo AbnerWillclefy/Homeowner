@@ -16,7 +16,7 @@ type Problem = keyof typeof PROBLEMS | "failed";
  * Me's Away card: none, upcoming or current, edited in place with two date fields. `today` is the Home's date, so
  * "current" (it started) and the locked start never follow the device's clock. A running period keeps its start and
  * only the end changes. Save and the two quiet actions wait while a write is in flight or `offline`; a 409 shows its
- * message by its field and Save waits for the next edit. When the editor closes, or the period is cleared, focus
+ * message by its field and Save waits for the next edit (a transport failure can be retried at once). When the editor closes, or the period is cleared, focus
  * goes to the card's main action.
  */
 export function AwayCard({
@@ -35,8 +35,6 @@ export function AwayCard({
 }) {
   const { t, locale } = useI18n();
   const titleId = useId();
-  const startErrorId = useId();
-  const endErrorId = useId();
   const opener = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const [start, setStart] = useState("");
@@ -52,6 +50,8 @@ export function AwayCard({
 
   const current = away !== null && away.startsOn <= today;
   const busy = saving || offline;
+  // A transport failure is not about the dates, so Save stays usable to try again.
+  const blocked = problem !== null && problem !== "failed";
 
   function open() {
     setStart(away?.startsOn ?? today);
@@ -62,12 +62,13 @@ export function AwayCard({
 
   function close() {
     setEditing(false);
+    setProblem(null);
     setRestoreFocus((n) => n + 1);
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || problem !== null || !start || !end) return;
+    if (busy || blocked || !start || !end) return;
     setSaving(true);
     const result = await onSave(start, end);
     setSaving(false);
@@ -77,6 +78,7 @@ export function AwayCard({
 
   async function clear() {
     if (busy) return;
+    setProblem(null);
     setSaving(true);
     const result = await onClear();
     setSaving(false);
@@ -103,7 +105,6 @@ export function AwayCard({
             value={start}
             min={current ? undefined : today}
             disabled={current}
-            aria-describedby={shown?.field === "start" ? startErrorId : undefined}
             error={shown?.field === "start" ? t(shown.key) : undefined}
             onChange={(e) => {
               setStart(e.target.value);
@@ -115,7 +116,6 @@ export function AwayCard({
             type="date"
             value={end}
             min={start || undefined}
-            aria-describedby={shown?.field === "end" ? endErrorId : undefined}
             error={shown?.field === "end" ? t(shown.key) : undefined}
             onChange={(e) => {
               setEnd(e.target.value);
@@ -125,7 +125,7 @@ export function AwayCard({
           {offline && <p className="caption m-0 text-text-muted">{t("away.offline")}</p>}
           {problem === "failed" && <p role="alert" className="caption m-0 text-danger">{t("away.saveFailed")}</p>}
           <div className="flex gap-2">
-            <Button type="submit" size="lg" className="flex-1" disabled={busy || problem !== null || !start || !end}>
+            <Button type="submit" size="lg" className="flex-1" disabled={busy || blocked || !start || !end}>
               {t(saving ? "away.saving" : "away.save")}
             </Button>
             <Button type="button" variant="ghost" size="lg" disabled={saving} onClick={close}>
