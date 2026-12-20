@@ -11,7 +11,7 @@ import { callsOf } from "./headline";
 import { formatLatency, formatMicros, formatPercent, formatTokens } from "../../shared/format";
 import { TEMPLATE_REASON_LABELS } from "./glosses";
 
-type Service = "explainer" | "voice" | "receipt" | "chat";
+type Service = "explainer" | "voice" | "receipt" | "chat" | "insight";
 
 const SECTION = "mb-3 text-base font-semibold";
 
@@ -53,6 +53,7 @@ const SERVICES: { service: Service; title: string }[] = [
   { service: "voice", title: "Voice (interprets spoken commands)" },
   { service: "receipt", title: "Receipt (reads a photographed receipt)" },
   { service: "chat", title: "Chat (answers questions about Finances)" },
+  { service: "insight", title: "Insight (writes each Resident's weekly insight)" },
 ];
 
 function hasCalls(days: AiDay[]): boolean {

@@ -20,7 +20,7 @@ function service(over: Part = {}): ServiceDay {
 
 const day = (n: number, explainer: Part = {}): AiDay => ({
   date: `2026-10-${String(n).padStart(2, "0")}`,
-  services: { explainer: service(explainer), voice: service(), receipt: service(), chat: service() },
+  services: { explainer: service(explainer), voice: service(), receipt: service(), chat: service(), insight: service() },
 });
 
 const shares = {
@@ -43,7 +43,7 @@ const usage = (days: AiDay[], previous?: { explainer?: Part }): AiUsage => ({
   previous: previous && {
     from: "2026-09-24",
     to: "2026-09-30",
-    services: { explainer: service(previous.explainer), voice: service(), receipt: service(), chat: service() },
+    services: { explainer: service(previous.explainer), voice: service(), receipt: service(), chat: service(), insight: service() },
     ...shares,
   },
 });
@@ -77,6 +77,21 @@ describe("aiHeadline", () => {
     const h = aiHeadline(usage(onlyChat, {}));
     expect(h.calls.value).toBe(6);
     expect(h.calls.series).toEqual([3, 3]);
+  });
+
+  it("counts insight calls and its cost in the headline totals", () => {
+    const insight = service({ outcomes: { accepted: 2 }, estCostMicros: 900 });
+    const withInsight = [day(1), day(2)].map((d) => ({ ...d, services: { ...d.services, insight } }));
+    const h = aiHeadline(usage(withInsight, {}));
+    expect(h.calls.value).toBe(4);
+    expect(h.calls.series).toEqual([2, 2]);
+  });
+
+  it("includes insight in the previous window", () => {
+    const u = usage([day(1, { outcomes: { accepted: 4 } })], {});
+    u.previous!.services.insight = service({ outcomes: { accepted: 2 } });
+    const without = usage([day(1, { outcomes: { accepted: 4 } })], {});
+    expect(aiHeadline(u).calls.delta).not.toEqual(aiHeadline(without).calls.delta);
   });
 
   it("shares failures (timeout, error, cap skip) over all attempts", () => {
