@@ -36,7 +36,7 @@ export function chipText(t: Translate, locale: string, rank: Rank): ChipText {
       return {
         ...base,
         sub: t("rank.chip.sub.protected", { date: formatDay(until, locale, "short") }),
-        label: t("rank.chip.label.protected", { tier, date: formatDay(until, locale, "long") }),
+        label: t("rank.chip.label.protected", { tier, date: formatDay(until, locale, "short") }),
       };
     }
     case "max":

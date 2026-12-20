@@ -646,7 +646,7 @@ export const ptBR: Messages = {
     one: "Nível {tier}: falta {count} ponto para o próximo nível",
     other: "Nível {tier}: faltam {count} pontos para o próximo nível",
   },
-  "rank.chip.label.protected": "Nível {tier}: protegido até {date}",
+  "rank.chip.label.protected": "Nível {tier}: até {date}, protegido",
   "rank.chip.label.start": "Nível {tier}: sem pontos",
   "rank.chip.label.max": "Nível {tier}: nível máximo",
   "rank.sheet.title": "Seu nível",

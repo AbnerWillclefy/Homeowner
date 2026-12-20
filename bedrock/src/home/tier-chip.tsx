@@ -35,6 +35,8 @@ export function TierChip({ tier, name, sub, shielded, label, className, type = "
       <TierEmblem tier={tier} size={24} decorative className="@max-[8.4rem]:hidden" />
       <span className="flex min-w-0 flex-col text-start">
         <span className="text-sm leading-4 font-semibold">{name}</span>
+        {/* A space for the readers of the text: the name and the line are one phrase to the accessible name check. */}
+        {" "}
         <span className="inline-flex items-center gap-1 text-xs leading-4 font-medium tabular-nums text-text-muted">
           {shielded && <Shield aria-hidden className="size-3.5" />}
           {sub}

@@ -5,13 +5,13 @@ import { Section } from "../Section";
 const strings = {
   "pt-BR": {
     normal: { name: "Ouro", sub: "faltam 1.240", label: "Nível Ouro: faltam 1.240 pontos para o próximo nível" },
-    protectedChip: { name: "Ouro", sub: "até 28/11", label: "Nível Ouro: protegido até 28 de novembro" },
+    protectedChip: { name: "Ouro", sub: "até 28/11", label: "Nível Ouro: até 28/11, protegido" },
     start: { name: "Bronze", sub: "sem pontos", label: "Nível Bronze: sem pontos" },
     max: { name: "Diamante", sub: "nível máximo", label: "Nível Diamante: nível máximo" },
   },
   en: {
     normal: { name: "Gold", sub: "1,240 to go", label: "Tier Gold: 1,240 points to the next tier" },
-    protectedChip: { name: "Gold", sub: "until 11/28", label: "Tier Gold: protected until November 28" },
+    protectedChip: { name: "Gold", sub: "until 11/28", label: "Tier Gold: until 11/28, protected" },
     start: { name: "Bronze", sub: "no points", label: "Tier Bronze: no points" },
     max: { name: "Diamond", sub: "top tier", label: "Tier Diamond: top tier" },
   },

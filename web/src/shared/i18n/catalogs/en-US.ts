@@ -639,7 +639,7 @@ export const enUS = {
     one: "Tier {tier}: {count} point to the next tier",
     other: "Tier {tier}: {count} points to the next tier",
   },
-  "rank.chip.label.protected": "Tier {tier}: protected until {date}",
+  "rank.chip.label.protected": "Tier {tier}: until {date}, protected",
   "rank.chip.label.start": "Tier {tier}: no points",
   "rank.chip.label.max": "Tier {tier}: top tier",
   "rank.sheet.title": "Your tier",

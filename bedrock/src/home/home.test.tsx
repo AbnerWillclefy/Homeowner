@@ -127,9 +127,9 @@ it("TierFrame rings its photo in the tier colour and hides itself from readers",
 
 it("TierChip is a button named by its label, with the name and second line shown, and a shield when shielded", async () => {
   const open = vi.fn();
-  const { container, rerender } = render(<TierChip tier="gold" name="Ouro" sub="até 28/11" label="Nível Ouro: protegido até 28 de novembro" onClick={open} />);
-  const chip = screen.getByRole("button", { name: "Nível Ouro: protegido até 28 de novembro" });
-  expect(chip.textContent).toBe("Ouroaté 28/11");
+  const { container, rerender } = render(<TierChip tier="gold" name="Ouro" sub="até 28/11" label="Nível Ouro: até 28/11, protegido" onClick={open} />);
+  const chip = screen.getByRole("button", { name: "Nível Ouro: até 28/11, protegido" });
+  expect(chip.textContent).toBe("Ouro até 28/11");
   expect(container.querySelector("svg.lucide-shield")).toBeNull();
   await userEvent.click(chip);
   expect(open).toHaveBeenCalledOnce();

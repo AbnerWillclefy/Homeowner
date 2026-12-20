@@ -14,12 +14,12 @@ const gold: Rank = { points: 1760, tier: "gold", nextTier: "platinum", toNextTie
 describe("chipText", () => {
   it.each([
     ["pt-BR", gold, { name: "Ouro", sub: "faltam 1.240", label: "Nível Ouro: faltam 1.240 pontos para o próximo nível" }],
-    ["pt-BR", { ...gold, protectedUntil: "2030-11-28" }, { name: "Ouro", sub: "até 28/11", label: "Nível Ouro: protegido até 28 de novembro" }],
+    ["pt-BR", { ...gold, protectedUntil: "2030-11-28" }, { name: "Ouro", sub: "até 28/11", label: "Nível Ouro: até 28/11, protegido" }],
     ["pt-BR", { ...gold, points: 0, tier: "bronze" }, { name: "Bronze", sub: "sem pontos", label: "Nível Bronze: sem pontos" }],
     ["pt-BR", { ...gold, points: 9420, tier: "diamond", nextTier: null, toNextTier: null }, { name: "Diamante", sub: "nível máximo", label: "Nível Diamante: nível máximo" }],
     ["pt-BR", { ...gold, toNextTier: 1 }, { name: "Ouro", sub: "faltam 1", label: "Nível Ouro: falta 1 ponto para o próximo nível" }],
     ["en-US", gold, { name: "Gold", sub: "1,240 to go", label: "Tier Gold: 1,240 points to the next tier" }],
-    ["en-US", { ...gold, protectedUntil: "2030-11-28" }, { name: "Gold", sub: "until 11/28", label: "Tier Gold: protected until November 28" }],
+    ["en-US", { ...gold, protectedUntil: "2030-11-28" }, { name: "Gold", sub: "until 11/28", label: "Tier Gold: until 11/28, protected" }],
   ] as const)("in %s reads the expected words", (locale, rank, expected) => {
     expect(text(locale, rank)).toMatchObject(expected);
   });

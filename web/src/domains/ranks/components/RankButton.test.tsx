@@ -62,7 +62,7 @@ describe("RankButton chip", () => {
   it("says the distance to the next tier, the protection date with a shield, no points, and the top tier", () => {
     const kinds: [Rank, string, string][] = [
       [rank(), "faltam 1.240", "Nível Ouro: faltam 1.240 pontos para o próximo nível"],
-      [rank({ protectedUntil: "2030-11-28" }), "até 28/11", "Nível Ouro: protegido até 28 de novembro"],
+      [rank({ protectedUntil: "2030-11-28" }), "até 28/11", "Nível Ouro: até 28/11, protegido"],
       [rank({ points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500 }), "sem pontos", "Nível Bronze: sem pontos"],
       [rank({ tier: "diamond", nextTier: null, toNextTier: null }), "nível máximo", "Nível Diamante: nível máximo"],
     ];
@@ -81,7 +81,7 @@ describe("RankButton chip", () => {
     const classBefore = chip().className;
     show("pt-BR", createElement(RankButton, { rank: fell, loading: false }));
     expect(chip().className).toBe(classBefore);
-    expect(chip().textContent).toBe("Ouro" + "faltam 1.520");
+    expect(chip().textContent).toBe("Ouro faltam 1.520");
     expect(chip().textContent! + chip().getAttribute("aria-label")).not.toMatch(/perd|baix|caiu|queda/i);
     expect(chip().className).not.toMatch(/danger|warning/);
   });
