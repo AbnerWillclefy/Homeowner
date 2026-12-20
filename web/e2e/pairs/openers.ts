@@ -291,6 +291,10 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await button(page, /^Nível /).click();
     await opened(page);
   },
+  // The moment opens by itself on launch: the opener only waits for it to settle.
+  "rank-up": async (page) => {
+    await opened(page);
+  },
   voice: async (page) => {
     await button(page, ptBR["voice.mic"]).click();
     await opened(page);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getRank } from "./api";
+import { getRank, postRankSeen } from "./api";
 
 function stubStorage(signedIn: boolean) {
   const data = new Map<string, string>();
@@ -31,17 +31,17 @@ describe("getRank", () => {
     const fetch = stubFetch(Response.json(BODY));
     expect(await getRank()).toEqual({
       kind: "ok",
-      rank: { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null },
+      rank: { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, seenTier: "gold" },
     });
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/me/rank");
     expect(new Headers(fetch.mock.calls[0]![1]?.headers).get("Authorization")).toBe("Bearer id-1");
   });
 
   it("reads Diamond, with no next tier, and a protection date", async () => {
-    stubFetch(Response.json({ ...BODY, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: "2030-01-20" }));
+    stubFetch(Response.json({ ...BODY, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: "2030-01-20", seenTier: "gold" }));
     expect(await getRank()).toEqual({
       kind: "ok",
-      rank: { points: 1760, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: "2030-01-20" },
+      rank: { points: 1760, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: "2030-01-20", seenTier: "gold" },
     });
   });
 
@@ -63,6 +63,8 @@ describe("getRank", () => {
     ["a next tier with no distance", { ...BODY, toNextTier: null }],
     ["a distance with no next tier", { ...BODY, nextTier: null }],
     ["an unknown next tier", { ...BODY, nextTier: "mythic" }],
+    ["an unknown seen tier", { ...BODY, seenTier: "mythic" }],
+    ["no seen tier", { ...BODY, seenTier: undefined }],
     ["an array", []],
     ["null", null],
   ])("is an error for %s", async (_name, body) => {
@@ -83,5 +85,22 @@ describe("getRank", () => {
     stubStorage(false);
     stubFetch(Response.json(BODY));
     expect(await getRank()).toEqual({ kind: "not-signed-in" });
+  });
+});
+
+describe("postRankSeen", () => {
+  it("posts the tier shown to POST /me/rank/seen", async () => {
+    const fetch = stubFetch(new Response(null, { status: 204 }));
+    expect(await postRankSeen("platinum")).toEqual({ kind: "ok" });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/me/rank/seen");
+    expect(fetch.mock.calls[0]![1]?.method).toBe("POST");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ tier: "platinum" });
+  });
+
+  it("is an error for 409, offline for a network error", async () => {
+    stubFetch(Response.json({ error: "tier_not_reached" }, { status: 409 }));
+    expect(await postRankSeen("diamond")).toEqual({ kind: "error" });
+    stubFetch(new Error("network"));
+    expect(await postRankSeen("diamond")).toEqual({ kind: "offline" });
   });
 });
