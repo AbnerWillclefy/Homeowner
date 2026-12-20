@@ -48,7 +48,7 @@ describe("RankingEntryRow", () => {
   });
 
   it("shows points and place for a Resident who joined", async () => {
-    expect(await show({ me: { kind: "ready", me: ME }, ranking: { rows: [], me: OWN } })).toBe("Ranking3.120 pontos · 312º lugar");
+    expect(await show({ me: { kind: "ready", me: ME }, ranking: { rows: [], me: OWN } })).toBe("RankingOuro · 3.120 pontos · 312º lugar");
   });
 
   it("says the same in English", async () => {

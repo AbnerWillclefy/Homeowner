@@ -711,6 +711,7 @@ export const enUS = {
   "nickname.error.long": "Use at most 20 characters.",
   "nickname.error.invalid": "Use only letters, numbers and common symbols.",
   "nickname.error.taken": "That nickname is already in use.",
+  "nickname.error.leave": "Could not leave the ranking. Try again.",
   "nickname.error.failed": "Could not save. Try again.",
   "nickname.join": "Join the ranking",
   "nickname.save": "Save",

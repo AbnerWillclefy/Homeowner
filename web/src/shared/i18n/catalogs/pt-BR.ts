@@ -718,6 +718,7 @@ export const ptBR: Messages = {
   "nickname.error.long": "Use no máximo 20 caracteres.",
   "nickname.error.invalid": "Use só letras, números e símbolos comuns.",
   "nickname.error.taken": "Esse apelido já está em uso.",
+  "nickname.error.leave": "Não foi possível sair do ranking. Tente de novo.",
   "nickname.error.failed": "Não foi possível salvar. Tente de novo.",
   "nickname.join": "Entrar no ranking",
   "nickname.save": "Salvar",

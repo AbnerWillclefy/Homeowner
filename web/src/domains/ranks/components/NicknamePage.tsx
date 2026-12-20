@@ -57,6 +57,7 @@ function NicknameForm({ current, rank }: { current: string | null; rank: Rank | 
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6">
+      {form.leaveFailed && <Banner tone="danger">{t("nickname.error.leave")}</Banner>}
       {form.offline && <Banner tone="warning">{t("nickname.offline")}</Banner>}
       {rank !== null && (
         <div className="flex flex-col gap-2">
@@ -71,7 +72,7 @@ function NicknameForm({ current, rank }: { current: string | null; rank: Rank | 
                   {t(TIER_KEY[rank.tier])}
                 </span>
               }
-              trailing={<span className="text-sm/5 font-semibold tabular-nums">{formatCount(locale, rank.points)}</span>}
+              trailing={<span className="text-sm/5 font-semibold tabular-nums text-text-muted">{formatCount(locale, rank.points)}</span>}
             />
           </List>
         </div>

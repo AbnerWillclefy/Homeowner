@@ -41,6 +41,8 @@ export function useNicknameForm(current: string | null) {
   const online = useOnline();
   const [value, setValue] = useState(current ?? "");
   const [problem, setProblem] = useState<MessageKey | null>(null);
+  // A failed opt-out says nothing about the typed nickname, so it is not the field's problem.
+  const [leaveFailed, setLeaveFailed] = useState(false);
 
   const length = checkNickname(value);
   const lengthKey = length === "short" || length === "long" ? LENGTH_KEY[length] : null;
@@ -61,6 +63,7 @@ export function useNicknameForm(current: string | null) {
 
   const leave = useSubmitOnce(async () => {
     if (!online) return;
+    setLeaveFailed(false);
     const result = await deleteNickname();
     if (result.kind === "ok") {
       await clearNickname(queryClient);
@@ -68,7 +71,7 @@ export function useNicknameForm(current: string | null) {
       void navigate(RANKING_PATH, BACK);
       return;
     }
-    setProblem("nickname.error.failed");
+    setLeaveFailed(true);
   });
 
   const busy = save.pending || leave.pending || !online;
@@ -77,7 +80,9 @@ export function useNicknameForm(current: string | null) {
     change(next: string) {
       setValue(next);
       setProblem(null);
+      setLeaveFailed(false);
     },
+    leaveFailed,
     count: nicknameLength(value),
     max: NICKNAME_MAX,
     /** What to tell the person, if anything: the API's answer, else the length check. */

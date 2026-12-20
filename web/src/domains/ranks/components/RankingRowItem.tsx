@@ -22,7 +22,7 @@ export function RankingRowItem({ row }: { row: RankingRow }) {
     <Row
       data-top={top || undefined}
       aria-label={t(row.you ? "ranking.row.label.you" : "ranking.row.label", { position: positionText(locale, row.position), nickname: row.nickname, tier, points })}
-      className={`${top ? "min-h-20" : ""} ${row.you ? YOU : ""}`}
+      className={`${top ? "min-h-20 [&_.body-strong]:text-base/6" : ""} ${row.you ? YOU : ""}`}
       leading={<span className={`min-w-8 text-center font-semibold tabular-nums ${top ? "text-2xl/8 text-text" : "text-base/6 text-text-muted"}`}>{formatCount(locale, row.position)}</span>}
       title={row.nickname}
       caption={
@@ -32,7 +32,7 @@ export function RankingRowItem({ row }: { row: RankingRow }) {
           {row.you && <Badge tone="neutral" className="ms-1 h-5">{t("ranking.you")}</Badge>}
         </span>
       }
-      trailing={<span className="text-sm/5 font-semibold tabular-nums">{formatCount(locale, row.points)}</span>}
+      trailing={<span className="text-sm/5 font-semibold tabular-nums text-text-muted">{formatCount(locale, row.points)}</span>}
     />
   );
 }

@@ -420,7 +420,8 @@ describe("the nickname form, renaming and leaving", () => {
     expect(rendered!.client.getQueryData<Me>(meKey)?.nickname).toBe("Abner");
     expect(where()).toBe(NICKNAME_PATH);
     expect(toasts).toEqual([]);
-    expect(document.querySelector("[role=alert]")?.textContent).toBe(ptBR["nickname.error.failed"]);
+    expect(text()).toContain(ptBR["nickname.error.leave"]);
+    expect(document.querySelector("input")?.getAttribute("aria-invalid")).not.toBe("true");
   });
 
   it("offline, disables Salvar and Sair do ranking", async () => {

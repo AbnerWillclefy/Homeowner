@@ -9,6 +9,7 @@ import { useI18n } from "../../../shared/i18n";
 import { RowTile } from "../../../shared/ui/RowTile";
 import { rankingQuery } from "../api/queries";
 import { positionText } from "../logic/rankingText";
+import { TIER_KEY } from "../logic/tierKey";
 
 /**
  * Me's Ranking row: it opens the ranking, and Back returns focus here (`ME_RANKING_ROW_ID`). A Resident who joined
@@ -23,7 +24,8 @@ export function RankingEntryRow() {
   const { data } = useQuery({ ...rankingQuery, enabled: joined });
   const points = data?.me?.points ?? rank.rank?.points;
   const place = data?.me?.position;
-  const caption = me.state.kind !== "ready"
+  const tier = data?.me?.tier ?? rank.rank?.tier;
+  const detail = me.state.kind !== "ready"
     ? undefined
     : !joined
       ? t("me.ranking.join")
@@ -32,6 +34,8 @@ export function RankingEntryRow() {
       : place === undefined
         ? t("rank.sheet.points", { count: points })
         : t("me.ranking.caption", { points: t("rank.sheet.points", { count: points }), position: positionText(locale, place) });
+  // The artboard leads with the tier ("Ouro · 3.120 pontos · 312º lugar"); the invitation has none.
+  const caption = joined && detail !== undefined && tier !== undefined ? `${t(TIER_KEY[tier])} · ${detail}` : detail;
   return (
     <Row
       asChild
