@@ -81,4 +81,24 @@ export function onboardingHandlers(api: FakeApi): void {
       return empty();
     }),
   );
+
+  api.on(
+    "PUT /me/away",
+    signedIn((request, state) => {
+      const body = isRecord(request.body) ? request.body : {};
+      const { startsOn, endsOn } = body;
+      if (typeof startsOn !== "string" || typeof endsOn !== "string") return json(400, { error: "startsOn and endsOn must be dates as YYYY-MM-DD" });
+      if (endsOn < startsOn) return json(409, { error: "away_end_before_start" });
+      state.profile.away = { startsOn, endsOn };
+      return empty();
+    }),
+  );
+
+  api.on(
+    "DELETE /me/away",
+    signedIn((_request, state) => {
+      state.profile.away = null;
+      return empty();
+    }),
+  );
 }

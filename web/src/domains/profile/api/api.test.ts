@@ -3,7 +3,9 @@ import { SESSION_KEY } from "../../auth/logic/session";
 import {
   getCategories,
   getDemands,
+  deleteAway,
   getProfile,
+  putAway,
   putBaseline,
   putPreference,
   setName,
@@ -76,17 +78,17 @@ describe("getProfile", () => {
       saturday: null,
     };
     const fetch = stubFetch(
-      Response.json({ baseline, preferences: { kitchen: "dislike" }, restrictions: ["bending"] }),
+      Response.json({ baseline, preferences: { kitchen: "dislike" }, restrictions: ["bending"], away: { startsOn: "2026-12-02", endsOn: "2026-12-12" } }),
     );
     expect(await getProfile()).toEqual({
       kind: "ok",
-      profile: { baseline, preferences: { kitchen: "dislike" }, restrictions: ["bending"] },
+      profile: { baseline, preferences: { kitchen: "dislike" }, restrictions: ["bending"], away: { startsOn: "2026-12-02", endsOn: "2026-12-12" } },
     });
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/me/profile");
   });
 
   it("treats a missing weekday as unset", async () => {
-    stubFetch(Response.json({ baseline: { monday: 4 }, preferences: {}, restrictions: [] }));
+    stubFetch(Response.json({ baseline: { monday: 4 }, preferences: {}, restrictions: [], away: null }));
     const result = await getProfile();
     if (result.kind !== "ok") throw new Error("expected ok");
     expect(result.profile.baseline.monday).toBe(4);
@@ -97,6 +99,10 @@ describe("getProfile", () => {
     stubFetch(Response.json({ baseline: { monday: "x" }, preferences: {}, restrictions: [] }));
     expect(await getProfile()).toEqual({ kind: "error" });
     stubFetch(Response.json({ baseline: {}, preferences: { kitchen: "love" }, restrictions: [] }));
+    expect(await getProfile()).toEqual({ kind: "error" });
+    stubFetch(Response.json({ baseline: {}, preferences: {}, restrictions: [] }));
+    expect(await getProfile()).toEqual({ kind: "error" });
+    stubFetch(Response.json({ baseline: {}, preferences: {}, restrictions: [], away: { startsOn: "2026-12-02" } }));
     expect(await getProfile()).toEqual({ kind: "error" });
     stubFetch(Response.json({ error: "internal error" }, { status: 500 }));
     expect(await getProfile()).toEqual({ kind: "error" });
@@ -204,5 +210,38 @@ describe("setName", () => {
   it("is not-signed-in without a session", async () => {
     stubStorage(false);
     expect(await setName("x")).toEqual({ kind: "not-signed-in" });
+  });
+});
+
+describe("putAway and deleteAway", () => {
+  it("putAway PUTs both dates and answers ok on 204", async () => {
+    const fetch = stubFetch(noContent());
+    expect(await putAway("2026-12-02", "2026-12-12")).toEqual({ kind: "ok" });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/me/away");
+    expect(fetch.mock.calls[0]![1]?.method).toBe("PUT");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ startsOn: "2026-12-02", endsOn: "2026-12-12" });
+  });
+
+  it.each(["away_end_before_start", "away_start_in_past"] as const)("putAway names the 409 code %s", async (code) => {
+    stubFetch(Response.json({ error: code }, { status: 409 }));
+    expect(await putAway("2026-12-02", "2026-12-12")).toEqual({ kind: code });
+  });
+
+  it("putAway is an error for an unknown 409 code or any other status, offline when the call fails", async () => {
+    stubFetch(Response.json({ error: "other" }, { status: 409 }));
+    expect(await putAway("2026-12-02", "2026-12-12")).toEqual({ kind: "error" });
+    stubFetch(Response.json({ error: "internal error" }, { status: 500 }));
+    expect(await putAway("2026-12-02", "2026-12-12")).toEqual({ kind: "error" });
+    stubFetch(new Error("network"));
+    expect(await putAway("2026-12-02", "2026-12-12")).toEqual({ kind: "offline" });
+  });
+
+  it("deleteAway DELETEs /me/away", async () => {
+    const fetch = stubFetch(noContent());
+    expect(await deleteAway()).toEqual({ kind: "ok" });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/me/away");
+    expect(fetch.mock.calls[0]![1]?.method).toBe("DELETE");
+    stubFetch(Response.json({ error: "internal error" }, { status: 500 }));
+    expect(await deleteAway()).toEqual({ kind: "error" });
   });
 });
