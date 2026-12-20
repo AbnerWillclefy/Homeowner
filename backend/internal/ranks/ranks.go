@@ -1,0 +1,147 @@
+// Package ranks is the rule that turns a User's days into points, a tier and
+// the end of their protection (epic #1158). It is pure: the facts and today's
+// date come in as arguments, and nothing is read from a clock or a database.
+// The rule replays the days in date order, because a protected tier depends on
+// the path the points took, not only on the total.
+package ranks
+
+import (
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
+)
+
+// The values below are the recommended starting set; the product manager
+// confirms them on #1158.
+const (
+	PointsPerEffort = 10   // PM to confirm: points a followed Task earns per point of Effort.
+	RescueBonus     = 20   // PM to confirm: fixed bonus for a followed rescue-day Task, whatever its lateness.
+	DailyLoss       = 10   // PM to confirm: points lost per judged day without a Completion, from the third in a row.
+	SilverPoints    = 300  // PM to confirm: points that reach Silver.
+	GoldPoints      = 1000 // PM to confirm: points that reach Gold.
+	PlatinumPoints  = 2500 // PM to confirm: points that reach Platinum.
+	DiamondPoints   = 5000 // PM to confirm: points that reach Diamond.
+	ProtectionDays  = 7    // PM to confirm: days a promotion holds the tier, the promotion day included.
+)
+
+// lossFromRun is the run of judged days without a Completion from which each
+// further judged day costs DailyLoss.
+const lossFromRun = 3
+
+// Tier is a rank, ordered from lowest to highest. The zero value is Bronze.
+type Tier int
+
+const (
+	Bronze Tier = iota
+	Silver
+	Gold
+	Platinum
+	Diamond
+)
+
+var tierNames = [...]string{"bronze", "silver", "gold", "platinum", "diamond"}
+var tierThresholds = [...]int{0, SilverPoints, GoldPoints, PlatinumPoints, DiamondPoints}
+
+// String is the tier's name on the wire.
+func (t Tier) String() string { return tierNames[t] }
+
+// Threshold is the points a tier starts at.
+func (t Tier) Threshold() int { return tierThresholds[t] }
+
+// Next is the tier above, and false at Diamond.
+func (t Tier) Next() (Tier, bool) { return t + 1, t < Diamond }
+
+// TierFor is the highest tier points reach.
+func TierFor(points int) Tier {
+	t := Bronze
+	for n, ok := t.Next(); ok && points >= n.Threshold(); n, ok = t.Next() {
+		t = n
+	}
+	return t
+}
+
+// Day is what is known about one User on one local date of their Home.
+type Day struct {
+	Date allocation.Date
+	// Effort is the Effort points of the Tasks followed that day: proposed by
+	// that day's Day Plan (not taken) and completed that day by the User. Each
+	// counts the smaller of the Task's and the Chore's Effort.
+	Effort int
+	// Rescue is how many of the followed Tasks were rescue-day Tasks.
+	Rescue int
+	// Proposed says some Task was proposed to the User that day.
+	Proposed bool
+	// Completed says the User is on any Completion that day, a pool Task's too.
+	Completed bool
+	// Away says the day is inside one of the User's away periods.
+	Away bool
+}
+
+// State is where a User stands at the end of one day.
+type State struct {
+	Date allocation.Date
+	// Amount is what the day added to the points, before the floor at 0;
+	// negative for a loss.
+	Amount int
+	Points int
+	Tier   Tier
+	// ProtectedUntil is the last day the tier holds whatever the points do.
+	// Zero means no protection.
+	ProtectedUntil allocation.Date
+	// Run is the judged days without a Completion in a row; days not judged
+	// leave it as it is.
+	Run int
+}
+
+// Protected says the tier holds on State.Date whatever the points do.
+func (s State) Protected() bool { return s.ProtectedUntil != 0 && s.ProtectedUntil >= s.Date }
+
+// Replay gives one State per date from the first of days up to today, in date
+// order, so a date with no facts still counts: a run lengthens and a
+// protection ends with the calendar. Days after today are ignored and days
+// given out of order are sorted. It is empty when there is nothing up to today.
+//
+// A day is judged when it is before today, not away, and had a Task proposed.
+// Today is never judged, but what it earns already counts.
+func Replay(days []Day, today allocation.Date) []State {
+	byDate := make(map[allocation.Date]Day, len(days))
+	first := today + 1
+	for _, d := range days {
+		if d.Date <= today {
+			byDate[d.Date] = d
+			first = min(first, d.Date)
+		}
+	}
+	var out []State
+	var s State
+	for date := first; date <= today; date++ {
+		d := byDate[date]
+		amount := d.Effort*PointsPerEffort + d.Rescue*RescueBonus
+		switch {
+		case d.Completed:
+			s.Run = 0
+		case date < today && !d.Away && d.Proposed:
+			s.Run++
+			if s.Run >= lossFromRun {
+				amount -= DailyLoss
+			}
+		}
+		next := max(0, s.Points+amount)
+		s = State{Date: date, Amount: amount, Points: next, Tier: s.Tier, ProtectedUntil: s.ProtectedUntil, Run: s.Run}
+		switch byPoints := TierFor(next); {
+		case byPoints > s.Tier:
+			s.Tier, s.ProtectedUntil = byPoints, date+ProtectionDays-1
+		case byPoints < s.Tier && !s.Protected():
+			s.Tier = byPoints
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// Current is the last State of the timeline, or the zero State (Bronze, no
+// points) when it is empty.
+func Current(timeline []State) State {
+	if len(timeline) == 0 {
+		return State{}
+	}
+	return timeline[len(timeline)-1]
+}

@@ -31,6 +31,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/profile"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/residents"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/streak"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
@@ -145,6 +146,7 @@ func New(deps Deps) http.Handler {
 	prof := profile.NewHandler(profile.NewStore(db), clk, log)
 	streakStore := streak.NewStore(db)
 	streaks := streak.NewHandler(streakStore, clk, log)
+	rankH := ranks.NewHandler(ranks.NewStore(db), clk, log)
 	insightsH := insight.NewHandler(db, clk, log)
 	residentsH := residents.NewHandler(residents.NewStore(db), streakStore, planner, photoURL, clk, log)
 	voiceH := voice.NewHandler(deps.Voice, voice.NewStore(db), deps.VoiceModel, clk, log)
@@ -157,7 +159,7 @@ func New(deps Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /boot", user(s.boot(financeAllow, []bootRead{
-		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
+		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/me/rank", rankH.Get, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
 		{"/home", home.Get, gateResident, ""}, {"/home/day-plan", dayPlan.Get, gateResident, ""},
 		{"/home/streak", streaks.Get, gateResident, ""}, {"/home/insights/current", insightsH.Current, gateResident, ""},
 		{"/home/residents", residentsH.List, gateResident, ""},
@@ -166,6 +168,7 @@ func New(deps Deps) http.Handler {
 		{"/me/finance/savings", fin.Savings, gateFinance, ""}, {"/me/finance/bill-suggestions", fin.BillSuggestions, gateFinance, ""},
 	})))
 	mux.HandleFunc("GET /me", user(me.Me))
+	mux.HandleFunc("GET /me/rank", user(rankH.Get))
 	mux.HandleFunc("PUT /me/name", user(me.SetName))
 	mux.HandleFunc("POST /me/photo/uploads", photosH.RequireConfigured(user(photosH.Presign)))
 	mux.HandleFunc("PUT /me/photo", photosH.RequireConfigured(user(photosH.Confirm)))
