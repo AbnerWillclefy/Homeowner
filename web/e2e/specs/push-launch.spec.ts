@@ -60,7 +60,7 @@ test.describe("permission granted, subscription exists", () => {
       await launchApp(page, baseURL!);
 
       // The held read has not reached the fake, so Today has not settled: the page is up and nothing push-related ran.
-      await expect.poll(() => indexOf(fakeApi, "GET", "/home/streak")).toBeGreaterThanOrEqual(0);
+      await expect.poll(() => indexOf(fakeApi, "GET", "/me/rank")).toBeGreaterThanOrEqual(0);
       await page.waitForTimeout(1000);
       expect(indexOf(fakeApi, "GET", "/home/day-plan")).toBe(-1);
       await expect(page.getByText("Wash the dishes", { exact: true })).toHaveCount(0);

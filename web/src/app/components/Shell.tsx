@@ -6,7 +6,7 @@ import { homeJoined } from "../../domains/home/api/queries";
 import { useHome } from "../../domains/home/hooks/useHome";
 import { useMe } from "../../domains/profile/hooks/useMe";
 import { useResidents } from "../../domains/residents/hooks/useResidents";
-import { useStreak } from "../../domains/streak/hooks/useStreak";
+import { useRank } from "../../domains/ranks/hooks/useRank";
 import { useI18n } from "../../shared/i18n";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
 import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
@@ -36,7 +36,7 @@ export function Shell() {
   const residents = useResidents(home.state.kind === "ready");
   const me = useMe();
   const hasHome = home.state.kind === "ready";
-  const streak = useStreak(hasHome);
+  const rank = useRank(hasHome);
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -67,7 +67,7 @@ export function Shell() {
   });
 
   return (
-    <ShellContext.Provider value={{ home, residents, me, streak }}>
+    <ShellContext.Provider value={{ home, residents, me, rank }}>
       {session.after === "rating" ? (
         <RatingPage />
       ) : (

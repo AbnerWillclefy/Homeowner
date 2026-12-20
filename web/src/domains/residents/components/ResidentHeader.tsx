@@ -1,5 +1,5 @@
 import { Card } from "@homeowner/bedrock";
-import { Flame } from "lucide-react";
+import { TierEmblem } from "@homeowner/bedrock/home";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useI18n } from "../../../shared/i18n";
 import { PageFetchingSlot } from "../../../shared/ui/PageLoading";
@@ -7,6 +7,7 @@ import type { ResidentDetail } from "../api/api";
 import { formatSince } from "../logic/formatSince";
 import { Avatar } from "./Avatar";
 import { HEADER_ROW, NAME_HEIGHT } from "./pageLayout";
+import { TIER_KEY } from "../../ranks/logic/tierKey";
 
 /** One half of the stats card: a big number over its label. */
 function Stat({ label, children, divided }: { label: string; children: ReactNode; divided?: boolean }) {
@@ -19,7 +20,7 @@ function Stat({ label, children, divided }: { label: string; children: ReactNode
 }
 
 /**
- * Who this is and two plain numbers in one card: their current Streak and how many Tasks they completed in the last 7
+ * Who this is and two plain numbers in one card: their Tier (the name, never Points) and how many Tasks they completed in the last 7
  * days. The name is the page's h1, where focus lands, with how long they have lived here under it. Zeros read in the
  * same voice as any other number, and nothing here compares one Resident with another.
  */
@@ -36,7 +37,7 @@ export function ResidentHeader({ resident }: { resident: ResidentDetail }) {
   return (
     <>
       <div className={HEADER_ROW}>
-        <Avatar size="lg" resident={resident} />
+        <Avatar size="lg" resident={resident} tier={resident.tier} />
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 ref={heading} tabIndex={-1} className={`page-title my-0 [overflow-wrap:anywhere] ${NAME_HEIGHT}`}>
             {resident.name}
@@ -46,11 +47,13 @@ export function ResidentHeader({ resident }: { resident: ResidentDetail }) {
         <PageFetchingSlot />
       </div>
       <Card variant="compact" className="flex-row gap-0 p-0">
-        <Stat label={t("resident.streak", { count: resident.streak })}>
-          <Flame aria-hidden className="size-6 text-warning" />
-          {resident.streak}
-        </Stat>
-        <Stat divided label={t("resident.done7", { count: resident.doneLast7Days })}>
+        {resident.tier && (
+          <Stat label={t("resident.tier")}>
+            <TierEmblem tier={resident.tier} size={24} decorative />
+            {t(TIER_KEY[resident.tier])}
+          </Stat>
+        )}
+        <Stat divided={resident.tier !== null} label={t("resident.done7", { count: resident.doneLast7Days })}>
           {resident.doneLast7Days}
         </Stat>
       </Card>

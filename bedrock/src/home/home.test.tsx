@@ -7,6 +7,9 @@ import { Effort } from "./effort";
 import { Energy } from "./energy";
 import { Streak } from "./streak";
 import { TaskCard } from "./task-card";
+import { TierChip } from "./tier-chip";
+import { TierEmblem, type Tier } from "./tier-emblem";
+import { TierFrame } from "./tier-frame";
 
 const kitchen = { tone: "kitchen", icon: CookingPot } as const;
 
@@ -94,4 +97,42 @@ it("TaskCard without a why draws no why row, and writes its note under the actio
   expect(container.querySelector("article svg.lucide-sparkles")).toBeTruthy();
   const note = screen.getByText("Sem conexão.");
   expect(note.previousElementSibling?.querySelector("button")?.textContent).toBe("Aceitar");
+});
+
+const CORNERS: [Tier, number][] = [["bronze", 3], ["silver", 4], ["gold", 5], ["platinum", 6], ["diamond", 7]];
+
+it.each(CORNERS)("TierEmblem %s has %i corners and is named by its label", (tier, corners) => {
+  render(<TierEmblem tier={tier} label={`Nível ${tier}`} />);
+  const emblem = screen.getByRole("img", { name: `Nível ${tier}` });
+  expect(emblem.querySelector("polygon")!.getAttribute("points")!.split(" ")).toHaveLength(corners);
+  expect(emblem.querySelector("polygon")!.getAttribute("class")).toContain("fill-tier-" + tier);
+});
+
+it("a decorative TierEmblem is hidden and carries no name", () => {
+  const { container } = render(<TierEmblem tier="gold" decorative />);
+  const svg = container.querySelector("svg")!;
+  expect(svg.getAttribute("aria-hidden")).toBe("true");
+  expect(svg.getAttribute("aria-label")).toBeNull();
+  expect(screen.queryByRole("img")).toBeNull();
+});
+
+it("TierFrame rings its photo in the tier colour and hides itself from readers", () => {
+  const { container } = render(<TierFrame tier="platinum" size="lg"><span>photo</span></TierFrame>);
+  const frame = container.firstElementChild!;
+  expect(frame.getAttribute("aria-hidden")).toBe("true");
+  expect(frame.className).toContain("border-tier-platinum");
+  expect(frame.textContent).toBe("photo");
+  expect(frame.querySelectorAll("polygon").length).toBeGreaterThan(0);
+});
+
+it("TierChip is a button named by its label, with the name and second line shown, and a shield when shielded", async () => {
+  const open = vi.fn();
+  const { container, rerender } = render(<TierChip tier="gold" name="Ouro" sub="até 28/11" label="Nível Ouro: até 28/11, protegido" onClick={open} />);
+  const chip = screen.getByRole("button", { name: "Nível Ouro: até 28/11, protegido" });
+  expect(chip.textContent).toBe("Ouro até 28/11");
+  expect(container.querySelector("svg.lucide-shield")).toBeNull();
+  await userEvent.click(chip);
+  expect(open).toHaveBeenCalledOnce();
+  rerender(<TierChip tier="gold" name="Ouro" sub="até 28/11" shielded label="x" />);
+  expect(container.querySelector("svg.lucide-shield")).not.toBeNull();
 });

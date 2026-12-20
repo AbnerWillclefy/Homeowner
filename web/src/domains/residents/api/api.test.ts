@@ -30,6 +30,7 @@ const ROW = {
   photoUrl: "https://cdn.test/u1.jpg",
   initials: "A",
   avatarTone: "kitchen",
+  tier: "gold",
   streak: 3,
   doneToday: 2,
 };
@@ -63,6 +64,12 @@ describe("getResidents", () => {
       [0, 0, "", ""],
       [0, 0, "A", "kitchen"],
     ]);
+  });
+
+  it("reads the tier of each row, and a missing or unknown one as none", async () => {
+    stubFetch(Response.json(body([ROW, { ...ROW, id: "r2", tier: "mythic" }, { ...ROW, id: "r3", tier: undefined }])));
+    const result = await getResidents();
+    expect(result.kind === "ok" && result.residents.map((r) => r.tier)).toEqual(["gold", null, null]);
   });
 
   it("leaves out checkedInToday, which an older API still sends", async () => {
@@ -138,6 +145,7 @@ const DETAIL = {
   photoUrl: null,
   initials: "A",
   avatarTone: "mint",
+  tier: "platinum",
   streak: 11,
   doneLast30Days: 2,
   doneLast7Days: 1,
@@ -160,6 +168,7 @@ describe("getResident", () => {
         photoUrl: null,
         initials: "A",
         avatarTone: "mint",
+        tier: "platinum",
         streak: 11,
         doneLast30Days: 2,
         doneLast7Days: 1,
@@ -174,6 +183,13 @@ describe("getResident", () => {
         ],
       },
     });
+  });
+
+  it("reads the tier, and a missing or unknown one as none", async () => {
+    stubFetch(Response.json({ ...DETAIL, tier: "mythic" }));
+    expect(await getResident("r1")).toMatchObject({ resident: { tier: null } });
+    stubFetch(Response.json({ ...DETAIL, tier: undefined }));
+    expect(await getResident("r1")).toMatchObject({ resident: { tier: null } });
   });
 
   it("encodes the id into the path", async () => {

@@ -12,6 +12,15 @@ describe("pairsHome", () => {
     expect(state.streakTodayGrew).toBe(false);
   });
 
+  it("is the artboards' rank: Ouro with 1.240 to Platina, housemates Ouro and Platina, and the other chip states by data", () => {
+    const state = pairsHome();
+    expect(state.rank).toEqual({ points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null });
+    expect(state.residents?.map((r) => [r.name, r.tier])).toEqual([["Abner", "gold"], ["Ana", "platinum"]]);
+    expect(pairsHome("rank-protected").rank?.protectedUntil).toBe("2030-11-28");
+    expect(pairsHome("rank-start").rank).toMatchObject({ points: 0, tier: "bronze" });
+    expect(pairsHome("rank-max").rank).toMatchObject({ tier: "diamond", nextTier: null, toNextTier: null });
+  });
+
   it("carries louça's last Completion (Ana, yesterday), the week and the commands left", () => {
     const state = pairsHome();
     expect(state.dayPlan?.mine.find((t) => t.choreId === "louca")?.lastDone).toEqual({ date: "2030-01-14", residentIds: ["resident-2"] });

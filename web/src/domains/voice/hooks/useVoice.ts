@@ -7,6 +7,7 @@ import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { choresKey } from "../../chores/api/queries";
 import { dayPlanKey } from "../../dayplan/api/queries";
 import { residentsKey, residentsQuery } from "../../residents/api/queries";
+import { rankKey } from "../../ranks/api/queries";
 import { streakKey } from "../../streak/api/queries";
 import { getVoiceAllowance, interpret, type InterpretResult, type PlainAction, type Turn, type VoiceAction } from "../api/api";
 import { applyPending, type SendResult } from "../logic/apply";
@@ -102,7 +103,7 @@ export function useVoice() {
     },
     // Settled, not success: a half-applied queue still changed the screens, and a closed panel still invalidates.
     onSettled: () =>
-      Promise.all([choresKey, dayPlanKey, streakKey, residentsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+      Promise.all([choresKey, dayPlanKey, streakKey, rankKey, residentsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 
   /** Must be called straight from the tap: Safari only lets `start()` run inside the gesture. */

@@ -8,7 +8,7 @@ export const FAKE_TODAY = "2030-01-15";
 export const FAKE_NOW = "2030-01-15T13:30:00Z";
 
 /**
- * What Today reads as soon as it mounts: the Day Plan, the Streak and the weekly insight. With nothing in the state they answer a day nobody
+ * What Today reads as soon as it mounts: the Day Plan, the rank, the Streak and the weekly insight. With nothing in the state they answer a day nobody
  * has planned yet; a spec that needs more sets `state.dayPlan`. Both need a Home, like the API (404 without one).
  */
 export function todayHandlers(api: FakeApi): void {
@@ -29,6 +29,15 @@ export function todayHandlers(api: FakeApi): void {
         doneToday: [],
       };
       return json(200, state.dayPlan ?? unplanned);
+    }),
+  );
+
+  // The caller's own Points and Tier. No Home is not a 404 here: Points follow the User (backend/internal/ranks/handler.go).
+  api.on(
+    "GET /me/rank",
+    signedIn((_, state) => {
+      const rank = state.rank ?? { points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500, protectedUntil: null };
+      return json(200, { date: state.home === null ? null : FAKE_TODAY, ...rank, seenTier: rank.tier });
     }),
   );
 

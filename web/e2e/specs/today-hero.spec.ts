@@ -10,7 +10,7 @@ import { shell } from "../pages/shell";
 // What this covers: Today's hero card (the other tabs have none), in both locales. It asks nothing: it says "N de M feitas"
 // with the progress bar and the line of the plan, and it holds its figure for the days with no Tasks (a rest day, a day with
 // nothing proposed, before the plan runs) and for the rescue day. The card never reads "0 de 0", and the app opens on Today
-// with no dialog and no chip. The Streak and the microphone are in the header's tools, not the card.
+// with no dialog and no chip. The tier chip and the microphone are in the header's tools, not the card.
 
 const LOCALES = [
   {
@@ -22,7 +22,7 @@ const LOCALES = [
     rest: ["Dia de descanso", "Nenhuma tarefa para você hoje."],
     nothing: ["Nada proposto", "O plano das 7:00 não propôs nada."],
     before: ["Plano às 7:00", "Até lá, o dia está livre."],
-    streak: /^Sequência: /,
+    chip: /^Nível /,
     energy: /^Energia: /,
   },
   {
@@ -34,7 +34,7 @@ const LOCALES = [
     rest: ["Rest day", "No Tasks for you today."],
     nothing: ["Nothing proposed", "The 7:00 AM plan proposed nothing."],
     before: ["Plan at 7:00 AM", "Until then, the day is free."],
-    streak: /^Streak: /,
+    chip: /^Tier /,
     energy: /^Energy: /,
   },
 ] as const;
@@ -47,7 +47,6 @@ for (const l of LOCALES) {
 
     test.beforeEach(async ({ page, fakeApi }) => {
       fakeApi.use(signedInHandlers);
-      fakeApi.state.streak = 3;
       await seedSession(page, { email: RESIDENT_EMAIL });
     });
 
@@ -61,7 +60,7 @@ for (const l of LOCALES) {
       await expect(hero(page).getByText(l.line, { exact: true })).toBeVisible();
       await expect(hero(page).getByRole("button", { name: l.energy })).toHaveCount(0);
       await expect(hero(page).getByRole("radio")).toHaveCount(0);
-      await expect(shell.todayTools(page).getByRole("button", { name: l.streak })).toBeVisible();
+      await expect(shell.todayTools(page).getByRole("button", { name: l.chip })).toBeVisible();
     });
 
     for (const path of OTHER_PATHS) {

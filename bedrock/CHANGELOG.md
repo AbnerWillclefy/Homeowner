@@ -4,6 +4,7 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Home: new `TierEmblem` (a flat polygon, 3 to 7 corners for Bronze to Diamante; named by `label` or `decorative`), `TierFrame` (a tier ring and corner badge around an `Avatar`) and `TierChip` (the tier button of Today's header, with a required `label`), and the `tier-*` tokens (five colours in both themes, from the Homeowner artboards' `tier.css`). `Streak` stays until #1171 (#1168).
 - Core: `Sheet` takes `eyebrow`, a small muted line above the title (a label with an icon), as the Eu artboard's weekly insight Sheet draws it (#1180).
 
 - Core: `Card` takes `onDismiss` and `dismissLabel` (a 48px round icon button in the top corner, as the TodayInsight artboard draws it), `dismissDisabled` and `dismissingLabel` (a spinner announced as a status in its place while the dismiss runs). Not with `asChild` (#1179).

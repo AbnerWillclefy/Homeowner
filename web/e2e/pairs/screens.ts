@@ -24,6 +24,9 @@ export type Data =
   | "signed-out" // no session
   | "onboarding" // signed in, no Home yet
   | "invite" // signed in, with an Invite link to open
+  | "rank-protected" // the tier is protected until a date (Main's `protected` chip, TierSheet's `protected` view)
+  | "rank-start" // no points yet: Bronze
+  | "rank-max" // Diamante, no next tier
   | "signed-out-invite"; // no session, with an Invite link to open
 
 /** What is done on the loaded screen before the shot. Each name has an opener in openers.ts. */
@@ -37,7 +40,7 @@ export const STATES = [
   "other-error", // "Quem fez?" saved and refused as already recorded: the Task's step with the alert
   "insight-dismissing", // the insight's dismiss tapped and not answered yet
   "insight-failed", // the insight's dismiss tapped and refused
-  "streak", // the Streak Sheet
+  "tier-sheet", // the Sheet the Today chip opens
   "voice", // the voice Sheet, listening
   "voice-interpreting", // what was said is the bubble, and the answer has not come
   "voice-running", // three actions with the countdown running
@@ -131,13 +134,16 @@ const none = (reason: string): NoScreen => ({ none: reason });
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
   at(`/welcome/${step}`, ["onboarding", ...domains], { data: "onboarding", stored, userAgent });
 const IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
-const TODAY = ["dayplan"];
+const TODAY = ["dayplan", "ranks"];
 
 /** One entry per file of docs/design/homeowner/, by artboard name. screens.test.ts fails when a file has none. */
 export const SCREENS: Record<string, Entry> = {
   // Hoje
-  Main: at("/", [...TODAY, "streak", "voice"], {
+  Main: at("/", [...TODAY, "voice"], {
     views: {
+      "chip-protected": { data: "rank-protected", props: "chip=protected" },
+      "chip-start": { data: "rank-start", props: "chip=start" },
+      "chip-max": { data: "rank-max", props: "chip=max" },
       taken: { state: "take" },
       rescue: { data: "rescue" },
       rest: { data: "rest" },
@@ -172,7 +178,15 @@ export const SCREENS: Record<string, Entry> = {
       "other-error": { data: "other-task", state: "other-error" },
     },
   }),
-  StreakSheet: at("/", ["streak"], { state: "streak" }),
+  StreakSheet: none("The Streak Sheet no longer opens from Today (the tier Sheet replaced it, #1168); the artboard goes with #1171."),
+  TierSheet: at("/", ["ranks"], {
+    state: "tier-sheet",
+    views: {
+      protected: { data: "rank-protected", state: "tier-sheet" },
+      start: { data: "rank-start", state: "tier-sheet" },
+      max: { data: "rank-max", state: "tier-sheet" },
+    },
+  }),
   // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
   VoiceSheet: at("/", ["voice"], {
     state: "voice",
@@ -225,8 +239,8 @@ export const SCREENS: Record<string, Entry> = {
     },
   }),
   // Lar
-  Home: at("/home", ["home", "residents"]),
-  Resident: at("/home/residents/resident-2", ["residents"]),
+  Home: at("/home", ["home", "residents", "ranks"]),
+  Resident: at("/home/residents/resident-2", ["residents", "ranks"]),
   InviteSheet: at("/home", ["home", "invite"], { state: "invite-sheet" }),
   HomeSettings: at("/home", ["home"], { state: "home-settings" }),
   LeaveDialog: at("/home", ["home"], { state: "leave" }),
@@ -239,7 +253,7 @@ export const SCREENS: Record<string, Entry> = {
   HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
-  Me: at("/me", ["profile", "settings", "residents", "push", "insight"], {
+  Me: at("/me", ["profile", "settings", "residents", "push", "insight", "ranks"], {
     views: {
       "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" },
       "away-upcoming": { state: "me-away-upcoming", props: "away=upcoming" },
@@ -282,11 +296,10 @@ export const SCREENS: Record<string, Entry> = {
   // Partes
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
-  Tiers: none("A component sheet (emblems, frame, chip), not a screen: built by #1168."),
-  TierEmblem: none("A part: built by #1168."),
-  TierFrame: none("A part: built by #1168."),
-  TierChip: none("A part: built by #1168."),
-  TierSheet: none("built by #1168"),
+  Tiers: none("A component sheet (emblems, frame, chip), not a screen: Bedrock's showcase draws them (#1168)."),
+  TierEmblem: none("A part: the tier chip, the Sheet, the frames and the housemate's page draw it."),
+  TierFrame: none("A part: Me, Home and Resident draw it."),
+  TierChip: none("A part: Main draws it in each state."),
   RankUp: none("built by #1170"),
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };

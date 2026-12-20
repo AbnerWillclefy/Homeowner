@@ -1,6 +1,7 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
 import type { Insight, InsightEntry } from "../../src/domains/insight/api/api";
+import type { Rank } from "../../src/domains/ranks/api/api";
 import type { FakeState } from "../mocks/api";
 import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
@@ -142,7 +143,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   // Local times of 2030-01-15 (UTC-3) as the Resident artboard lists them: "Hoje" and "Ontem".
   state.residents = [
     {
-      id: "resident-1", you: true, name: "Abner", photoUrl: null, streak: 6, doneToday: 1, joinedAt: "2029-09-10",
+      id: "resident-1", you: true, name: "Abner", photoUrl: null, tier: "gold", streak: 6, doneToday: 1, joinedAt: "2029-09-10",
       // The days of Resident.dc.html and HistorySheet.dc.html: today, yesterday and the Sunday before.
       completions: [
         { id: "c-pia", choreName: "Limpar a pia do banheiro", category: "bathroom", completedAt: "2030-01-15T12:02:00Z" },
@@ -153,7 +154,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
       ],
     },
     {
-      id: "resident-2", you: false, name: "Ana", photoUrl: null, streak: 11, doneToday: 2, joinedAt: "2029-09-10",
+      id: "resident-2", you: false, name: "Ana", photoUrl: null, tier: "platinum", streak: 11, doneToday: 2, joinedAt: "2029-09-10",
       completions: [
         { id: "c-fogao", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2030-01-15T12:15:00Z" },
         { id: "c-aspirar", choreName: "Aspirar a sala", category: "floors", completedAt: "2030-01-15T11:40:00Z" },
@@ -193,6 +194,13 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
   // TaskSheet.dc.html's rescue view lists Demands too, so the Home has the Chore of the rescue Task.
   if (data === "rescue") state.chores.push({ ...chore(["geladeira", "Limpar a geladeira", "kitchen", 4, 14]) });
+  // Main.dc.html's chip and TierSheet.dc.html: Ouro with 1.760 points and 1.240 to Platina, or one of its other states.
+  const rank: Record<string, Rank> = {
+    "rank-protected": { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: "2030-11-28" },
+    "rank-start": { points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500, protectedUntil: null },
+    "rank-max": { points: 9420, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: null },
+  };
+  state.rank = rank[data] ?? { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"
   state.streakTodayGrew = data === "done";
   // Sunday the 9th to today; Saturday the 12th was a paused day. Streak.dc.html's week.

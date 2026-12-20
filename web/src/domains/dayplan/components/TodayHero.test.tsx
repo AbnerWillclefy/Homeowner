@@ -2,10 +2,9 @@
 // Axe in jsdom has no layout or computed colour, so `color-contrast` is off, as in Bedrock's showcase test; the
 // contrast of the hero is checked by hand in DevTools (see the pull request's checklist).
 import axe from "axe-core";
-import { act, createElement, type ComponentProps } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ShellContext } from "../../../app/components/ShellContext";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { I18nContext, type I18n } from "../../../shared/i18n/context";
@@ -30,17 +29,14 @@ afterEach(() => {
   container.remove();
 });
 
-type Shell = NonNullable<ComponentProps<typeof ShellContext.Provider>["value"]>;
 const done = (id: string) => ({ id, choreName: id, completedAt: "2026-10-11T10:00:00Z" }) as never;
 const rescue = { ...task("r"), reason: "rescue_day" };
 
-function show(locale: Locale, plan: DayPlan | null = dayPlan(), { todayGrew = false } = {}) {
-  const streak = { streak: { current: 7, todayGrew }, loading: false };
-  const shell = { streak } as unknown as Shell;
+function show(locale: Locale, plan: DayPlan | null = dayPlan()) {
   const i18n: I18n = { locale, setLocale: () => {}, t: (key, params) => translate(locale, key, params) };
   act(() =>
     root.render(
-      createElement(I18nContext.Provider, { value: i18n }, createElement(ShellContext.Provider, { value: shell }, createElement(TodayHero, { plan }))),
+      createElement(I18nContext.Provider, { value: i18n }, createElement(TodayHero, { plan })),
     ),
   );
 }
@@ -77,16 +73,16 @@ describe.each(["pt-BR", "en-US"] as const)("TodayHero in %s", (locale) => {
     expect(container.textContent).not.toContain("1 de 1 feitas");
   });
 
-  it("says the Streak went up once everything of yours is done and today counted", () => {
-    show(locale, { ...dayPlan({ mine: [] }), doneToday: [done("d")] }, { todayGrew: true });
-    expect(container.textContent).toContain(pt ? "Sua sequência foi para 7 dias." : "Your Streak went up to 7 days.");
+  it("says the points already count once everything of yours is done", () => {
+    show(locale, { ...dayPlan({ mine: [] }), doneToday: [done("d")] });
+    expect(container.textContent).toContain(pt ? "Você fechou o plano de hoje. Seus pontos já contam." : "You finished today's plan. Your points already count.");
     expect(container.textContent).not.toContain(pt ? "até o limite" : "up to the limit");
   });
 
-  it("keeps the plan line while Tasks remain, even if today counted", () => {
-    show(locale, { ...dayPlan({ mine: [task("a")] }), doneToday: [done("d")] }, { todayGrew: true });
+  it("keeps the plan line while Tasks remain", () => {
+    show(locale, { ...dayPlan({ mine: [task("a")] }), doneToday: [done("d")] });
     expect(container.textContent).toContain(pt ? "até o limite da sua energia" : "up to the limit of your Energy");
-    expect(container.textContent).not.toContain("Streak went up");
+    expect(container.textContent).not.toMatch(/pontos já contam|points already count/);
   });
 
   it("says a rescue day is one Task only, with the count and the bar", () => {

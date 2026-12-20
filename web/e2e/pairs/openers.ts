@@ -287,8 +287,8 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await page.getByRole("button", { name: /^Dispensar o resumo da semana/ }).click();
     await page.getByRole("alert").filter({ hasText: ptBR["insight.failed"] }).waitFor();
   },
-  streak: async (page) => {
-    await button(page, /^Sequência: /).click();
+  "tier-sheet": async (page) => {
+    await button(page, /^Nível /).click();
     await opened(page);
   },
   voice: async (page) => {
