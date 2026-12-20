@@ -18,6 +18,7 @@ Each role is a subagent in `.claude/agents/`. Every comment or issue posted on G
 | `backend-engineer` | Go, migrations, Terraform |
 | `frontend-engineer` | The React PWA |
 | `designer` | The artboards in `docs/design/homeowner/` and `docs/design/revenue/` (`docs/design/method.md`); no app code |
+| `qa-engineer` | Testing the PWA on staging, one flow per run, and filing `bug` issues; run locally only, several at once, never from a workflow |
 
 ## The pipeline
 
