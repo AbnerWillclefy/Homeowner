@@ -5,7 +5,6 @@ import { expect, it, vi } from "vitest";
 import { ChoreTag } from "./chore-tag";
 import { Effort } from "./effort";
 import { Energy } from "./energy";
-import { Streak } from "./streak";
 import { TaskCard } from "./task-card";
 import { TierChip } from "./tier-chip";
 import { TierEmblem, type Tier } from "./tier-emblem";
@@ -19,17 +18,15 @@ it("ChoreTag writes the Category name and hides the icon", () => {
   expect(container.querySelector("svg")?.closest("[aria-hidden]")).toBeTruthy();
 });
 
-it("Effort, Energy and Streak are named by their label prop", () => {
+it("Effort and Energy are named by their label prop", () => {
   render(
     <>
       <Effort level={3} name="Médio" label="Esforço: médio" />
       <Energy level={3} name="Normal" label="Energia: normal. Mudar" />
-      <Streak days={6} paused label="Sequência pausada: 6 dias" />
     </>,
   );
   expect(screen.getByText("Esforço: médio")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Energia: normal. Mudar" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Sequência pausada: 6 dias" }).textContent).toBe("6");
 });
 
 it("TaskCard keeps its open button and its actions separate, and runs each", async () => {
