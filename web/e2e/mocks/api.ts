@@ -54,12 +54,6 @@ export interface FakeState {
   ranking?: { rows: RankingRow[]; me: RankingRow | null };
   /** Whether `GET /ranking` fails with a 500. Absent means false. */
   rankingFailing?: boolean;
-  /** The current Streak `GET /home/streak` answers. Absent means 0. */
-  streak?: number;
-  /** Whether `GET /home/streak` says today already grew the Streak. Absent means false. */
-  streakTodayGrew?: boolean;
-  /** The seven days `GET /home/streak` answers as `week`. Absent means a week ending FAKE_TODAY, all paused but today. */
-  streakWeek?: { date: string; state: "grew" | "paused" | "open" }[];
   /** This week's insight `GET /home/insights/current` answers; `POST /home/insights/{weekStart}/dismiss` sets it back to null. Absent means none. */
   currentInsight?: Insight | null;
   /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
@@ -115,7 +109,7 @@ export const shownName = ({ email, displayName }: { email: string; displayName?:
 
 /** A Resident the fake stores. The fake adds `initials` and `avatarTone` from the name, as the API does. */
 export type FakeResident = Pick<Resident, "id" | "you" | "name" | "photoUrl"> &
-  Partial<Pick<Resident, "streak" | "doneToday" | "tier">> & {
+  Partial<Pick<Resident, "doneToday" | "tier">> & {
     /** What the Resident completed, as `GET /home/residents/{id}` groups it by the Home's local day. Absent means nothing. */
     completions?: FakeCompletion[];
     /** The Home-local date they joined, YYYY-MM-DD, as the detail's `joinedAt`. Absent means today (FAKE_TODAY). */
@@ -313,7 +307,7 @@ export function coreHandlers(api: FakeApi): void {
 }
 
 /** The launch reads GET /boot answers, as backend/internal/server/boot.go keys them. */
-const BOOT_READS = ["/me", "/me/onboarding", "/me/rank", "/demands", "/home", "/home/day-plan", "/home/streak", "/home/insights/current", "/home/residents"];
+const BOOT_READS = ["/me", "/me/onboarding", "/me/rank", "/demands", "/home", "/home/day-plan", "/home/insights/current", "/home/residents"];
 
 /**
  * Each section is what the fake's own handler for that path answers, so the two cannot drift. A path no handler is

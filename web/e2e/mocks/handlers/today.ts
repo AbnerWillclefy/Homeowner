@@ -9,7 +9,7 @@ export const FAKE_TODAY = "2030-01-15";
 export const FAKE_NOW = "2030-01-15T13:30:00Z";
 
 /**
- * What Today reads as soon as it mounts: the Day Plan, the rank, the Streak and the weekly insight. With nothing in the state they answer a day nobody
+ * What Today reads as soon as it mounts: the Day Plan, the rank and the weekly insight. With nothing in the state they answer a day nobody
  * has planned yet; a spec that needs more sets `state.dayPlan`. Both need a Home, like the API (404 without one).
  */
 export function todayHandlers(api: FakeApi): void {
@@ -47,16 +47,6 @@ export function todayHandlers(api: FakeApi): void {
     signedIn((request, state) => {
       if (state.rank) state.rank = { ...state.rank, seenTier: (request.body as { tier: Rank["tier"] }).tier };
       return { status: 204 };
-    }),
-  );
-
-  api.on(
-    "GET /home/streak",
-    signedIn((_, state) => {
-      if (state.home === null) return json(404, { error: "no home" });
-      const todayGrew = state.streakTodayGrew ?? false;
-      const week = state.streakWeek ?? Array.from({ length: 7 }, (_, i) => ({ date: dayOffset(i - 6), state: i < 6 ? "paused" : todayGrew ? "grew" : "open" }));
-      return json(200, { current: state.streak ?? 0, todayGrew, week });
     }),
   );
 
@@ -110,11 +100,4 @@ export function todayHandlers(api: FakeApi): void {
       return json(201, { completionId: `completion-${chore.id}` });
     }),
   );
-}
-
-/** FAKE_TODAY moved by whole days, as YYYY-MM-DD. */
-function dayOffset(days: number): string {
-  const d = new Date(`${FAKE_TODAY}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }

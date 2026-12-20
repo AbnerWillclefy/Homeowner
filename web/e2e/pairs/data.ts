@@ -6,8 +6,8 @@ import type { FakeState } from "../mocks/api";
 import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
 
-// The sample household of the artboards (Main wins where two disagree): Chore and Resident names, the Energy and
-// the Streak. It starts from signedInResident() and does not edit sampleHome.ts, whose values the e2e specs assert on.
+// The sample household of the artboards (Main wins where two disagree): Chore and Resident names, the Energy.
+// It starts from signedInResident() and does not edit sampleHome.ts, whose values the e2e specs assert on.
 
 // [id, name, category, effort, interval in days, demands, responsible Resident]: Chores.dc.html's 14 Chores in its 10 Categories.
 // Efforts: Muito leve 1, Leve 2, Médio 3, Pesado 4.
@@ -178,7 +178,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   // Local times of 2030-01-15 (UTC-3) as the Resident artboard lists them: "Hoje" and "Ontem".
   state.residents = [
     {
-      id: "resident-1", you: true, name: "Abner", photoUrl: null, tier: "gold", streak: 6, doneToday: 1, joinedAt: "2029-09-10",
+      id: "resident-1", you: true, name: "Abner", photoUrl: null, tier: "gold", doneToday: 1, joinedAt: "2029-09-10",
       // The days of Resident.dc.html and HistorySheet.dc.html: today, yesterday and the Sunday before.
       completions: [
         { id: "c-pia", choreName: "Limpar a pia do banheiro", category: "bathroom", completedAt: "2030-01-15T12:02:00Z" },
@@ -189,7 +189,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
       ],
     },
     {
-      id: "resident-2", you: false, name: "Ana", photoUrl: null, tier: "platinum", streak: 11, doneToday: 2, joinedAt: "2029-09-10",
+      id: "resident-2", you: false, name: "Ana", photoUrl: null, tier: "platinum", doneToday: 2, joinedAt: "2029-09-10",
       completions: [
         { id: "c-fogao", choreName: "Limpar o fogão", category: "kitchen", completedAt: "2030-01-15T12:15:00Z" },
         { id: "c-aspirar", choreName: "Aspirar a sala", category: "floors", completedAt: "2030-01-15T11:40:00Z" },
@@ -243,11 +243,6 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   state.ranking = rankingWorld(data, state.rank);
   if (data !== "ranking-notin") state.user.nickname = data === "ranking-longest" ? "NomeDeVinteLetras_02" : "Abner";
   state.rankingFailing = data === "ranking-error";
-  state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"
-  state.streakTodayGrew = data === "done";
-  // Sunday the 9th to today; Saturday the 12th was a paused day. Streak.dc.html's week.
-  const week = ["grew", "grew", "grew", "paused", "grew", "grew", data === "done" ? "grew" : "open"] as const;
-  state.streakWeek = week.map((s, i) => ({ date: `2030-01-${String(9 + i).padStart(2, "0")}`, state: s }));
   state.voiceRemaining = 4;
   state.insights = data === "insights-empty" ? [] : INSIGHTS;
   state.insightsFailing = data === "insights-error";

@@ -43,13 +43,13 @@ const LOCALES = [
 
 const state = signedInResident();
 state.residents = [
-  { id: "resident-1", you: true, name: "resident", photoUrl: null, streak: 6 },
+  { id: "resident-1", you: true, name: "resident", photoUrl: null },
   {
     id: "resident-2",
     you: false,
     name: "Ana Souza",
     photoUrl: null,
-    streak: 11,
+   
     tier: "platinum",
     joinedAt: "2029-09-10",
     completions: [
@@ -68,7 +68,7 @@ state.residents = [
     you: false,
     name: "Carla Lima",
     photoUrl: null,
-    streak: 2,
+   
     completions: [
       { id: "d1", choreName: "Water the plants", category: "outdoor", completedAt: "2030-01-15T12:00:00Z" },
       { id: "d2", choreName: "Mop the kitchen", category: "floors", completedAt: "2030-01-05T14:00:00Z" },
@@ -76,7 +76,7 @@ state.residents = [
       { id: "d4", choreName: "Old chore", category: "other", completedAt: "2029-12-16T14:00:00Z" },
     ],
   },
-  { id: "resident-4", you: false, name: "jrocha", photoUrl: null, streak: 0 },
+  { id: "resident-4", you: false, name: "jrocha", photoUrl: null },
 ];
 
 for (const l of LOCALES) {
@@ -96,8 +96,8 @@ for (const l of LOCALES) {
       await expect(page.getByText(l.done7, { exact: true })).toBeVisible();
       await expect(page.getByText(l.since, { exact: true })).toBeVisible();
       await expect(page.getByText(l.private, { exact: true })).toBeVisible();
-      // Five Completions fall in the last 7 days (the old one is out of the 30); no Streak, and never points.
-      await expect(page.getByText(/sequência|pontos/i)).toHaveCount(0);
+      // Five Completions fall in the last 7 days (the old one is out of the 30); never points.
+      await expect(page.getByText(/pontos/i)).toHaveCount(0);
       await expect(page.getByText("5", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: l.recent, level: 2 })).toBeVisible();
 
@@ -149,7 +149,7 @@ for (const l of LOCALES) {
     test("has no actions on a Completion and nothing private", async ({ page }) => {
       await visit(page, "/home/residents/resident-2");
       await expect(page.getByRole("heading", { name: "Ana Souza", level: 1 })).toBeVisible();
-      // A Completion is a record: no button on the page (Today's hero card, Streak and microphone are not here) and no link inside a card.
+      // A Completion is a record: no button on the page (Today's hero card and microphone are not here) and no link inside a card.
       await expect(page.getByRole("button")).toHaveCount(0);
       await expect(page.getByRole("listitem").filter({ hasText: " · " }).getByRole("link")).toHaveCount(0);
       // Nothing private about the other Resident is in the page.

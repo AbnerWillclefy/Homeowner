@@ -198,7 +198,6 @@ export const SCREENS: Record<string, Entry> = {
       "other-error": { data: "other-task", state: "other-error" },
     },
   }),
-  StreakSheet: none("The Streak Sheet no longer opens from Today (the tier Sheet replaced it, #1168); the artboard goes with #1171."),
   TierSheet: at("/", ["ranks"], {
     state: "tier-sheet",
     views: {

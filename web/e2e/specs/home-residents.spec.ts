@@ -48,8 +48,8 @@ const state = signedInResident();
 const rowNamed = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
 const regionOf = (page: Page, label: string) => page.getByRole("region", { name: new RegExp(`^${label}`) });
 state.residents = [
-  { id: "resident-1", you: true, name: "resident", photoUrl: null, streak: 6, doneToday: 2 },
-  { id: "resident-2", you: false, name: "Bruna Souza", photoUrl: null, streak: 11, tier: "platinum", doneToday: 3 },
+  { id: "resident-1", you: true, name: "resident", photoUrl: null, doneToday: 2 },
+  { id: "resident-2", you: false, name: "Bruna Souza", photoUrl: null, tier: "platinum", doneToday: 3 },
 ];
 
 for (const l of LOCALES) {
