@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -71,5 +72,28 @@ func TestOverviewLeaksNoPersonalData(t *testing.T) {
 	}
 	if len(keys) != 0 {
 		t.Errorf("response has unexpected keys %v", keys)
+	}
+}
+
+// The weekly insight is for its Resident alone: no admin route reads it (ADR 0041).
+func TestAdminRoutesNeverCarryAnInsight(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	apitest.HomeWithResident(t, app, "a@example.com")
+	const marker = "INSIGHT-MARKER-7f3a"
+	if _, err := app.DB.Exec(context.Background(), `
+		INSERT INTO weekly_insights (resident_id, home_id, week_start, summary_en, summary_pt, recommendation_en, recommendation_pt, created_at)
+		SELECT id, home_id, '2026-02-23', $1::text, $1::text, $1::text, $1::text, now() FROM residents`, marker); err != nil {
+		t.Fatal(err)
+	}
+	admin := app.SignInAsSuperAdmin("admin@example.com")
+	for _, path := range []string{"/admin/overview?range=30d", "/admin/ai?range=30d"} {
+		res := admin.Get(path)
+		if res.Status != http.StatusOK {
+			t.Fatalf("GET %s = %d %s", path, res.Status, res.Raw)
+		}
+		if strings.Contains(string(res.Raw), marker) {
+			t.Errorf("GET %s carries an insight: %s", path, res.Raw)
+		}
 	}
 }

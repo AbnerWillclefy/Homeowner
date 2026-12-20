@@ -19,6 +19,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/finance"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/finchat"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/homes"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/invites"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/nfce"
@@ -144,6 +145,7 @@ func New(deps Deps) http.Handler {
 	prof := profile.NewHandler(profile.NewStore(db), log)
 	streakStore := streak.NewStore(db)
 	streaks := streak.NewHandler(streakStore, clk, log)
+	insightsH := insight.NewHandler(db, clk, log)
 	residentsH := residents.NewHandler(residents.NewStore(db), streakStore, planner, photoURL, clk, log)
 	voiceH := voice.NewHandler(deps.Voice, voice.NewStore(db), deps.VoiceModel, clk, log)
 	pushes := push.NewHandler(push.NewStore(db), deps.Push, deps.VAPIDPublicKey, financeAllow.Allows, clk, log)
@@ -157,7 +159,7 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /boot", user(s.boot(financeAllow, []bootRead{
 		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
 		{"/home", home.Get, gateResident, ""}, {"/home/day-plan", dayPlan.Get, gateResident, ""},
-		{"/home/streak", streaks.Get, gateResident, ""},
+		{"/home/streak", streaks.Get, gateResident, ""}, {"/home/insights/current", insightsH.Current, gateResident, ""},
 		{"/home/residents", residentsH.List, gateResident, ""},
 		{"/me/finance", fin.Status, gateFinance, ""}, {"/me/finance/bills", fin.ListBills, gateFinance, "month"},
 		{"/me/finance/commitments", fin.Commitments, gateFinance, "from"},
@@ -175,6 +177,9 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /home/residents", resident(residentsH.List))
 	mux.HandleFunc("GET /home/residents/{id}", resident(residentsH.Get))
 	mux.HandleFunc("GET /home/completions", resident(residentsH.History))
+	mux.HandleFunc("GET /home/insights/current", resident(insightsH.Current))
+	mux.HandleFunc("GET /home/insights", resident(insightsH.History))
+	mux.HandleFunc("POST /home/insights/{weekStart}/dismiss", resident(insightsH.Dismiss))
 	mux.HandleFunc("PATCH /home/completions/{id}", resident(residentsH.MoveCompletion))
 	mux.HandleFunc("PUT /home", resident(home.Update))
 	mux.HandleFunc("DELETE /home/residents/me", resident(home.Leave))
