@@ -641,6 +641,15 @@ export const ptBR: Messages = {
   "today.offline.banner": "Sem conexão. Mostrando o plano de {time}.",
   "today.offline.actions": "Sem conexão, as ações voltam quando a internet voltar.",
 
+  // Resumo da semana (cartão de Hoje)
+  "insight.label": "Resumo da semana",
+  "insight.idea": "Uma ideia",
+  "insight.dismiss": "Dispensar o resumo da semana de {week}",
+  "insight.dismissing": "Dispensando o resumo",
+  "insight.failed": "Não deu para dispensar. Tente de novo.",
+  "insight.dismissOffline": "{label} (sem conexão)",
+  "insight.offlineHint": "Sem conexão, dispensar volta quando a internet voltar.",
+
   // Cadastro
   "signUp.heading": "Vamos dividir a casa",
   "signUp.hint": "Cada morador tem o seu login. Leva um minutinho.",

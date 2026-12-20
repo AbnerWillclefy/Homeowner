@@ -15,7 +15,7 @@ import { shell } from "../pages/shell";
 import { tabs } from "../pages/tabs";
 
 // What this covers (ADR 0016): launching on Today with a stored session asks the API once, `GET /boot`, for the
-// Day Plan, Streak, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
+// Day Plan, Streak, weekly insight, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
 // answers from it. A boot that fails, or a section that fails, falls back to that read's own endpoint. Other paths
 // start none of it, and a person still in onboarding sees no error from the reads that answer "none".
 
@@ -27,7 +27,7 @@ const PROFILE: WalkInput = {
   home: { name: "Nosso lar", allocationTime: "07:30" },
 };
 
-const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/streak", "/home/residents", "/demands"];
+const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/streak", "/home/insights/current", "/home/residents", "/demands"];
 
 const ALL_READS = ["/me", "/home", ...TODAY_READS];
 
