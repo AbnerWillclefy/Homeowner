@@ -1,3 +1,4 @@
+import type { Rank } from "../../../src/domains/ranks/api/api";
 import type { DayPlan, OtherDone } from "../../../src/domains/dayplan/api/api";
 import { json, signedIn, type FakeApi } from "../api";
 
@@ -37,7 +38,15 @@ export function todayHandlers(api: FakeApi): void {
     "GET /me/rank",
     signedIn((_, state) => {
       const rank = state.rank ?? { points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500, protectedUntil: null };
-      return json(200, { date: state.home === null ? null : FAKE_TODAY, ...rank, seenTier: rank.tier });
+      return json(200, { date: state.home === null ? null : FAKE_TODAY, ...rank, seenTier: rank.seenTier ?? rank.tier });
+    }),
+  );
+
+  api.on(
+    "POST /me/rank/seen",
+    signedIn((request, state) => {
+      if (state.rank) state.rank = { ...state.rank, seenTier: (request.body as { tier: Rank["tier"] }).tier };
+      return { status: 204 };
     }),
   );
 

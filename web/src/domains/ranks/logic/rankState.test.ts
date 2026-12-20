@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Rank } from "../api/api";
 import { progressPct, rankStateOf } from "./rankState";
 
-const rank = (over: Partial<Rank> = {}): Rank => ({ points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, ...over });
+const rank = (over: Partial<Rank> = {}): Rank => ({ points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, seenTier: "gold", ...over });
 
 describe("rankStateOf", () => {
   it.each([

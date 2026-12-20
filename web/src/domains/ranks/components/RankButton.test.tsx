@@ -38,7 +38,7 @@ function show(locale: Locale, node: ReactNode) {
   act(() => root.render(createElement(I18nContext.Provider, { value: i18n }, node)));
 }
 const chip = () => container.querySelector("button")!;
-const rank = (over: Partial<Rank> = {}): Rank => ({ points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, ...over });
+const rank = (over: Partial<Rank> = {}): Rank => ({ points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, seenTier: "gold", ...over });
 const open = () => act(() => chip().click());
 const sheet = () => document.querySelector('[role="dialog"]') as HTMLElement | null;
 

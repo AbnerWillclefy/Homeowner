@@ -11,7 +11,7 @@ const { rankKey } = await import("../api/queries");
 const { useRank } = await import("./useRank");
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
-const rank = (points: number) => ({ points, tier: "gold" as const, nextTier: "platinum" as const, toNextTier: 3000 - points, protectedUntil: null });
+const rank = (points: number) => ({ points, tier: "gold" as const, nextTier: "platinum" as const, toNextTier: 3000 - points, protectedUntil: null, seenTier: "gold" as const });
 
 describe("useRank over the query cache", () => {
   let rendered: Rendered | undefined;
