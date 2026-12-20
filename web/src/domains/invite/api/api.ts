@@ -10,8 +10,6 @@ export type CreateInviteResult =
   | { kind: "ok"; token: string; expiresAt: string }
   /** 404: the caller has no Home to invite anyone into. */
   | { kind: "none" }
-  /** 429: too many unexpired Invites are open for this Home. */
-  | { kind: "too-many" }
   | Failure;
 
 /** `expiresAt` is the RFC 3339 instant the link stops working: all a signed-out caller may learn of an Invite. */
@@ -38,14 +36,16 @@ function deadInvite(response: AxiosResponse): DeadInvite | null {
   return code === "used" || code === "expired" ? code : null;
 }
 
-/** A new single-use Invite to the caller's Home. The token is shown once; build the link from it. */
-export async function createInvite(): Promise<CreateInviteResult> {
+/**
+ * A new single-use Invite to the caller's Home. The token is shown once; build the link from it. `replaces` is the
+ * token of the link this one takes over: the server stops that one working. No body when there is nothing to replace.
+ */
+export async function createInvite(replaces?: string): Promise<CreateInviteResult> {
   try {
-    const result = await authedRequest({ url: "/home/invites", method: "POST" });
+    const result = await authedRequest({ url: "/home/invites", method: "POST", ...(replaces === undefined ? {} : { data: { replaces } }) });
     if (result.kind === "not-signed-in") return result;
     const { response } = result;
     if (response.status === 404) return { kind: "none" };
-    if (response.status === 429) return { kind: "too-many" };
     if (response.status !== 201) return { kind: "error" };
     const body: unknown = response.data;
     if (!isRecord(body) || typeof body.token !== "string" || typeof body.expiresAt !== "string") {

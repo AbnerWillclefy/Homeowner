@@ -914,6 +914,7 @@ export const ptBR: Messages = {
   "invite.sheet.usesValue": "1 pessoa",
   "invite.sheet.link": "Link do convite",
   "invite.sheet.renew": "Criar um link novo",
+  "invite.sheet.renewed": "Novo link criado. O anterior não vale mais.",
   "invite.sheet.creating": "Criando o link do convite...",
   "invite.share.title": "Entre no meu lar no Homeowner",
   "invite.share.text":
@@ -924,8 +925,6 @@ export const ptBR: Messages = {
     "O link do convite foi copiado. Cole em uma mensagem para enviar.",
   "invite.share.failed":
     "Não foi possível compartilhar nem copiar o link do convite. Tente de novo.",
-  "invite.share.tooMany":
-    "Seu lar já tem o máximo de convites abertos. Espere alguns serem usados ou expirarem.",
   "invite.share.noHome": "Você precisa de um lar antes de convidar alguém.",
   "invite.share.offline":
     "O Homeowner não consegue acessar o serviço, então nenhum convite foi criado. Verifique sua conexão e tente de novo.",

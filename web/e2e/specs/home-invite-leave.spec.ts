@@ -8,7 +8,8 @@ import { visit } from "../pages/launch";
 
 // What this covers, in both locales: the Afazeres row of the Lar list (its count, and the link to Chores); the Invite
 // Sheet (an Invite made when it opens, "Vale até" and "Usos", the link in a read-only field, the same Invite when it
-// is opened again, a new one from "Criar um link novo", a Home at its limit of open Invites); and the Leave Dialog (its
+// is opened again, a new one from "Criar um link novo" that names the old token, says the old link no longer works and
+// goes back to its first label when the Sheet closes); and the Leave Dialog (its
 // text names the one other Resident, a failure shows inside it and it stays open for another try).
 
 const LOCALES = [
@@ -23,7 +24,7 @@ const LOCALES = [
     usesValue: "1 pessoa",
     link: "Link do convite",
     renew: "Criar um link novo",
-    tooMany: "Seu lar já tem o máximo de convites abertos.",
+    renewed: "Novo link criado. O anterior não vale mais.",
     leave: "Sair deste lar",
     leaveConfirm: "Sair do lar",
     cancel: "Cancelar",
@@ -42,7 +43,7 @@ const LOCALES = [
     usesValue: "1 person",
     link: "Invite link",
     renew: "Create a new link",
-    tooMany: "Your Home already has the most open Invites allowed.",
+    renewed: "New link created. The old one no longer works.",
     leave: "Leave this Home",
     leaveConfirm: "Leave Home",
     cancel: "Cancel",
@@ -105,14 +106,24 @@ for (const l of LOCALES) {
       expect(posts(fakeApi.requests)).toBe(2);
     });
 
-    test("a Home at its limit shows the reason in the Sheet with no link and no Retry", async ({ page, fakeApi }) => {
-      fakeApi.override("POST /home/invites", json(429, { error: "too many open invites" }));
+    test("renewing says the old link no longer works, sends the old token, and the label resets when the Sheet closes", async ({ page, fakeApi }) => {
       await visit(page, "/home");
-      const sheet = await open(page, l.invite);
-      await expect(sheet.getByRole("alert")).toContainText(l.tooMany);
-      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveCount(0);
-      await expect(sheet.getByRole("button", { name: l.renew })).toBeDisabled();
-      await expect(sheet.getByRole("alert").getByRole("button")).toHaveCount(0);
+      let sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-1$/);
+      const renew = sheet.getByRole("button", { name: l.renew });
+      await renew.click();
+
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-2$/);
+      await expect(sheet.getByRole("button", { name: l.renewed })).toBeVisible();
+      await expect(sheet.getByRole("status")).toHaveText(l.renewed);
+      const posted = fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/invites");
+      expect(posted).toHaveLength(2);
+      expect(posted[1]!.body).toEqual({ replaces: "k7Q2-1" });
+
+      await page.keyboard.press("Escape");
+      sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("button", { name: l.renew })).toBeVisible();
+      await expect(sheet.getByRole("button", { name: l.renewed })).toHaveCount(0);
     });
 
     test("Leave names the one other Resident, and a failure shows inside the Dialog, which stays open", async ({ page, fakeApi }) => {

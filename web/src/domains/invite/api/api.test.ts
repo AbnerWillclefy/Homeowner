@@ -34,11 +34,18 @@ describe("createInvite", () => {
     expect(await createInvite()).toEqual({ kind: "ok", token: "tok", expiresAt: "2026-10-18T10:00:00Z" });
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home/invites");
     expect(fetch.mock.calls[0]![1]?.method).toBe("POST");
+    expect(fetch.mock.calls[0]![1]?.body ?? null).toBeNull();
   });
 
-  it("says when there are too many open Invites", async () => {
+  it("sends the token it replaces as the JSON body", async () => {
+    const fetch = stubFetch(Response.json({ token: "new", expiresAt: "2026-10-18T10:00:00Z" }, { status: 201 }));
+    await createInvite("old");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({ replaces: "old" });
+  });
+
+  it("is an error, not a limit, for a 429 from an older API", async () => {
     stubFetch(Response.json({ error: "too many open invites" }, { status: 429 }));
-    expect(await createInvite()).toEqual({ kind: "too-many" });
+    expect(await createInvite()).toEqual({ kind: "error" });
   });
 
   it("is none for a User with no Home", async () => {

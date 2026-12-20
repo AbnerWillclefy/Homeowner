@@ -11,7 +11,6 @@ import { inviteLink, shareInvite } from "../logic/share";
 import { formatValidUntil } from "../logic/validUntil";
 
 const CREATE_FAILURE_KEY = {
-  "too-many": "invite.share.tooMany",
   none: "invite.share.noHome",
   offline: "invite.share.offline",
   "not-signed-in": "invite.failure.notSignedIn",
@@ -22,13 +21,15 @@ const CREATE_FAILURE_KEY = {
  * A Row of the Residents list ("Convidar um morador") that opens a Sheet. Opening it makes a single-use Invite (and
  * keeps it for the next opening while it is valid), shows when it expires, who can use it and the link in a read-only
  * field, and "Compartilhar link do convite" hands it to the phone's share sheet, or copies it when the browser has none.
- * "Criar um link novo" replaces it. A failed create shows an alert in the Sheet with Retry (none for a Home at its limit
- * of open Invites: that waits for the Sheet to open again) and the share button stays off. The link is built here from
+ * "Criar um link novo" replaces it and the old link stops working; its button then says so, and the same words are
+ * announced, until the Sheet closes. There is no limit state: past 10 open Invites the server retires the oldest. A failed
+ * create shows an alert in the Sheet with Retry and the share button stays off. The link is built here from
  * the token and the app's own address. A share's result is a toast: nothing is left to decide.
  */
 export function InviteShare({ home, residents }: { home: Home; residents: number | null }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  const [renewed, setRenewed] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const toast = useToast();
   const { invite, failed, retry, renew } = useHomeInvite(home.id, residents, open);
@@ -45,6 +46,7 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
   const { run: onRenew, pending: renewing } = useSubmitOnce(async () => {
     const reason = await renew();
     if (reason !== null) toast.show({ messageKey: CREATE_FAILURE_KEY[reason], tone: "error" });
+    else setRenewed(true);
   });
 
   return (
@@ -61,7 +63,10 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
       </Row>
       <Sheet
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setRenewed(false);
+        }}
         returnFocusRef={openerRef}
         title={t("invite.share.heading")}
         subtitle={t("invite.share.hint")}
@@ -72,8 +77,11 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
               {t("invite.share.button")}
             </Button>
             <Button variant="ghost" size="lg" className="w-full" loading={renewing} disabled={link === null} onClick={() => void onRenew()}>
-              {t("invite.sheet.renew")}
+              {t(renewed ? "invite.sheet.renewed" : "invite.sheet.renew")}
             </Button>
+            <span role="status" className="sr-only">
+              {renewed ? t("invite.sheet.renewed") : ""}
+            </span>
           </>
         }
       >
@@ -81,7 +89,7 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
           {failed !== null && (
             <div role="alert" className="flex flex-col items-start gap-2">
               <p className="m-0 text-danger">{t(CREATE_FAILURE_KEY[failed])}</p>
-              {failed !== "too-many" && failed !== "none" && (
+              {failed !== "none" && (
                 <Button variant="secondary" onClick={retry}>
                   {t("home.retry")}
                 </Button>
