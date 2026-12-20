@@ -46,7 +46,7 @@ function useSettledCheck(report: Report): { report: Report; settled(): boolean }
 /**
  * Tells the app, once per mount, that this page's first load has settled: at least one section has reported and
  * none is loading. The check waits a tick and is cancelled if a section reports loading again, so a hand-over
- * between sections (the Home, then the Day Plan and Streak) is not mistaken for the end. A section
+ * between sections (the Home, then the Day Plan) is not mistaken for the end. A section
  * whose data was cached reports false at once, so that page settles after the first effect pass. Failures count:
  * a failed section reports false. A page with no section that reports (a static onboarding step) never settles,
  * so the launch sync falls back to its timer.
@@ -85,7 +85,7 @@ function useRegisterReport(hook: string, pick: (page: PageLoadingValue) => Repor
  * One polite status for a whole page. It renders a single always-mounted, visually hidden `role="status"` region
  * whose text is `message` while any section that reports to it has been loading for over 300ms, and empty
  * otherwise. The region never unmounts, so a page whose sections load one after the other (Today: Home, then
- * Day Plan and Streak) is announced once, and the skeletons it shows are `aria-hidden`.
+ * Day Plan) is announced once, and the skeletons it shows are `aria-hidden`.
  */
 export function PageLoading({ message, children }: { message: string; children: ReactNode }) {
   const loading = useReportSet();

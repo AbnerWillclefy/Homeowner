@@ -726,35 +726,6 @@ export const ptBR: Messages = {
   "nickname.notNow": "Agora não",
   "nickname.leave": "Sair do ranking",
 
-  // Streak
-  "streak.button": {
-    one: "Sequência: {count} dia",
-    other: "Sequência: {count} dias",
-  },
-  "streak.button.zero": "Sequência: 0 dias",
-  "streak.dialog.title": "Sua sequência",
-  "streak.value": {
-    one: "{count} dia",
-    other: "{count} dias",
-  },
-  "streak.value.zero": "0 dias",
-  "streak.next": "Conclua uma tarefa hoje e vai para {next}.",
-  "streak.week.today": "hoje",
-  "streak.week.label": {
-    one: "Últimos 7 dias: {count} com conclusão",
-    other: "Últimos 7 dias: {count} com conclusão",
-  },
-  "streak.week.label.open": {
-    one: "Últimos 7 dias: {count} com conclusão, hoje ainda aberto",
-    other: "Últimos 7 dias: {count} com conclusão, hoje ainda aberto",
-  },
-  "streak.rule.grow": "Concluir uma tarefa no dia aumenta a sequência.",
-  "streak.rule.pause": "Um dia sem tarefas, ou de descanso, pausa a sequência.",
-  "streak.rule.refuse": "Recusar ou ignorar uma tarefa proposta nunca quebra a sequência.",
-  "streak.close": "Fechar",
-  "streak.empty": "Conclua uma tarefa para começar uma",
-  "streak.todayCounts": "Hoje conta",
-
   // Today's hero card
   "today.hero.label": "Seu dia",
   "today.hero.progress": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },

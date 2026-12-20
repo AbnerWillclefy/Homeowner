@@ -719,35 +719,6 @@ export const enUS = {
   "nickname.notNow": "Not now",
   "nickname.leave": "Leave the ranking",
 
-  // Streak
-  "streak.button": {
-    one: "Streak: {count} day",
-    other: "Streak: {count} days",
-  },
-  "streak.button.zero": "Streak: 0 days",
-  "streak.dialog.title": "Your Streak",
-  "streak.value": {
-    one: "{count} day",
-    other: "{count} days",
-  },
-  "streak.value.zero": "0 days",
-  "streak.next": "Finish a Task today to reach {next}.",
-  "streak.week.today": "today",
-  "streak.week.label": {
-    one: "Last 7 days: {count} with a Completion",
-    other: "Last 7 days: {count} with a Completion",
-  },
-  "streak.week.label.open": {
-    one: "Last 7 days: {count} with a Completion, today still open",
-    other: "Last 7 days: {count} with a Completion, today still open",
-  },
-  "streak.rule.grow": "Finishing one Task in a day grows it.",
-  "streak.rule.pause": "A day with no Tasks, or a rest day, pauses it.",
-  "streak.rule.refuse": "Refusing or ignoring a proposed Task never breaks it.",
-  "streak.close": "Close",
-  "streak.empty": "Finish a Task to start one",
-  "streak.todayCounts": "Today counts",
-
   // Today's hero card
   "today.hero.label": "Your day",
   "today.hero.progress": { one: "{done} of {total} done", other: "{done} of {total} done" },

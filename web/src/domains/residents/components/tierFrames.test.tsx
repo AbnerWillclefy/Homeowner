@@ -62,7 +62,7 @@ describe("the frame on a housemate's row", () => {
 });
 
 describe("the housemate's page", () => {
-  it("frames the photo and shows the emblem and the tier's name where the Streak was", () => {
+  it("frames the photo and shows the emblem and the tier's name", () => {
     show("pt-BR", createElement(PageLoading, { message: "x", children: createElement(ResidentHeader, { resident: { ...residentDetail("r2", "Ana"), tier: "platinum" } }) }));
     expect(frame()!.className).toContain("border-tier-platinum");
     const card = container.querySelector("section, div.flex-row, [class*=flex-row]")!;

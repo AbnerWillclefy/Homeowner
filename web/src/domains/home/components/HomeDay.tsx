@@ -22,7 +22,7 @@ import { formatDayTitle, readAtTime } from "../../dayplan/logic/format";
 const HEADING_ID = "today-heading";
 
 /**
- * Today: the title over the plan's date, with the Streak and mic as tools, the hero card ("N de M feitas", or what the
+ * Today: the title over the plan's date, with the tier chip and mic as tools, the hero card ("N de M feitas", or what the
  * day is when it has no Tasks), the week's insight card when there is one, then the Task lists. Nothing here asks the Resident anything: the plan is only
  * refused, taken or completed. Offline, a banner says which plan is shown and the actions wait. The header is always
  * there; the cards arrive in one swap, after the Day Plan and the insight have answered (see `todayLoaded`; a failed insight read shows no card and no alert: the card is optional, as the TodayInsight artboard says); before that they are a
@@ -38,7 +38,7 @@ export function HomeDay() {
   const { state } = day;
   const plan = state.kind === "ready" ? state.plan : null;
   const heading = useRef<HTMLHeadingElement>(null);
-  // Today's single header slot spins when the plan refreshes over what is on screen. The Streak's refresh is the Shell's, not Today's.
+  // Today's single header slot spins when the plan refreshes over what is on screen.
   useReportFetching(day.refreshing);
   // One swap: until the Day Plan and the insight have answered (data or failure) Today shows a skeleton, which holds the final
   // layout's space from the first frame and shows after the page's 300ms. Then every section arrives in the same
@@ -47,7 +47,7 @@ export function HomeDay() {
   const loaded = useTodayLoaded({ dayPlan: state, insight });
   const showSkeleton = useReportFirstLoad(!loaded);
 
-  // The header is there from the first frame, so the Streak and mic are in their slots while the read is
+  // The header is there from the first frame, so the tier chip and mic are in their slots while the read is
   // out, and nothing in it moves when it answers.
   // The plan's date is today in the Home's zone, never the device's.
   const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;

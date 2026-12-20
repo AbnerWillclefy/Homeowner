@@ -11,7 +11,6 @@ import { createTestQueryClient, renderWithQueryClient, type Rendered } from "../
 import { UndoContext } from "../../../shared/undo/undoContext";
 import { residentsKey } from "../../residents/api/queries";
 import { rankKey } from "../../ranks/api/queries";
-import { streakKey } from "../../streak/api/queries";
 import type { RecordResult } from "../api/api";
 import { dayPlanKey } from "../api/queries";
 import { task } from "../testing/fixtures";
@@ -167,7 +166,7 @@ describe("the Sheet of another Resident's Task", () => {
     await settle();
     expect(recordCompletion).toHaveBeenCalledWith("c-t1", { on: "2030-01-15", residentIds: ["ana", "bia"] });
     expect(order).toEqual(["flush", "record"]);
-    expect(invalidated.mock.calls.map(([filter]) => filter?.queryKey)).toEqual(expect.arrayContaining([dayPlanKey, streakKey, rankKey, residentsKey]));
+    expect(invalidated.mock.calls.map(([filter]) => filter?.queryKey)).toEqual(expect.arrayContaining([dayPlanKey, rankKey, residentsKey]));
     // Back on the Task, with the outcome and no Desfazer; recording again is not offered.
     expect(find("h2", "Chore t1")).toBeDefined();
     expect(document.querySelector('[role="dialog"] footer [role="status"]')?.textContent).toBe("Recorded for Ana and Bia. To correct it, open History.");

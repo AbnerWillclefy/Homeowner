@@ -35,7 +35,7 @@ describe("TodaySkeleton", () => {
   it("draws the page header once, with no line under the title", () => {
     const markup = render();
     expect(markup.match(/h-8 w-1\/2/g)).toHaveLength(1);
-    expect(markup.match(/h-10 w-16/g)).toHaveLength(1); // the Streak's placeholder, next to the mic's size-10
+    expect(markup.match(/h-10 w-16/g)).toHaveLength(1); // the tier chip's placeholder, next to the mic's size-10
     expect(markup.match(/h-5 w-1\/3/g)).toBeNull();
     expect(markup).toContain('data-testid="day-plan-skeleton"');
   });
