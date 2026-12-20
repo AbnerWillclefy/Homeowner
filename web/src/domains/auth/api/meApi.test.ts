@@ -43,6 +43,7 @@ describe("getMe", () => {
       photoUrl: null,
       initials: "",
       avatarTone: "",
+      nickname: null,
     });
     expect(fetch.mock.calls[0]![0]).toBe("http://api.test/me");
     expect(new Headers(fetch.mock.calls[0]![1]?.headers).get("Authorization")).toBe("Bearer id-1");
@@ -58,6 +59,7 @@ describe("getMe", () => {
         photoUrl: "https://cdn.test/u1.jpg",
         initials: "A",
         avatarTone: "pets",
+        nickname: "LavaTudo",
       }),
     );
     expect(await getMe()).toEqual({
@@ -69,7 +71,15 @@ describe("getMe", () => {
       photoUrl: "https://cdn.test/u1.jpg",
       initials: "A",
       avatarTone: "pets",
+      nickname: "LavaTudo",
     });
+  });
+
+  it("reads a blank or non-string nickname as not in the ranking", async () => {
+    stubFetch(Response.json({ id: "u1", email: "a@example.com", name: "a", nickname: "  " }));
+    expect(await getMe()).toMatchObject({ nickname: null });
+    stubFetch(Response.json({ id: "u1", email: "a@example.com", name: "a", nickname: 7 }));
+    expect(await getMe()).toMatchObject({ nickname: null });
   });
 
   it("reads absent optional fields as null", async () => {

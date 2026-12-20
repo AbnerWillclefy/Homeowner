@@ -7,7 +7,7 @@ import type { Profile } from "./api";
 import { saveAway, saveMe, savePhoto } from "./cacheWrites";
 import { profileKey } from "./queries";
 
-const OLD: Me = { id: "u1", email: "a@b.c", displayName: null, name: "Old", photoUrl: null, initials: "O", avatarTone: "kitchen" };
+const OLD: Me = { id: "u1", email: "a@b.c", displayName: null, name: "Old", photoUrl: null, initials: "O", avatarTone: "kitchen", nickname: null };
 const NEW: Me = { ...OLD, displayName: "New", name: "New", initials: "N" };
 
 function seeded() {

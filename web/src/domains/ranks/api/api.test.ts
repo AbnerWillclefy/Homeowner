@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getRank } from "./api";
+import { deleteNickname, getRank, getRanking, putNickname } from "./api";
 
 function stubStorage(signedIn: boolean) {
   const data = new Map<string, string>();
@@ -83,5 +83,118 @@ describe("getRank", () => {
     stubStorage(false);
     stubFetch(Response.json(BODY));
     expect(await getRank()).toEqual({ kind: "not-signed-in" });
+  });
+});
+
+const ROW = { position: 1, nickname: "Marina", tier: "diamond", points: 12480, you: false };
+const ME = { position: 312, nickname: "Abner", tier: "gold", points: 3120, you: true };
+
+describe("getRanking", () => {
+  it("reads GET /ranking with the session", async () => {
+    const fetch = stubFetch(Response.json({ rows: [ROW], me: ME }));
+    expect(await getRanking()).toEqual({ kind: "ok", ranking: { rows: [ROW], me: ME } });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/ranking");
+    expect(new Headers(fetch.mock.calls[0]![1]?.headers).get("Authorization")).toBe("Bearer id-1");
+  });
+
+  it("reads me as null when not opted in", async () => {
+    stubFetch(Response.json({ rows: [ROW], me: null }));
+    expect(await getRanking()).toEqual({ kind: "ok", ranking: { rows: [ROW], me: null } });
+  });
+
+  it("keeps only the five keys of a row, so a field added to the body never reaches a component", async () => {
+    stubFetch(Response.json({ rows: [{ ...ROW, name: "Marina Souza", photoUrl: "https://x/p.jpg" }], me: { ...ME, homeName: "Casa" } }));
+    const result = await getRanking();
+    expect(result).toEqual({ kind: "ok", ranking: { rows: [ROW], me: ME } });
+  });
+
+  it.each([
+    ["a row with no nickname", { rows: [{ ...ROW, nickname: undefined }], me: null }],
+    ["a row with no points", { rows: [{ ...ROW, points: undefined }], me: null }],
+    ["a row with no position", { rows: [{ ...ROW, position: undefined }], me: null }],
+    ["a row with no you", { rows: [{ ...ROW, you: undefined }], me: null }],
+    ["a row with an unknown tier", { rows: [{ ...ROW, tier: "mythic" }], me: null }],
+    ["a row with fractional points", { rows: [{ ...ROW, points: 1.5 }], me: null }],
+    ["a row at position 0", { rows: [{ ...ROW, position: 0 }], me: null }],
+    ["a malformed own row", { rows: [ROW], me: { ...ME, tier: 3 } }],
+    ["no me key", { rows: [ROW] }],
+    ["rows that is not a list", { rows: "x", me: null }],
+    ["more than 50 rows", { rows: Array.from({ length: 51 }, () => ROW), me: null }],
+    ["null", null],
+  ])("is an error for %s", async (_name, body) => {
+    stubFetch(Response.json(body));
+    expect(await getRanking()).toEqual({ kind: "error" });
+  });
+
+  it("is an error for a failed status, offline for a network error, not-signed-in without a session", async () => {
+    stubFetch(Response.json({ error: "down" }, { status: 500 }));
+    expect(await getRanking()).toEqual({ kind: "error" });
+    stubFetch(new Error("network"));
+    expect(await getRanking()).toEqual({ kind: "offline" });
+    stubStorage(false);
+    stubFetch(Response.json({ rows: [], me: null }));
+    expect(await getRanking()).toEqual({ kind: "not-signed-in" });
+  });
+});
+
+describe("putNickname", () => {
+  it("sends PUT /me/nickname and returns the stored nickname", async () => {
+    const fetch = stubFetch(Response.json({ nickname: "LavaTudo" }));
+    expect(await putNickname("LavaTudo")).toEqual({ kind: "ok", nickname: "LavaTudo" });
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe("http://api.test/me/nickname");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({ nickname: "LavaTudo" });
+  });
+
+  it.each([
+    [400, { error: "nickname_too_short" }, "nickname_too_short"],
+    [400, { error: "nickname_too_long" }, "nickname_too_long"],
+    [400, { error: "nickname_invalid" }, "nickname_invalid"],
+    [409, { error: "nickname taken", code: "nickname_taken" }, "nickname_taken"],
+  ])("maps %s %j to %s", async (status, body, kind) => {
+    stubFetch(Response.json(body, { status }));
+    expect(await putNickname("x")).toEqual({ kind });
+  });
+
+  it.each([
+    ["a 200 with no nickname", Response.json({})],
+    ["a 200 that is not JSON", new Response("<html>", { status: 200 })],
+    ["a 400 with an unknown code", Response.json({ error: "other" }, { status: 400 })],
+    ["a 409 with an unknown code", Response.json({ code: "other" }, { status: 409 })],
+    ["a 500", Response.json({ error: "down" }, { status: 500 })],
+  ])("is an error for %s", async (_name, response) => {
+    stubFetch(response);
+    expect(await putNickname("Abner")).toEqual({ kind: "error" });
+  });
+
+  it("is offline for a network error and not-signed-in without a session", async () => {
+    stubFetch(new Error("network"));
+    expect(await putNickname("Abner")).toEqual({ kind: "offline" });
+    stubStorage(false);
+    stubFetch(Response.json({ nickname: "Abner" }));
+    expect(await putNickname("Abner")).toEqual({ kind: "not-signed-in" });
+  });
+});
+
+describe("deleteNickname", () => {
+  it("sends DELETE /me/nickname and is ok on 204", async () => {
+    const fetch = stubFetch(new Response(null, { status: 204 }));
+    expect(await deleteNickname()).toEqual({ kind: "ok" });
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe("http://api.test/me/nickname");
+    expect(init?.method).toBe("DELETE");
+  });
+
+  it("is an error for another status, offline for a network error, not-signed-in without a session", async () => {
+    stubFetch(Response.json({ error: "down" }, { status: 500 }));
+    expect(await deleteNickname()).toEqual({ kind: "error" });
+    stubFetch(Response.json({}, { status: 200 }));
+    expect(await deleteNickname()).toEqual({ kind: "error" });
+    stubFetch(new Error("network"));
+    expect(await deleteNickname()).toEqual({ kind: "offline" });
+    stubStorage(false);
+    stubFetch(new Response(null, { status: 204 }));
+    expect(await deleteNickname()).toEqual({ kind: "not-signed-in" });
   });
 });

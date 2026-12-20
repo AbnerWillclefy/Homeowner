@@ -1,5 +1,7 @@
 import { authedRequest } from "../../auth/api/client";
 
+const MAX_ROWS = 50;
+
 export const TIERS = ["bronze", "silver", "gold", "platinum", "diamond"] as const;
 export type Tier = (typeof TIERS)[number];
 
@@ -43,6 +45,109 @@ export async function getRank(): Promise<RankResult> {
     if (result.response.status !== 200) return { kind: "error" };
     const rank = parseRank(result.response.data);
     return rank ? { kind: "ok", rank } : { kind: "error" };
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
+/**
+ * One row of the global ranking. Exactly the four things the API shows about a stranger, plus `you`: the parser keeps
+ * these keys and drops every other one, so a field added to the body can never reach a component.
+ */
+export interface RankingRow {
+  /** Competition position: ties share it and the next one skips. */
+  position: number;
+  nickname: string;
+  tier: Tier;
+  points: number;
+  you: boolean;
+}
+
+/** `GET /ranking`: the top 50, and the caller's own row wherever it stands (null when not opted in). */
+export interface Ranking {
+  rows: RankingRow[];
+  me: RankingRow | null;
+}
+
+export type RankingResult = { kind: "ok"; ranking: Ranking } | { kind: "not-signed-in" } | { kind: "offline" } | { kind: "error" };
+
+function parseRow(raw: unknown): RankingRow | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { position, nickname, tier, points, you } = raw as Record<string, unknown>;
+  if (!isCount(position) || position < 1 || typeof nickname !== "string" || nickname === "" || !isTier(tier) || !isCount(points) || typeof you !== "boolean") return null;
+  return { position, nickname, tier, points, you };
+}
+
+function parseRanking(body: unknown): Ranking | null {
+  if (typeof body !== "object" || body === null) return null;
+  const { rows, me } = body as Record<string, unknown>;
+  if (!Array.isArray(rows) || rows.length > MAX_ROWS) return null;
+  const parsed = rows.map(parseRow);
+  if (parsed.some((row) => row === null)) return null;
+  if (me === null) return { rows: parsed as RankingRow[], me: null };
+  const own = parseRow(me);
+  return own ? { rows: parsed as RankingRow[], me: own } : null;
+}
+
+/** Reads `GET /ranking`. One row that is not a row makes the whole read an error: a half list would misplace the Resident. */
+export async function getRanking(): Promise<RankingResult> {
+  try {
+    const result = await authedRequest({ url: "/ranking" });
+    if (result.kind === "not-signed-in") return result;
+    if (result.response.status !== 200) return { kind: "error" };
+    const ranking = parseRanking(result.response.data);
+    return ranking ? { kind: "ok", ranking } : { kind: "error" };
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
+/** The answers of `PUT /me/nickname` the form shows by the field. */
+type NicknameProblem = "nickname_too_short" | "nickname_too_long" | "nickname_invalid" | "nickname_taken";
+const PROBLEMS: readonly string[] = ["nickname_too_short", "nickname_too_long", "nickname_invalid", "nickname_taken"];
+
+export type PutNicknameResult =
+  /** `nickname` is the trimmed one the API stored. */
+  | { kind: "ok"; nickname: string }
+  | { kind: NicknameProblem }
+  | { kind: "not-signed-in" }
+  | { kind: "offline" }
+  | { kind: "error" };
+
+/** Reads the API's code: `code` on the 409 (`nickname_taken`), `error` on the 400s. */
+function nicknameCode(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
+  const { code, error } = data as Record<string, unknown>;
+  const found = typeof code === "string" ? code : error;
+  return typeof found === "string" ? found : null;
+}
+
+/** Opts in or renames. The API trims, and the answer holds the nickname it stored. */
+export async function putNickname(nickname: string): Promise<PutNicknameResult> {
+  try {
+    const result = await authedRequest({ url: "/me/nickname", method: "PUT", data: { nickname } });
+    if (result.kind === "not-signed-in") return result;
+    const { response } = result;
+    if (response.status === 200) {
+      const stored = (response.data as { nickname?: unknown } | null)?.nickname;
+      return typeof stored === "string" && stored !== "" ? { kind: "ok", nickname: stored } : { kind: "error" };
+    }
+    const code = nicknameCode(response.data);
+    if ((response.status === 400 || response.status === 409) && code !== null && PROBLEMS.includes(code)) return { kind: code as NicknameProblem };
+    return { kind: "error" };
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
+export type DeleteNicknameResult = { kind: "ok" } | { kind: "not-signed-in" } | { kind: "offline" } | { kind: "error" };
+
+/** Opts out: the Resident leaves the ranking on the next read and the nickname is free. Doing it twice is fine. */
+export async function deleteNickname(): Promise<DeleteNicknameResult> {
+  try {
+    const result = await authedRequest({ url: "/me/nickname", method: "DELETE" });
+    if (result.kind === "not-signed-in") return result;
+    return result.response.status === 204 ? { kind: "ok" } : { kind: "error" };
   } catch {
     return { kind: "offline" };
   }
