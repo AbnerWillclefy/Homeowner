@@ -57,6 +57,9 @@ func (p *Planner) replanRun(ctx context.Context, tx pgx.Tx, homeID, residentID s
 	if err != nil {
 		return nil, err
 	}
+	if slices.ContainsFunc(st.away, func(r allocation.Resident) bool { return r.ID == residentID }) {
+		return &replanned{}, nil // away today: nothing is proposed
+	}
 	given, err := givenToOthers(ctx, tx, runID, residentID)
 	if err != nil {
 		return nil, err

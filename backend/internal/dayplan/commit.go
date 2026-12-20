@@ -258,7 +258,9 @@ func (a *acting) mayDo(ctx context.Context, residentID, taskID, reason string) e
 // mayDoIn is mayDo against a state already loaded, so several checks in one
 // action share a single load.
 func mayDoIn(st loaded, residentID, taskID, reason string) error {
-	sub, ok := subState(st.state, residentID, nil)
+	all := st.state
+	all.Residents = append(slices.Clone(all.Residents), st.away...)
+	sub, ok := subState(all, residentID, nil)
 	if !ok {
 		return fmt.Errorf("check %s: resident %s is not in the home", reason, residentID)
 	}
