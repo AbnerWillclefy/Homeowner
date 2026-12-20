@@ -56,6 +56,7 @@ func TestNicknameLengthAndCharactersAreChecked(t *testing.T) {
 		{"20 emoji", strings.Repeat("😀", 20), http.StatusOK, ""},
 		{"control character", "Ab\x07ner", http.StatusBadRequest, "nickname_invalid"},
 		{"bidi override", "Ab‮ner", http.StatusBadRequest, "nickname_invalid"},
+		{"zero-width space", "Pa\u200bto", http.StatusBadRequest, "nickname_invalid"},
 	}
 	for _, c := range cases {
 		res := putNickname(me, c.in)

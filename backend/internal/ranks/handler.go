@@ -24,7 +24,7 @@ type rankResponse struct {
 	SeenTier string `json:"seenTier"`
 }
 
-// Handler serves GET /me/rank and POST /me/rank/seen.
+// Handler serves GET /me/rank, POST /me/rank/seen and GET /ranking.
 type Handler struct {
 	store *Store
 	clock clock.Clock

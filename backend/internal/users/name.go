@@ -62,7 +62,7 @@ var reservedNicknames = []string{"admin", "homeowner", "suporte", "support", "mo
 func NormalizeNickname(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	for _, r := range trimmed {
-		if unicode.IsControl(r) || isBidiControl(r) {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
 			return "", ErrNicknameInvalid
 		}
 	}
