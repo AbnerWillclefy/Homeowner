@@ -101,7 +101,8 @@ type explainAnswer struct {
 	} `json:"explanations"`
 }
 
-// decodeExplanations reads the answer strictly, like decode.
+// decodeExplanations reads the answer strictly: size-capped, unknown fields
+// refused, nothing after it.
 func decodeExplanations(raw json.RawMessage, residents []explain.ResidentFacts) (map[string]explain.Summary, error) {
 	if len(raw) > maxAnswerBytes {
 		return nil, fmt.Errorf("%w: %d bytes", ErrInvalidResponse, len(raw))
