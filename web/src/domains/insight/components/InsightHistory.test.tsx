@@ -125,6 +125,8 @@ describe("InsightHistory", () => {
     expect(document.querySelector("[data-slot=fetching] [role=img]")).toBeNull();
     getInsightHistory.mockReturnValue(new Promise(() => {}));
     await act(async () => void rendered!.client.invalidateQueries({ queryKey: insightHistoryKey }));
+    // The refetch reaches the header through React Query's batched notify; flush it before the 300ms delay starts.
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
     await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 350))));
     expect(document.querySelector("[data-slot=fetching] [role=img]")?.getAttribute("aria-label")).toBe("Refreshing");
   });
