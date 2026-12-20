@@ -6,6 +6,7 @@ import { homeJoined } from "../../domains/home/api/queries";
 import { useHome } from "../../domains/home/hooks/useHome";
 import { useMe } from "../../domains/profile/hooks/useMe";
 import { useResidents } from "../../domains/residents/hooks/useResidents";
+import { RankUpHost } from "../../domains/ranks/components/RankUpHost";
 import { useRank } from "../../domains/ranks/hooks/useRank";
 import { useI18n } from "../../shared/i18n";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
@@ -100,6 +101,7 @@ export function Shell() {
           <JoinInvite token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
         </LazyDialog>
       )}
+      <RankUpHost rank={rank.rank} onToday={pathname === TODAY_PATH && session.after !== "rating"} />
       {dialog === "start-choice" && <StartChoice onDecided={session.decide} />}
     </ShellContext.Provider>
   );

@@ -1,0 +1,23 @@
+/* The rank-up moment's picture: the new tier's emblem on a halo, with the tier's layers of motion (#1170, drawn in the
+   artboard's tier.css). Everything plays once and none loops; the keyframes exist only under no-preference, so with
+   reduced motion the final image shows with no movement at all. Sizes in rem so the picture follows the text size. */
+.ru { position: relative; width: 14rem; height: 14rem; display: grid; place-items: center; flex: none; }
+.ru > * { position: absolute; }
+.ru__halo { inset: 0; border-radius: var(--radius-full); background: radial-gradient(circle, color-mix(in srgb, var(--tier) 30%, transparent), transparent 68%); }
+.ru__layer { inset: 0; width: 14rem; height: 14rem; overflow: visible; }
+.ru__emblem { display: grid; place-items: center; }
+.ru__draw { stroke-dasharray: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ru__emblem { animation: ru-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  .ru__draw { animation: ru-draw 1s ease-out both; }
+  .ru__halo { animation: ru-breathe 2.4s ease-in-out 2 both; }
+  .ru__orbit { transform-origin: 50% 50%; animation: ru-orbit 4s ease-in-out 1 both; }
+  .ru__rays { transform-origin: 50% 50%; animation: ru-rays 1.2s ease-out 0.4s both; }
+  .ru__spark { transform-box: fill-box; transform-origin: center; animation: ru-spark 1.6s ease-in-out both; }
+}
+@keyframes ru-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ru-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ru-breathe { 50% { transform: scale(1.08); opacity: 0.7; } }
+@keyframes ru-orbit { to { transform: rotate(360deg); } }
+@keyframes ru-rays { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ru-spark { 0%, 100% { transform: scale(0); } 50% { transform: scale(1); } }
