@@ -180,7 +180,7 @@ func TestListHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 	}
 }
 
-func TestListShowsTheCallerFirstThenJoiningOrderNeverByTier(t *testing.T) {
+func TestListShowsTheCallerFirstThenJoiningOrderNeverByDoneToday(t *testing.T) {
 	t.Parallel()
 	_, cs := homeOf(t, "a@example.com", "b@example.com", "c@example.com")
 	a, b, c := cs[0], cs[1], cs[2]
