@@ -905,6 +905,7 @@ export const enUS = {
   "invite.sheet.usesValue": "1 person",
   "invite.sheet.link": "Invite link",
   "invite.sheet.renew": "Create a new link",
+  "invite.sheet.renewed": "New link created. The old one no longer works.",
   "invite.sheet.creating": "Creating the Invite link...",
   "invite.share.title": "Join my Home on Homeowner",
   "invite.share.text":
@@ -915,8 +916,6 @@ export const enUS = {
     "Your Invite link is copied. Paste it into a message to send it.",
   "invite.share.failed":
     "The Invite link could not be shared or copied. Try again.",
-  "invite.share.tooMany":
-    "Your Home already has the most open Invites allowed. Wait for some to be used or to expire.",
   "invite.share.noHome": "You need a Home before you can invite anyone.",
   "invite.share.offline":
     "Homeowner cannot reach the service, so no Invite was made. Check your connection and try again.",

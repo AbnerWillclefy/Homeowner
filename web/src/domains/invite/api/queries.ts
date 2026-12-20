@@ -46,13 +46,13 @@ export const homeInviteKey = (homeId: string, residents: number | null) => ["hom
 const INVITE_VALIDITY_MS = 7 * 86_400_000;
 
 /**
- * The Invite the Sheet shows: made once by `POST /home/invites`, then reused while it is valid. The server keeps only
- * the token's hash, so the link exists only here, and a Home holds at most 10 open Invites: opening the Sheet ten
- * times must not use them up. `staleTime` runs to `expiresAt`, so a reopen reuses it and an expired one is made
- * again; "Criar um link novo" replaces it (`fetchQuery` with `staleTime: 0`). Never retried: a POST that made an
- * Invite must not make a second.
+ * The Invite the Sheet shows: made once by `POST /home/invites`, then reused while it is valid, so reopening the Sheet
+ * saves a POST. `staleTime` runs to `expiresAt`, so a reopen reuses it and an expired one is made again. "Criar um
+ * link novo" does not go through here: `useHomeInvite.renew` posts the old token and writes the answer into this key.
+ * Never retried: a POST that made an Invite must not make a second.
  *
- * shortcut: the Invite lives in memory only, so a reload makes a new one; add a server-side "current invite" if the 10-open limit bites.
+ * shortcut: the Invite lives in memory only (the server keeps just the token's hash), so a reload or a new device makes
+ * a new link; past 10 open Invites the server retires the oldest, so this never locks a Home out.
  */
 export const homeInviteQuery = (homeId: string, residents: number | null) =>
   queryOptions({

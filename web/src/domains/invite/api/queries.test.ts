@@ -82,7 +82,7 @@ describe("homeInviteQuery", () => {
     expect(client.getQueryData(homeInviteKey("h1", 1))).toEqual(renewed);
   });
 
-  it.each(["too-many", "none", "offline", "error"] as const)("throws a CreateInviteFailure for %s and is not retried", async (kind) => {
+  it.each(["none", "offline", "error"] as const)("throws a CreateInviteFailure for %s and is not retried", async (kind) => {
     createInvite.mockResolvedValue({ kind });
     const failure = await createTestQueryClient().fetchQuery(homeInviteQuery("h1", 1)).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(CreateInviteFailure);
