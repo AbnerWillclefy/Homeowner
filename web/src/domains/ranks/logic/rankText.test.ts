@@ -9,7 +9,7 @@ import { chipText, formatDay } from "./rankText";
 
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
 const text = (locale: Locale, rank: Rank) => chipText(((key, params) => translate(locale, key, params)) as Translate, locale, rank);
-const gold: Rank = { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
+const gold: Rank = { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, seenTier: "gold" };
 
 describe("chipText", () => {
   it.each([

@@ -33,7 +33,7 @@ const { NicknamePage } = await import("./NicknamePage");
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
 
 const ME: Me = { id: "u1", email: "abner@example.com", displayName: "Abner", name: "Abner", photoUrl: null, initials: "A", avatarTone: "kitchen", nickname: null };
-const RANK: Rank = { points: 6500, tier: "gold", nextTier: "platinum", toNextTier: 1740, protectedUntil: null };
+const RANK: Rank = { points: 6500, tier: "gold", nextTier: "platinum", toNextTier: 1740, protectedUntil: null, seenTier: "gold" };
 const row = (position: number, nickname: string, tier: RankingRow["tier"], points: number, you = false): RankingRow => ({ position, nickname, tier, points, you });
 const TOP: RankingRow[] = [row(1, "Marina", "diamond", 12480), row(2, "CasaLimpa", "diamond", 11905), row(3, "Zé do Rodo", "diamond", 10240), row(4, "Bia", "platinum", 8730)];
 const OWN = row(7, "Abner", "gold", 6500, true);
@@ -183,7 +183,7 @@ describe("the ranking, opted in", () => {
   });
 
   it("at the top tier, says so instead of a way up", async () => {
-    await mount({ nickname: "Abner", rank: { points: 9420, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: null }, ranking: { rows: TOP, me: row(9, "Abner", "diamond", 9420, true) } });
+    await mount({ nickname: "Abner", rank: { points: 9420, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: null, seenTier: "diamond" }, ranking: { rows: TOP, me: row(9, "Abner", "diamond", 9420, true) } });
     expect(text()).toContain(`9.420 pontos · ${ptBR["rank.chip.sub.max"]}`);
     expect(document.querySelector("[role=progressbar]")).toBeNull();
   });

@@ -8,7 +8,7 @@ const getRanking = vi.fn<() => Promise<RankingResult>>();
 vi.mock("./api", () => ({ getRank: () => getRank(), getRanking: () => getRanking() }));
 
 const { rankKey, rankQuery, rankingKey, rankingQuery } = await import("./queries");
-const RANK = { points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500, protectedUntil: null } as const;
+const RANK = { points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500, protectedUntil: null, seenTier: "bronze" } as const;
 
 describe("rankQuery", () => {
   beforeEach(() => getRank.mockReset());

@@ -17,7 +17,7 @@ import type { Rank } from "../../src/domains/ranks/api/api";
 // a rank that could not be read leaves no chip, and points that fell read like any other number: no loss word.
 // Each test runs in pt-BR, at 390px, as most Residents use the app.
 
-const GOLD: Rank = { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
+const GOLD: Omit<Rank, "seenTier"> = { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
 const chipOf = (page: Page) => page.getByRole("button", { name: /^Nível / });
 const sheetOf = (page: Page) => page.getByRole("dialog", { name: "Seu nível" });
 const heading = (page: Page) => page.getByRole("heading", { level: 1 }).first();

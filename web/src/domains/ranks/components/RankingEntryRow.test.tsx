@@ -19,7 +19,7 @@ const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
 type Shell = NonNullable<ComponentProps<typeof ShellContext.Provider>["value"]>;
 
 const ME = { nickname: "Abner" } as Me;
-const RANK: Rank = { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
+const RANK: Rank = { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null, seenTier: "gold" };
 const OWN: RankingRow = { position: 312, nickname: "Abner", tier: "gold", points: 3120, you: true };
 
 let rendered: Rendered | undefined;

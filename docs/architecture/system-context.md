@@ -114,7 +114,7 @@ The weekly insight, in short (the ADR holds the lists; `insight.Facts` in `backe
 
 ```mermaid
 flowchart LR
-    DB[("Postgres: the reader's Home and week")] -->|"insight.Facts: names, Chore titles, the reader's own Energy and Restrictions, counts; no ids"| J["Allocation job, one call per Resident each Monday"]
+    DB[("Postgres: the reader's Home and week")] -->|"insight.Facts: names, Chore titles, the reader's own Energy, Restrictions, points earned and tiers, counts; no ids"| J["Allocation job, one call per Resident each Monday"]
     J -->|"Messages API call"| A["Anthropic API"]
     A -->|"summary and one recommendation, en-US and pt-BR"| J
     J -->|"validated text"| W[("weekly_insights, read only by that Resident")]
@@ -128,7 +128,9 @@ flowchart LR
   - the reader's own Energy for each day, as the Day Plan used it;
   - the reader's own lasting Restrictions: Demand level (`user_demand_restrictions`, as the Demand's fixed name) and Chore level (`resident_chore_restrictions`, as the Chore title). Day-only Restrictions from a Check-in are not sent.
 
-  That is only the reader's own Restrictions and Energy, never a housemate's. The ADR also allows the reader's own Check-in levels (removed by #1157, never sent) and, later, their own Points and Tier; the job sends neither today.
+  - the reader's own ranks (`Reader.Ranks`, #1182): the points the week's days added (gains only, never a loss), and their tier at the end of the day before the week and at its end (`bronze` to `diamond`). Left out when they have no ranks history. The model is told to mention a climb in an encouraging way and never as a loss or a comparison.
+
+  That is only the reader's own Restrictions, Energy, points and tiers, never a housemate's, and no nickname. The ADR also allows the reader's own Check-in levels (removed by #1157, never sent); the job does not send them.
 - **Never sent:** emails, photos, Preferences, any housemate's Restrictions, Energy or Check-ins, Finances or Pantry data, anything from another Home, and no row ids. Each call is about one Resident, so the answer needs no id to match.
 - **What is kept:** the validated text, in both locales, in `weekly_insights`, deleted with the Resident. The prompt is never stored or logged. `llm_call_events` gets rows with `service = 'insight'` holding ids, numbers and fixed vocabulary only.
 - **Shown** only to that Resident, on Today and in Me's weekly insights ([backend](backend.md#the-weekly-insight), [web](web.md#the-weekly-insight)); the push that announces it carries no text.

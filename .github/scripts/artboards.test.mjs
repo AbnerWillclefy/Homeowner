@@ -205,14 +205,14 @@ test("each role maps a design selector to the data-slot Bedrock sets, and the se
 
 test("a card behind a scrim is not counted, a card inside a Sheet or Dialog is", () => {
   const selector = roleSelectors("app").card;
-  assert.match(selector, /:root:not\(:has\(\[data-slot=scrim\]\)\) \[data-slot=card\]/);
+  assert.match(selector, /:root:not\(:has\(\[data-slot=scrim\], \[data-slot=rank-up\]\)\) \[data-slot=card\]/);
   assert.match(selector, /\[data-slot=sheet\] \[data-slot=card\]/);
   assert.match(selector, /\[data-slot=dialog\] \[data-slot=card\]/);
 });
 
 test("the bottom bar is counted only on a page with no scrim", () => {
   const selector = roleSelectors("app")["bottom-bar"];
-  assert.match(selector, /:not\(:has\(\[data-slot=scrim\]\)\)/);
+  assert.match(selector, /:not\(:has\(\[data-slot=scrim\], \[data-slot=rank-up\]\)\)/);
   assert.match(selector, /\[data-slot=bottom-bar\]$/);
 });
 
@@ -387,4 +387,10 @@ test("the table lists each difference with main's value and its status", () => {
   assert.match(line, /<td>row #1<\/td><td>height<\/td><td>72<\/td><td>64<\/td><td>72<\/td><td>on main<\/td>/);
   assert.match(line, /<td>exempt \(#1129\)<\/td>/);
   assert.match(line, /<td>list #1<\/td><td>gap<\/td><td>20<\/td><td>8<\/td><td><\/td><td>new<\/td>/);
+});
+
+test("the page behind the rank-up moment is not measured, but the moment's own heading line is", () => {
+  const app = roleSelectors("app");
+  for (const role of ["list", "row", "page-header", "section-heading"]) assert.match(app[role], /:root:not\(:has\(\[data-slot=rank-up\]\)\) \[data-slot=/, role);
+  assert.match(app["section-heading"], /\[data-slot=rank-up\] \[data-slot=section-heading\]/);
 });

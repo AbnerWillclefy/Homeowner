@@ -108,6 +108,17 @@ it.each(CORNERS)("TierEmblem %s has %i corners and is named by its label", (tier
   expect(emblem.querySelector("polygon")!.getAttribute("class")).toContain("fill-tier-" + tier);
 });
 
+it.each(CORNERS)("a shaded TierEmblem %s has one facet per corner and no flat inner outline", (tier, corners) => {
+  const { container } = render(<TierEmblem tier={tier} decorative shaded />);
+  expect(container.querySelectorAll("[data-facet]")).toHaveLength(corners);
+  expect(container.querySelectorAll("polygon")).toHaveLength(corners + 1);
+});
+
+it("a flat TierEmblem draws no facets", () => {
+  const { container } = render(<TierEmblem tier="gold" decorative />);
+  expect(container.querySelectorAll("[data-facet]")).toHaveLength(0);
+});
+
 it("a decorative TierEmblem is hidden and carries no name", () => {
   const { container } = render(<TierEmblem tier="gold" decorative />);
   const svg = container.querySelector("svg")!;

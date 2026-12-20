@@ -48,8 +48,8 @@ export interface FakeState {
   historyPageSize?: number;
   /** What the caller completed, for the default caller row used when `residents` is absent. */
   callerCompletions?: FakeCompletion[];
-  /** The caller's Points and Tier `GET /me/rank` answers. Absent means a new Resident: Bronze, 0 points, 500 to Silver. */
-  rank?: Rank;
+  /** The caller's Points and Tier `GET /me/rank` answers. Absent means a new Resident: Bronze, 0 points, 500 to Silver. `seenTier` absent is the tier, so no rank-up moment plays; below it, the moment plays and `POST /me/rank/seen` raises it. */
+  rank?: Omit<Rank, "seenTier"> & { seenTier?: Rank["seenTier"] };
   /** What `GET /ranking` shows: the rows (the caller's own among them, `you`, when in the top 50) and the caller's row `me`. Absent means an empty ranking. */
   ranking?: { rows: RankingRow[]; me: RankingRow | null };
   /** Whether `GET /ranking` fails with a 500. Absent means false. */

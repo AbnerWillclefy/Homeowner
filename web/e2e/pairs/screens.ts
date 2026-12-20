@@ -26,6 +26,8 @@ export type Data =
   | "invite" // signed in, with an Invite link to open
   | "rank-protected" // the tier is protected until a date (Main's `protected` chip, TierSheet's `protected` view)
   | "rank-start" // no points yet: Bronze
+  | "rank-up" // Platina reached from Ouro: the rank-up moment plays on Today
+  | "rank-up-skipped" // Platina reached from Prata
   | "rank-max" // Diamante, no next tier
   | "ranking-top" // Ranking.dc.html's default: the Resident is 7th, inside the top 50
   | "ranking-outside" // 312th, outside the top 50: the own row apart
@@ -49,6 +51,7 @@ export const STATES = [
   "insight-dismissing", // the insight's dismiss tapped and not answered yet
   "insight-failed", // the insight's dismiss tapped and refused
   "tier-sheet", // the Sheet the Today chip opens
+  "rank-up", // the rank-up moment, over Today
   "voice", // the voice Sheet, listening
   "voice-interpreting", // what was said is the bubble, and the answer has not come
   "voice-running", // three actions with the countdown running
@@ -343,7 +346,7 @@ export const SCREENS: Record<string, Entry> = {
   TierEmblem: none("A part: the tier chip, the Sheet, the frames and the housemate's page draw it."),
   TierFrame: none("A part: Me, Home and Resident draw it."),
   TierChip: none("A part: Main draws it in each state."),
-  RankUp: none("built by #1170"),
+  RankUp: at("/", ["ranks"], { data: "rank-up", state: "rank-up", views: { skipped: { data: "rank-up-skipped", state: "rank-up", props: "skipped=true" } } }),
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 

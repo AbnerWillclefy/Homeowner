@@ -147,7 +147,7 @@ const RANKING_ROWS = [
 ];
 
 /** What `GET /ranking` shows for the Resident: Main's points and tier on their own row, at the position the artboard draws. */
-function rankingWorld(data: Data, rank: Rank): NonNullable<FakeState["ranking"]> {
+function rankingWorld(data: Data, rank: Pick<Rank, "tier" | "points">): NonNullable<FakeState["ranking"]> {
   const you = (position: number, nickname = "Abner") => ranked(position, nickname, rank.tier, rank.points, true);
   switch (data) {
     case "ranking-top": {
@@ -230,9 +230,12 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   // TaskSheet.dc.html's rescue view lists Demands too, so the Home has the Chore of the rescue Task.
   if (data === "rescue") state.chores.push({ ...chore(["geladeira", "Limpar a geladeira", "kitchen", 4, 14]) });
   // Main.dc.html's chip and TierSheet.dc.html: Ouro with 1.760 points and 1.240 to Platina, or one of its other states.
-  const rank: Record<string, Rank> = {
+  const rank: Record<string, NonNullable<FakeState["rank"]>> = {
     "rank-protected": { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: "2030-11-28" },
     "rank-start": { points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500, protectedUntil: null },
+    // RankUp.dc.html: Platina reached from Ouro (the default) or from Prata (the artboard's `skipped`).
+    "rank-up": { points: 3000, tier: "platinum", nextTier: "diamond", toNextTier: 3000, protectedUntil: null, seenTier: "gold" },
+    "rank-up-skipped": { points: 3000, tier: "platinum", nextTier: "diamond", toNextTier: 3000, protectedUntil: null, seenTier: "silver" },
     "rank-max": { points: 9420, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: null },
   };
   state.rank = rank[data] ?? { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
