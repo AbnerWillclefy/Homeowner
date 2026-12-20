@@ -354,6 +354,21 @@ func TestTheEleventhOpenInviteRetiresTheOldest(t *testing.T) {
 	}
 }
 
+func TestTheCapRetiresAnOpenInviteNotAnExpiredOne(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	expired := apitest.CreateInvite(t, a)
+	app.Clock.Advance(8 * 24 * time.Hour)
+	tokens := openTen(t, app, a)
+	apitest.ExpectStatus(t, a.Post("/home/invites", nil), http.StatusCreated)
+	apitest.ExpectStatus(t, app.Get("/invites/"+tokens[0]), http.StatusNotFound)
+	apitest.ExpectStatus(t, app.Get("/invites/"+expired), http.StatusGone)
+	if n := apitest.Count(t, app, `SELECT count(*) FROM invites WHERE used_at IS NULL`); n != 11 {
+		t.Errorf("unused rows = %d, want 11: the expired one plus 10 open", n)
+	}
+}
+
 func TestRenewingAtTheCapRetiresNothingElse(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
