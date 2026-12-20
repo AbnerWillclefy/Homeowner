@@ -176,6 +176,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     baseline: { sunday: 4, monday: 8, tuesday: 8, wednesday: 8, thursday: 8, friday: 4, saturday: 8 },
     preferences: { laundry: "like", kitchen: "like", bathroom: "dislike" },
     restrictions: ["heights"],
+    away: null,
   };
   // InviteRating.dc.html shows three Chores, so the "invite" Home has only these (the rating page lists up to eight).
   const INVITE_CHORES = ["box", "pano", "cama"];

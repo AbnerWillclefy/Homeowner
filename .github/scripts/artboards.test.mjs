@@ -203,6 +203,13 @@ test("each role maps a design selector to the data-slot Bedrock sets, and the se
   assert.match(roleSelectors("app").row, /\[data-slot=list-row\]/);
 });
 
+test("a card behind a scrim is not counted, a card inside a Sheet or Dialog is", () => {
+  const selector = roleSelectors("app").card;
+  assert.match(selector, /:root:not\(:has\(\[data-slot=scrim\]\)\) \[data-slot=card\]/);
+  assert.match(selector, /\[data-slot=sheet\] \[data-slot=card\]/);
+  assert.match(selector, /\[data-slot=dialog\] \[data-slot=card\]/);
+});
+
 test("the bottom bar is counted only on a page with no scrim", () => {
   const selector = roleSelectors("app")["bottom-bar"];
   assert.match(selector, /:not\(:has\(\[data-slot=scrim\]\)\)/);

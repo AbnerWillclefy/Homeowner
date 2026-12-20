@@ -9,6 +9,12 @@ export type Weekday = (typeof WEEKDAYS)[number];
 export const PREFERENCES = ["like", "neutral", "dislike"] as const;
 export type Preference = (typeof PREFERENCES)[number];
 
+/** The current or upcoming away period: Home-local dates, YYYY-MM-DD, the end inclusive. */
+export interface Away {
+  startsOn: string;
+  endsOn: string;
+}
+
 /** Points per weekday; null means the day is unset. */
 export type Baseline = Record<Weekday, number | null>;
 
@@ -18,6 +24,7 @@ export interface Profile {
   preferences: Record<string, Preference>;
   /** Demand ids. */
   restrictions: string[];
+  away: Away | null;
 }
 
 /** Ids come from the API, so a Category or Demand added there needs no change here. */
@@ -64,9 +71,22 @@ async function getIds(path: string, field: "categories" | "demands"): Promise<Id
 export const getCategories = (): Promise<IdsResult> => getIds("/categories", "categories");
 export const getDemands = (): Promise<IdsResult> => getIds("/demands", "demands");
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseAway(value: unknown): Away | null | undefined {
+  if (value === null) return null;
+  if (!isRecord(value)) return undefined;
+  const { startsOn, endsOn } = value;
+  return typeof startsOn === "string" && typeof endsOn === "string" && DATE.test(startsOn) && DATE.test(endsOn)
+    ? { startsOn, endsOn }
+    : undefined;
+}
+
 function parseProfile(body: unknown): Profile | null {
   if (typeof body !== "object" || body === null) return null;
   const { baseline, preferences, restrictions } = body as Record<string, unknown>;
+  const away = parseAway((body as Record<string, unknown>).away);
+  if (away === undefined) return null;
   if (typeof baseline !== "object" || baseline === null) return null;
   if (typeof preferences !== "object" || preferences === null) return null;
   if (!isStringList(restrictions)) return null;
@@ -84,7 +104,7 @@ function parseProfile(body: unknown): Profile | null {
     if (!isPreference(value)) return null;
     prefs[category] = value;
   }
-  return { baseline: days, preferences: prefs, restrictions };
+  return { baseline: days, preferences: prefs, restrictions, away };
 }
 
 export async function getProfile(): Promise<ProfileResult> {
@@ -160,4 +180,36 @@ export async function setName(name: string | null): Promise<SetNameResult> {
   } catch {
     return { kind: "offline" };
   }
+}
+
+export type SetAwayResult =
+  | { kind: "ok" }
+  /** 409 `away_end_before_start`. */
+  | { kind: "away_end_before_start" }
+  /** 409 `away_start_in_past`: a running period may keep its own start, a new one may not begin before today. */
+  | { kind: "away_start_in_past" }
+  | { kind: "not-signed-in" }
+  | { kind: "offline" }
+  | { kind: "error" };
+
+/** Makes these Home-local dates the away period (the end is inclusive). */
+export async function putAway(startsOn: string, endsOn: string): Promise<SetAwayResult> {
+  try {
+    const result = await authedRequest({ url: "/me/away", method: "PUT", data: { startsOn, endsOn } });
+    if (result.kind === "not-signed-in") return result;
+    const { response } = result;
+    if (response.status === 204) return { kind: "ok" };
+    if (response.status === 409) {
+      const code = errorCode(response);
+      if (code === "away_end_before_start" || code === "away_start_in_past") return { kind: code };
+    }
+    return { kind: "error" };
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
+/** Removes an upcoming period; a current one ends yesterday. Both leave no away period. */
+export function deleteAway(): Promise<WriteResult> {
+  return write("/me/away", { method: "DELETE" });
 }
