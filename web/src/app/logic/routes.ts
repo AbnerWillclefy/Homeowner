@@ -8,6 +8,10 @@ export const ME_PATH = "/me";
 export const ME_EDIT_PATH = "/me/edit";
 /** The weekly insights Me lists, a page of its own with the tab bar. */
 export const ME_INSIGHTS_PATH = "/me/insights";
+/** The global ranking, opened from Me's Ranking row. */
+export const RANKING_PATH = "/ranking";
+/** Choosing, renaming or leaving the nickname, opened from the ranking. */
+export const NICKNAME_PATH = "/ranking/nickname";
 /** The route pattern of a Resident's page, nested under the Home tab. */
 const RESIDENTS_PREFIX = `${HOME_PATH}/residents`;
 export const RESIDENT_PATH = `${RESIDENTS_PREFIX}/:id`;
@@ -31,10 +35,10 @@ export const SHELL_PATHS = [TODAY_PATH, CHORES_PATH, HOME_PATH, ME_PATH] as cons
  * prefix: an unknown path under a tab must still go to Today, never render a blank outlet. A screen with an id in
  * its path (a Resident under Home) is matched by `residentIdFromPath` in `isShellPath` instead.
  */
-const SHELL_SUBPATHS = [ME_EDIT_PATH, ME_INSIGHTS_PATH, CHORES_CATALOG_PATH] as const;
+const SHELL_SUBPATHS = [ME_EDIT_PATH, ME_INSIGHTS_PATH, CHORES_CATALOG_PATH, RANKING_PATH, NICKNAME_PATH] as const;
 
 /** The sub-pages whose artboards draw no tab bar. */
-const NO_BAR_PATHS = [ME_EDIT_PATH, CHORES_CATALOG_PATH] as const;
+const NO_BAR_PATHS = [ME_EDIT_PATH, CHORES_CATALOG_PATH, RANKING_PATH, NICKNAME_PATH] as const;
 
 export const hasTabBar = (path: string): boolean => !(NO_BAR_PATHS as readonly string[]).includes(normalizePath(path));
 

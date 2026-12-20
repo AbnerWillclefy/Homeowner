@@ -128,6 +128,14 @@ describe("isShellPath", () => {
     expect(isShellPath("/me/insights/more")).toBe(false);
   });
 
+  it("accepts the ranking and its nickname form, with a trailing slash, search or hash", () => {
+    expect(isShellPath("/ranking")).toBe(true);
+    expect(isShellPath("/ranking/?a=1#b")).toBe(true);
+    expect(isShellPath("/ranking/nickname")).toBe(true);
+    expect(isShellPath("/ranking/nickname/more")).toBe(false);
+    expect(isShellPath("/ranking/other")).toBe(false);
+  });
+
   it("accepts the Catalog under Chores", () => {
     expect(isShellPath("/chores/catalog")).toBe(true);
     expect(isShellPath("/chores/catalog/?a=1")).toBe(true);
@@ -184,7 +192,7 @@ describe("hasTabBar", () => {
     expect(hasTabBar(path)).toBe(true);
   });
 
-  it.each(["/me/edit", "/me/edit/", "/chores/catalog", "/chores/catalog?x=1"])("draws no bar on %s", (path) => {
+  it.each(["/me/edit", "/me/edit/", "/chores/catalog", "/chores/catalog?x=1", "/ranking", "/ranking/nickname"])("draws no bar on %s", (path) => {
     expect(hasTabBar(path)).toBe(false);
   });
 });
