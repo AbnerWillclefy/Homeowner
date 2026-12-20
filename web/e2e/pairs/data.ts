@@ -1,5 +1,6 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
+import type { Insight } from "../../src/domains/insight/api/api";
 import type { FakeState } from "../mocks/api";
 import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
@@ -39,6 +40,21 @@ const task = (id: string, due: string, reason: string, lastDone?: PlanTask["last
 // the Home's 14, as the artboards' own; they exist only on the plan.
 const rescueTask = (): PlanTask => ({ id: "task-geladeira", choreId: "geladeira", choreName: "Limpar a geladeira", windowStart: "2029-12-30", windowEnd: "2030-01-03", currentEffort: 4, baseEffort: 4, importance: "essential", people: 1, reason: "rescue_day", category: "kitchen", lastDone: { date: "2030-01-14", residentIds: ["resident-2"] } });
 const freezerTask = (): PlanTask => ({ id: "task-freezer", choreId: "freezer", choreName: "Descongelar o freezer", windowStart: "2029-12-25", windowEnd: "2029-12-31", currentEffort: 3, baseEffort: 3, importance: "normal", people: 1, reason: "awaiting_rescue", category: "kitchen" });
+
+const INSIGHT: Insight = {
+  weekStart: "2029-11-17",
+  weekEnd: "2029-11-23",
+  summary: {
+    "pt-BR": "Na semana passada vocês concluíram 18 de 24 tarefas, uma a mais que na semana anterior. Cozinha e Banheiro foram os mais bem cuidados. Roupas ficou para trás: quatro tarefas passaram do prazo, quase sempre em dias de energia baixa para quem as pegou. Ninguém ficou sobrecarregado.",
+    "en-US": "Last week you finished 18 of 24 tasks, one more than the week before. Kitchen and Bathroom got the most care. Laundry fell behind: four tasks slipped past their day, almost always on low-energy days for whoever took them. Nobody was overloaded.",
+  },
+  recommendation: {
+    "pt-BR": "Que tal colocar Roupas nos dias de energia média, como quarta e sábado? Se não servir, tudo certo: o plano segue se ajustando ao que vocês fazem, e você pode mudar as preferências em Eu quando quiser.",
+    "en-US": "How about putting Laundry on medium-energy days, like Wednesday and Saturday? If that does not suit, that is fine: the plan keeps adjusting to what you do, and you can change preferences in Me.",
+  },
+  dismissed: false,
+  createdAt: "2029-11-24T10:00:00Z",
+};
 
 /** The days Main.dc.html's `view` shows besides the plan: each changes who is proposed what, not the household. */
 type Day = "plan" | "done" | "rescue" | "rest" | "empty" | "before";
@@ -154,6 +170,8 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   const week = ["grew", "grew", "grew", "paused", "grew", "grew", data === "done" ? "grew" : "open"] as const;
   state.streakWeek = week.map((s, i) => ({ date: `2030-01-${String(9 + i).padStart(2, "0")}`, state: s }));
   state.voiceRemaining = 4;
+  // TodayInsight.dc.html's week (the 17th to the 23rd) with its full-length pt-BR and English texts.
+  if (data === "insight" || data === "insight-offline") state.currentInsight = INSIGHT;
   if (data === "onboarding") {
     // With `stored` the Home exists and that step is done; without it the Resident has no Home yet.
     if (!stored) state.home = null;

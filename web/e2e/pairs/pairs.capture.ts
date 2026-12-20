@@ -87,7 +87,7 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
     await page.locator("[data-skeleton]").first().waitFor();
   } else {
     await page.waitForLoadState("networkidle");
-    if (data === "offline") {
+    if (data === "offline" || data === "insight-offline") {
       await context.setOffline(true);
       // The fake answers in the browser's route layer, which offline emulation does not stop: fail the plan read the way a lost network does.
       await page.route(/\/home\/day-plan/, (route) => route.abort("internetdisconnected"));

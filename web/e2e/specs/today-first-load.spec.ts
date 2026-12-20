@@ -33,6 +33,14 @@ const SIZES = [
 ] as const;
 
 const READS = /\/home\/(day-plan|streak)$/;
+const INSIGHT = {
+  weekStart: "2030-01-06",
+  weekEnd: "2030-01-12",
+  summary: { "en-US": "Last week you finished 18 of 24 tasks.", "pt-BR": "Na semana passada vocês concluíram 18 de 24 tarefas." },
+  recommendation: { "en-US": "How about Laundry on Wednesday?", "pt-BR": "Que tal Roupas na quarta?" },
+  dismissed: false,
+  createdAt: "2030-01-13T10:00:00Z",
+};
 const SKELETON = '[data-testid="day-plan-skeleton"]';
 
 declare global {
@@ -87,6 +95,7 @@ for (const l of LOCALES) {
     const streak = (page: Page) => page.getByRole("button", { name: l.streak });
     const task = (page: Page) => page.getByText("Wash the dishes", { exact: true });
     const skeleton = (page: Page) => page.locator(SKELETON);
+    const card = (page: Page) => page.locator('[data-slot="card"][aria-labelledby="insight-heading"]');
 
     for (const size of SIZES) {
       test.describe(size.name, () => {
@@ -143,6 +152,27 @@ for (const l of LOCALES) {
           expect(await cls(page)).toBeLessThan(0.1);
         });
 
+        test("the insight held alone: Today waits for it, then swaps in once with the card and nothing moves", async ({ page, baseURL, fakeApi }) => {
+          fakeApi.state.currentInsight = INSIGHT;
+          const insightRead = hold(page, /\/home\/insights\/current$/);
+          await launchApp(page, baseURL!);
+
+          await expect(mine(page)).toBeVisible();
+          await expect(skeleton(page)).toBeVisible();
+          await expect(task(page)).toHaveCount(0);
+          await expect(card(page)).toHaveCount(0);
+          await page.waitForTimeout(400);
+
+          insightRead.release();
+          // One swap: the hero, the card and the Tasks arrive in the same render.
+          await expect(card(page)).toBeVisible();
+          await expect(hero(page)).toBeVisible({ timeout: 0 });
+          await expect(task(page)).toBeVisible({ timeout: 0 });
+          await expect(skeleton(page)).toHaveCount(0);
+          await page.waitForTimeout(500);
+          expect(await cls(page)).toBeLessThan(0.1);
+        });
+
         test("fast reads: Today shows at once, the skeleton never flashes and nothing moves", async ({ page, baseURL, fakeApi }) => {
           await launchApp(page, baseURL!);
 
@@ -171,6 +201,18 @@ for (const l of LOCALES) {
         await expect(task(page)).toBeVisible();
         await expect(streak(page)).toHaveCount(0);
         await expect(skeleton(page)).toHaveCount(0);
+      });
+
+      test("the insight: no card and no alert, and the rest of Today shows normally", async ({ page, baseURL, fakeApi }) => {
+        fakeApi.override("GET /home/insights/current", json(500, { error: "boom" }));
+        await launchApp(page, baseURL!);
+
+        await expect(mine(page)).toBeVisible();
+        await expect(task(page)).toBeVisible();
+        await expect(hero(page)).toBeVisible();
+        await expect(card(page)).toHaveCount(0);
+        await expect(skeleton(page)).toHaveCount(0);
+        await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
       });
 
       test("the Day Plan: its own alert in place, and Retry loads only that section", async ({ page, baseURL, fakeApi }) => {

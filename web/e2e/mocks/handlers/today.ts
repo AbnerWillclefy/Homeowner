@@ -8,7 +8,7 @@ export const FAKE_TODAY = "2030-01-15";
 export const FAKE_NOW = "2030-01-15T13:30:00Z";
 
 /**
- * What Today reads as soon as it mounts: the Day Plan and the Streak. With nothing in the state they answer a day nobody
+ * What Today reads as soon as it mounts: the Day Plan, the Streak and the weekly insight. With nothing in the state they answer a day nobody
  * has planned yet; a spec that needs more sets `state.dayPlan`. Both need a Home, like the API (404 without one).
  */
 export function todayHandlers(api: FakeApi): void {
@@ -39,6 +39,17 @@ export function todayHandlers(api: FakeApi): void {
       const todayGrew = state.streakTodayGrew ?? false;
       const week = state.streakWeek ?? Array.from({ length: 7 }, (_, i) => ({ date: dayOffset(i - 6), state: i < 6 ? "paused" : todayGrew ? "grew" : "open" }));
       return json(200, { current: state.streak ?? 0, todayGrew, week });
+    }),
+  );
+
+  // No insight unless the state holds one. Dismissing is idempotent and clears it, as the API does for the week's row.
+  api.on("GET /home/insights/current", signedIn((_, state) => (state.home === null ? json(404, { error: "no home" }) : json(200, state.currentInsight ?? null))));
+  api.on(
+    "POST /home/insights/{weekStart}/dismiss",
+    signedIn((request, state) => {
+      if (state.currentInsight?.weekStart !== request.params.weekStart) return json(404, { error: "not_found" });
+      state.currentInsight = null;
+      return { status: 204 };
     }),
   );
 

@@ -1,6 +1,7 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import type { Home } from "../../src/domains/home/api/api";
+import type { Insight } from "../../src/domains/insight/api/api";
 import type { Resident } from "../../src/domains/residents/api/api";
 import type { Preference, Weekday } from "../../src/domains/profile/api/api";
 import type { ONBOARDING_STEPS } from "../../src/domains/onboarding/api/api";
@@ -50,6 +51,8 @@ export interface FakeState {
   streakTodayGrew?: boolean;
   /** The seven days `GET /home/streak` answers as `week`. Absent means a week ending FAKE_TODAY, all paused but today. */
   streakWeek?: { date: string; state: "grew" | "paused" | "open" }[];
+  /** This week's insight `GET /home/insights/current` answers; `POST /home/insights/{weekStart}/dismiss` sets it back to null. Absent means none. */
+  currentInsight?: Insight | null;
   /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
   invitesMade?: number;
   /** The commands `GET /home/voice` says are left today. Absent means 20, the daily limit. */
@@ -296,7 +299,7 @@ export function coreHandlers(api: FakeApi): void {
 }
 
 /** The launch reads GET /boot answers, as backend/internal/server/boot.go keys them. */
-const BOOT_READS = ["/me", "/me/onboarding", "/demands", "/home", "/home/day-plan", "/home/streak", "/home/residents"];
+const BOOT_READS = ["/me", "/me/onboarding", "/demands", "/home", "/home/day-plan", "/home/streak", "/home/insights/current", "/home/residents"];
 
 /**
  * Each section is what the fake's own handler for that path answers, so the two cannot drift. A path no handler is

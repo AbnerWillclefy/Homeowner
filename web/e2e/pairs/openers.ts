@@ -265,6 +265,17 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await openWhoDidIt(page);
     await saveWhoDidIt(page);
   },
+  // The dismiss is never answered, so the card stays in its busy state.
+  "insight-dismissing": async (page) => {
+    await page.route("**/home/insights/*/dismiss", () => {});
+    await page.getByRole("button", { name: /^Dispensar o resumo da semana/ }).click();
+    await page.getByRole("status", { name: ptBR["insight.dismissing"] }).waitFor();
+  },
+  "insight-failed": async (page) => {
+    await page.route("**/home/insights/*/dismiss", (route) => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "internal" }) }));
+    await page.getByRole("button", { name: /^Dispensar o resumo da semana/ }).click();
+    await page.getByRole("alert").filter({ hasText: ptBR["insight.failed"] }).waitFor();
+  },
   streak: async (page) => {
     await button(page, /^Sequência: /).click();
     await opened(page);
