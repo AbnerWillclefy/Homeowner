@@ -24,7 +24,7 @@ export function StandingCard({ me, rank }: { me: RankingRow; rank: Rank | null }
             <span className="card-label">{t("ranking.standing.label")}</span>
             <span className="value-lg">{positionText(locale, me.position)}</span>
           </div>
-          <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[rgb(0_0_0/0.24)] px-3 label text-on-hero">
+          <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[rgb(0_0_0/0.24)] px-2 label text-on-hero">
             <TierEmblem tier={me.tier} size={16} decorative />
             {t(TIER_KEY[me.tier])}
           </span>

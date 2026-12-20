@@ -87,7 +87,7 @@ function NicknameForm({ current, rank }: { current: string | null; rank: Rank | 
           ))}
         </List>
         <p className="caption m-0 flex items-start gap-1 text-text-muted">
-          <Lock size={12} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <Lock size={12} aria-hidden="true" className="mt-1 shrink-0" />
           {t("nickname.private")}
         </p>
       </div>
