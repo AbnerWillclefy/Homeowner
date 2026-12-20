@@ -19,6 +19,8 @@ describe("pairsHome", () => {
     expect(pairsHome("rank-protected").rank?.protectedUntil).toBe("2030-11-28");
     expect(pairsHome("rank-start").rank).toMatchObject({ points: 0, tier: "bronze" });
     expect(pairsHome("rank-max").rank).toMatchObject({ tier: "diamond", nextTier: null, toNextTier: null });
+    expect(pairsHome("rank-up").rank).toMatchObject({ tier: "platinum", seenTier: "gold" });
+    expect(pairsHome("rank-up-skipped").rank).toMatchObject({ tier: "platinum", seenTier: "silver" });
   });
 
   it("carries louça's last Completion (Ana, yesterday), the week and the commands left", () => {

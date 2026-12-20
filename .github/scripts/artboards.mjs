@@ -160,23 +160,25 @@ export function measureOverflow() {
 }
 
 /** The design elements measured against the app's, by role. `design` is a CSS selector list of the artboards' classes (Homeowner's hm-*, Bedrock's br-*, and the layout classes of Revenue's artboards: rv-head and rv-phone__head for the page header, rv-period and the calendar button in rv-head for the month picker, which the canvas gives no hm-* or br-* class), `app` the `data-slot` Bedrock sets on the component root (bedrock/src; renaming one is a breaking change). `bedrock` says the app side is a Bedrock component, so a difference there is fixed in Bedrock. Roles an app does not render through Bedrock yet (web: list, row, field, segmented-control) show as count mismatches until those screens move to Bedrock (ADR 0030); MEASURE_EXEMPT names the tickets (ADR 0037). The bottom-bar app selector skips a page with a scrim, and the card one skips its cards (a Sheet's or Dialog's own still count): none of the Sheet or Dialog artboards draws the bar behind its overlay, while the app keeps it mounted. shortcut: only bottom-bar and card skip the page behind a modal; extend it when another role's page-behind count stops being on main. */
+/** The page behind the rank-up moment (a full screen with no scrim) is not measured: its artboard draws only the moment. */
+const NOT_RANK_UP = ":root:not(:has([data-slot=rank-up]))";
 export const ROLES = [
-  { role: "list", design: ".hm-list, .br-list", app: "[data-slot=list]", bedrock: true },
-  { role: "row", design: ".hm-item, .br-listrow", app: "[data-slot=row], [data-slot=list-row]", bedrock: true },
-  { role: "page-header", design: ".hm-head, .rv-head, .rv-phone__head", app: "[data-slot=page-header]", bedrock: true },
+  { role: "list", design: ".hm-list, .br-list", app: NOT_RANK_UP + " [data-slot=list]", bedrock: true },
+  { role: "row", design: ".hm-item, .br-listrow", app: `${NOT_RANK_UP} [data-slot=row], ${NOT_RANK_UP} [data-slot=list-row]`, bedrock: true },
+  { role: "page-header", design: ".hm-head, .rv-head, .rv-phone__head", app: NOT_RANK_UP + " [data-slot=page-header]", bedrock: true },
   { role: "search-field", design: ".br-search__box", app: "[data-slot=search-field]", bedrock: true },
   { role: "sheet", design: ".hm-sheet, .br-sheet", app: "[data-slot=sheet]", bedrock: true },
   { role: "dialog", design: ".hm-dialog, .br-dialog", app: "[data-slot=dialog]", bedrock: true },
   { role: "toast", design: ".hm-toast, .br-toast", app: "[data-slot=toast]", bedrock: true },
   { role: "field", design: ".hm-field, .br-field, .rv-period, .rv-head .rv-tools > .br-btn:has(> .ri-calendar)", app: "[data-slot=field]", bedrock: true },
   { role: "segmented-control", design: ".hm-seg, .br-seg", app: "[data-slot=segmented-control]", bedrock: true },
-  { role: "bottom-bar", design: ".br-bottombar", app: ":root:not(:has([data-slot=scrim])) [data-slot=bottom-bar]", bedrock: true },
+  { role: "bottom-bar", design: ".br-bottombar", app: ":root:not(:has([data-slot=scrim], [data-slot=rank-up])) [data-slot=bottom-bar]", bedrock: true },
   { role: "choice-group", design: ".br-choices", app: "[data-slot=choice-group]", bedrock: true },
   { role: "step-indicator", design: ".br-step-indicator", app: "[data-slot=step-indicator]", bedrock: true },
-  { role: "card", design: ".br-card", app: ":root:not(:has([data-slot=scrim])) [data-slot=card], [data-slot=sheet] [data-slot=card], [data-slot=dialog] [data-slot=card]", bedrock: true },
+  { role: "card", design: ".br-card", app: ":root:not(:has([data-slot=scrim], [data-slot=rank-up])) [data-slot=card], [data-slot=sheet] [data-slot=card], [data-slot=dialog] [data-slot=card]", bedrock: true },
   { role: "scrim", design: ".hm-overlay", app: "[data-slot=scrim]", bedrock: true },
   // `.hm-label` is also a field label and a fieldset legend, so only a span first in a stack counts as a heading.
-  { role: "section-heading", design: ".hm-sechead, .hm-stack > span.hm-label:first-child", app: "[data-slot=section-heading]", bedrock: true },
+  { role: "section-heading", design: ".hm-sechead, .hm-stack > span.hm-label:first-child", app: `${NOT_RANK_UP} [data-slot=section-heading], [data-slot=rank-up] [data-slot=section-heading]`, bedrock: true },
 ];
 
 /** The selector of each role for one side, `side` being "app" or "design": what `measureBoxes` takes. */
