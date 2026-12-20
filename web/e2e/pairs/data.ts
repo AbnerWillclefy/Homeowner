@@ -107,12 +107,12 @@ function withOthersTask(state: FakeState, two: boolean): void {
 }
 
 // MeInsights.dc.html's five weeks, newest first (Mondays of 2025, as the artboard's dates read). The first holds the
-// summary and the idea the Sheet shows in full; the others only need the line their row shows.
+// summary and the idea the Sheet shows in full; the others only need the line their row shows and a recommendation the parser accepts.
 const weekOf = (weekStart: string, weekEnd: string, pt: string, en: string): InsightEntry => ({
   weekStart,
   weekEnd,
   summary: { "pt-BR": pt, "en-US": en },
-  recommendation: { "pt-BR": "", "en-US": "" },
+  recommendation: { "pt-BR": "Siga o plano da semana.", "en-US": "Follow the week's plan." },
   dismissed: false,
 });
 const INSIGHTS: InsightEntry[] = [
