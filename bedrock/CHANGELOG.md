@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `Sheet` takes `eyebrow`, a small muted line above the title (a label with an icon), as the Eu artboard's weekly insight Sheet draws it (#1180).
+
 - Core: `Row` takes `below`, a node on its own line under the caption (a `Badge`), as the Main artboard draws the pool row that waits for a better day (#1188).
 
 - Home: `TaskCard` drops `status` (the brand "Assumida" badge) and takes `late`, a `warning` `Badge` with a clock under the caption row ("Atrasada há 12 dias"), as the Main artboard draws a rescue day's Task. The Check-in's Commitment is gone. When the card is under 12rem wide (320px at 200% text) the name takes its own line below the icon and the menu, which left it no width (#1188).

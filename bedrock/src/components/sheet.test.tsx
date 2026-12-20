@@ -153,6 +153,17 @@ describe("Sheet slots and modes", () => {
     expect(header.contains(screen.getByTestId("tool"))).toBe(true);
   });
 
+  it.each([true, false])("draws the eyebrow above the title and outside its name (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="17 a 23 de nov." eyebrow="Resumo da semana" closeLabel="Fechar">
+        corpo
+      </Sheet>,
+    );
+    const title = screen.getByRole("heading", { name: "17 a 23 de nov." });
+    expect(title.previousElementSibling?.textContent).toBe("Resumo da semana");
+  });
+
   it.each([true, false])("dismissible={false} ignores Escape and disables the close button (wide: %s)", async (wide) => {
     stubViewport(wide);
     const onOpenChange = vi.fn();
