@@ -5,6 +5,7 @@ import { ME_INSIGHTS_ROW_ID } from "../../../app/logic/meRows";
 import { ME_PATH } from "../../../app/logic/routes";
 import { useI18n } from "../../../shared/i18n";
 import { BackLink } from "../../../shared/ui/BackLink";
+import { PageLoading, useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { RowTile } from "../../../shared/ui/RowTile";
 import type { InsightEntry } from "../api/api";
 import { useInsightHistory } from "../hooks/useInsightHistory";
@@ -17,8 +18,19 @@ import { InsightSheet } from "./InsightSheet";
  * the end of the list is reached. Each state keeps the page's one `h1`; a failed read shows its alert and Retry only.
  */
 export function InsightHistory() {
+  const { t } = useI18n();
+  return (
+    <PageLoading message={t("insight.loading")}>
+      <InsightHistoryBody />
+    </PageLoading>
+  );
+}
+
+function InsightHistoryBody() {
   const { t, locale } = useI18n();
   const history = useInsightHistory();
+  const showSkeleton = useReportFirstLoad(history.loading);
+  useReportFetching(history.refreshing);
   const [selected, setSelected] = useState<InsightEntry | null>(null);
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -42,14 +54,12 @@ export function InsightHistory() {
           <PageHeader title={t("me.insights.title")} />
         </div>
       </div>
-      {history.loading && (
-        <div role="status" aria-busy="true" aria-label={t("insight.loading")} data-skeleton="insights">
-          <List aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((n) => (
-              <SkeletonRow key={n} />
-            ))}
-          </List>
-        </div>
+      {showSkeleton && (
+        <List aria-hidden="true" data-skeleton="insights">
+          {[0, 1, 2, 3, 4].map((n) => (
+            <SkeletonRow key={n} />
+          ))}
+        </List>
       )}
       {history.failed && <LoadFailed onRetry={history.retry} />}
       {!history.loading && !history.failed && history.entries.length === 0 && (

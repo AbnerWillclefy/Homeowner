@@ -111,7 +111,10 @@ describe("InsightHistory", () => {
   it("shows a status and the one h1 while the first page loads", async () => {
     getInsightHistory.mockReturnValue(new Promise(() => {}));
     await mount();
-    expect(document.querySelector("[role=status][aria-busy=true]")?.getAttribute("aria-label")).toBe("Loading insights");
+    expect(document.querySelector("[data-skeleton=insights]")).toBeNull();
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 350))));
+    expect(document.querySelector("[data-skeleton=insights]")).not.toBeNull();
+    expect(document.querySelector("[role=status]")?.textContent).toBe("Loading insights");
     expect(h1s()).toEqual(["Weekly insights"]);
   });
 

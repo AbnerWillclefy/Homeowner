@@ -3,7 +3,7 @@ import { insightHistoryQuery } from "../api/queries";
 
 /**
  * The Resident's weekly insights in pages that load as the end is reached, newest first. `failed` is a first page that
- * did not load; `moreFailed` is a later one, with the loaded entries still in `entries`.
+ * did not load; `refreshing` is a refetch of pages on screen; `moreFailed` is a later one, with the loaded entries still in `entries`.
  */
 export function useInsightHistory() {
   const query = useInfiniteQuery(insightHistoryQuery);
@@ -11,6 +11,7 @@ export function useInsightHistory() {
   return {
     entries: pages?.flatMap((page) => page.entries) ?? [],
     loading: pages === undefined && !query.isError,
+    refreshing: pages !== undefined && query.isFetching && !query.isFetchingNextPage,
     failed: pages === undefined && query.isError,
     moreFailed: pages !== undefined && query.isFetchNextPageError,
     hasNext: query.hasNextPage,
