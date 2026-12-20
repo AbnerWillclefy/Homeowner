@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiFailure } from "../../../shared/query/ApiFailure";
 import { createTestQueryClient } from "../../../shared/query/testing";
-import type { InsightResult } from "./api";
+import type { InsightEntry, InsightHistoryResult, InsightResult } from "./api";
 
 const getCurrentInsight = vi.fn<() => Promise<InsightResult>>();
-vi.mock("./api", () => ({ getCurrentInsight: () => getCurrentInsight() }));
+const getInsightHistory = vi.fn<(before?: string) => Promise<InsightHistoryResult>>();
+vi.mock("./api", () => ({ getCurrentInsight: () => getCurrentInsight(), getInsightHistory: (before?: string) => getInsightHistory(before) }));
 
-const { currentInsightKey, currentInsightQuery } = await import("./queries");
+const { currentInsightKey, currentInsightQuery, insightHistoryKey, insightHistoryQuery } = await import("./queries");
 
 const INSIGHT = {
   weekStart: "2026-11-17",
@@ -40,5 +41,36 @@ describe("currentInsightQuery", () => {
   it.each(["offline", "error", "not-signed-in"] as const)("throws an ApiFailure of kind %s", async (kind) => {
     getCurrentInsight.mockResolvedValue({ kind });
     await expect(createTestQueryClient().fetchQuery(currentInsightQuery)).rejects.toEqual(new ApiFailure(kind));
+  });
+});
+
+const entry = (weekStart: string): InsightEntry => ({
+  weekStart,
+  weekEnd: weekStart,
+  summary: { "en-US": "s", "pt-BR": "s" },
+  recommendation: { "en-US": "r", "pt-BR": "r" },
+  dismissed: false,
+});
+
+describe("insightHistoryQuery", () => {
+  beforeEach(() => getInsightHistory.mockReset());
+
+  it("is keyed under the Home", () => {
+    expect(insightHistoryKey).toEqual(["home", "insights", "history"]);
+  });
+
+  it("passes each page's next as the following call's before, and stops at null", async () => {
+    getInsightHistory.mockResolvedValueOnce({ kind: "ok", entries: [entry("2030-01-14")], next: "2030-01-14" });
+    getInsightHistory.mockResolvedValueOnce({ kind: "ok", entries: [entry("2030-01-07")], next: null });
+    const client = createTestQueryClient();
+    await client.fetchInfiniteQuery({ ...insightHistoryQuery, pages: 2 });
+    expect(getInsightHistory.mock.calls.map(([before]) => before)).toEqual([undefined, "2030-01-14"]);
+  });
+
+  it.each(["offline", "error", "not-signed-in"] as const)("throws an ApiFailure of kind %s", async (kind) => {
+    getInsightHistory.mockResolvedValue({ kind });
+    const failure = await createTestQueryClient().fetchInfiniteQuery(insightHistoryQuery).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(ApiFailure);
+    expect((failure as ApiFailure).kind).toBe(kind);
   });
 });

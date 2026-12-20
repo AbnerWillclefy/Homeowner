@@ -19,6 +19,8 @@ type User struct {
 	// DisplayName and PhotoKey are null until the User sets them.
 	DisplayName *string
 	PhotoKey    *string
+	// Nickname is the name in the global ranking; null when opted out.
+	Nickname *string
 }
 
 // ShownName is the name to show for a User: the display name, else the part of

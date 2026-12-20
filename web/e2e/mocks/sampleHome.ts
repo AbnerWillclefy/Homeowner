@@ -55,6 +55,7 @@ export function signedInResident(): FakeState {
       baseline: { sunday: 4, monday: 8, tuesday: 8, wednesday: 14, thursday: 4, friday: 8, saturday: 14 },
       preferences: { kitchen: "like" },
       restrictions: ["bending"],
+      away: null,
     },
     chores: structuredClone(CHORES),
     residents: [

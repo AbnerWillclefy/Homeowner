@@ -122,6 +122,12 @@ describe("isShellPath", () => {
     expect(isShellPath("/me/edit/?a=1#b")).toBe(true);
   });
 
+  it("accepts the weekly insights under Me, with a trailing slash, search or hash", () => {
+    expect(isShellPath("/me/insights")).toBe(true);
+    expect(isShellPath("/me/insights/?a=1#b")).toBe(true);
+    expect(isShellPath("/me/insights/more")).toBe(false);
+  });
+
   it("accepts the Catalog under Chores", () => {
     expect(isShellPath("/chores/catalog")).toBe(true);
     expect(isShellPath("/chores/catalog/?a=1")).toBe(true);
@@ -174,7 +180,7 @@ describe("the Resident page path", () => {
 });
 
 describe("hasTabBar", () => {
-  it.each(["/", "/chores", "/home", "/me", "/home/residents/abc"])("draws the bar on %s", (path) => {
+  it.each(["/", "/chores", "/home", "/me", "/me/insights", "/home/residents/abc"])("draws the bar on %s", (path) => {
     expect(hasTabBar(path)).toBe(true);
   });
 

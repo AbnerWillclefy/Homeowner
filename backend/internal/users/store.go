@@ -3,6 +3,7 @@ package users
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -36,8 +37,8 @@ func (s *Store) FindOrCreate(ctx context.Context, sub, email string, now time.Ti
 		ON CONFLICT (cognito_sub) DO UPDATE
 		SET email = EXCLUDED.email,
 		    updated_at = EXCLUDED.updated_at
-		RETURNING id, email, created_at, display_name, photo_key`,
-		sub, email, now).Scan(&u.ID, &u.Email, &u.CreatedAt, &u.DisplayName, &u.PhotoKey)
+		RETURNING id, email, created_at, display_name, photo_key, nickname`,
+		sub, email, now).Scan(&u.ID, &u.Email, &u.CreatedAt, &u.DisplayName, &u.PhotoKey, &u.Nickname)
 	if err != nil {
 		return User{}, fmt.Errorf("find or create user: %w", err)
 	}
@@ -49,6 +50,32 @@ func (s *Store) SetDisplayName(ctx context.Context, userID, name string, now tim
 	if _, err := s.db.Exec(ctx, `UPDATE users SET display_name = NULLIF($2, ''), updated_at = $3 WHERE id = $1`,
 		userID, name, now); err != nil {
 		return fmt.Errorf("set display name: %w", err)
+	}
+	return nil
+}
+
+// ErrNicknameTaken is a nickname another User already has, in any case.
+var ErrNicknameTaken = errors.New("nickname taken")
+
+// SetNickname opts the User in to the ranking under nickname, or renames them.
+// The unique index decides who owns a nickname, so there is no check first
+// that two requests could race past.
+func (s *Store) SetNickname(ctx context.Context, userID, nickname string, now time.Time) error {
+	_, err := s.db.Exec(ctx, `UPDATE users SET nickname = $2, updated_at = $3 WHERE id = $1`, userID, nickname, now)
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return ErrNicknameTaken
+	}
+	if err != nil {
+		return fmt.Errorf("set nickname: %w", err)
+	}
+	return nil
+}
+
+// ClearNickname opts the User out of the ranking. Nothing of it is kept.
+func (s *Store) ClearNickname(ctx context.Context, userID string, now time.Time) error {
+	if _, err := s.db.Exec(ctx, `UPDATE users SET nickname = NULL, updated_at = $2 WHERE id = $1`, userID, now); err != nil {
+		return fmt.Errorf("clear nickname: %w", err)
 	}
 	return nil
 }

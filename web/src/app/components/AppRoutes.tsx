@@ -5,9 +5,9 @@ import { AuthLayout } from "./AuthLayout";
 import { ConfirmPage, ForgotPasswordPage, InvitePage, SignInPage, SignUpPage } from "./AuthPages";
 import { Guard } from "./Guard";
 import { LazyPage } from "./LazyPage";
-import { MeEditFallback, MeFallback, ResidentFallback } from "./lazyFallbacks";
+import { InsightHistoryFallback, MeEditFallback, MeFallback, ResidentFallback } from "./lazyFallbacks";
 import { TodayPage } from "./pages";
-import { CHORES_CATALOG_PATH, CHORES_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, HOME_PATH, INVITE_PATH, ME_EDIT_PATH, ME_PATH, RESIDENT_PATH, SIGN_IN_PATH, SIGN_UP_PATH, TODAY_PATH, WELCOME_PREFIX } from "../logic/routes";
+import { CHORES_CATALOG_PATH, CHORES_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, HOME_PATH, INVITE_PATH, ME_EDIT_PATH, ME_INSIGHTS_PATH, ME_PATH, RESIDENT_PATH, SIGN_IN_PATH, SIGN_UP_PATH, TODAY_PATH, WELCOME_PREFIX } from "../logic/routes";
 import { Shell } from "./Shell";
 import { WelcomeLayout } from "./WelcomeLayout";
 
@@ -18,6 +18,7 @@ const CatalogPage = lazyNamed(() => import("../../domains/catalog/components/Cat
 const HomePage = lazyNamed(() => import("./pages/HomePage"), "HomePage");
 const ResidentRoute = lazyNamed(() => import("./pages/ResidentRoute"), "ResidentRoute");
 const MePage = lazyNamed(() => import("./pages/MePage"), "MePage");
+const InsightHistory = lazyNamed(() => import("../../domains/insight/components/InsightHistory"), "InsightHistory");
 const MeEdit = lazyNamed(() => import("../../domains/profile/components/MeEdit"), "MeEdit");
 
 /**
@@ -86,6 +87,14 @@ export function AppRoutes() {
             element={
               <LazyPage key="me-edit" message="profile.loading" skeleton={<MeEditFallback />}>
                 <MeEdit />
+              </LazyPage>
+            }
+          />
+          <Route
+            path={ME_INSIGHTS_PATH}
+            element={
+              <LazyPage key="me-insights" message="insight.loading" skeleton={<InsightHistoryFallback />}>
+                <InsightHistory />
               </LazyPage>
             }
           />

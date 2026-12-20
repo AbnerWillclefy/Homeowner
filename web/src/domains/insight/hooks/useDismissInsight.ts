@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { dismissInsight } from "../api/api";
-import { currentInsightKey } from "../api/queries";
+import { currentInsightKey, insightHistoryKey } from "../api/queries";
 
 /**
  * Dismisses the week's insight. A held undoable write goes first (`useUndoFlush`), so this one never overtakes it.
@@ -26,6 +26,7 @@ export function useDismissInsight(weekStart: string, onDismissed: () => void) {
       const result = await dismissInsight(weekStart);
       if (result.kind === "ok") {
         client.setQueryData(currentInsightKey, null);
+        void client.invalidateQueries({ queryKey: insightHistoryKey });
         onDismissed();
       } else {
         setFailed(true);

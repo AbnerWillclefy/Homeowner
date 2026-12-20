@@ -6,6 +6,7 @@ const base: Profile = {
   baseline: { sunday: null, monday: 5, tuesday: null, wednesday: null, thursday: null, friday: null, saturday: null },
   preferences: { kitchen: "dislike" },
   restrictions: ["bending"],
+  away: null,
 };
 
 describe("withBaseline", () => {

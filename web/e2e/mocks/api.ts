@@ -1,7 +1,7 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import type { Home } from "../../src/domains/home/api/api";
-import type { Insight } from "../../src/domains/insight/api/api";
+import type { Insight, InsightEntry } from "../../src/domains/insight/api/api";
 import type { Rank } from "../../src/domains/ranks/api/api";
 import type { Resident } from "../../src/domains/residents/api/api";
 import type { Preference, Weekday } from "../../src/domains/profile/api/api";
@@ -28,6 +28,8 @@ export interface FakeState {
     /** Only the non-neutral Preferences, like the API. */
     preferences: Record<string, Preference>;
     restrictions: string[];
+    /** The current or upcoming away period, as `GET /me/profile` shows it. */
+    away: { startsOn: string; endsOn: string } | null;
   };
   /** The Category and Demand ids the API lists (see the note in handlers/onboarding.ts). */
   categories: string[];
@@ -58,6 +60,10 @@ export interface FakeState {
   currentInsight?: Insight | null;
   /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
   invitesMade?: number;
+  /** The weekly insights `GET /home/insights` lists, newest first. Absent means none. */
+  insights?: InsightEntry[];
+  /** Whether `GET /home/insights` fails with a 500. Absent means false. */
+  insightsFailing?: boolean;
   /** The commands `GET /home/voice` says are left today. Absent means 20, the daily limit. */
   voiceRemaining?: number;
 }
@@ -71,6 +77,7 @@ export function initialState(): FakeState {
       baseline: { sunday: null, monday: null, tuesday: null, wednesday: null, thursday: null, friday: null, saturday: null },
       preferences: {},
       restrictions: [],
+      away: null,
     },
     categories: ["kitchen", "bathroom", "bedroom", "living_room", "laundry", "floors", "trash", "outdoor", "pets", "other"],
     demands: ["heavy_lifting", "bending", "heights", "strong_chemicals"],

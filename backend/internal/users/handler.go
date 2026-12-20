@@ -85,6 +85,46 @@ func (h *Handler) SetName(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, NewMeResponse(u, h.photoURL, h.finance(u.Email)))
 }
 
+// SetNickname answers PUT /me/nickname: it opts the caller in to the ranking
+// or renames them. A reserved nickname answers like a taken one, so the list
+// cannot be probed.
+func (h *Handler) SetNickname(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Nickname string `json:"nickname"`
+	}
+	if !httpx.DecodeBody(w, r, &body, maxNameBody, true) {
+		return
+	}
+	nickname, err := NormalizeNickname(body.Nickname)
+	if err == nil {
+		err = h.store.SetNickname(r.Context(), identity.CurrentUser(r.Context()).ID, nickname, h.clock.Now())
+	}
+	switch {
+	case err == nil:
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"nickname": nickname})
+	case errors.Is(err, ErrNicknameTooShort):
+		httpx.WriteError(w, http.StatusBadRequest, "nickname_too_short")
+	case errors.Is(err, ErrNicknameTooLong):
+		httpx.WriteError(w, http.StatusBadRequest, "nickname_too_long")
+	case errors.Is(err, ErrNicknameInvalid):
+		httpx.WriteError(w, http.StatusBadRequest, "nickname_invalid")
+	case errors.Is(err, ErrNicknameTaken), errors.Is(err, ErrNicknameReserved):
+		httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "nickname taken", "code": "nickname_taken"})
+	default:
+		httpx.InternalError(w, h.log, "set nickname", err)
+	}
+}
+
+// ClearNickname answers DELETE /me/nickname: the caller leaves the ranking on
+// the next read. Doing it twice is fine.
+func (h *Handler) ClearNickname(w http.ResponseWriter, r *http.Request) {
+	if err := h.store.ClearNickname(r.Context(), identity.CurrentUser(r.Context()).ID, h.clock.Now()); err != nil {
+		httpx.InternalError(w, h.log, "clear nickname", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // Onboarding answers the step to show: the one after the stored step, home
 // for a User with no Home, or done (see writeNextStep), and whether they joined
 // their Home by Invite.

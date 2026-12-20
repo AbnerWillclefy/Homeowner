@@ -3,7 +3,7 @@ import { MeHeaderSkeleton } from "../../domains/profile/components/MeHeaderSkele
 import { ProfileSkeleton } from "../../domains/profile/components/ProfileSkeleton";
 import { ResidentPageSkeleton } from "../../domains/residents/components/ResidentPageSkeleton";
 import { useI18n } from "../../shared/i18n";
-import { SkeletonBar, SkeletonPill } from "../../shared/ui/Skeleton";
+import { SkeletonBar, SkeletonCard, SkeletonPill } from "../../shared/ui/Skeleton";
 import { SkeletonHeader } from "../../shared/ui/SkeletonHeader";
 import { BackLink } from "../../shared/ui/BackLink";
 import { HOME_PATH, ME_PATH } from "../logic/routes";
@@ -47,6 +47,24 @@ export function MeEditFallback() {
       </div>
       <SkeletonBar className="h-5 w-16" />
       <SkeletonPill className="w-full" />
+    </div>
+  );
+}
+
+/** The weekly insights page: the Back link, the title and five rows' shape, as the page draws them while the first page loads. */
+export function InsightHistoryFallback() {
+  const { t } = useI18n();
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 pb-6">
+      <div>
+        <BackLink to={ME_PATH} label={t("me.edit.back")} />
+        <SkeletonHeader withLine={false} />
+      </div>
+      <SkeletonCard>
+        {Array.from({ length: 5 }, (_, row) => (
+          <SkeletonBar key={row} className="h-11 w-full" />
+        ))}
+      </SkeletonCard>
     </div>
   );
 }

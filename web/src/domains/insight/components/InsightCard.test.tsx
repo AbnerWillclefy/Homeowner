@@ -10,7 +10,7 @@ import type { Locale } from "../../../shared/i18n/locales";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
 import { createTestQueryClient } from "../../../shared/query/testing";
 import type { DismissResult, Insight } from "../api/api";
-import { currentInsightKey } from "../api/queries";
+import { currentInsightKey, insightHistoryKey } from "../api/queries";
 
 const calls: string[] = [];
 const dismissInsight = vi.fn<(weekStart: string) => Promise<DismissResult>>();
@@ -97,7 +97,9 @@ describe("InsightCard", () => {
     dismissInsight.mockResolvedValue({ kind: "ok" });
     const onDismissed = vi.fn();
     const client = show("pt-BR", INSIGHT, onDismissed);
+    client.setQueryData(insightHistoryKey, { pages: [], pageParams: [] });
     await click();
+    expect(client.getQueryState(insightHistoryKey)?.isInvalidated).toBe(true);
     expect(calls).toEqual(["flush", "dismiss"]);
     expect(dismissInsight).toHaveBeenCalledWith("2026-11-17");
     expect(client.getQueryData(currentInsightKey)).toBeNull();

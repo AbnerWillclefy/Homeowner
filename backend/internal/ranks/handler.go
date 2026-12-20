@@ -24,7 +24,7 @@ type rankResponse struct {
 	SeenTier string `json:"seenTier"`
 }
 
-// Handler serves GET /me/rank and POST /me/rank/seen.
+// Handler serves GET /me/rank, POST /me/rank/seen and GET /ranking.
 type Handler struct {
 	store *Store
 	clock clock.Clock
@@ -97,4 +97,31 @@ func (h *Handler) Seen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// Ranking answers GET /ranking: the top RankingSize opted-in Users and the
+// caller's own row, wherever it is. Opting out removes a User on the next read
+// because nothing is cached.
+func (h *Handler) Ranking(w http.ResponseWriter, r *http.Request) {
+	entries, err := h.store.OptedIn(r.Context(), h.clock.Now())
+	if err != nil {
+		httpx.InternalError(w, h.log, "ranking", err)
+		return
+	}
+	caller := identity.CurrentUser(r.Context()).ID
+	res := rankingResponse{Rows: []rankingRow{}}
+	position := 0
+	for i, e := range entries {
+		if i == 0 || e.State.Points != entries[i-1].State.Points {
+			position = i + 1
+		}
+		row := rankingRow{Position: position, Nickname: e.Nickname, Tier: e.State.Tier.String(), Points: e.State.Points, You: e.UserID == caller}
+		if i < RankingSize {
+			res.Rows = append(res.Rows, row)
+		}
+		if row.You {
+			res.Me = &row
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, res)
 }
