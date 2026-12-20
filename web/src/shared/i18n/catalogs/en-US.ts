@@ -634,6 +634,15 @@ export const enUS = {
   "today.offline.banner": "No connection. Showing the {time} plan.",
   "today.offline.actions": "No connection, the actions return when the internet does.",
 
+  // Weekly insight (Today's card)
+  "insight.label": "Weekly insight",
+  "insight.idea": "An idea",
+  "insight.dismiss": "Dismiss the weekly insight for {week}",
+  "insight.dismissing": "Dismissing the insight",
+  "insight.failed": "Could not dismiss. Try again.",
+  "insight.dismissOffline": "{label} (offline)",
+  "insight.offlineHint": "Offline, dismissing returns when the internet does.",
+
   // Sign up
   "signUp.heading": "Let's share the house",
   "signUp.hint": "Everyone who lives here has their own login. It takes a minute.",

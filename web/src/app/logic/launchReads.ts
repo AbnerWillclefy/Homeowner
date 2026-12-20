@@ -1,6 +1,7 @@
 import { meQuery } from "../../domains/auth/api/queries";
 import { dayPlanQuery } from "../../domains/dayplan/api/queries";
 import { homeQuery } from "../../domains/home/api/queries";
+import { currentInsightQuery } from "../../domains/insight/api/queries";
 import { onboardingQuery } from "../../domains/onboarding/api/queries";
 import { demandsQuery } from "../../domains/profile/api/queries";
 import { residentsQuery } from "../../domains/residents/api/queries";
@@ -14,6 +15,7 @@ const TODAY_READS = [
   homeQuery,
   dayPlanQuery,
   streakQuery,
+  currentInsightQuery,
   residentsQuery,
   demandsQuery,
 ] as const;
