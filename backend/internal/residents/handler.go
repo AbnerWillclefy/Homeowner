@@ -41,8 +41,8 @@ func NewHandler(store *Store, tiers Tiers, mover *dayplan.Planner, photoURL func
 // windowDays is how many local dates the detail covers: today and 29 before.
 const windowDays = 30
 
-// Get answers GET /home/residents/{id}: one Resident of the caller's Home with
-// and the Completions of the last 30 local days, grouped by date.
+// Get answers GET /home/residents/{id}: one Resident of the caller's Home and
+// the Completions of the last 30 local days, grouped by date.
 // A malformed id is answered before any query, and every way of not finding
 // the Resident (malformed, unknown, another Home, left) gives the same 404.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
