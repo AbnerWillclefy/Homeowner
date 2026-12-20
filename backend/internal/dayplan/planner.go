@@ -119,7 +119,7 @@ type Settler interface {
 const settleBudget = 10 * time.Second
 
 // WithSettler makes RunDue settle the rank ledger through s, after explaining
-// and before the insights, so they read settled data. Without it the step is off.
+// and before the insights. Without it the step is off.
 func WithSettler(s Settler) Option {
 	return func(p *Planner) { p.settler = s }
 }
@@ -182,8 +182,8 @@ type Summary struct {
 }
 
 // RunDue plans every Home whose Allocation time has arrived and that has no
-// run for its local date, has the LLM explain the plans, writes the weekly
-// ledger of ranks, writes the weekly insights that are due (every Home, planned or not) and then sends the
+// run for its local date, has the LLM explain the plans, settles the rank
+// ledger, writes the weekly insights that are due (every Home, planned or not) and then sends the
 // pushes, each step after the one before. A failure for one Home is logged and does not stop
 // the others; the next tick tries it again. The error is only for not being
 // able to find the Homes at all.

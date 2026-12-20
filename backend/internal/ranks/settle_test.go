@@ -10,7 +10,6 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 )
 
 // Days older than 30 are settled into rank_days by the Allocation tick (#1165).
@@ -84,9 +83,8 @@ func TestSettlingTwiceWritesOneRowPerUserAndDay(t *testing.T) {
 	}
 }
 
-// Not parallel: it changes a package variable, and Go holds the parallel tests
-// back until every sequential one has finished.
-func TestRetuningChangesOnlyUnsettledDays(t *testing.T) {
+func TestSettledDaysAreReadNotReplayed(t *testing.T) {
+	t.Parallel()
 	app, me := dailyHome(t)
 	allocateOn(app, t, 2)
 	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
@@ -96,10 +94,10 @@ func TestRetuningChangesOnlyUnsettledDays(t *testing.T) {
 	// 2 March paid 40; 2 April paid 40 plus the 20 rescue bonus.
 	wantPoints(t, me, 100)
 
-	was := ranks.PointsPerEffort
-	ranks.PointsPerEffort = 20
-	t.Cleanup(func() { ranks.PointsPerEffort = was })
-	wantPoints(t, me, 140) // 2 March stays 40, 2 April now pays 80 plus 20
+	if _, err := app.DB.Exec(context.Background(), `UPDATE rank_days SET points = points + 500, amount = amount + 500`); err != nil {
+		t.Fatal(err)
+	}
+	wantPoints(t, me, 600) // the settled rows are read, not replayed
 }
 
 type panickingSettler struct{}

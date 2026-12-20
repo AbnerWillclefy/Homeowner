@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -264,6 +265,9 @@ func (s *Store) Read(ctx context.Context, userID string, now time.Time) (Reading
 // dayplan.maxBackDays): a day is settled once it is this many days old.
 const settleDays = 30
 
+// settleChunk is how many Users Settle reads and writes at a time.
+const settleChunk = 100
+
 const insertSettledQuery = `
 INSERT INTO rank_days (user_id, day, amount, points, tier, protected_until, empty_run)
 SELECT $1::uuid, * FROM unnest($2::date[], $3::int[], $4::int[], $5::smallint[], $6::date[], $7::smallint[])
@@ -284,40 +288,49 @@ func (s *Store) Settle(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return fmt.Errorf("ranks: list users: %w", err)
 	}
-	readings, err := s.ReadFor(ctx, ids, now)
-	if err != nil {
-		return err
-	}
 	var errs []error
-	for id, r := range readings {
-		boundary := r.Today - settleDays
-		var (
-			dayList         []time.Time
-			amounts, points []int32
-			tiers, runs     []int16
-			until           []*time.Time
-		)
-		for _, st := range r.Timeline {
-			if st.Date > boundary {
-				break
-			}
-			dayList = append(dayList, st.Date.Time())
-			amounts = append(amounts, int32(st.Amount))
-			points = append(points, int32(st.Points))
-			tiers = append(tiers, int16(st.Tier))
-			runs = append(runs, int16(st.Run))
-			var u *time.Time
-			if st.ProtectedUntil != 0 {
-				t := st.ProtectedUntil.Time()
-				u = &t
-			}
-			until = append(until, u)
+	// Batches commit their rows before the deadline, so a tick that times out
+	// still leaves progress for the next one.
+	for chunk := range slices.Chunk(ids, settleChunk) {
+		if ctx.Err() != nil {
+			errs = append(errs, ctx.Err())
+			break
 		}
-		if len(dayList) == 0 {
+		readings, err := s.ReadFor(ctx, chunk, now)
+		if err != nil {
+			errs = append(errs, err)
 			continue
 		}
-		if _, err := s.db.Exec(ctx, insertSettledQuery, id, dayList, amounts, points, tiers, until, runs); err != nil {
-			errs = append(errs, fmt.Errorf("ranks: settle user %s: %w", id, err))
+		for id, r := range readings {
+			boundary := r.Today - settleDays
+			var (
+				dayList         []time.Time
+				amounts, points []int32
+				tiers, runs     []int16
+				until           []*time.Time
+			)
+			for _, st := range r.Timeline {
+				if st.Date > boundary {
+					break
+				}
+				dayList = append(dayList, st.Date.Time())
+				amounts = append(amounts, int32(st.Amount))
+				points = append(points, int32(st.Points))
+				tiers = append(tiers, int16(st.Tier))
+				runs = append(runs, int16(st.Run))
+				var u *time.Time
+				if st.ProtectedUntil != 0 {
+					t := st.ProtectedUntil.Time()
+					u = &t
+				}
+				until = append(until, u)
+			}
+			if len(dayList) == 0 {
+				continue
+			}
+			if _, err := s.db.Exec(ctx, insertSettledQuery, id, dayList, amounts, points, tiers, until, runs); err != nil {
+				errs = append(errs, fmt.Errorf("ranks: settle user %s: %w", id, err))
+			}
 		}
 	}
 	return errors.Join(errs...)

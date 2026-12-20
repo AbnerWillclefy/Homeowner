@@ -24,9 +24,8 @@ const (
 )
 
 // PointsPerEffort is the points a followed Task earns per point of Effort (PM
-// to confirm). It is a variable only so a test can retune it and show that
-// settled days keep their stored amounts; production never assigns it.
-var PointsPerEffort = 10
+// to confirm).
+const PointsPerEffort = 10
 
 // lossFromRun is the run of judged days without a Completion from which each
 // further judged day costs DailyLoss.
