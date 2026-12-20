@@ -68,7 +68,7 @@ func TestCurrent(t *testing.T) {
 		start string // the weekStart expected; "" means null
 	}{
 		{name: "Monday after the job", now: apitest.MondayAt(9), week: "2026-02-23", text: "x", start: "2026-02-23"},
-		{name: "Monday before the Allocation time reads last week's row, not written yet", now: apitest.MondayAt(6), week: "2026-02-23", text: ""},
+		{name: "Monday before the Allocation time: only the previous insight exists, so null", now: apitest.MondayAt(6), week: "2026-02-16", text: "x"},
 		{name: "a failed attempt", now: apitest.MondayAt(9), week: "2026-02-23", text: ""},
 		{name: "dismissed", now: apitest.MondayAt(9), week: "2026-02-23", text: "x", dis: true},
 		{name: "two weeks ago only", now: apitest.MondayAt(9), week: "2026-02-16", text: "x"},
