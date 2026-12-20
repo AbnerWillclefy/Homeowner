@@ -131,11 +131,6 @@ func TestCompleteTakesAPoolTaskAndCompletesItInOneStep(t *testing.T) {
 			t.Errorf("%d rows, want %d: %s", got, c.want, c.query)
 		}
 	}
-	s := a.Get("/home/streak")
-	apitest.ExpectStatus(t, s, http.StatusOK)
-	if s.Body["todayGrew"] != true || s.Body["current"] != float64(1) {
-		t.Fatalf("streak = %s", s.Raw)
-	}
 	// A second complete of the same Task finds it done.
 	wantConflict(t, apitest.Act(a, "complete", id), "already_done")
 }

@@ -88,7 +88,7 @@ var otherClause = clause{"", "other work", "outras tarefas"}
 // Template writes the explanation of the day from the facts alone, in both
 // languages: a headline from the situation, and a detail of at most two
 // sentences. It is what every Resident gets when no model text is used, so it
-// is complete by itself. It names no Resident, Chore or Streak.
+// is complete by itself. It names no Resident or Chore.
 func Template(f Facts) Summary {
 	sit := SituationOf(f)
 	return Summary{Headline: headline(sit, len(f.Tasks) > 0), Detail: detail(sit, f)}

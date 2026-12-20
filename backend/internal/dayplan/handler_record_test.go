@@ -237,7 +237,7 @@ func TestRecordOfABuildUpChoreRestartsItsSchedule(t *testing.T) {
 	}
 }
 
-func TestRecordCountsForEveryNamedResidentsStreakAndListsDoneToday(t *testing.T) {
+func TestRecordListsDoneTodayForEveryNamedResident(t *testing.T) {
 	t.Parallel()
 	app, a, b := apitest.TwoResidents(t) // Monday 2 March, 07:00
 	app.Clock.Set(apitest.MondayAt(10))
@@ -245,31 +245,9 @@ func TestRecordCountsForEveryNamedResidentsStreakAndListsDoneToday(t *testing.T)
 	pool := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])[0]
 	apitest.ExpectStatus(t, record(a, pool["choreId"].(string), "2026-03-02", aID, bID), http.StatusCreated)
 	for _, c := range []*apitest.Client{a, b} {
-		s := c.Get("/home/streak")
-		if s.Body["todayGrew"] != true || s.Body["current"] != float64(1) {
-			t.Errorf("streak = %s", s.Raw)
-		}
 		if done := apitest.TaskList(t, apitest.DayPlan(t, c).Body["doneToday"]); len(done) != 1 || done[0]["choreName"] != pool["choreName"] {
 			t.Errorf("doneToday = %v", done)
 		}
-	}
-}
-
-func TestRecordBySomeoneElseDoesNotBreakTheHoldersStreak(t *testing.T) {
-	t.Parallel()
-	app, a, b := apitest.TwoResidents(t) // Monday 2 March, 07:00
-	app.Clock.Set(apitest.MondayAt(10))
-	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
-	held := apitest.MineOf(t, a)[0]
-	spare := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])[0]
-	// A did another Chore on Sunday: a day that grows.
-	apitest.ExpectStatus(t, record(a, spare["choreId"].(string), "2026-03-01", aID), http.StatusCreated)
-	// B did the Chore A was proposed, on Monday.
-	apitest.ExpectStatus(t, record(b, held["choreId"].(string), "2026-03-02", bID), http.StatusCreated)
-
-	app.Clock.Set(apitest.MondayAt(10).AddDate(0, 0, 1)) // Monday is final
-	if s := a.Get("/home/streak"); s.Body["current"] != float64(1) {
-		t.Fatalf("A's streak = %s, want 1: Sunday grew and Monday only paused", s.Raw)
 	}
 }
 
