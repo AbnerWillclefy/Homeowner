@@ -4,6 +4,7 @@ import { homeHandlers } from "./home";
 import { insightsHandlers } from "./insights";
 import { onboardingHandlers } from "./onboarding";
 import { photosHandlers } from "./photos";
+import { rankingHandlers } from "./ranking";
 import { residentsHandlers } from "./residents";
 import { todayHandlers } from "./today";
 
@@ -15,5 +16,6 @@ export function signedInHandlers(api: FakeApi): void {
   todayHandlers(api);
   residentsHandlers(api);
   insightsHandlers(api);
+  rankingHandlers(api);
   photosHandlers(api);
 }

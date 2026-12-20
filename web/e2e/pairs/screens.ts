@@ -29,6 +29,14 @@ export type Data =
   | "rank-up" // Platina reached from Ouro: the rank-up moment plays on Today
   | "rank-up-skipped" // Platina reached from Prata
   | "rank-max" // Diamante, no next tier
+  | "ranking-top" // Ranking.dc.html's default: the Resident is 7th, inside the top 50
+  | "ranking-outside" // 312th, outside the top 50: the own row apart
+  | "ranking-ties" // tied positions
+  | "ranking-alone" // the only Resident in the ranking
+  | "ranking-longest" // a 20-character nickname, a 6-digit total, a 4-digit position
+  | "ranking-notin" // not in the ranking: the invitation
+  | "ranking-loading" // GET /ranking is held, and the shot is taken before it is released
+  | "ranking-error" // GET /ranking fails
   | "signed-out-invite"; // no session, with an Invite link to open
 
 /** What is done on the loaded screen before the shot. Each name has an opener in openers.ts. */
@@ -76,6 +84,15 @@ export const STATES = [
   "edit-completion", // the Corrigir conclusão Sheet of a one-person entry, opened from the Histórico
   "edit-completion-pair", // the same for a two-person entry, with one of the two unchecked and the wrong-count error
   "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
+  "go-offline", // the network goes away, so the screen says it is offline
+  "ranking-left", // Sair do ranking from the nickname form: back on the ranking, with the Toast
+  "nickname-optin", // the opt-in form with LavaTudo typed
+  "nickname-short", // the opt-in form with two characters typed
+  "nickname-long", // the opt-in form with 22 characters typed
+  "nickname-chars", // the opt-in form with a control character sent and refused
+  "nickname-taken", // the opt-in form with a nickname in use sent and refused
+  "nickname-offline", // the opt-in form with LavaTudo typed and no connection
+  "nickname-saving", // the opt-in form with LavaTudo sent and not answered
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
   "confirm-done", // Account created: sign up through the form, then confirm the code
   "forgot-code", // the second step of Forgot password, a new password half typed against the rules
@@ -273,8 +290,34 @@ export const SCREENS: Record<string, Entry> = {
     },
   }),
   NameEdit: at("/me/edit", ["profile"]),
-  Ranking: none("built by #1167"),
-  NicknameEdit: none("built by #1167"),
+  // Me's default data is the Resident at 312th (Me.dc.html); the ranking's own default is 7th.
+  Ranking: at("/ranking", ["ranks"], {
+    data: "ranking-top",
+    views: {
+      outside: { data: "ranking-outside" },
+      ties: { data: "ranking-ties" },
+      alone: { data: "ranking-alone" },
+      longest: { data: "ranking-longest" },
+      notin: { data: "ranking-notin" },
+      left: { data: "ranking-top", state: "ranking-left" },
+      loading: { data: "ranking-loading" },
+      error: { data: "ranking-error" },
+      offline: { data: "ranking-outside", state: "go-offline" },
+    },
+  }),
+  NicknameEdit: at("/ranking/nickname", ["ranks"], {
+    data: "ranking-notin",
+    state: "nickname-optin",
+    views: {
+      rename: { data: "ranking-top" },
+      short: { data: "ranking-notin", state: "nickname-short" },
+      long: { data: "ranking-notin", state: "nickname-long" },
+      chars: { data: "ranking-notin", state: "nickname-chars" },
+      taken: { data: "ranking-notin", state: "nickname-taken" },
+      offline: { data: "ranking-notin", state: "nickname-offline" },
+      saving: { data: "ranking-notin", state: "nickname-saving" },
+    },
+  }),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),

@@ -53,6 +53,12 @@ const row = (title: string) => async (page: Page) => {
   await opened(page);
 };
 
+/** The nickname field with this typed, and the pointer away so no hover shows. */
+const typed = (value: string) => async (page: Page) => {
+  await page.getByRole("textbox", { name: ptBR["nickname.field"] }).fill(value);
+  await page.mouse.move(0, 0);
+};
+
 /** The Histórico Sheet from its row on Home, once its first entries (or its empty state) are in. */
 async function openHistory(page: Page): Promise<void> {
   await button(page, new RegExp(`^${ptBR["history.title"]}`)).click();
@@ -454,6 +460,42 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await button(page, ptBR["completion.edit.save"]).click();
     await page.locator('[data-slot="toast"]').getByText(ptBR["completion.edit.undo.title"]).waitFor();
     await opened(page);
+  },
+  "go-offline": async (page) => {
+    await page.context().setOffline(true);
+    await page.getByText(/^Sem conexão/).waitFor();
+  },
+  // Opts out from the form, which returns to the ranking and says so in a Toast.
+  "ranking-left": async (page) => {
+    await page.getByRole("link", { name: ptBR["ranking.manage"] }).click();
+    await button(page, ptBR["nickname.leave"]).click();
+    await page.getByRole("heading", { name: ptBR["ranking.invite.title"] }).waitFor();
+    await page.locator('[data-slot="toast"]').getByText(ptBR["ranking.left"]).waitFor();
+  },
+  "nickname-optin": typed("LavaTudo"),
+  "nickname-short": typed("Ab"),
+  "nickname-long": typed("NomeDeVinteLetras_0123"),
+  "nickname-chars": async (page) => {
+    await typed("Abner\u0007")(page);
+    await button(page, ptBR["nickname.join"]).click();
+    await page.getByRole("alert").getByText(ptBR["nickname.error.invalid"]).waitFor();
+  },
+  "nickname-taken": async (page) => {
+    await typed("Marina")(page);
+    await button(page, ptBR["nickname.join"]).click();
+    await page.getByRole("alert").getByText(ptBR["nickname.error.taken"]).waitFor();
+  },
+  "nickname-offline": async (page) => {
+    await typed("LavaTudo")(page);
+    await page.context().setOffline(true);
+    await page.getByRole("status").getByText(ptBR["nickname.offline"]).waitFor();
+  },
+  // The write never answers, so the form stays on "Salvando…".
+  "nickname-saving": async (page) => {
+    await page.route("**/me/nickname", () => {});
+    await typed("LavaTudo")(page);
+    await button(page, ptBR["nickname.join"]).click();
+    await button(page, ptBR["nickname.saving"]).waitFor();
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
   // The artboard is step 2 mid-typing: the code in, a password meeting some rules on the checklist, no error yet.

@@ -2,7 +2,7 @@ import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import type { Home } from "../../src/domains/home/api/api";
 import type { Insight, InsightEntry } from "../../src/domains/insight/api/api";
-import type { Rank } from "../../src/domains/ranks/api/api";
+import type { Rank, RankingRow } from "../../src/domains/ranks/api/api";
 import type { Resident } from "../../src/domains/residents/api/api";
 import type { Preference, Weekday } from "../../src/domains/profile/api/api";
 import type { ONBOARDING_STEPS } from "../../src/domains/onboarding/api/api";
@@ -16,7 +16,7 @@ type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const stepsMatchApp: Equal<typeof STEPS, typeof ONBOARDING_STEPS> = true;
 
 export interface FakeState {
-  user: { id: string; email: string; displayName?: string; photoUrl?: string };
+  user: { id: string; email: string; displayName?: string; photoUrl?: string; /** The name in the global ranking; absent means not in it. */ nickname?: string };
   /** The last step completed, not the step to show. Null when onboarding has not started. */
   onboardingStored: string | null;
   home: Home | null;
@@ -50,6 +50,10 @@ export interface FakeState {
   callerCompletions?: FakeCompletion[];
   /** The caller's Points and Tier `GET /me/rank` answers. Absent means a new Resident: Bronze, 0 points, 500 to Silver. `seenTier` absent is the tier, so no rank-up moment plays; below it, the moment plays and `POST /me/rank/seen` raises it. */
   rank?: Omit<Rank, "seenTier"> & { seenTier?: Rank["seenTier"] };
+  /** What `GET /ranking` shows: the rows (the caller's own among them, `you`, when in the top 50) and the caller's row `me`. Absent means an empty ranking. */
+  ranking?: { rows: RankingRow[]; me: RankingRow | null };
+  /** Whether `GET /ranking` fails with a 500. Absent means false. */
+  rankingFailing?: boolean;
   /** The current Streak `GET /home/streak` answers. Absent means 0. */
   streak?: number;
   /** Whether `GET /home/streak` says today already grew the Streak. Absent means false. */
@@ -268,9 +272,9 @@ export function coreHandlers(api: FakeApi): void {
   api.on(
     "GET /me",
     signedIn((_, state) => {
-      const { id, email, displayName, photoUrl } = state.user;
+      const { id, email, displayName, photoUrl, nickname } = state.user;
       const name = shownName({ email, displayName });
-      return json(200, { id, email, displayName: displayName ?? null, name, photoUrl: photoUrl ?? null, ...avatarFor(name) });
+      return json(200, { id, email, displayName: displayName ?? null, name, photoUrl: photoUrl ?? null, nickname: nickname ?? null, ...avatarFor(name) });
     }),
   );
   // Mirrors NormalizeName in backend/internal/users/name.go for the cases a spec needs: trim, a blank name clears,
@@ -283,11 +287,11 @@ export function coreHandlers(api: FakeApi): void {
       if (Array.from(trimmed).length > 40) return json(400, { error: "too_long" });
       if (trimmed === "") delete state.user.displayName;
       else state.user.displayName = trimmed;
-      const { id, email, displayName, photoUrl } = state.user;
+      const { id, email, displayName, photoUrl, nickname } = state.user;
       const shown = shownName({ email, displayName });
       const mine = state.residents?.find((resident) => resident.you);
       if (mine) mine.name = shown;
-      return json(200, { id, email, displayName: displayName ?? null, name: shown, photoUrl: photoUrl ?? null, ...avatarFor(shown) });
+      return json(200, { id, email, displayName: displayName ?? null, name: shown, photoUrl: photoUrl ?? null, nickname: nickname ?? null, ...avatarFor(shown) });
     }),
   );
   api.on("GET /me/onboarding", signedIn((_, state) => json(200, { step: nextStep(state), joined: state.joined ?? false })));

@@ -12,6 +12,8 @@ export interface Me {
   initials: string;
   /** The pastel of the initials Avatar, as a Category id (kitchen, bathroom, ...). */
   avatarTone: string;
+  /** The name in the global ranking, or null when the User is not in it. That decides the opted-in state. */
+  nickname: string | null;
 }
 
 export type MeResult =
@@ -41,6 +43,7 @@ export function parseMe(raw: unknown): Me | null {
     photoUrl: nonBlank(body?.["photoUrl"]),
     initials: typeof body?.["initials"] === "string" ? body["initials"] : "",
     avatarTone: typeof body?.["avatarTone"] === "string" ? body["avatarTone"] : "",
+    nickname: nonBlank(body?.["nickname"]),
   };
 }
 
