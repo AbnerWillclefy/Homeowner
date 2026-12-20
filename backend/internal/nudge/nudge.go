@@ -75,12 +75,16 @@ func (n *Nudger) DayPlanReady(ctx context.Context, homeIDs []string, now time.Ti
 }
 
 // residents lists the Residents of the Homes, each with the Home's local date
-// at now. A Home with an unknown timezone is logged and skipped.
+// at now, leaving out those away on that date. A Home with an unknown timezone
+// is logged and skipped.
 func (n *Nudger) residents(ctx context.Context, homeIDs []string, now time.Time) ([]target, error) {
 	rows, err := n.db.Query(ctx, `
 		SELECT r.id, r.home_id, r.user_id, h.timezone
 		FROM residents r JOIN homes h ON h.id = r.home_id
-		WHERE r.home_id = ANY($1::uuid[]) ORDER BY r.created_at, r.id`, homeIDs)
+		WHERE r.home_id = ANY($1::uuid[])
+		  AND NOT EXISTS (SELECT 1 FROM user_away_periods a WHERE a.user_id = r.user_id
+		                  AND ($2::timestamptz AT TIME ZONE h.timezone)::date BETWEEN a.starts_on AND a.ends_on)
+		ORDER BY r.created_at, r.id`, homeIDs, now)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,144 @@
+package dayplan_test
+
+import (
+	"net/http"
+	"slices"
+	"testing"
+
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
+)
+
+// The pair's Home is in Sao Paulo (07:00 local = 10:00 UTC), and the clock
+// starts on the 4th. A has Energy 5 and B 2 every day and a device each.
+func awayPair(t *testing.T) (app *apitest.App, a, b *apitest.Client) {
+	t.Helper()
+	app = apitest.Start(t, apitest.WithPush("k"))
+	a, b = pair(t, app)
+	put(t, a, "/me/baseline", allWeekEnergy(5))
+	put(t, b, "/me/baseline", allWeekEnergy(2)) // not enough for all four: some stay in the pool
+	for _, name := range []string{"One", "Two", "Three", "Four"} {
+		newChore(t, a, name, "kitchen", 1)
+	}
+	return app, a, b
+}
+
+func allWeekEnergy(e int) map[string]any {
+	out := map[string]any{}
+	for _, d := range []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"} {
+		out[d] = e
+	}
+	return out
+}
+
+func mineCount(t *testing.T, c *apitest.Client) int {
+	t.Helper()
+	return len(apitest.TaskList(t, apitest.DayPlan(t, c).Body["mine"]))
+}
+
+func setAway(t *testing.T, c *apitest.Client, from, to string) {
+	t.Helper()
+	put(t, c, "/me/away", map[string]any{"startsOn": from, "endsOn": to})
+}
+
+func TestAnAwayResidentGetsNoDayPlanAndNoPushThenOneTheDayAfter(t *testing.T) {
+	t.Parallel()
+	app, a, b := awayPair(t)
+	setAway(t, a, "2026-03-04", "2026-03-04")
+
+	app.Clock.Set(utc(4, 10, 0))
+	if sum := app.RunAllocation(t); sum.Planned != 1 {
+		t.Fatalf("summary = %+v", sum)
+	}
+	if got := mineCount(t, a); got != 0 {
+		t.Errorf("away Resident has %d Tasks, want none", got)
+	}
+	if got := mineCount(t, b); got == 0 {
+		t.Errorf("the housemate has no Tasks, want a plan as usual")
+	}
+	wantPushes(t, app, ready+":b")
+	if n := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments d JOIN residents r ON r.id = d.resident_id JOIN users u ON u.id = r.user_id WHERE u.email = 'a@example.com'`); n != 0 {
+		t.Errorf("%d assignments stored for the away Resident", n)
+	}
+
+	app.Clock.Set(utc(5, 10, 0))
+	app.RunAllocation(t)
+	if got := mineCount(t, a); got == 0 {
+		t.Errorf("the Resident has no Tasks the day after the period, want a plan")
+	}
+	wantPushes(t, app, ready+":a", ready+":b", ready+":b")
+}
+
+func TestPlanMeWhileAwayProposesNothingAndTakeFromThePoolStillWorks(t *testing.T) {
+	t.Parallel()
+	app, a, _ := awayPair(t)
+	setAway(t, a, "2026-03-04", "2026-03-06")
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+
+	if r := planMe(t, a); r.Status != http.StatusOK {
+		t.Fatalf("POST /home/day-plan/me = %d %s, want 200", r.Status, r.Raw)
+	}
+	if got := mineCount(t, a); got != 0 {
+		t.Errorf("PlanMe gave an away Resident %d Tasks, want none", got)
+	}
+	// Whatever b left in the pool can still be taken by a.
+	pool := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])
+	if len(pool) == 0 {
+		t.Fatal("setup: the pool is empty")
+	}
+	apitest.MustAct(t, a, "take", pool[0]["id"].(string))
+	if got := mineCount(t, a); got != 1 {
+		t.Errorf("after take the away Resident holds %d Tasks, want 1", got)
+	}
+}
+
+func TestEveryResidentAwayPlansNothingWithoutAnErrorOrAPush(t *testing.T) {
+	t.Parallel()
+	app, a, b := awayPair(t)
+	setAway(t, a, "2026-03-04", "2026-03-05")
+	setAway(t, b, "2026-03-04", "2026-03-05")
+
+	app.Clock.Set(utc(4, 10, 0))
+	if sum := app.RunAllocation(t); sum.Failed != 0 || sum.Rejected != 0 {
+		t.Fatalf("summary = %+v, want no failure", sum)
+	}
+	wantPushes(t, app)
+	if n := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments`); n != 0 {
+		t.Errorf("%d assignments, want none", n)
+	}
+}
+
+func TestAnAwayResidentsResponsibleChoreWaitsInThePool(t *testing.T) {
+	t.Parallel()
+	app, a, b := awayPair(t)
+	ownedChore(t, a, apitest.Chore("Owned", 7, 2, "normal", []string{}), a)
+	setAway(t, a, "2026-03-04", "2026-03-04")
+
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+	if tk := poolEntry(t, b, "Owned"); tk["reason"] != "waiting_for_responsible" {
+		t.Errorf("pool entry = %v, want waiting_for_responsible", tk)
+	}
+	if holds(t, b, "Owned") {
+		t.Error("the housemate was given the away Resident's Chore")
+	}
+}
+
+func TestLoadStateLeavesOutAResidentAwayTodayAndGivesOthersTheirAwayDaysOfTheWeek(t *testing.T) {
+	t.Parallel()
+	app, a, b := awayPair(t)
+	today := allocation.NewDate(2026, 3, 4)
+	setAway(t, a, "2026-03-04", "2026-03-05")
+	setAway(t, b, "2026-03-06", "2026-03-20") // upcoming: only days 2 to 6 of the week count
+
+	s := loadStateAt(t, app, homeIDOf(t, a), today)
+	if len(s.Residents) != 1 {
+		t.Fatalf("Residents = %d, want only the one who is not away today", len(s.Residents))
+	}
+	got := residentOf(t, s, residentID(t, app, "b@example.com")).Away
+	want := []allocation.Date{today + 2, today + 3, today + 4, today + 5, today + 6}
+	if !slices.Equal(got, want) {
+		t.Errorf("Away = %v, want %v", got, want)
+	}
+}
