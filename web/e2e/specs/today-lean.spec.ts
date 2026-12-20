@@ -4,7 +4,7 @@ import { RESIDENT_EMAIL, signedInResident, withExplanation } from "../mocks/samp
 import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
-// What this covers: the lean Today. Under its page header ("Hoje", with the Streak and mic at its end, then the hero card) it goes straight to the
+// What this covers: the lean Today. Under its page header ("Hoje", with the tier chip and mic at its end, then the hero card) it goes straight to the
 // Tasks: the day's explanation is not a line on Today any more (the Task's Sheet tells it), and nothing is shown before planning or on a rejected
 // run. The greeting, the Energy chip and the Check-in are gone. Today holds at 320px. Each test runs in pt-BR.
 

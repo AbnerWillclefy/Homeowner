@@ -48,6 +48,7 @@ function detailOf(resident: FakeResident, timeZone: string) {
     name: resident.name,
     photoUrl: resident.photoUrl,
     ...avatarFor(resident.name),
+    tier: resident.tier ?? "bronze",
     streak: resident.streak ?? 0,
     doneLast30Days: count,
     doneLast7Days: lastWeek,
@@ -61,7 +62,7 @@ function detailOf(resident: FakeResident, timeZone: string) {
  * is the id of the Home's Chore with the Completion's name), and `before` is the cursor `next` gave, `<completedAt>|<id>`; a bad one is 400.
  * `editable` is whether its Home-local day is within the last 30 (the window of PATCH).
  *
- * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, Streak,
+ * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, tier (never points), Streak,
  * done-today count, and no emails or user ids. Without `state.residents` it lists only the caller, so a spec
  * that does not care about housemates still gets a valid answer. 404 without a Home.
  *
@@ -89,6 +90,7 @@ export function residentsHandlers(api: FakeApi): void {
         name: resident.name,
         photoUrl: resident.photoUrl,
         ...avatarFor(resident.name),
+        tier: resident.tier ?? "bronze",
         streak: resident.streak ?? 0,
         doneToday: resident.doneToday ?? 0,
       }));

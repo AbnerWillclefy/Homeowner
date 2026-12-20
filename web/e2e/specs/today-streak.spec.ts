@@ -15,6 +15,9 @@ import { shell } from "../pages/shell";
 // Streak does not hold Today (the flame arrives in its reserved slot), a Streak that could not be read leaves no button, a failed
 // refresh keeps the number, and the bar holds at 320px with three digits. No Streak card
 // is left in the body. Each test runs in pt-BR.
+//
+// Skipped since #1168: Today shows the tier chip (today-rank.spec.ts) where the flame was, and nothing renders the
+// Streak button any more. #1171 deletes the Streak code and this file with it.
 
 const LOCALES = [
   {
@@ -38,7 +41,7 @@ const heading = (page: Page) => page.getByRole("heading", { level: 1 }).first();
 const regainFocus = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
 
 for (const l of LOCALES) {
-  test.describe(l.locale, () => {
+  test.describe.skip(l.locale, () => {
     test.use({
       locale: l.locale,
       viewport: { width: 390, height: 844 },

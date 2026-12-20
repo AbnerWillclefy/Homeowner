@@ -26,15 +26,16 @@ export function TierChip({ tier, name, sub, shielded, label, className, type = "
       type={type}
       aria-label={label}
       className={cn(
-        "inline-flex h-control-md items-center gap-2 rounded-full border border-border bg-surface pr-3 pl-2 text-text cursor-pointer outline-none touch-target max-tablet:h-control-lg pointer-coarse:h-control-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "inline-flex min-h-control-md max-w-full items-center gap-2 rounded-full border border-border bg-surface pr-3 pl-2 text-text cursor-pointer outline-none touch-target max-tablet:min-h-control-lg pointer-coarse:min-h-control-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className,
       )}
       {...props}
     >
-      <TierEmblem tier={tier} size={24} decorative />
+      {/* In a narrower `@container` than the chip needs (the largest text size on a small phone) the name and line take its room: the tier is written in them. */}
+      <TierEmblem tier={tier} size={24} decorative className="@max-[8.4rem]:hidden" />
       <span className="flex min-w-0 flex-col text-start">
         <span className="text-sm leading-4 font-semibold">{name}</span>
-        <span className="inline-flex items-center gap-1 text-xs leading-4 font-medium whitespace-nowrap tabular-nums text-text-muted">
+        <span className="inline-flex items-center gap-1 text-xs leading-4 font-medium tabular-nums text-text-muted">
           {shielded && <Shield aria-hidden className="size-3.5" />}
           {sub}
         </span>

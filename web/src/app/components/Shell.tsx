@@ -35,7 +35,8 @@ export function Shell() {
   const home = useHome();
   const residents = useResidents(home.state.kind === "ready");
   const me = useMe();
-  const rank = useRank();
+  const hasHome = home.state.kind === "ready";
+  const rank = useRank(hasHome);
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const navigate = useNavigate();

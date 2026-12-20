@@ -20,7 +20,7 @@ const LOCALES = [
     leave: "Sair deste lar",
     chores: "Afazeres",
     you: "Você",
-    streak: "11 dias",
+    tier: "Platina · ",
     done: "3 de 4 feitas hoje",
     doneCount: "3 concluídas hoje",
     error: "Algo deu errado ao carregar os moradores. Tente novamente em instantes.",
@@ -35,7 +35,7 @@ const LOCALES = [
     leave: "Leave this Home",
     chores: "Chores",
     you: "You",
-    streak: "11 days",
+    tier: "Platinum · ",
     done: "3 of 4 done today",
     doneCount: "3 done today",
     error: "Something went wrong loading the Residents. Try again in a moment.",
@@ -49,7 +49,7 @@ const rowNamed = (page: Page, name: string) => page.getByRole("button", { name: 
 const regionOf = (page: Page, label: string) => page.getByRole("region", { name: new RegExp(`^${label}`) });
 state.residents = [
   { id: "resident-1", you: true, name: "resident", photoUrl: null, streak: 6, doneToday: 2 },
-  { id: "resident-2", you: false, name: "Bruna Souza", photoUrl: null, streak: 11, doneToday: 3 },
+  { id: "resident-2", you: false, name: "Bruna Souza", photoUrl: null, streak: 11, tier: "platinum", doneToday: 3 },
 ];
 
 for (const l of LOCALES) {
@@ -83,7 +83,7 @@ for (const l of LOCALES) {
       expect((await chores.boundingBox())!.y).toBeGreaterThan(tops[2]!);
     });
 
-    test("rows show the name, Streak and done-today count, in the API's order, and 'You' opens Me", async ({ page }) => {
+    test("rows show the name, tier and done-today count, in the API's order, and 'You' opens Me", async ({ page }) => {
       await visit(page, "/home");
       const items = regionOf(page, l.residents).getByRole("listitem").filter({ has: page.getByRole("link") });
       await expect(items).toHaveCount(2);
@@ -91,7 +91,7 @@ for (const l of LOCALES) {
       await expect(items.nth(0)).toContainText(l.you);
       await expect(items.nth(0)).toContainText("R");
       await expect(items.nth(1)).toContainText("Bruna Souza");
-      await expect(items.nth(1)).toContainText(l.streak);
+      await expect(items.nth(1)).toContainText(l.tier);
       await expect(items.nth(1)).toContainText(l.done);
       await expect(items.nth(1)).not.toContainText(l.you);
 

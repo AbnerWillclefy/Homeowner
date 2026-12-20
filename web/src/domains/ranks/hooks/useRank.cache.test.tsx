@@ -16,8 +16,8 @@ const rank = (points: number) => ({ points, tier: "gold" as const, nextTier: "pl
 describe("useRank over the query cache", () => {
   let rendered: Rendered | undefined;
   let hook!: ReturnType<typeof useRank>;
-  const Probe = () => {
-    hook = useRank();
+  const Probe = ({ hasHome = true }: { hasHome?: boolean }) => {
+    hook = useRank(hasHome);
     return null;
   };
   beforeEach(() => getRank.mockReset());
@@ -37,6 +37,19 @@ describe("useRank over the query cache", () => {
     await settle();
     expect(getRank).toHaveBeenCalledTimes(2);
     expect(hook.rank?.points).toBe(1900);
+  });
+
+  it("does not read until there is a Home, then reads", async () => {
+    getRank.mockResolvedValue({ kind: "ok", rank: rank(1760) });
+    rendered = renderWithQueryClient(createElement(Probe, { hasHome: false }));
+    await settle();
+    expect(getRank).not.toHaveBeenCalled();
+    expect(hook).toEqual({ rank: null, loading: false });
+
+    rendered.rerender(createElement(Probe, { hasHome: true }));
+    await settle();
+    expect(getRank).toHaveBeenCalledTimes(1);
+    expect(hook.rank).toEqual(rank(1760));
   });
 
   it("keeps a launch read that answered before the Shell mounted", async () => {
