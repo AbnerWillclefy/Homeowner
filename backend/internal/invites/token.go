@@ -15,7 +15,8 @@ const (
 	// Validity is how long an Invite works after it is created.
 	Validity = 7 * 24 * time.Hour
 	// MaxOpenPerHome caps the unused, unexpired Invites a Home can have, so a
-	// loop of creates cannot grow the table.
+	// loop of creates cannot grow the table: past it, a create retires the
+	// Home's oldest open Invite.
 	MaxOpenPerHome = 10
 
 	tokenBytes = 32
@@ -33,8 +34,6 @@ var (
 	ErrWouldLeaveHome = errors.New("accepting would leave the current home")
 	// ErrAlreadyHere means the User already lives in the Invite's Home.
 	ErrAlreadyHere = errors.New("user already lives in this home")
-	// ErrTooManyOpen means the Home has MaxOpenPerHome open Invites.
-	ErrTooManyOpen = errors.New("too many open invites")
 )
 
 // newToken returns a random token to share and the hash to store. Only the

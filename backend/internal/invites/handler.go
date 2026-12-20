@@ -43,14 +43,17 @@ func writeFailure(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-// Create answers POST /home/invites.
+// Create answers POST /home/invites. The optional body {"replaces":"<token>"}
+// revokes that unused Invite of the Home as the new one is made.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	m := identity.CurrentMembership(r.Context())
-	token, expiresAt, err := h.store.Create(r.Context(), m.Home.ID, m.ResidentID, h.clock.Now())
-	if errors.Is(err, ErrTooManyOpen) {
-		httpx.WriteError(w, http.StatusTooManyRequests, "too many open invites")
+	var body struct {
+		Replaces string `json:"replaces"`
+	}
+	if r.ContentLength != 0 && !httpx.DecodeBody(w, r, &body, maxAcceptBody, true) {
 		return
 	}
+	m := identity.CurrentMembership(r.Context())
+	token, expiresAt, err := h.store.Create(r.Context(), m.Home.ID, m.ResidentID, body.Replaces, h.clock.Now())
 	if err != nil {
 		httpx.InternalError(w, h.log, "create invite", err)
 		return
