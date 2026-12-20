@@ -7,7 +7,7 @@ import { createHomeSubmitter, type CreateStatus } from "./createHomeSubmit";
 import type { CreateOutcome } from "./createOrLoad";
 
 const home = { timezone: "Europe/Lisbon", allocationTime: "07:00" } as Home;
-const item: ReviewItem = { key: 7, catalogId: "dishes", instance: null, checked: true, form: emptyForm() };
+const item: ReviewItem = { key: 7, catalogId: "dishes", instance: null, checked: true, existing: false, form: emptyForm() };
 
 function setup(outcome: CreateOutcome, items: ReviewItem[] = [item]) {
   const create = vi.fn(() => Promise.resolve(outcome));

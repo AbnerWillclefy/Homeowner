@@ -4,7 +4,7 @@ import { emptyForm } from "../../chores/logic/form";
 import type { ReviewItem } from "./review";
 import { saveReviewed, unsaved } from "./saveReviewed";
 
-const item = (key: number, name: string): ReviewItem => ({ key, catalogId: "x", instance: null, checked: true, form: { ...emptyForm(), name } });
+const item = (key: number, name: string): ReviewItem => ({ key, catalogId: "x", instance: null, checked: true, existing: false, form: { ...emptyForm(), name } });
 
 const stored = (wire: ChoreWire, id: string): Chore => ({ ...wire, id, intervalDays: null, responsibleResidentId: null }) as Chore;
 

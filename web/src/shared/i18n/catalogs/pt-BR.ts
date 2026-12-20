@@ -996,6 +996,7 @@ export const ptBR: Messages = {
   "catalog.review.heading": "Afazeres sugeridos",
   "catalog.review.lead": "Desmarque o que não serve. Tudo pode ser editado depois.",
   "catalog.review.back": "Perguntas",
+  "catalog.review.existing": "Já está na lista",
   "catalog.review.empty": "Nenhum afazer foi sugerido.",
   "catalog.review.tooMany":
     "São afazeres demais para criar de uma vez. Desmarque alguns e tente de novo.",

@@ -44,8 +44,8 @@ export function CatalogPage() {
 function CatalogSteps() {
   const { t, locale } = useI18n();
   const online = useOnline();
-  const { upsert } = useChores();
-  const flow = useCatalogFlow({ onCreated: upsert });
+  const { state, upsert } = useChores();
+  const flow = useCatalogFlow({ onCreated: upsert, existing: state.kind === "ready" ? state.chores : [] });
   const { step, suggest, save } = flow;
   // What opened the Catalog, so Chores puts focus back on it (see `useFocusFromState`).
   const focusId = (useLocation().state as { focusId?: string } | null)?.focusId;

@@ -13,7 +13,7 @@ vi.mock("../logic/createOrLoad", () => ({ createOrLoad }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const item: ReviewItem = { key: 5, catalogId: "dishes", instance: null, checked: true, form: emptyForm() };
+const item: ReviewItem = { key: 5, catalogId: "dishes", instance: null, checked: true, existing: false, form: emptyForm() };
 const settings = { timezone: "Europe/Lisbon", allocationTime: "07:00" } as HomeSettings;
 
 describe("useCreateHomeFlow", () => {

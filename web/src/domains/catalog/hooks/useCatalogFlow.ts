@@ -37,6 +37,8 @@ export type SaveStatus =
 interface Handlers {
   /** A Chore was created: the Chores list takes it in. */
   onCreated(chore: Chore): void;
+  /** The Chores the Home has now; suggestions that match one start unchecked. */
+  existing: readonly Chore[];
 }
 
 /**
@@ -44,7 +46,7 @@ interface Handlers {
  * nothing is written until the last step. After a partial failure the items that saved and the unchecked ones leave
  * the list, so Retry only sends the ones that did not save.
  */
-export function useCatalogFlow({ onCreated }: Handlers) {
+export function useCatalogFlow({ onCreated, existing }: Handlers) {
   const { t } = useI18n();
   const [step, setStep] = useState<Step>("questions");
   const [answers, setAnswersState] = useState<AnswersState>(initialAnswers);
@@ -66,7 +68,7 @@ export function useCatalogFlow({ onCreated }: Handlers) {
     setSuggest({ kind: "working" });
     const result = await proposeChores(toRequestBody(answers));
     if (result.kind === "ok") {
-      setItems(itemsFromProposals(result.proposals, t));
+      setItems(itemsFromProposals(result.proposals, t, existing));
       setReviewed({ proposedFor: key, edited: false });
       setItemErrors({});
       setSave({ kind: "idle" });

@@ -1,5 +1,5 @@
 import type { Proposal } from "../api/api";
-import type { ChoreInput, ChoreWire } from "../../chores/api/api";
+import type { Chore, ChoreInput, ChoreWire } from "../../chores/api/api";
 import type { FieldCodes } from "../../home/api/api";
 import type { Translate } from "../../../shared/i18n";
 import { formFromChore, toChoreInput, type ChoreFormState } from "../../chores/logic/form";
@@ -14,6 +14,8 @@ export interface ReviewItem {
   form: ChoreFormState;
   /** Whether the Resident keeps it; the Chore is created only when it is. */
   checked: boolean;
+  /** The Home already has a Chore with this name and Category, so it starts unchecked. */
+  existing: boolean;
 }
 
 /** The items the Resident kept, in list order. */
@@ -21,18 +23,26 @@ export function checkedItems(items: readonly ReviewItem[]): ReviewItem[] {
   return items.filter((item) => item.checked);
 }
 
-/** The review list for the proposals, with each name built in the app's language. */
-export function itemsFromProposals(proposals: readonly Proposal[], t: Translate): ReviewItem[] {
-  return proposals.map((proposal, key) => ({
-    key,
-    catalogId: proposal.catalogId,
-    instance: proposal.instance,
-    checked: true,
-    form: {
-      ...formFromChore({ id: "", ...proposal }),
-      name: catalogName(proposal.catalogId, proposal.instance, proposal.name, t),
-    },
-  }));
+const sameChore = (name: string, category: string) => `${category}\n${name.trim().toLowerCase()}`;
+
+/**
+ * The review list for the proposals, with each name built in the app's language. A proposal the Home already has
+ * (same name and Category as one of `existing`) is marked and starts unchecked, so saving adds no duplicate.
+ */
+export function itemsFromProposals(proposals: readonly Proposal[], t: Translate, existing: readonly Chore[] = []): ReviewItem[] {
+  const have = new Set(existing.map((chore) => sameChore(chore.name, chore.category)));
+  return proposals.map((proposal, key) => {
+    const name = catalogName(proposal.catalogId, proposal.instance, proposal.name, t);
+    const dupe = have.has(sameChore(name, proposal.category));
+    return {
+      key,
+      catalogId: proposal.catalogId,
+      instance: proposal.instance,
+      checked: !dupe,
+      existing: dupe,
+      form: { ...formFromChore({ id: "", ...proposal }), name },
+    };
+  });
 }
 
 export interface Reviewed {

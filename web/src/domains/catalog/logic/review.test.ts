@@ -33,7 +33,7 @@ describe("itemsFromProposals", () => {
     ]);
   });
 
-  it("checks every item at first", () => {
+  it("checks every item at first when the Home has none of them", () => {
     const items = itemsFromProposals(PROPOSALS, english);
     expect(items).toHaveLength(3);
     expect(items.every((item) => item.checked)).toBe(true);
@@ -43,6 +43,18 @@ describe("itemsFromProposals", () => {
     const items = itemsFromProposals(PROPOSALS, english);
     expect(new Set(items.map((item) => item.key)).size).toBe(3);
     expect(items[2]!.form).toMatchObject({ intervalDays: "7", allowedWeekdays: [2, 5], buildsUp: true, category: "bathroom" });
+  });
+});
+
+describe("itemsFromProposals with existing Chores", () => {
+  const have = { id: "c1", name: "put out the trash ", responsibleResidentId: null, ...FIELDS, category: "bathroom" };
+  it("leaves unchecked and marks a proposal the Home has (same name and Category)", () => {
+    const items = itemsFromProposals(PROPOSALS, english, [have]);
+    expect(items.map((i) => [i.existing, i.checked])).toEqual([[false, true], [false, true], [true, false]]);
+  });
+  it("does not match the same name in another Category", () => {
+    const items = itemsFromProposals(PROPOSALS, english, [{ ...have, category: "kitchen" }]);
+    expect(items.every((i) => i.checked && !i.existing)).toBe(true);
   });
 });
 
