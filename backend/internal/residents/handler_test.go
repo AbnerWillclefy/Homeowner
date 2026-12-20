@@ -18,7 +18,6 @@ type resident struct {
 	ID         string
 	You        bool
 	Name       string
-	Streak     int
 	DoneToday  int
 	PhotoURL   any
 	Initials   string
@@ -67,22 +66,11 @@ func listOf(t *testing.T, c *apitest.Client) list {
 		r.Name, _ = m["name"].(string)
 		r.Initials, _ = m["initials"].(string)
 		r.AvatarTone, _ = m["avatarTone"].(string)
-		s, _ := m["streak"].(float64)
 		d, _ := m["doneToday"].(float64)
-		r.Streak, r.DoneToday = int(s), int(d)
+		r.DoneToday = int(d)
 		out.Residents = append(out.Residents, r)
 	}
 	return out
-}
-
-func streakOf(t *testing.T, c *apitest.Client) int {
-	t.Helper()
-	r := c.Get("/home/streak")
-	cur, ok := r.Body["current"].(float64)
-	if r.Status != http.StatusOK || !ok {
-		t.Fatalf("GET /home/streak = %d %s", r.Status, r.Raw)
-	}
-	return int(cur)
 }
 
 func names(l list) []string {
@@ -176,7 +164,7 @@ func TestListHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 		}
 		for _, it := range items {
 			wantKeys(t, "resident", it.(map[string]any),
-				"avatarTone", "doneToday", "id", "initials", "name", "photoUrl", "streak", "tier", "you")
+				"avatarTone", "doneToday", "id", "initials", "name", "photoUrl", "tier", "you")
 		}
 		raw := strings.ToLower(string(res.Raw))
 		leaks := []string{
@@ -192,7 +180,7 @@ func TestListHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 	}
 }
 
-func TestListShowsTheCallerFirstThenJoiningOrderNeverByStreak(t *testing.T) {
+func TestListShowsTheCallerFirstThenJoiningOrderNeverByTier(t *testing.T) {
 	t.Parallel()
 	_, cs := homeOf(t, "a@example.com", "b@example.com", "c@example.com")
 	a, b, c := cs[0], cs[1], cs[2]
@@ -202,7 +190,7 @@ func TestListShowsTheCallerFirstThenJoiningOrderNeverByStreak(t *testing.T) {
 	}{{a, "Aline"}, {b, "Bia"}, {c, "Caio"}} {
 		apitest.ExpectStatus(t, x.c.Put("/me/name", map[string]any{"name": x.name}), http.StatusOK)
 	}
-	completeOne(t, b) // B has the highest Streak
+	completeOne(t, b) // B has completed a Task
 
 	for viewer, want := range map[*apitest.Client][]string{
 		a: {"Aline", "Bia", "Caio"},
@@ -219,30 +207,8 @@ func TestListShowsTheCallerFirstThenJoiningOrderNeverByStreak(t *testing.T) {
 			}
 		}
 	}
-	if got := listOf(t, a).Residents[1]; got.Streak != 1 {
-		t.Fatalf("setup: B's streak = %d, want 1", got.Streak)
-	}
-}
-
-func TestEachStreakEqualsTheOnesOwnStreakRead(t *testing.T) {
-	t.Parallel()
-	_, cs := homeOf(t, "a@example.com", "b@example.com")
-	a := cs[0]
-	completeOne(t, a)
-
-	want := map[string]int{}
-	for _, c := range cs {
-		want[listOf(t, c).Residents[0].ID] = streakOf(t, c)
-	}
-	for _, viewer := range cs {
-		for _, r := range listOf(t, viewer).Residents {
-			if r.Streak != want[r.ID] {
-				t.Errorf("%s: streak %d, GET /home/streak says %d", r.Name, r.Streak, want[r.ID])
-			}
-		}
-	}
-	if got := listOf(t, a).Residents; got[0].Streak != 1 || got[1].Streak != 0 {
-		t.Errorf("streaks = %d, %d; want 1 and 0 so the parity check tells them apart", got[0].Streak, got[1].Streak)
+	if got := listOf(t, a).Residents[1]; got.DoneToday != 1 {
+		t.Fatalf("setup: B's doneToday = %d, want 1", got.DoneToday)
 	}
 }
 
@@ -294,7 +260,7 @@ func TestACompletionBeforeLocalMidnightIsStillTodayInANonUTCHome(t *testing.T) {
 	}
 }
 
-func TestANewResidentWithNoHistoryHasZeroStreakAndZeroDoneToday(t *testing.T) {
+func TestANewResidentWithNoHistoryHasZeroDoneToday(t *testing.T) {
 	t.Parallel()
 	app, cs := homeOf(t, "a@example.com")
 	completeOne(t, cs[0])
@@ -304,8 +270,8 @@ func TestANewResidentWithNoHistoryHasZeroStreakAndZeroDoneToday(t *testing.T) {
 	if len(got.Residents) != 2 {
 		t.Fatalf("residents = %v, want 2", names(got))
 	}
-	if r := got.Residents[1]; r.Name != "new" || r.Streak != 0 || r.DoneToday != 0 {
-		t.Errorf("new Resident = %+v, want streak 0 and doneToday 0", r)
+	if r := got.Residents[1]; r.Name != "new" || r.DoneToday != 0 {
+		t.Errorf("new Resident = %+v, want doneToday 0", r)
 	}
 	if r := got.Residents[0]; r.DoneToday != 1 {
 		t.Errorf("A doneToday = %d, want 1", r.DoneToday)
@@ -381,7 +347,7 @@ func TestTheNumberOfQueriesDoesNotGrowWithTheNumberOfResidents(t *testing.T) {
 
 // A housemate's tier is the one the ranks ledger and live days give, and no
 // points travel with it (#1165). The tier is seeded as a settled day.
-func TestListAndDetailCarryTheTierAndNoPointsAndStillTheStreak(t *testing.T) {
+func TestListAndDetailCarryTheTierAndNoPointsAndNoStreak(t *testing.T) {
 	t.Parallel()
 	app, cs := homeOf(t, "a@example.com", "b@example.com")
 	a, b := cs[0], cs[1]
@@ -397,8 +363,8 @@ func TestListAndDetailCarryTheTierAndNoPointsAndStillTheStreak(t *testing.T) {
 	for _, it := range list.Body["residents"].([]any) {
 		r := it.(map[string]any)
 		tiers[r["id"].(string)] = r["tier"]
-		if _, ok := r["streak"]; !ok {
-			t.Errorf("list entry lost streak: %v", r)
+		if _, ok := r["streak"]; ok {
+			t.Errorf("list entry carries streak: %v", r)
 		}
 	}
 	if tiers[bID] != "gold" || tiers[apitest.ResidentID(t, a)] != "bronze" {
@@ -408,8 +374,8 @@ func TestListAndDetailCarryTheTierAndNoPointsAndStillTheStreak(t *testing.T) {
 	if one.Body["tier"] != "gold" {
 		t.Errorf("detail tier = %v, want gold: %s", one.Body["tier"], one.Raw)
 	}
-	if _, ok := one.Body["streak"]; !ok {
-		t.Errorf("detail lost streak: %s", one.Raw)
+	if _, ok := one.Body["streak"]; ok {
+		t.Errorf("detail carries streak: %s", one.Raw)
 	}
 	for _, raw := range []string{string(list.Raw), string(one.Raw)} {
 		if strings.Contains(strings.ToLower(raw), "points") {
