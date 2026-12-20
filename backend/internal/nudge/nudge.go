@@ -1,5 +1,6 @@
-// Package nudge sends the push the Allocation job owns: "Day Plan ready" when
-// the Home has just been planned. Push is
+// Package nudge sends the pushes the Allocation job owns: "Day Plan ready" when
+// the Home has just been planned and "weekly insight ready" when the tick has
+// stored a Resident's weekly insight. Push is
 // a best-effort nudge (ADR 0005): every failure here is logged and swallowed,
 // and nothing in this package can fail or delay an Allocation. The caller runs
 // it after planning (dayplan.Planner.RunDue).
@@ -20,6 +21,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
 )
 
@@ -71,6 +73,49 @@ func (n *Nudger) DayPlanReady(ctx context.Context, homeIDs []string, now time.Ti
 		Body:  "See what is on your plate today.",
 		URL:   "/",
 		Kind:  push.KindDayPlanReady,
+	}, now)
+}
+
+// WeeklyInsightReady tells each Resident whose weekly insight was just stored
+// that it is ready. The ledger date is the insight's week_start, so a Resident
+// is told once per insight. The payload carries no insight text.
+func (n *Nudger) WeeklyInsightReady(ctx context.Context, written []insight.Stored, now time.Time) {
+	if len(written) == 0 {
+		return
+	}
+	ids := make([]string, len(written))
+	weeks := make(map[string]allocation.Date, len(written))
+	for i, w := range written {
+		ids[i] = w.ResidentID
+		weeks[w.ResidentID] = w.WeekStart
+	}
+	// Residents who left since are not in the result.
+	rows, err := n.db.Query(ctx, `SELECT id, home_id, user_id FROM residents WHERE id = ANY($1::uuid[]) ORDER BY created_at, id`, ids)
+	if err != nil {
+		n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
+		return
+	}
+	defer rows.Close()
+	var targets []target
+	for rows.Next() {
+		var t target
+		if err := rows.Scan(&t.residentID, &t.homeID, &t.userID); err != nil {
+			n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
+			return
+		}
+		t.date = weeks[t.residentID]
+		targets = append(targets, t)
+	}
+	if err := rows.Err(); err != nil {
+		n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
+		return
+	}
+	rows.Close()
+	n.deliver(ctx, targets, push.KindWeeklyInsight, push.Payload{
+		Title: "Your weekly insight is ready",
+		Body:  "See how your week went.",
+		URL:   "/",
+		Kind:  push.KindWeeklyInsight,
 	}, now)
 }
 

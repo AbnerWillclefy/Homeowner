@@ -61,13 +61,16 @@ type Planner struct {
 // out is lost, by design.
 const defaultNudgeTimeout = 30 * time.Second
 
-// Nudger sends the push that hangs off the Allocation tick. It is an
+// Nudger sends the pushes that hang off the Allocation tick. It is an
 // interface so this package knows nothing of push or subscriptions. It logs
 // its own failures and never returns one: push is best effort and must not
 // touch Allocation.
 type Nudger interface {
 	// DayPlanReady tells the Residents of the Homes their Day Plan is ready.
 	DayPlanReady(ctx context.Context, homeIDs []string, now time.Time)
+	// WeeklyInsightReady tells the Residents whose weekly insight the tick just
+	// stored that it is ready. The tick only: a replan never calls it.
+	WeeklyInsightReady(ctx context.Context, written []insight.Stored, now time.Time)
 }
 
 // Option adjusts a Planner built by New.
@@ -185,9 +188,8 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 		}
 	}
 	p.explainHomes(ctx, planned, now)
-	// The insights stored are for the push that announces them (#1177).
-	_ = p.writeInsights(ctx, now)
-	p.nudgePlanned(ctx, planned, now)
+	written := p.writeInsights(ctx, now)
+	p.sendNudges(ctx, homeIDs(planned), written, now)
 	p.log.Info("allocation tick done", "due", sum.Due, "planned", sum.Planned,
 		"already_planned", sum.AlreadyPlanned, "rejected", sum.Rejected, "failed", sum.Failed)
 	return sum, nil
@@ -205,16 +207,15 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 // Weekly insights are not part of it: only the tick writes them, a replan must not.
 func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time) {
 	p.explainHomes(ctx, planned, now)
-	p.nudgePlanned(ctx, planned, now)
+	p.sendNudges(ctx, homeIDs(planned), nil, now)
 }
 
-// nudgePlanned sends the pushes that follow planning, for the Homes just planned.
-func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.Time) {
+func homeIDs(planned []HomeDay) []string {
 	ids := make([]string, len(planned))
 	for i, h := range planned {
 		ids[i] = h.ID
 	}
-	p.sendNudges(ctx, ids, now)
+	return ids
 }
 
 // ReplanHome discards the Home's Day Plan for its local date and plans it again
@@ -261,8 +262,9 @@ func (p *Planner) ReplanHome(ctx context.Context, homeID string, now time.Time) 
 }
 
 // sendNudges sends "Day Plan ready" for the Homes this tick planned (not for
-// ones already planned or rejected). A panic is logged and swallowed: nothing here may change the answer.
-func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Time) {
+// ones already planned or rejected), then "weekly insight ready" for the
+// insights written (none on a replan), under one deadline. A panic is logged and swallowed: nothing here may change the answer.
+func (p *Planner) sendNudges(ctx context.Context, planned []string, written []insight.Stored, now time.Time) {
 	if p.nudge == nil {
 		return
 	}
@@ -274,6 +276,9 @@ func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Tim
 	ctx, cancel := context.WithTimeout(ctx, p.nudgeTimeout)
 	defer cancel()
 	p.nudge.DayPlanReady(ctx, planned, now)
+	if len(written) > 0 {
+		p.nudge.WeeklyInsightReady(ctx, written, now)
+	}
 }
 
 // DueHomes returns the ids of the Homes whose local time at now is at or past
