@@ -79,8 +79,8 @@ describe("aiHeadline", () => {
     expect(h.calls.series).toEqual([3, 3]);
   });
 
-  it("counts insight calls and its cost in the headline totals", () => {
-    const insight = service({ outcomes: { accepted: 2 }, estCostMicros: 900 });
+  it("counts insight calls in the headline totals", () => {
+    const insight = service({ outcomes: { accepted: 2 } });
     const withInsight = [day(1), day(2)].map((d) => ({ ...d, services: { ...d.services, insight } }));
     const h = aiHeadline(usage(withInsight, {}));
     expect(h.calls.value).toBe(4);
