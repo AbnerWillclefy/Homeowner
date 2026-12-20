@@ -10,6 +10,9 @@ export type Data =
   | "before" // the Allocation has not run yet today
   | "done" // every Task of the plan is done
   | "no-chores" // a Home with no Chores
+  | "insights-empty" // a Resident with no weekly insight yet
+  | "insights-error" // GET /home/insights fails
+  | "insights-loading" // GET /home/insights is held, and the shot is taken before it is released
   | "no-history" // a Home that completed nothing yet
   | "two-people" // Lavar a louça takes two people and was done by Ana and Abner today
   | "other-task" // Ana holds Lavar a louça, and Bia is the third Resident of the Home (TaskSheet's "other" views)
@@ -75,6 +78,7 @@ export const STATES = [
   "me-restrictions", // the Restrictions Sheet
   "me-appearance", // the Appearance and language Sheet
   "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
+  "me-insight-read", // the first week of Resumos da semana, read in its Sheet
   "me-account", // the Account Sheet, with Sign out
   "me-away-upcoming", // Away saved with a start after today
   "me-away-current", // Away saved starting today
@@ -235,7 +239,7 @@ export const SCREENS: Record<string, Entry> = {
   HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
-  Me: at("/me", ["profile", "settings", "residents", "push"], {
+  Me: at("/me", ["profile", "settings", "residents", "push", "insight"], {
     views: {
       "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" },
       "away-upcoming": { state: "me-away-upcoming", props: "away=upcoming" },
@@ -243,7 +247,14 @@ export const SCREENS: Record<string, Entry> = {
       "away-editing": { state: "me-away-editing", props: "away=editing" },
     },
   }),
-  MeInsights: none("Not built yet: #1180."),
+  MeInsights: at("/me/insights", ["insight"], {
+    views: {
+      read: { state: "me-insight-read" },
+      empty: { data: "insights-empty" },
+      error: { data: "insights-error" },
+      loading: { data: "insights-loading" },
+    },
+  }),
   NameEdit: at("/me/edit", ["profile"]),
   Ranking: none("built by #1167"),
   NicknameEdit: none("built by #1167"),

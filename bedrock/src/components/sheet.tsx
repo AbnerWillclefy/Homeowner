@@ -14,6 +14,8 @@ type SheetProps = {
   returnFocusRef?: RefObject<HTMLElement | null>;
   title: string;
   subtitle?: string;
+  /** A small muted line above the title (a label with an icon, "Resumo da semana"). Not part of the dialog's name. */
+  eyebrow?: ReactNode;
   /** Read by screen readers on the close button. */
   closeLabel: string;
   /** Nothing to draw (an empty body) leaves the body band out. */
@@ -41,7 +43,7 @@ const content = "fixed z-(--z-overlay) flex flex-col bg-surface-raised text-text
  * A side panel from the tablet breakpoint up, a bottom drawer below it.
  * Crossing the breakpoint while open swaps the tree, so focus restarts in the new one.
  */
-export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subtitle, closeLabel, children, footer, leading, tools, dismissible = true, closeButton = true, size = "auto" }: SheetProps) {
+export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subtitle, eyebrow, closeLabel, children, footer, leading, tools, dismissible = true, closeButton = true, size = "auto" }: SheetProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
   const wide = useMediaQuery("(min-width: 768px)");
   const T = wide ? DialogPrimitive : Drawer;
@@ -75,6 +77,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
           <header className={`flex items-start justify-between gap-4 ${inset} pt-4 pb-2 tablet:pt-6`}>
             {leading}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {eyebrow && <span data-slot="section-heading" className="label flex items-center gap-1 text-text-muted">{eyebrow}</span>}
               <T.Title className="section-title m-0">{title}</T.Title>
               {subtitle && <T.Description className="body m-0 text-text-muted">{subtitle}</T.Description>}
             </div>

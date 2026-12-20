@@ -14,7 +14,7 @@ import { useAppAuth } from "../AuthProvider";
 
 /**
  * Me, in the order of the Eu artboard: the person's row (name as the page's `h1`), the Away card (`MeAway`), "how the plan knows you" (rows
- * for the Baseline, Preferences and Restrictions, each opening a Sheet), and the App rows (Appearance and language, the Confirm voice actions switch where the microphone shows, Reminders and the account with sign out, each opening a
+ * for the Baseline, Preferences and Restrictions, each opening a Sheet, then Resumos da semana, which opens its own page), and the App rows (Appearance and language, the Confirm voice actions switch where the microphone shows, Reminders and the account with sign out, each opening a
  * Sheet). There is no page header: the name is the title, and the column starts 24px down (the artboard's `hm-scroll` with `padding-top: 24px`). MePage owns the column, so the App rows still show when the profile details fail to load.
  */
 export function MePage() {

@@ -1,7 +1,7 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import type { Home } from "../../src/domains/home/api/api";
-import type { Insight } from "../../src/domains/insight/api/api";
+import type { Insight, InsightEntry } from "../../src/domains/insight/api/api";
 import type { Resident } from "../../src/domains/residents/api/api";
 import type { Preference, Weekday } from "../../src/domains/profile/api/api";
 import type { ONBOARDING_STEPS } from "../../src/domains/onboarding/api/api";
@@ -57,6 +57,10 @@ export interface FakeState {
   currentInsight?: Insight | null;
   /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
   invitesMade?: number;
+  /** The weekly insights `GET /home/insights` lists, newest first. Absent means none. */
+  insights?: InsightEntry[];
+  /** Whether `GET /home/insights` fails with a 500. Absent means false. */
+  insightsFailing?: boolean;
   /** The commands `GET /home/voice` says are left today. Absent means 20, the daily limit. */
   voiceRemaining?: number;
 }

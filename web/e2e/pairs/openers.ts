@@ -392,6 +392,10 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "me-preferences": row(ptBR["profile.preferences.heading"]),
   "me-restrictions": row(ptBR["profile.restrictions.heading"]),
   "me-appearance": row(ptBR["settings.appearanceLanguage.label"]),
+  "me-insight-read": async (page) => {
+    await page.getByRole("button", { name: /^17 a 23 de nov\./ }).click();
+    await opened(page);
+  },
   "me-account": row(ptBR["me.account.title"]),
   "me-voice-confirm": async (page) => {
     await page.getByRole("switch", { name: ptBR["settings.voiceConfirm.label"] }).click();
