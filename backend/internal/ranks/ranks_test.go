@@ -147,3 +147,30 @@ func TestReplayFromASettledState(t *testing.T) {
 		t.Fatalf("nothing after the settled day gave %+v", empty)
 	}
 }
+
+func TestWeekReadsTheTiersAtBothEndsAndTheGainsInBetween(t *testing.T) {
+	settled := ranks.State{Date: day(1), Points: 290, Tier: ranks.Bronze}
+	// Mon 2 to Sun 8: +30 promotes to Silver on the 3rd, a loss on the 5th is not counted.
+	timeline := ranks.ReplayFrom(&settled, join(one(done(3, 3)), one(ranks.Day{Date: day(4), Effort: 1, Proposed: true, Completed: true})), day(9))
+	timeline[3].Amount = -10 // the 5th: a loss
+	cases := []struct {
+		name       string
+		settled    *ranks.State
+		timeline   []ranks.State
+		start, end int
+		earned     int
+		from, to   ranks.Tier
+		ok         bool
+	}{
+		{"promotion in the week", &settled, timeline, 2, 8, 40, ranks.Bronze, ranks.Silver, true},
+		{"losses only", &ranks.State{Date: day(1), Points: 100, Run: 3}, ranks.ReplayFrom(&ranks.State{Date: day(1), Points: 100, Run: 3}, one(ignored(2)), day(4)), 2, 8, 0, ranks.Bronze, ranks.Bronze, true},
+		{"no history at all", nil, nil, 2, 8, 0, ranks.Bronze, ranks.Bronze, false},
+		{"history only after the week", nil, ranks.ReplayFrom(nil, one(done(10, 1)), day(10)), 2, 8, 0, ranks.Bronze, ranks.Bronze, false},
+	}
+	for _, c := range cases {
+		earned, from, to, ok := ranks.WeekOf(c.settled, c.timeline, day(c.start), day(c.end))
+		if earned != c.earned || from != c.from || to != c.to || ok != c.ok {
+			t.Errorf("%s: = %d %v %v %v, want %d %v %v %v", c.name, earned, from, to, ok, c.earned, c.from, c.to, c.ok)
+		}
+	}
+}

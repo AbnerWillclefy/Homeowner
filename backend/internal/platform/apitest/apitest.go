@@ -346,7 +346,7 @@ func (a *App) UseInsighter(fake *llmalloc.FakeClient, budget time.Duration) {
 	if timeout == 0 {
 		timeout = 5 * time.Second
 	}
-	job := insight.New(a.DB, llmalloc.NewInsighter(fake), slog.New(slog.NewJSONHandler(a.Logs, nil)), timeout, config.DefaultLLMModel)
+	job := insight.New(a.DB, ranks.NewStore(a.DB), llmalloc.NewInsighter(fake), slog.New(slog.NewJSONHandler(a.Logs, nil)), timeout, config.DefaultLLMModel)
 	a.insights = dayplan.WithInsights(job, budget)
 	a.UseAllocator(a.alloc.get())
 }

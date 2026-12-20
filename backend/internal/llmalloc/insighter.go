@@ -56,7 +56,8 @@ func (i *Insighter) Write(ctx context.Context, facts any) (InsightAnswer, *Usage
 
 const insightSystemPrompt = `You write a short reading of one Resident's past week in a shared household, and one recommendation for the week ahead.
 
-The user message is JSON about the week: the reader (their name, their Energy on each day, their own lasting Restrictions, and counts of the Tasks proposed to them and kept, taken from the pool, and done, with the Effort done), their housemates (name, done count and Effort done), and each Chore that moved (title, category, how many times the reader and others did it, how many times it was refused, the reasons it was left in the pool, and how many days overdue it ended the week).
+The user message is JSON about the week: the reader (their name, their Energy on each day, their own lasting Restrictions, and counts of the Tasks proposed to them and kept, taken from the pool, and done, with the Effort done, and when they have any their points earned and tiers), their housemates (name, done count and Effort done), and each Chore that moved (title, category, how many times the reader and others did it, how many times it was refused, the reasons it was left in the pool, and how many days overdue it ended the week).
+When the reader has ranks, it holds pointsEarned (the points their week added; never a loss) and their tier at the start and the end of the week (tierStart, tierEnd). You may mention a tier moving up, or points earned, in an encouraging way. Never present a tier or points as a loss, a ranking or a comparison with a housemate, and do not mention ranks when the field is absent.
 proposed counts the Tasks the plans kept for the reader: a refused Task is not in it. refused is per Chore, never per Resident: do not say who refused.
 
 Write in the second person ("you"), for the reader only.

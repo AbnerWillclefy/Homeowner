@@ -170,3 +170,31 @@ func Current(timeline []State) State {
 	}
 	return timeline[len(timeline)-1]
 }
+
+// WeekOf reads the week start to end (both included) off a Reading's settled
+// State and timeline: the points the days added (gains only, so a loss is not
+// counted), the tier at the end of the day before start and the tier at the end
+// of end. A date with no State is Bronze, as before the first fact. ok is false
+// when the User has no State at or before end: no ranks history in the week.
+func WeekOf(settled *State, timeline []State, start, end allocation.Date) (earned int, from, to Tier, ok bool) {
+	on := func(date allocation.Date) State {
+		for _, s := range timeline {
+			if s.Date == date {
+				return s
+			}
+		}
+		if settled != nil && settled.Date == date {
+			return *settled
+		}
+		return State{}
+	}
+	for _, s := range timeline {
+		if s.Date >= start && s.Date <= end && s.Amount > 0 {
+			earned += s.Amount
+		}
+	}
+	// shortcut: a date older than the settled day reads as Bronze, but a week is never 30 days old; revisit if an insight is ever written late.
+	from, to = on(start-1).Tier, on(end).Tier
+	ok = settled != nil && settled.Date <= end || len(timeline) > 0 && timeline[0].Date <= end
+	return earned, from, to, ok
+}
