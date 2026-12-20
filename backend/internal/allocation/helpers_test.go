@@ -49,6 +49,15 @@ func (r Resident) onDays(energy map[int]int) Resident {
 	return r
 }
 
+// awayOn marks the Resident away on the days after today (1 = tomorrow).
+func (r Resident) awayOn(days ...int) Resident {
+	r.Away = nil
+	for _, d := range days {
+		r.Away = append(r.Away, today+Date(d))
+	}
+	return r
+}
+
 func category(c Category) func(*Task) { return func(t *Task) { t.Category = c } }
 
 // overdueBy closes the Task's window n days before today.
