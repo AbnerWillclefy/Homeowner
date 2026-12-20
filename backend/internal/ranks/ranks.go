@@ -6,21 +6,26 @@
 package ranks
 
 import (
+	"math"
+
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 )
 
 // The values below are the recommended starting set; the product manager
 // confirms them on #1158.
 const (
-	PointsPerEffort = 10   // PM to confirm: points a followed Task earns per point of Effort.
-	RescueBonus     = 20   // PM to confirm: fixed bonus for a followed rescue-day Task, whatever its lateness.
-	DailyLoss       = 10   // PM to confirm: points lost per judged day without a Completion, from the third in a row.
-	SilverPoints    = 300  // PM to confirm: points that reach Silver.
-	GoldPoints      = 1000 // PM to confirm: points that reach Gold.
-	PlatinumPoints  = 2500 // PM to confirm: points that reach Platinum.
-	DiamondPoints   = 5000 // PM to confirm: points that reach Diamond.
-	ProtectionDays  = 7    // PM to confirm: days a promotion holds the tier, the promotion day included.
+	RescueBonus    = 20   // PM to confirm: fixed bonus for a followed rescue-day Task, whatever its lateness.
+	DailyLoss      = 10   // PM to confirm: points lost per judged day without a Completion, from the third in a row.
+	SilverPoints   = 300  // PM to confirm: points that reach Silver.
+	GoldPoints     = 1000 // PM to confirm: points that reach Gold.
+	PlatinumPoints = 2500 // PM to confirm: points that reach Platinum.
+	DiamondPoints  = 5000 // PM to confirm: points that reach Diamond.
+	ProtectionDays = 7    // PM to confirm: days a promotion holds the tier, the promotion day included.
 )
+
+// PointsPerEffort is the points a followed Task earns per point of Effort (PM
+// to confirm).
+const PointsPerEffort = 10
 
 // lossFromRun is the run of judged days without a Completion from which each
 // further judged day costs DailyLoss.
@@ -42,6 +47,16 @@ var tierThresholds = [...]int{0, SilverPoints, GoldPoints, PlatinumPoints, Diamo
 
 // String is the tier's name on the wire.
 func (t Tier) String() string { return tierNames[t] }
+
+// ParseTier is the tier named name, and false for an unknown name.
+func ParseTier(name string) (Tier, bool) {
+	for t, n := range tierNames {
+		if n == name {
+			return Tier(t), true
+		}
+	}
+	return Bronze, false
+}
 
 // Threshold is the points a tier starts at.
 func (t Tier) Threshold() int { return tierThresholds[t] }
@@ -101,17 +116,27 @@ func (s State) Protected() bool { return s.ProtectedUntil != 0 && s.ProtectedUnt
 //
 // A day is judged when it is before today, not away, and had a Task proposed.
 // Today is never judged, but what it earns already counts.
-func Replay(days []Day, today allocation.Date) []State {
+func Replay(days []Day, today allocation.Date) []State { return ReplayFrom(nil, days, today) }
+
+// ReplayFrom is Replay that starts after the settled State start (nil starts
+// from zero points). It gives one State per date from the day after start, even
+// when no fact is later, and ignores the days up to start: they are settled.
+func ReplayFrom(start *State, days []Day, today allocation.Date) []State {
 	byDate := make(map[allocation.Date]Day, len(days))
 	first := today + 1
+	var s State
+	settled := allocation.Date(math.MinInt32) // no start: nothing is settled
+	if start != nil {
+		s, settled = *start, start.Date
+		first = settled + 1
+	}
 	for _, d := range days {
-		if d.Date <= today {
+		if d.Date <= today && d.Date > settled {
 			byDate[d.Date] = d
 			first = min(first, d.Date)
 		}
 	}
 	var out []State
-	var s State
 	for date := first; date <= today; date++ {
 		d := byDate[date]
 		amount := d.Effort*PointsPerEffort + d.Rescue*RescueBonus

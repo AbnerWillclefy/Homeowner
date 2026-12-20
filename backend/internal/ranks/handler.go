@@ -20,9 +20,11 @@ type rankResponse struct {
 	NextTier       *string `json:"nextTier"`
 	ToNextTier     *int    `json:"toNextTier"`
 	ProtectedUntil *string `json:"protectedUntil"`
+	// SeenTier is the highest tier whose rank-up moment the caller has seen.
+	SeenTier string `json:"seenTier"`
 }
 
-// Handler serves GET /me/rank.
+// Handler serves GET /me/rank and POST /me/rank/seen.
 type Handler struct {
 	store *Store
 	clock clock.Clock
@@ -41,8 +43,13 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "ranks", err)
 		return
 	}
+	seen, err := h.store.SeenTier(r.Context(), identity.CurrentUser(r.Context()).ID)
+	if err != nil {
+		httpx.InternalError(w, h.log, "ranks", err)
+		return
+	}
 	s := reading.State
-	res := rankResponse{Points: s.Points, Tier: s.Tier.String()}
+	res := rankResponse{Points: s.Points, Tier: s.Tier.String(), SeenTier: seen.String()}
 	if reading.HasHome {
 		date := reading.Today.Time().Format(time.DateOnly)
 		res.Date = &date
@@ -56,4 +63,38 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		res.ProtectedUntil = &until
 	}
 	httpx.WriteJSON(w, http.StatusOK, res)
+}
+
+// Seen answers POST /me/rank/seen: the caller saw the rank-up to the tier in
+// the body. A tier above the current one is 409 tier_not_reached. It stores
+// the higher of the stored and the given tier, so a drop and a climb back play
+// no second moment; it takes the tier the client showed, not the current one,
+// so a promotion between the read and the post is not swallowed.
+func (h *Handler) Seen(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Tier string `json:"tier"`
+	}
+	if !httpx.DecodeBody(w, r, &body, 1<<10, true) {
+		return
+	}
+	tier, ok := ParseTier(body.Tier)
+	if !ok {
+		httpx.WriteError(w, http.StatusBadRequest, "unknown tier")
+		return
+	}
+	user := identity.CurrentUser(r.Context()).ID
+	reading, err := h.store.Read(r.Context(), user, h.clock.Now())
+	if err != nil {
+		httpx.InternalError(w, h.log, "ranks", err)
+		return
+	}
+	if tier > reading.State.Tier {
+		httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "tier not reached", "code": "tier_not_reached"})
+		return
+	}
+	if err := h.store.MarkSeen(r.Context(), user, tier); err != nil {
+		httpx.InternalError(w, h.log, "ranks", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

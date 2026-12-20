@@ -130,3 +130,20 @@ func TestTiers(t *testing.T) {
 		t.Errorf("Gold is %q on the wire", ranks.Gold)
 	}
 }
+
+func TestReplayFromASettledState(t *testing.T) {
+	t.Parallel()
+	start := ranks.State{Date: day(10), Points: 290, Run: 2}
+	// A fact on or before the settled day is ignored; the 11th is the third
+	// empty day in a row and the 12th has no fact at all.
+	got := ranks.ReplayFrom(&start, join(one(done(9, 5)), one(done(10, 5)), one(ignored(11))), day(13))
+	if len(got) != 3 || got[0].Date != day(11) {
+		t.Fatalf("states = %+v, want the 11th to the 13th", got)
+	}
+	if got[0].Amount != -ranks.DailyLoss || got[0].Points != 280 || got[0].Run != 3 {
+		t.Fatalf("11th = %+v, want the third empty day to cost %d from 290", got[0], ranks.DailyLoss)
+	}
+	if empty := ranks.ReplayFrom(&start, nil, day(10)); len(empty) != 0 {
+		t.Fatalf("nothing after the settled day gave %+v", empty)
+	}
+}

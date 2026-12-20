@@ -64,7 +64,7 @@ func TestAFollowedTaskEarnsEffortTimesTen(t *testing.T) {
 	wantPoints(t, me, 0)
 	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
 	r := rankOf(t, me)
-	want := map[string]any{"date": "2026-03-02", "points": 40.0, "tier": "bronze", "nextTier": "silver", "toNextTier": 260.0, "protectedUntil": nil}
+	want := map[string]any{"date": "2026-03-02", "points": 40.0, "tier": "bronze", "nextTier": "silver", "toNextTier": 260.0, "protectedUntil": nil, "seenTier": "bronze"}
 	if !reflect.DeepEqual(r.Body, want) {
 		t.Fatalf("body = %s, want %v", r.Raw, want)
 	}
@@ -191,7 +191,7 @@ func TestAPromotionIsProtectedForSevenDays(t *testing.T) {
 	}
 	app.Clock.Set(at(3, 9))
 	r := rankOf(t, me)
-	want := map[string]any{"date": "2026-03-03", "points": 300.0, "tier": "silver", "nextTier": "gold", "toNextTier": 700.0, "protectedUntil": "2026-03-08"}
+	want := map[string]any{"date": "2026-03-03", "points": 300.0, "tier": "silver", "nextTier": "gold", "toNextTier": 700.0, "protectedUntil": "2026-03-08", "seenTier": "bronze"}
 	if !reflect.DeepEqual(r.Body, want) {
 		t.Fatalf("body = %s, want %v", r.Raw, want)
 	}
@@ -214,7 +214,7 @@ func TestTheRankNeedsASessionAndHasItsKeys(t *testing.T) {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
-	if want := []string{"date", "nextTier", "points", "protectedUntil", "tier", "toNextTier"}; !slices.Equal(keys, want) {
+	if want := []string{"date", "nextTier", "points", "protectedUntil", "seenTier", "tier", "toNextTier"}; !slices.Equal(keys, want) {
 		t.Fatalf("keys = %v, want %v", keys, want)
 	}
 	if lonely.Body["date"] != nil || lonely.Body["points"] != 0.0 || lonely.Body["tier"] != "bronze" {

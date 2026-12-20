@@ -38,6 +38,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy/pluggytest"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/server"
 )
 
@@ -304,7 +305,7 @@ func (a *App) UseAllocator(al allocation.Allocator) {
 		a.alloc.inner = al
 		a.alloc.mu.Unlock()
 	}
-	var opts []dayplan.Option
+	opts := []dayplan.Option{dayplan.WithSettler(ranks.NewStore(a.DB))}
 	if a.nudger != nil {
 		opts = append(opts, dayplan.WithNudger(a.nudger))
 	}
