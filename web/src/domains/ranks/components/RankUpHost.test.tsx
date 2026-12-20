@@ -116,6 +116,12 @@ describe("the rank-up moment", () => {
     expect(postRankSeen).toHaveBeenCalledExactlyOnceWith("platinum");
   });
 
+  it("names the tier the Resident last saw, however far the rise", async () => {
+    show(rank("platinum", "bronze", 3000));
+    await settle();
+    expect(dialog()!.textContent).toContain("De Bronze para Platina");
+  });
+
   it("does not play or post while offline, and plays when back online", async () => {
     setOnline(false);
     show(rank("gold", "silver"));

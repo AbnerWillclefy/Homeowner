@@ -2,7 +2,9 @@ import { TIERS, type Rank, type Tier } from "../api/api";
 
 export interface RankUp {
   tier: Tier;
-  /** The rise passed a tier: the moment says "from" two tiers down, as the artboard does. */
+  /** The last tier the Resident saw: the "De X para Y" line starts there. */
+  from: Tier;
+  /** The rise passed a tier. */
   skipped: boolean;
 }
 
@@ -14,5 +16,5 @@ export interface RankUp {
 export function rankUpOf({ tier, seenTier, points }: Rank, shown: ReadonlySet<Tier>): RankUp | null {
   const gap = TIERS.indexOf(tier) - TIERS.indexOf(seenTier);
   if (points === 0 || gap <= 0 || shown.has(tier)) return null;
-  return { tier, skipped: gap >= 2 };
+  return { tier, from: seenTier, skipped: gap >= 2 };
 }

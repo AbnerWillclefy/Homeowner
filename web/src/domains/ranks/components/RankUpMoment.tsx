@@ -11,7 +11,9 @@ import "./tier.css";
 
 interface Props {
   tier: Tier;
-  /** The rise passed a tier: the line says "from" two tiers down, and the text says so. */
+  /** The tier the line starts from. */
+  from: Tier;
+  /** The rise passed a tier: the text says so. */
   skipped: boolean;
   onClose(): void;
 }
@@ -23,15 +25,13 @@ const VIEW = "0 0 224 224";
  * the five shapes and that one lit. Announced by its title and "De X para Y"; focus starts on "Continuar" and returns
  * to where it was on close. The X and "Continuar" both close it. Under reduced motion the picture is the final image.
  */
-export function RankUpMoment({ tier, skipped, onClose }: Props) {
+export function RankUpMoment({ tier, from, skipped, onClose }: Props) {
   const { t } = useI18n();
   const proceed = useRef<HTMLButtonElement>(null);
   // Radix returns focus to a trigger; there is none here (the moment opens by itself), so it is kept by hand.
   const before = useRef<Element | null>(null);
-  const level = TIERS.indexOf(tier);
   const art = rankUpArt(tier);
   const name = t(TIER_KEY[tier]);
-  const from = t(TIER_KEY[TIERS[level - (skipped ? 2 : 1)] ?? "bronze"]);
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -94,7 +94,7 @@ export function RankUpMoment({ tier, skipped, onClose }: Props) {
             </div>
             <div className="flex flex-col items-center gap-2">
               <span role="status" data-slot="section-heading" className="label text-text-muted">
-                {t("rank.up.from", { from, tier: name })}
+                {t("rank.up.from", { from: t(TIER_KEY[from]), tier: name })}
               </span>
               <Dialog.Title className="value-lg m-0">{t("rank.up.title", { tier: name })}</Dialog.Title>
               <Dialog.Description className="body m-0 max-w-[18.5rem] text-text-muted">

@@ -101,7 +101,7 @@ export function Shell() {
           <JoinInvite token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
         </LazyDialog>
       )}
-      <RankUpHost rank={rank.rank} onToday={pathname === TODAY_PATH && session.after !== "rating"} />
+      <RankUpHost rank={rank.rank} onToday={pathname === TODAY_PATH && session.after !== "rating" && dialog === null} />
       {dialog === "start-choice" && <StartChoice onDecided={session.decide} />}
     </ShellContext.Provider>
   );
