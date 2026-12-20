@@ -13,14 +13,14 @@ Chore apps track what needs doing. That is rarely the hard part. The hard part i
 Homeowner takes that negotiation off the table:
 
 - **Advise, never command.** The app proposes a plan. What the plan proposes can be refused at no cost.
-- **Rest is never punished.** A rest day gets no Tasks and simply pauses your Streak, and refusing or ignoring a Task never breaks it.
+- **Rest is never punished.** A rest day gets no Tasks and costs you nothing, and refusing or ignoring a Task never does.
 - **Never past the limit.** No plan puts a Resident over their Energy or gives them work they told the app they cannot do (bending, heavy lifting, heights, strong chemicals).
 - **Explain every decision** in plain language, so the plan feels fair instead of bossy.
 - **Fair over time.** Preferences are honoured where possible, essential work still comes first, and the load evens out across the week.
 
 The daily plan is made by a deterministic baseline planner written in Go, and a referee checks every plan against the rules ([ADR 0004](docs/adr/0004-ai-allocates-behind-a-deterministic-referee.md), [ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)). An LLM (Claude Haiku), when switched on, writes the plain-language explanation of each Day Plan. The model only sees opaque ids and numbers, never names or health-related details, and every call is recorded with its cost for the admin dashboard.
 
-The domain language (Home, Resident, Chore, Task, Energy, Day Plan, Streak and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
+The domain language (Home, Resident, Chore, Task, Energy, Day Plan, Points and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
 
 ## Screenshots
 
@@ -45,7 +45,7 @@ Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR firs
 
 1. **Get your Day Plan.** At the Home's Allocation time the plan is made for everyone, sized to what each Resident usually gets done, and a push notification nudges you. You can also ask to be planned right away.
 2. **Refuse or take.** Refuse a Task you cannot do, or take one nobody could fit. Nothing needs accepting: what is proposed is yours until you refuse it.
-3. **Mark it done.** Finishing a Task keeps your Streak going. Whatever nobody could take rolls over, most urgent first; a Task that waits too long comes alone on a rescue day, and you still decide.
+3. **Mark it done.** Finishing a Task earns you Points. Whatever nobody could take rolls over, most urgent first; a Task that waits too long comes alone on a rescue day, and you still decide.
 
 ## How it is built
 

@@ -20,7 +20,7 @@ Success: the work gets shared fairly over time, nobody is pushed past their limi
 
 ## Positioning
 
-Chore apps track what needs doing. Homeowner decides who does what today, from each Resident's Energy, Preferences and Restrictions, and explains why in plain language. It advises and never commands: what the plan proposes can be refused at no cost, and an honest bad day never costs anything (a rest day pauses the Streak; refusing or ignoring a Task never breaks it).
+Chore apps track what needs doing. Homeowner decides who does what today, from each Resident's Energy, Preferences and Restrictions, and explains why in plain language. It advises and never commands: what the plan proposes can be refused at no cost, and an honest bad day never costs anything (a rest day costs nothing; refusing or ignoring a Task never does).
 
 ## Operating Context
 
@@ -32,7 +32,7 @@ Chore apps track what needs doing. Homeowner decides who does what today, from e
 
 ## Capabilities and Constraints
 
-- Domain vocabulary is fixed in `GLOSSARY.md` (Home, Resident, Chore, Task, Effort, Energy, Baseline, Day Plan, Streak, and their avoided synonyms). Portuguese wording is in `docs/glossary-pt-BR.md`. Copy uses these terms.
+- Domain vocabulary is fixed in `GLOSSARY.md` (Home, Resident, Chore, Task, Effort, Energy, Baseline, Day Plan, Points, Tier, and their avoided synonyms). Portuguese wording is in `docs/glossary-pt-BR.md`. Copy uses these terms.
 - Stack: React PWA with Tailwind v4 semantic tokens and Radix Primitives only where native HTML cannot be made accessible (ADR 0007, 0009). Raw palette classes in components are a review failure.
 - Light and dark themes, following the system by default with an in-app choice.
 - Offline capable: fonts and both language catalogs are precached.

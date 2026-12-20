@@ -118,7 +118,7 @@ _Avoid_: Report, Digest, Coach
 
 ### Rewards
 
-Points, Tiers and the Ranking replace the Streak ([ADR 0038](docs/adr/0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md), [ADR 0039](docs/adr/0039-the-global-ranking-is-opt-in-under-a-nickname.md)). The values (Points per Effort, the rescue bonus, the daily loss, the thresholds and the protection length) are named constants the product manager sets.
+Points, Tiers and the Ranking are the game of the app ([ADR 0038](docs/adr/0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md), [ADR 0039](docs/adr/0039-the-global-ranking-is-opt-in-under-a-nickname.md)). The values (Points per Effort, the rescue bonus, the daily loss, the thresholds and the protection length) are named constants the product manager sets.
 
 **Points**:
 What a User earns for following their Day Plan: a Task the plan proposed to them and that they completed on that day earns Points weighted by its Effort, and a rescue-day Task earns a bonus on top. Tasks taken from the pool earn none. From the third day in a row without a Completion, the User loses Points each day; refusing never costs Points. Points never go below 0 and follow the User across Homes. A day's Points can still change for 30 days, while its Completions can be corrected, and are fixed after that.
