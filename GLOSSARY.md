@@ -21,7 +21,7 @@ A User who lives in a Home. All Residents of a Home have equal say over it. A Us
 _Avoid_: Member, Owner, Homeowner
 
 **Invite**:
-A single-use link a Resident shares to bring a new Resident into their Home, valid for seven days.
+A single-use link a Resident shares to bring a new Resident into their Home, valid for seven days, or until a newer link replaces it.
 _Avoid_: Invitation code, Join link
 
 **Guest**:
