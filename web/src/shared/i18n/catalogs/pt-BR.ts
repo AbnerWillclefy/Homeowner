@@ -214,8 +214,6 @@ export const ptBR: Messages = {
   "me.photo.label": "Foto",
   "me.photo.choose": "Escolher foto",
   "me.photo.another": "Escolher outra",
-  "me.photo.save": "Salvar foto",
-  "me.photo.retry": "Tentar de novo",
   "me.photo.remove": "Remover foto",
   "me.photo.preparing": "Preparando a foto...",
   "me.photo.previewCaption": "Assim ela vai ficar",

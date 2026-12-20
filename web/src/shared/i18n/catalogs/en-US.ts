@@ -209,8 +209,6 @@ export const enUS = {
   "me.photo.label": "Photo",
   "me.photo.choose": "Choose photo",
   "me.photo.another": "Choose another",
-  "me.photo.save": "Save photo",
-  "me.photo.retry": "Try again",
   "me.photo.remove": "Remove photo",
   "me.photo.preparing": "Preparing your photo...",
   "me.photo.previewCaption": "This is how it will look",

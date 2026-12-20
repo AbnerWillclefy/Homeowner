@@ -23,8 +23,10 @@ const PROBLEM_KEY: Record<Exclude<SetNameResult["kind"], "ok">, MessageKey> = {
  * too long is stopped before any request; the API's `too_long` and `invalid` answers are shown the same way.
  * On success the User the API answered goes into the `me` cache (so the Me header changes with no reload),
  * the Residents are marked stale (the name is shown to housemates) and the screen returns to Me.
+ * Saving first sends a pending photo (`savePhoto`, true when none is left pending); if that fails the name is not
+ * sent and the photo's own message stays on screen.
  */
-export function useNameForm(initial: string) {
+export function useNameForm(initial: string, savePhoto: () => Promise<boolean>) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [value, setValue] = useState(initial);
@@ -35,6 +37,7 @@ export function useNameForm(initial: string) {
 
   const save = useSubmitOnce(async () => {
     if (check.kind === "too_long") return;
+    if (!(await savePhoto())) return;
     const result = await setName(check.kind === "ok" ? check.name : null);
     if (result.kind === "ok") {
       await saveMe(queryClient, result.me);
