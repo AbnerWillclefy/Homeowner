@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { hold } from "../mocks/hold";
 import { json, type FakeState, type RecordedRequest } from "../mocks/api";
 import { NEW_PHOTO_URL } from "../mocks/handlers/photos";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
@@ -284,6 +285,15 @@ for (const l of LOCALES) {
         await save(page).click();
         await expect(page).toHaveURL(/\/me$/);
         expect(writes(fakeApi.requests)).toEqual(["POST /me/photo/uploads", "PUT /me/photo", "PUT /me/name", "PUT /me/name"]);
+      });
+
+      test("while the name is saving the photo can not be changed, so a picked photo is never dropped", async ({ page, baseURL }) => {
+        await openEdit(page, baseURL);
+        const name = hold(page, /\/me\/name$/);
+        await save(page).click();
+        await expect(fileInput(page)).toBeDisabled();
+        name.release();
+        await expect(page).toHaveURL(/\/me$/);
       });
 
       test("a file that is not an image shows a message and sends nothing", async ({ page, baseURL, fakeApi }) => {

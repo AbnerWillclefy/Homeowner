@@ -23,7 +23,7 @@ function NameForm({ me }: { me: Me }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6">
-      <PhotoPicker me={me} photo={photo} />
+      <PhotoPicker me={me} photo={{ ...photo, busy: photo.busy || form.saving }} />
       {/* No maxLength on purpose: a paste over the limit must show the message, not be cut silently. */}
       <Input
         label={t("me.edit.nameLabel")}
