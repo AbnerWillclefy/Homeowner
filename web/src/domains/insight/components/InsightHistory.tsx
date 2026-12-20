@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, List, PageHeader, Row, Skeleton } from "@homeowner/bedrock";
+import { Button, Card, EmptyState, List, Row, Skeleton } from "@homeowner/bedrock";
 import { ChevronRight, CircleAlert, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ME_INSIGHTS_ROW_ID } from "../../../app/logic/meRows";
@@ -50,9 +50,7 @@ function InsightHistoryBody() {
     <div className="flex flex-col gap-4 pb-6">
       <div>
         <BackLink to={ME_PATH} label={t("me.edit.back")} focusId={ME_INSIGHTS_ROW_ID} />
-        <div className="pt-2">
-          <PageHeader title={t("me.insights.title")} />
-        </div>
+        <h1 className="page-title my-0 pt-2">{t("me.insights.title")}</h1>
       </div>
       {showSkeleton && (
         <List aria-hidden="true" data-skeleton="insights">
@@ -101,10 +99,10 @@ function InsightHistoryBody() {
   );
 }
 
-/** A row's shape while the weeks load, at a real Row's height. */
+/** A row's shape while the weeks load, at a real Row's height; `data-slot="row"` because the design measures it as a row. */
 function SkeletonRow() {
   return (
-    <li aria-hidden="true" className="my-0 flex min-h-16 items-center gap-4 px-4 py-2">
+    <li data-slot="row" aria-hidden="true" className="my-0 flex min-h-16 items-center gap-4 px-4 py-2">
       <Skeleton className="size-10 shrink-0 rounded-md" />
       <span className="flex min-w-0 flex-1 flex-col gap-2">
         <Skeleton className="h-3 w-1/2" />
@@ -123,7 +121,7 @@ function LoadFailed({ onRetry }: { onRetry(): void }) {
         <CircleAlert className="mt-1 size-4 shrink-0 text-danger" aria-hidden="true" />
         <div role="alert" className="flex min-w-0 flex-col gap-1">
           <p className="my-0 text-base/6 font-semibold">{t("insight.error.title")}</p>
-          <p className="my-0 text-sm/6 text-text-muted">{t("insight.error.text")}</p>
+          <p className="my-0 text-sm/5 text-text-muted">{t("insight.error.text")}</p>
         </div>
       </div>
       <Button variant="secondary" size="sm" onClick={onRetry} className="self-start">

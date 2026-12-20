@@ -1,4 +1,4 @@
-import { Sheet } from "@homeowner/bedrock";
+import { SectionHeading, Sheet } from "@homeowner/bedrock";
 import { Sparkles } from "lucide-react";
 import type { RefObject } from "react";
 import { useI18n } from "../../../shared/i18n";
@@ -38,7 +38,9 @@ export function InsightSheet({
       <div className="flex flex-col gap-4 pb-2">
         <p className="my-0 whitespace-pre-line text-base/6 text-text">{entry.summary[locale]}</p>
         <div className="flex flex-col gap-2 rounded-md bg-brand-soft p-4">
-          <span className="label text-text">{t("insight.idea")}</span>
+          <div className="[--text-muted:var(--text)]">
+            <SectionHeading variant="label" as="h3" title={t("insight.idea")} />
+          </div>
           <p className="my-0 whitespace-pre-line text-base/6 text-text">{entry.recommendation[locale]}</p>
         </div>
       </div>

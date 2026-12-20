@@ -77,7 +77,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
           <header className={`flex items-start justify-between gap-4 ${inset} pt-4 pb-2 tablet:pt-6`}>
             {leading}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              {eyebrow && <span className="label flex items-center gap-1 text-text-muted">{eyebrow}</span>}
+              {eyebrow && <span data-slot="section-heading" className="label flex items-center gap-1 text-text-muted">{eyebrow}</span>}
               <T.Title className="section-title m-0">{title}</T.Title>
               {subtitle && <T.Description className="body m-0 text-text-muted">{subtitle}</T.Description>}
             </div>
