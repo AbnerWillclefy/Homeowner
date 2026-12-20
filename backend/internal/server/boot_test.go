@@ -39,7 +39,7 @@ func TestBootSectionsEqualTheirOwnEndpoints(t *testing.T) {
 	app.RunAllocation(t)
 
 	b := getBoot(t, c, "?month=2026-03")
-	keys := []string{"/me", "/me/onboarding", "/demands", "/home", "/home/day-plan",
+	keys := []string{"/me", "/me/onboarding", "/me/rank", "/demands", "/home", "/home/day-plan",
 		"/home/streak", "/home/residents", "/home/insights/current", "/me/finance", "/me/finance/bills?month=2026-03",
 		"/me/finance/commitments?from=2026-03", "/me/finance/savings", "/me/finance/bill-suggestions"}
 	if len(b.Sections) != len(keys) {

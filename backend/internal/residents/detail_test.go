@@ -273,7 +273,7 @@ func TestDetailHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 
 	for _, viewer := range []*apitest.Client{a, b} {
 		res := detailOf(t, viewer, ownID(t, a))
-		wantKeys(t, "body", res.Body, "avatarTone", "date", "days", "doneLast30Days", "doneLast7Days", "id", "initials", "joinedAt", "name", "photoUrl", "streak", "you")
+		wantKeys(t, "body", res.Body, "avatarTone", "date", "days", "doneLast30Days", "doneLast7Days", "id", "initials", "joinedAt", "name", "photoUrl", "streak", "tier", "you")
 		days := daysOf(t, res)
 		if len(days) != 1 {
 			t.Fatalf("days = %s, want 1", res.Raw)

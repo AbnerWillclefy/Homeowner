@@ -6,7 +6,8 @@ package residents
 // plain structs filled field by field: they embed no User, profile or
 // Day Plan type, so a field added to one of those can never reach this body by
 // accident. Nothing about Energy, Baseline, Preferences,
-// Restrictions, email or user id is ever sent, not even for the caller.
+// Restrictions, email or user id is ever sent, not even for the caller. A
+// housemate's rank shows only as its tier name, never as points.
 type listResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
 	Date      string         `json:"date"`
@@ -31,13 +32,16 @@ type residentView struct {
 	// today (a two-person Completion counts for both).
 	Streak    int `json:"streak"`
 	DoneToday int `json:"doneToday"`
+	// Tier is the rank's name (bronze to diamond). Never the points behind it:
+	// housemates see the frame, not the score (#1158).
+	Tier string `json:"tier"`
 }
 
 // detailResponse is GET /home/residents/{id} on the wire: one Resident, their
 // Streak and what they completed in the last 30 days. Like listResponse it is
 // plain structs filled field by field, with no embedded User, profile
 // or Day Plan type, and the same privacy rule: never Energy, Baseline,
-// Preferences, Restrictions, email or user id.
+// Preferences, Restrictions, email or user id, and never points, only the tier.
 type detailResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
 	Date string `json:"date"`
@@ -51,6 +55,8 @@ type detailResponse struct {
 	AvatarTone string  `json:"avatarTone"`
 	// Streak is the current Streak, as in the list and GET /home/streak.
 	Streak int `json:"streak"`
+	// Tier is the rank's name, as in the list; never the points.
+	Tier string `json:"tier"`
 	// DoneLast30Days is the number of Completions in Days.
 	DoneLast30Days int `json:"doneLast30Days"`
 	// DoneLast7Days counts those of the last 7 local dates; the Resident page

@@ -1,6 +1,7 @@
 package residents_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"slices"
@@ -175,13 +176,13 @@ func TestListHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 		}
 		for _, it := range items {
 			wantKeys(t, "resident", it.(map[string]any),
-				"avatarTone", "doneToday", "id", "initials", "name", "photoUrl", "streak", "you")
+				"avatarTone", "doneToday", "id", "initials", "name", "photoUrl", "streak", "tier", "you")
 		}
 		raw := strings.ToLower(string(res.Raw))
 		leaks := []string{
 			"abner@", "bruna.souza@", "example.com", userID(t, a), userID(t, b),
 			"email", "userid", "energy", "baseline", "checkin", "check-in", "level", "drained",
-			"restriction", "preference", "dislike", "heavy_lifting", "bending",
+			"restriction", "preference", "dislike", "heavy_lifting", "bending", "points",
 		}
 		for _, leak := range leaks {
 			if strings.Contains(raw, strings.ToLower(leak)) {
@@ -375,5 +376,44 @@ func TestTheNumberOfQueriesDoesNotGrowWithTheNumberOfResidents(t *testing.T) {
 	five := count("a@example.com", "b@example.com", "c@example.com", "d@example.com", "e@example.com")
 	if two == 0 || two != five {
 		t.Errorf("queries: %d with 2 Residents, %d with 5; want the same non-zero number", two, five)
+	}
+}
+
+// A housemate's tier is the one the ranks ledger and live days give, and no
+// points travel with it (#1165). The tier is seeded as a settled day.
+func TestListAndDetailCarryTheTierAndNoPointsAndStillTheStreak(t *testing.T) {
+	t.Parallel()
+	app, cs := homeOf(t, "a@example.com", "b@example.com")
+	a, b := cs[0], cs[1]
+	if _, err := app.DB.Exec(context.Background(), `
+		INSERT INTO rank_days (user_id, day, amount, points, tier, protected_until, empty_run)
+		SELECT id, '2026-03-01', 0, 1200, 2, NULL, 0 FROM users WHERE email = 'b@example.com'`); err != nil {
+		t.Fatal(err)
+	}
+	bID := apitest.ResidentID(t, b)
+	list := a.Get("/home/residents")
+	apitest.ExpectStatus(t, list, http.StatusOK)
+	tiers := map[string]any{}
+	for _, it := range list.Body["residents"].([]any) {
+		r := it.(map[string]any)
+		tiers[r["id"].(string)] = r["tier"]
+		if _, ok := r["streak"]; !ok {
+			t.Errorf("list entry lost streak: %v", r)
+		}
+	}
+	if tiers[bID] != "gold" || tiers[apitest.ResidentID(t, a)] != "bronze" {
+		t.Errorf("list tiers = %v, want B gold and A bronze", tiers)
+	}
+	one := detailOf(t, a, bID)
+	if one.Body["tier"] != "gold" {
+		t.Errorf("detail tier = %v, want gold: %s", one.Body["tier"], one.Raw)
+	}
+	if _, ok := one.Body["streak"]; !ok {
+		t.Errorf("detail lost streak: %s", one.Raw)
+	}
+	for _, raw := range []string{string(list.Raw), string(one.Raw)} {
+		if strings.Contains(strings.ToLower(raw), "points") {
+			t.Errorf("body carries points: %s", raw)
+		}
 	}
 }

@@ -19,6 +19,8 @@ export type Data =
   | "other-task-two" // Lavar a louça takes two people and Ana and Bia hold it
   | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
   | "offline" // the network goes away and a refocus reads the plan again, which fails
+  | "insight" // Today with this week's insight (TodayInsight's full-length pt-BR and English texts)
+  | "insight-offline" // the same, with the network gone
   | "signed-out" // no session
   | "onboarding" // signed in, no Home yet
   | "invite" // signed in, with an Invite link to open
@@ -33,6 +35,8 @@ export const STATES = [
   "other-picker-blocked", // "Quem fez?" of a two-person Task with one of the two unchecked, so Salvar waits
   "other-done", // "Quem fez?" saved: the Task's step with the recorded banner
   "other-error", // "Quem fez?" saved and refused as already recorded: the Task's step with the alert
+  "insight-dismissing", // the insight's dismiss tapped and not answered yet
+  "insight-failed", // the insight's dismiss tapped and refused
   "streak", // the Streak Sheet
   "voice", // the voice Sheet, listening
   "voice-interpreting", // what was said is the bubble, and the answer has not come
@@ -141,7 +145,17 @@ export const SCREENS: Record<string, Entry> = {
   TodayDone: at("/", TODAY, { data: "done" }),
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
-  TodayInsight: none("Not built yet: #1179."),
+  // The card; `none` is Today with no insight (the default data has none), which the artboard also draws for a failed read.
+  TodayInsight: at("/", ["insight", "home", ...TODAY], {
+    data: "insight",
+    views: {
+      none: { data: "default" },
+      loading: { data: "loading" },
+      dismissing: { data: "insight", state: "insight-dismissing" },
+      failed: { data: "insight", state: "insight-failed" },
+      offline: { data: "insight-offline" },
+    },
+  }),
   TaskSheet: at("/", TODAY, {
     state: "task",
     // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
