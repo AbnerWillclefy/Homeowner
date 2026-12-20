@@ -26,7 +26,7 @@ function service(over: Partial<ServiceDay> = {}): ServiceDay {
 }
 
 function day(n: number, explainer: Partial<ServiceDay> = {}): AiDay {
-  return { date: `2026-10-${String(n).padStart(2, "0")}`, services: { explainer: service(explainer), voice: service(), receipt: service(), chat: service() } };
+  return { date: `2026-10-${String(n).padStart(2, "0")}`, services: { explainer: service(explainer), voice: service(), receipt: service(), chat: service(), insight: service() } };
 }
 
 function usage(days: AiDay[], over: Partial<AiUsage> = {}): AiUsage {
@@ -206,15 +206,33 @@ describe("AiPage", () => {
     await render(page());
     expect(text()).toContain("Chat (answers questions about Finances)");
     expect(text()).not.toContain("No model calls in this range");
-    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(4);
+    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(5);
     expect(text()).toContain("$0.02");
+  });
+
+  it("shows the insight table with its figures from a fixture", async () => {
+    const insight = service({ outcomes: { ...service().outcomes, accepted: 4 }, inputTokens: 900, outputTokens: 200, estCostMicros: 30_000 });
+    get.mockResolvedValue({ status: 200, data: usage(week().map((d) => ({ ...d, services: { ...d.services, insight } }))) });
+    await render(page());
+    expect(text()).toContain("Insight (writes each Resident's weekly insight)");
+    expect(text()).not.toContain("No model calls in this range");
+    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(5);
+    expect(text()).toContain("$0.03");
+  });
+
+  it("shows the insight table at zero while voice has calls", async () => {
+    const voice = service({ outcomes: { ...service().outcomes, accepted: 1 } });
+    get.mockResolvedValue({ status: 200, data: usage(week().map((d) => ({ ...d, services: { ...d.services, voice } }))) });
+    await render(page());
+    const insight = [...container().querySelectorAll("table")].find((t) => t.querySelector("caption")?.textContent?.startsWith("Insight"));
+    expect(insight).toBeDefined();
   });
 
   it("shows a skeleton while loading", async () => {
     get.mockReturnValue(new Promise(() => {}));
     await render(page());
     expect(container().querySelector('[role="status"]')).not.toBeNull();
-    expect(container().querySelectorAll("tbody tr")).toHaveLength(28);
+    expect(container().querySelectorAll("tbody tr")).toHaveLength(35);
   });
 
   it("shows an error with a Retry that refetches", async () => {
@@ -245,7 +263,7 @@ describe("AiPage headline", () => {
   const previous = (): AiUsage["previous"] => ({
     from: "2026-09-24",
     to: "2026-09-30",
-    services: { explainer: service({ outcomes: { ...service().outcomes, accepted: 70 } }), voice: service(), receipt: service(), chat: service() },
+    services: { explainer: service({ outcomes: { ...service().outcomes, accepted: 70 } }), voice: service(), receipt: service(), chat: service(), insight: service() },
     explanationShare: { llm: 0, template: 0, templateReasons: { rejected_by_referee: 0, invalid_response: 0, timeout: 0, error: 0, skipped_cap: 0, skipped_budget: 0, partial: 0, notAsked: 0 } },
   });
   const tile = (name: string) => container().querySelector<HTMLElement>(`[data-headline="${name}"]`)!;
@@ -314,7 +332,7 @@ describe("AiPage headline", () => {
     const button = [...container().querySelectorAll("button")].find((b) => b.getAttribute("aria-expanded") !== null)!;
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(container().querySelector("[data-collapsible-region]")!.hasAttribute("hidden")).toBe(true);
-    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(4);
+    expect(container().querySelectorAll("[data-collapsible-region] table")).toHaveLength(5);
   });
 
   it("updates the figures when the range changes", async () => {

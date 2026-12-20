@@ -28,7 +28,7 @@ export interface ServiceDay {
 export interface AiDay {
   /** YYYY-MM-DD */
   date: string;
-  services: { explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay };
+  services: { explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay; insight: ServiceDay };
 }
 
 export interface MonthToDate {
@@ -55,7 +55,7 @@ export interface TemplateReasons {
 export interface AiPrevious {
   from: string;
   to: string;
-  services: { explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay };
+  services: { explainer: ServiceDay; voice: ServiceDay; receipt: ServiceDay; chat: ServiceDay; insight: ServiceDay };
   explanationShare: { llm: number; template: number; templateReasons: TemplateReasons };
 }
 
