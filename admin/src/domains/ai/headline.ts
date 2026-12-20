@@ -109,7 +109,7 @@ export interface AiHeadline {
   cost: { explainer: CostHeadline };
 }
 
-/** The five key numbers of the AI usage page, from the daily rows and the optional `previous` block. */
+/** The AI usage page's key numbers but month to date, from the daily rows and the optional `previous` block. */
 export function aiHeadline(usage: AiUsage): AiHeadline {
   const forService = (service: "explainer" | "voice" | "receipt" | "chat") => {
     const days = usage.days.map((d) => d.services[service]);
