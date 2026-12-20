@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -640,6 +641,97 @@ func TestTheModelIsSentTheWeeksCounts(t *testing.T) {
 		}
 		if overdue != 2 {
 			t.Errorf("overdueDays = %d, want 2 for a Task closed after the week", overdue)
+		}
+	}
+}
+
+// seedRankDay settles the given points and tier for the User with this email on
+// Sunday 22 February, the day before the week read.
+func seedRankDay(t *testing.T, app *apitest.App, email string, points, tier int) {
+	t.Helper()
+	mustExec(t, app, fmt.Sprintf(`
+		INSERT INTO rank_days (user_id, day, amount, points, tier, protected_until, empty_run)
+		SELECT id, '2026-02-22', 0, %d, %d, NULL, 0 FROM users WHERE email = '%s'`, points, tier, email))
+}
+
+type rankFacts struct {
+	Reader struct {
+		Name  string
+		Ranks *struct {
+			PointsEarned int
+			TierStart    string
+			TierEnd      string
+		}
+	}
+}
+
+// The reader's own points and tiers go to the model (#1182), as ADR 0041 allows:
+// nobody else's, no nickname, and a Resident with no ranks history is written for as before.
+func TestTheModelIsSentOnlyTheReadersOwnRanks(t *testing.T) {
+	t.Parallel()
+	h := newInsightHome(t)
+	// Bruno has 290 settled, so his Tuesday gains promote him to Silver.
+	seedRankDay(t, h.app, "bruno.secret@example.com", 290, 0)
+	// Ana is Gold with 1234 points; neither may reach Bruno's prompt.
+	seedRankDay(t, h.app, "ana@example.com", 1234, 2)
+	// Carla has no ranks history: no Task was ever proposed to her or done by her.
+	mustExec(t, h.app, `
+		DELETE FROM completion_residents WHERE resident_id = (SELECT r.id FROM residents r JOIN users u ON u.id = r.user_id WHERE u.email = 'carla.secret@example.com');
+		DELETE FROM day_plan_assignments WHERE resident_id = (SELECT r.id FROM residents r JOIN users u ON u.id = r.user_id WHERE u.email = 'carla.secret@example.com')`)
+	apitest.ExpectStatus(t, h.a.Put("/me/nickname", map[string]any{"nickname": "TopDogAna"}), http.StatusOK)
+
+	h.app.Clock.Set(atMonday(6, 0))
+	wantPoints := map[string]float64{}
+	for name, c := range map[string]*apitest.Client{"Ana": h.a, "Bruno": h.b} {
+		wantPoints[name] = c.Get("/me/rank").Body["points"].(float64)
+	}
+	h.app.Clock.Set(atMonday(7, 0))
+	h.app.RunAllocation(t)
+
+	reqs := h.fake.Requests()
+	if len(reqs) != 3 {
+		t.Fatalf("requests = %d, want 3", len(reqs))
+	}
+	start := map[string]float64{"Bruno": 290, "Ana": 1234}
+	tiers := map[string][2]string{"Bruno": {"bronze", "silver"}, "Ana": {"gold", "gold"}}
+	seen := map[string]bool{}
+	for _, req := range reqs {
+		var f rankFacts
+		if err := json.Unmarshal([]byte(req.User), &f); err != nil {
+			t.Fatal(err)
+		}
+		who := f.Reader.Name
+		seen[who] = true
+		if strings.Contains(req.User+req.System, "TopDogAna") {
+			t.Errorf("%s: a nickname in the request", who)
+		}
+		if who == "Carla" {
+			if f.Reader.Ranks != nil || strings.Contains(req.User, "ranks") {
+				t.Errorf("Carla has no ranks history, the request holds %s", req.User)
+			}
+			continue
+		}
+		r := f.Reader.Ranks
+		if r == nil {
+			t.Fatalf("%s: no ranks in %s", who, req.User)
+		}
+		if want := wantPoints[who] - start[who]; float64(r.PointsEarned) != want || (who == "Bruno" && want <= 0) {
+			t.Errorf("%s: pointsEarned = %d, want %v (GET /me/rank less the points at the start)", who, r.PointsEarned, want)
+		}
+		if r.TierStart != tiers[who][0] || r.TierEnd != tiers[who][1] {
+			t.Errorf("%s: tiers = %s to %s, want %v", who, r.TierStart, r.TierEnd, tiers[who])
+		}
+		// Nobody else's points or tier: Ana's Gold and 1234 stay out of Bruno's request.
+		if who == "Bruno" && (strings.Contains(req.User, "gold") || strings.Contains(req.User, "1234")) {
+			t.Errorf("Bruno's request holds Ana's rank: %s", req.User)
+		}
+		if who == "Ana" && strings.Contains(req.User, "silver") {
+			t.Errorf("Ana's request holds Bruno's tier: %s", req.User)
+		}
+	}
+	for _, n := range []string{"Bruno", "Ana", "Carla"} {
+		if !seen[n] {
+			t.Errorf("no request for %s", n)
 		}
 	}
 }

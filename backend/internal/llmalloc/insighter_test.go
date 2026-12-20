@@ -59,6 +59,22 @@ func TestInsighterSendsOneCallWithTheFactsAsJSON(t *testing.T) {
 	}
 }
 
+// The ranks block (#1182): the model may praise a climb, and never frames a
+// tier as a loss or a point total as a ranking against housemates.
+func TestInsighterPromptGuidesTheRanksWording(t *testing.T) {
+	t.Parallel()
+	fake := llmalloc.NewFakeClient()
+	fake.Answer(goodInsight)
+	if _, _, err := llmalloc.NewInsighter(fake).Write(context.Background(), map[string]string{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"pointsEarned", "tierStart", "tierEnd", "encouraging", "Never present a tier or points as a loss"} {
+		if !strings.Contains(fake.LastRequest().System, want) {
+			t.Errorf("the system prompt does not say %q", want)
+		}
+	}
+}
+
 func TestFakeClientKeepsEveryRequest(t *testing.T) {
 	t.Parallel()
 	fake := llmalloc.NewFakeClient()

@@ -46,7 +46,7 @@ func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayp
 		// The same switch turns the weekly insight on (ADR 0041): with it off the
 		// step is never installed.
 		opts = append(opts, dayplan.WithInsights(
-			insight.New(pool, llmalloc.NewInsighter(client), log, cfg.LLMTimeout, cfg.LLMModel), 0))
+			insight.New(pool, ranks.NewStore(pool), llmalloc.NewInsighter(client), log, cfg.LLMTimeout, cfg.LLMModel), 0))
 		log.Info("llm explainer on", "model", cfg.LLMModel, "daily_cap_per_home", cfg.LLMDailyCapPerHome)
 	} else {
 		log.Info("llm explainer off: the template is the only explanation")

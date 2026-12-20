@@ -262,6 +262,17 @@ func (s *Store) Read(ctx context.Context, userID string, now time.Time) (Reading
 	return readings[userID], err
 }
 
+// Week is WeekOf for one User's Reading at now: what insight gives the model
+// about the reader's week. ok is false when the User has no ranks history.
+func (s *Store) Week(ctx context.Context, userID string, start, end allocation.Date, now time.Time) (earned int, from, to string, ok bool, err error) {
+	r, err := s.Read(ctx, userID, now)
+	if err != nil {
+		return 0, "", "", false, err
+	}
+	earned, f, t, ok := WeekOf(r.Settled, r.Timeline, start, end)
+	return earned, f.String(), t.String(), ok, nil
+}
+
 // settleDays is the width of the correction window (ADR 0018, with
 // dayplan.maxBackDays): a day is settled once it is this many days old.
 const settleDays = 30
