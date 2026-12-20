@@ -4,7 +4,7 @@ Related: [ADR 0040](../adr/0040-plan-from-what-residents-do-with-the-baseline-as
 
 ## What is built
 
-The pure module `backend/internal/allocation`, and the scheduled job around it: `backend/internal/dayplan` builds the state from the database, has the baseline allocator plan, referees the plan with `Check`, and stores the Day Plan and the run record. The baseline is the only allocator ([ADR 0040](../adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)): the model no longer plans, it only writes the explanations (see "Day Plan explanations" below).
+The pure module `backend/internal/allocation`, and the scheduled job around it: `backend/internal/dayplan` builds the state from the database, has the baseline allocator plan, referees the plan with `Check`, and stores the Day Plan and the run record. The baseline is the only allocator ([ADR 0040](../adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)): the model no longer plans, it only writes the explanations and the weekly insights (see "Day Plan explanations" and "The weekly insight" below).
 
 The module is deep: a small interface hiding the rules.
 
