@@ -6,7 +6,7 @@ import { FormError } from "../../../shared/ui/FormError";
 import type { Me } from "../../auth/api/meApi";
 import { Avatar } from "../../residents/components/Avatar";
 import type { AvatarSource } from "../../residents/logic/avatarView";
-import { usePhotoUpload } from "../hooks/usePhotoUpload";
+import type { usePhotoUpload } from "../hooks/usePhotoUpload";
 
 const FORM = "me-photo";
 const LABEL_ID = "me-photo-label";
@@ -65,12 +65,12 @@ function Preview({ resident, caption }: { resident: AvatarSource; caption: strin
 
 /**
  * The photo area of the edit screen. With nothing picked: the current picture beside "Escolher foto" (and "Remover
- * foto" when there is a photo). Once a file is picked: a preview at the Me size and the list size, and Save. There is
- * no crop editor; the app crops the centre to a square. Nothing is sent before Save.
+ * foto" when there is a photo). Once a file is picked: a preview at the Me size and the list size, and "Escolher
+ * outra"; the screen's Salvar sends it. There is no crop editor; the app crops the centre to a square. Nothing is
+ * sent before Salvar. The upload state is the screen's (one hook shared with the name form).
  */
-export function PhotoPicker({ me }: { me: Me }) {
+export function PhotoPicker({ me, photo }: { me: Me; photo: ReturnType<typeof usePhotoUpload> }) {
   const { t } = useI18n();
-  const photo = usePhotoUpload();
   const { preview, message } = photo;
   const shown = (photoUrl: string | null): AvatarSource => ({ initials: me.initials, avatarTone: me.avatarTone, photoUrl });
   const picked = preview !== null;
@@ -97,9 +97,6 @@ export function PhotoPicker({ me }: { me: Me }) {
           {photo.preparing && <p role="status" className="my-0 text-text-muted">{t("me.photo.preparing")}</p>}
           <div className="flex flex-wrap items-center justify-center gap-3">
             {choose}
-            <Button size="lg" loading={photo.saving} disabled={photo.busy && !photo.saving} onClick={photo.save}>
-              {t(photo.failed ? "me.photo.retry" : "me.photo.save")}
-            </Button>
           </div>
         </div>
       ) : (
