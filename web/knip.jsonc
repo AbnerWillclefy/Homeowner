@@ -8,6 +8,8 @@
   ],
   // keeps e2e/, scripts/ and the config files out of the unused-file report
   "project": ["src/**/*.{ts,tsx}!"],
+  // the Streak is no longer shown (#1168) and its code goes with the contract ticket (#1171)
+  "ignoreIssues": { "src/domains/streak/**": ["files", "exports", "types"] },
   "ignore": [
     // test helpers: imported only by tests, which production mode does not count
     "src/shared/query/testing.ts",

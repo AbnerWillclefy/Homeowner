@@ -5,7 +5,7 @@ import { currentInsightQuery } from "../../domains/insight/api/queries";
 import { onboardingQuery } from "../../domains/onboarding/api/queries";
 import { demandsQuery } from "../../domains/profile/api/queries";
 import { residentsQuery } from "../../domains/residents/api/queries";
-import { streakQuery } from "../../domains/streak/api/queries";
+import { rankQuery } from "../../domains/ranks/api/queries";
 import { normalizePath, TODAY_PATH } from "./routes";
 
 /** Everything Today shows, plus the two reads the Guard decides from. All start together (ADR 0016). */
@@ -14,7 +14,7 @@ const TODAY_READS = [
   onboardingQuery,
   homeQuery,
   dayPlanQuery,
-  streakQuery,
+  rankQuery,
   currentInsightQuery,
   residentsQuery,
   demandsQuery,

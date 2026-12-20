@@ -1,4 +1,5 @@
 import { authedRequest, errorCode } from "../../auth/api/client";
+import { isTier, type Tier } from "../../ranks/api/api";
 
 /** One Resident of the signed-in User's Home, as `GET /home/residents` lists them. Never carries an email or a user id. */
 export interface Resident {
@@ -13,7 +14,9 @@ export interface Resident {
   initials: string;
   /** The pastel of the initials Avatar, as a Category id (kitchen, bathroom, ...). */
   avatarTone: string;
-  /** The current Streak, in days. */
+  /** Their Tier, never their Points. Null from an API that does not send it: no frame. */
+  tier: Tier | null;
+  /** The current Streak, in days. Not shown any more; goes with #1171. */
   streak: number;
   /** How many Tasks they completed today. */
   doneToday: number;
@@ -32,7 +35,7 @@ const count = (value: unknown): number => (typeof value === "number" && Number.i
 /** A row the app cannot use is dropped, so one bad row never hides the others. A missing photoUrl is null. */
 function parseResident(row: unknown): Resident | null {
   if (typeof row !== "object" || row === null) return null;
-  const { id, you, name, photoUrl, initials, avatarTone, streak, doneToday } = row as Record<string, unknown>;
+  const { id, you, name, photoUrl, initials, avatarTone, streak, doneToday, tier } = row as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || typeof you !== "boolean") return null;
   return {
     id,
@@ -41,6 +44,7 @@ function parseResident(row: unknown): Resident | null {
     photoUrl: typeof photoUrl === "string" && photoUrl !== "" ? photoUrl : null,
     initials: typeof initials === "string" ? initials : "",
     avatarTone: typeof avatarTone === "string" ? avatarTone : "",
+    tier: isTier(tier) ? tier : null,
     streak: count(streak),
     doneToday: count(doneToday),
   };
@@ -99,6 +103,8 @@ export interface ResidentDetail {
   photoUrl: string | null;
   initials: string;
   avatarTone: string;
+  /** Their Tier, never their Points. Null from an API that does not send it. */
+  tier: Tier | null;
   streak: number;
   doneLast30Days: number;
   /** The Completions of the last 7 local days, the count the Resident page shows. */
@@ -156,7 +162,7 @@ function parseDay(value: unknown): ResidentDay | null {
 /** Strict: a page built on a half-understood answer would mislead, so anything off is an error with Retry. */
 function parseDetail(body: unknown): ResidentDetail | null {
   if (!isRecord(body)) return null;
-  const { date, joinedAt, id, you, name, photoUrl, initials, avatarTone, streak, doneLast30Days, doneLast7Days, days } = body;
+  const { date, joinedAt, id, you, name, photoUrl, initials, avatarTone, streak, doneLast30Days, doneLast7Days, days, tier } = body;
   if (typeof date !== "string" || typeof id !== "string" || typeof name !== "string" || typeof you !== "boolean") return null;
   if (typeof joinedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(joinedAt)) return null;
   if (!isCount(streak) || !isCount(doneLast30Days) || !isCount(doneLast7Days) || !Array.isArray(days)) return null;
@@ -171,6 +177,7 @@ function parseDetail(body: unknown): ResidentDetail | null {
     photoUrl: typeof photoUrl === "string" && photoUrl !== "" ? photoUrl : null,
     initials: typeof initials === "string" ? initials : "",
     avatarTone: typeof avatarTone === "string" ? avatarTone : "",
+    tier: isTier(tier) ? tier : null,
     streak,
     doneLast30Days,
     doneLast7Days,

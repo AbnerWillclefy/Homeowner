@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { QueryObserver } from "@tanstack/react-query";
 import { createTestQueryClient } from "../../../shared/query/testing";
 import { dayPlanKey } from "../api/queries";
+import { rankKey } from "../../ranks/api/queries";
 import { streakKey } from "../../streak/api/queries";
 import { residentKey } from "../../residents/api/queries";
 import { dayPlan } from "../testing/fixtures";
@@ -53,11 +54,20 @@ describe("writeAcceptedAnswer", () => {
     expect(client.getQueryState(residentKey("me"))?.isInvalidated).toBe(true);
   });
 
-  it("is the only write that touches the Streak", async () => {
+  it("is the only write that touches the Streak and the rank", async () => {
     const client = createTestQueryClient();
     client.setQueryData(streakKey, 1);
+    client.setQueryData(rankKey, 1);
     await writeActionAnswer(client, NEW);
     expect(client.getQueryState(streakKey)?.isInvalidated).toBe(false);
+    expect(client.getQueryState(rankKey)?.isInvalidated).toBe(false);
+  });
+
+  it("marks the rank stale too, since an accepted action can move the Points", async () => {
+    const client = createTestQueryClient();
+    client.setQueryData(rankKey, 1);
+    await writeAcceptedAnswer(client, NEW);
+    expect(client.getQueryState(rankKey)?.isInvalidated).toBe(true);
   });
 });
 

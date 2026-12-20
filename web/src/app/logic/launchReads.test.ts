@@ -10,7 +10,7 @@ const TODAY_KEYS = [
   ["me", "onboarding"],
   ["home"],
   ["home", "day-plan"],
-  ["home", "streak"],
+  ["me", "rank"],
   ["home", "insights", "current"],
   ["home", "residents"],
   ["demands"],
