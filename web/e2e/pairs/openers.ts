@@ -532,7 +532,12 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
   "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
   // As the artboard: the first 4 save, the 5th (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
-  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 4\./),
+  // The fake Home already has 3 of the 7, which start unchecked: checked again, so 4 save and 3 are left, as the artboard draws.
+  "catalog-review-partial": saved(async (page) => {
+    const unchecked = page.getByRole("checkbox", { checked: false });
+    while ((await unchecked.count()) > 0) await unchecked.first().check();
+    await choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } }));
+  }, /^Adicionamos 4\./),
   "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
   "catalog-review-empty": async (page) => {
     await reply(page, "**/catalog/proposals", 200, { proposals: [] });
