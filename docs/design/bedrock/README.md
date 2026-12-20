@@ -10,7 +10,7 @@ Dark is the primary theme and comes first. Light is derived from it, with the sa
 
 Bedrock has three layers, so a project that is not about money can use it too:
 
-- **Core**: every token except `cat-*` and `chore-*`, and every component that does not handle money. Any project uses it, and changes the brand by remapping the primitives (see Colour).
+- **Core**: every token except `cat-*`, `chore-*` and `tier-*`, and every component that does not handle money. Any project uses it, and changes the brand by remapping the primitives (see Colour).
 - **Finance**: what only a money app needs: `Amount`, `MoneyInput`, `CategoryTag`, `Swatch`, `ShareBar`, `StatCard`, `ListRow`, `AlertCard`, `PaceChart`, `DonutChart`, `BarChart` and the `cat-*` tokens.
 - **Home**: what only the chores app (the PWA) needs: `ChoreTag`, `Effort`, `Energy`, `Streak`, `TaskCard`, `TierEmblem`, `TierFrame`, `TierChip` and the `chore-*` and `tier-*` tokens.
 
