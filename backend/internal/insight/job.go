@@ -70,7 +70,7 @@ func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Tim
 	var stored []Stored
 	for _, d := range list {
 		spent := time.Now().After(deadline)
-		facts, err := j.facts(ctx, d, now)
+		facts, err := j.store.facts(ctx, d)
 		if err != nil {
 			j.log.Error("insight not written", "home", d.homeID, "fallback_reason", "insight_db_error", "error", err.Error())
 			continue
@@ -85,6 +85,10 @@ func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Tim
 			j.record(ctx, d, now, outcomeSkippedBudget, nil, nil, false)
 			j.log.Warn("insight not written", "home", d.homeID, "fallback_reason", "insight_budget_spent")
 			return stored
+		}
+		if err := j.addRanks(ctx, d, now, &facts); err != nil {
+			j.log.Error("insight not written", "home", d.homeID, "fallback_reason", "insight_db_error", "error", err.Error())
+			continue
 		}
 		claimed, err := j.store.claim(ctx, d, now)
 		if err != nil {
@@ -101,21 +105,20 @@ func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Tim
 	return stored
 }
 
-// facts reads the Facts of a due Resident, with their own ranks when there is a
-// reader and they have history.
-func (j *Job) facts(ctx context.Context, d due, now time.Time) (Facts, error) {
-	f, err := j.store.facts(ctx, d)
-	if err != nil || j.ranks == nil {
-		return f, err
+// addRanks adds the Resident's own ranks to facts, when there is a reader and
+// they have history. Only a Resident about to be claimed needs the read.
+func (j *Job) addRanks(ctx context.Context, d due, now time.Time, f *Facts) error {
+	if j.ranks == nil {
+		return nil
 	}
 	earned, from, to, ok, err := j.ranks.Week(ctx, d.userID, d.week, d.week+6, now)
 	if err != nil {
-		return f, fmt.Errorf("insight: read ranks: %w", err)
+		return fmt.Errorf("insight: read ranks: %w", err)
 	}
 	if ok {
 		f.Reader.Ranks = &Ranks{PointsEarned: earned, TierStart: from, TierEnd: to}
 	}
-	return f, nil
+	return nil
 }
 
 // ask makes the one call for a claimed Resident, keeps a valid answer and
