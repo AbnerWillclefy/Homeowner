@@ -989,6 +989,7 @@ export const enUS = {
   "catalog.review.heading": "Suggested Chores",
   "catalog.review.lead": "Uncheck what does not fit. You can edit everything later.",
   "catalog.review.back": "Questions",
+  "catalog.review.existing": "Already in the list",
   "catalog.review.empty": "No Chores are suggested.",
   "catalog.review.tooMany":
     "That is more Chores than can be created at once. Uncheck some and try again.",

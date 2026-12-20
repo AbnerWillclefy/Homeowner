@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * The suggested Chores for review: per Category its icon and name, then one checkbox per Chore with its name and
- * facts. Everything starts checked and only the checked ones are created; a Chore is edited later, in Chores. A
+ * facts. Everything starts checked, except a Chore the Home already has, and only the checked ones are created; a Chore is edited later, in Chores. A
  * refused Chore shows why under its checkbox, and unchecking it lets the rest be saved. The page names the list.
  */
 export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props) {
@@ -58,7 +58,7 @@ export function ReviewList({ items, errors, tooMany, onChange, disabled }: Props
                 <li key={item.key} className="my-0 list-none">
                   <Checkbox
                     label={item.form.name}
-                    caption={choreRowMeta(previewOf(item), t, null)}
+                    caption={item.existing ? `${t("catalog.review.existing")} · ${choreRowMeta(previewOf(item), t, null)}` : choreRowMeta(previewOf(item), t, null)}
                     checked={item.checked}
                     disabled={disabled}
                     onCheckedChange={(on) => onChange(items.map((other) => (other.key === item.key ? { ...other, checked: on === true } : other)))}

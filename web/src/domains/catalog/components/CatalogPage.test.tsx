@@ -19,7 +19,8 @@ const propose = vi.fn<(body: unknown) => Promise<ProposeResult>>();
 const create = vi.fn<(wire: ChoreWire) => Promise<SaveChoreResult>>();
 vi.mock("../api/api", async (original) => ({ ...(await original<object>()), proposeChores: (body: unknown) => propose(body) }));
 vi.mock("../../chores/api/api", async (original) => ({ ...(await original<object>()), createChore: (wire: ChoreWire) => create(wire) }));
-vi.mock("../../chores/hooks/useChores", () => ({ useChores: () => ({ upsert: vi.fn() }) }));
+let homeChores: unknown[] = [];
+vi.mock("../../chores/hooks/useChores", () => ({ useChores: () => ({ state: { kind: "ready", chores: homeChores }, upsert: vi.fn() }) }));
 const { CatalogPage } = await import("./CatalogPage");
 
 const translate = createTranslate({ "en-US": enUS, "pt-BR": enUS } as Catalogs);
@@ -65,6 +66,7 @@ function mount(home: "ready" | "none" = "ready") {
 beforeEach(() => {
   propose.mockReset();
   create.mockReset();
+  homeChores = [];
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
@@ -119,6 +121,16 @@ describe("CatalogPage", () => {
     expect(button("Add 2 Chores")).toBeDefined();
     await press(button("Add 2 Chores"));
     expect(created()).toEqual(["A", "C"]);
+  });
+
+  it("marks a Chore the Home already has and leaves it unchecked, so it is not created again", async () => {
+    homeChores = [chore("have", "B")];
+    await toReview("A", "B");
+    expect(text()).toContain("Already in the list");
+    expect((box("B") as HTMLInputElement).getAttribute("aria-checked")).toBe("false");
+    create.mockImplementation((wire) => Promise.resolve(ok(wire.name)));
+    await press(button("Add 1 Chore"));
+    expect(created()).toEqual(["A"]);
   });
 
   it("disables the button when every Chore is unchecked", async () => {

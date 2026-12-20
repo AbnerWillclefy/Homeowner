@@ -209,6 +209,9 @@ async function review(page: Page): Promise<void> {
   await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
   await button(page, ptBR["catalog.questions.submit"]).click();
   await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
+  // The fake Home already has 3 of the 7, which start unchecked: checked again, as the artboard draws all 7 on.
+  const unchecked = page.getByRole("checkbox", { checked: false });
+  while ((await unchecked.count()) > 0) await unchecked.first().check();
 }
 
 /** "Adicionar N afazeres", pressed. */
