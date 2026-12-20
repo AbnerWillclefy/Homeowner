@@ -52,6 +52,9 @@ type Planner struct {
 	// insights writes the weekly insights; nil means the step is off.
 	insights      Insights
 	insightBudget time.Duration
+	// settler settles the days past the correction window into the rank ledger;
+	// nil means the step is off.
+	settler Settler
 	// nudgeTimeout is the one deadline for all the nudging of a tick.
 	nudgeTimeout time.Duration
 }
@@ -98,9 +101,28 @@ type Insights interface {
 }
 
 // defaultInsightBudget bounds the insight calls of a whole tick. With the 15
-// second explanation budget, this one and the 30 second nudge deadline, the
-// worst tick is 60 seconds, inside the Allocation Lambda's 90 second timeout.
+// second explanation budget, this one, the 10 second settle budget and the 30
+// second nudge deadline, the worst tick is 70 seconds, inside the Allocation Lambda's 90 second timeout.
 const defaultInsightBudget = 15 * time.Second
+
+// Settler settles the rank ledger (#1165). It is an interface so this package
+// does not import ranks, which imports it.
+type Settler interface {
+	// Settle writes the days older than the correction window of every User
+	// with a Home, idempotently, and returns what failed.
+	Settle(ctx context.Context, now time.Time) error
+}
+
+// settleBudget bounds the settling of a tick. With the 15 second explanation
+// and insight budgets and the 30 second nudge deadline the worst tick is 70
+// seconds, inside the Allocation Lambda's 90 second timeout.
+const settleBudget = 10 * time.Second
+
+// WithSettler makes RunDue settle the rank ledger through s, after explaining
+// and before the insights, so they read settled data. Without it the step is off.
+func WithSettler(s Settler) Option {
+	return func(p *Planner) { p.settler = s }
+}
 
 // WithInsights makes RunDue write the weekly insights through i after it has
 // explained the Day Plans and before the pushes, on a budget of its own for all
@@ -141,7 +163,7 @@ func WithLLM(c LLMConfig) Option {
 }
 
 // defaultExplainBudget bounds the explanation calls of a whole tick. With the
-// 15 second insight budget and the 30 second nudge deadline the worst tick is 60
+// 15 second insight budget, the 10 second settle budget and the 30 second nudge deadline the worst tick is 70
 // seconds, inside the Allocation Lambda's 90 second timeout.
 const defaultExplainBudget = 15 * time.Second
 
@@ -161,7 +183,7 @@ type Summary struct {
 
 // RunDue plans every Home whose Allocation time has arrived and that has no
 // run for its local date, has the LLM explain the plans, writes the weekly
-// insights that are due (every Home, planned or not) and then sends the
+// ledger of ranks, writes the weekly insights that are due (every Home, planned or not) and then sends the
 // pushes, each step after the one before. A failure for one Home is logged and does not stop
 // the others; the next tick tries it again. The error is only for not being
 // able to find the Homes at all.
@@ -188,6 +210,7 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 		}
 	}
 	p.explainHomes(ctx, planned, now)
+	p.settle(ctx, now)
 	written := p.writeInsights(ctx, now)
 	p.sendNudges(ctx, homeIDs(planned), written, now)
 	p.log.Info("allocation tick done", "due", sum.Due, "planned", sum.Planned,
