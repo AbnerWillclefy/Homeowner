@@ -87,9 +87,9 @@ export function AwayCard({
   const shown = problem === null || problem === "failed" ? null : PROBLEMS[problem];
 
   return (
-    <Card variant="compact" role="region" aria-labelledby={titleId} className="gap-4">
+    <Card role="region" aria-labelledby={titleId}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id={titleId} className="title m-0">{t("away.title")}</h2>
+        <h2 id={titleId} className="section-title m-0">{t("away.title")}</h2>
         {!editing && away !== null && (
           <Badge tone={current ? "positive" : "neutral"}>{t(current ? "away.badge.current" : "away.badge.upcoming")}</Badge>
         )}
@@ -135,7 +135,7 @@ export function AwayCard({
         </form>
       ) : (
         <>
-          <p className={`m-0 ${current ? "title" : "text-text-muted"}`}>
+          <p className={`m-0 ${current ? "page-title" : "body text-text-muted"}`}>
             {away === null
               ? t("away.none")
               : current
