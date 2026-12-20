@@ -1,5 +1,6 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
+import type { InsightEntry } from "../../src/domains/insight/api/api";
 import type { FakeState } from "../mocks/api";
 import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
@@ -90,6 +91,34 @@ function withOthersTask(state: FakeState, two: boolean): void {
   state.residents = [ana!, { id: "resident-3", you: false, name: "Bia", photoUrl: null, joinedAt: "2029-09-10" }, you!];
 }
 
+// MeInsights.dc.html's five weeks, newest first (Mondays of 2025, as the artboard's dates read). The first holds the
+// summary and the idea the Sheet shows in full; the others only need the line their row shows.
+const weekOf = (weekStart: string, weekEnd: string, pt: string, en: string): InsightEntry => ({
+  weekStart,
+  weekEnd,
+  summary: { "pt-BR": pt, "en-US": en },
+  recommendation: { "pt-BR": "", "en-US": "" },
+  dismissed: false,
+});
+const INSIGHTS: InsightEntry[] = [
+  {
+    ...weekOf(
+      "2025-11-17",
+      "2025-11-23",
+      "Na semana passada vocês concluíram 18 de 24 tarefas, uma a mais que na semana anterior. Cozinha e Banheiro foram os mais bem cuidados. Roupas ficou para trás: quatro tarefas passaram do prazo, quase sempre em dias de energia baixa para quem as pegou. Ninguém ficou sobrecarregado.",
+      "Last week you finished 18 of 24 tasks, one more than the week before. Kitchen and Bathroom got the most care. Laundry fell behind: four tasks slipped past their day, almost always on low-energy days for whoever took them. Nobody was overloaded.",
+    ),
+    recommendation: {
+      "pt-BR": "Que tal colocar Roupas nos dias de energia média, como quarta e sábado? Se não servir, tudo certo: o plano segue se ajustando ao que vocês fazem, e você pode mudar as preferências em Eu quando quiser.",
+      "en-US": "How about putting Laundry on medium-energy days, like Wednesday and Saturday? If that does not suit, that is fine: the plan keeps adjusting to what you do, and you can change preferences in Me.",
+    },
+  },
+  weekOf("2025-11-10", "2025-11-16", "Semana mais leve: 17 de 22 tarefas concluídas, e Plantas ganhou um novo ritmo.", "A lighter week: 17 of 22 tasks done, and Plants found a new rhythm."),
+  { ...weekOf("2025-11-03", "2025-11-09", "Vocês cuidaram do banheiro três vezes. A cozinha ficou para o fim de semana.", "You looked after the bathroom three times. The kitchen waited for the weekend."), dismissed: true },
+  weekOf("2025-10-27", "2025-11-02", "Uma semana cheia: 21 de 26 tarefas, com o lixo sempre em dia.", "A full week: 21 of 26 tasks, with the trash always on time."),
+  weekOf("2025-10-20", "2025-10-26", "A primeira semana com o plano completo. Vocês concluíram 12 de 15 tarefas.", "The first week with the full plan. You finished 12 of 15 tasks."),
+];
+
 /** The FakeState a screen is shot with: the household above, shaped by what its `data` asks for. */
 export function pairsHome(data: Data = "default", stored?: string): FakeState {
   const state = signedInResident();
@@ -154,6 +183,8 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
   const week = ["grew", "grew", "grew", "paused", "grew", "grew", data === "done" ? "grew" : "open"] as const;
   state.streakWeek = week.map((s, i) => ({ date: `2030-01-${String(9 + i).padStart(2, "0")}`, state: s }));
   state.voiceRemaining = 4;
+  state.insights = data === "insights-empty" ? [] : INSIGHTS;
+  state.insightsFailing = data === "insights-error";
   if (data === "onboarding") {
     // With `stored` the Home exists and that step is done; without it the Resident has no Home yet.
     if (!stored) state.home = null;

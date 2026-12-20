@@ -1,7 +1,7 @@
 import { authedRequest } from "../../auth/api/client";
 
 /** One text in both languages, as the API stores it; the screen picks the device's. */
-export interface InsightTexts {
+interface InsightTexts {
   "en-US": string;
   "pt-BR": string;
 }
