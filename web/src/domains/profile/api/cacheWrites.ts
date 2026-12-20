@@ -1,6 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { meKey } from "../../auth/api/queries";
 import type { Me } from "../../auth/api/meApi";
+import type { Away, Profile } from "./api";
+import { profileKey } from "./queries";
+import { updateCached } from "../../../shared/query/cacheUpdate";
 import { residentsKey } from "../../residents/api/queries";
 
 /**
@@ -23,4 +26,9 @@ export function saveMe(client: QueryClient, me: Me): Promise<void> {
 /** A new or removed photo, set on the newest User so a slow call never overwrites a name saved meanwhile. */
 export function savePhoto(client: QueryClient, photoUrl: string | null): Promise<void> {
   return writeMe(client, (current) => (current === undefined ? current : { ...current, photoUrl }));
+}
+
+/** A saved or cleared away period, written into the profile cache as the API now holds it (the writes answer 204). */
+export function saveAway(client: QueryClient, away: Away | null): void {
+  updateCached<Profile>(client, profileKey, (profile) => ({ ...profile, away }));
 }

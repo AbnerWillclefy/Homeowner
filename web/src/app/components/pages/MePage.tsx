@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { List, SectionHeading } from "@homeowner/bedrock";
 import { AccountRow } from "../../../domains/auth/components/AccountRow";
+import { MeAway } from "../../../domains/profile/components/MeAway";
 import { MeHeader } from "../../../domains/profile/components/MeHeader";
 import { MeProfile } from "../../../domains/profile/components/MeProfile";
 import { RemindersRow } from "../../../domains/push/components/RemindersRow";
@@ -12,7 +13,7 @@ import { useFocusFromState } from "../../hooks/useFocusFromState";
 import { useAppAuth } from "../AuthProvider";
 
 /**
- * Me, in the order of the Eu artboard: the person's row (name as the page's `h1`), "how the plan knows you" (rows
+ * Me, in the order of the Eu artboard: the person's row (name as the page's `h1`), the Away card (`MeAway`), "how the plan knows you" (rows
  * for the Baseline, Preferences and Restrictions, each opening a Sheet), and the App rows (Appearance and language, the Confirm voice actions switch where the microphone shows, Reminders and the account with sign out, each opening a
  * Sheet). There is no page header: the name is the title, and the column starts 24px down (the artboard's `hm-scroll` with `padding-top: 24px`). MePage owns the column, so the App rows still show when the profile details fail to load.
  */
@@ -26,6 +27,7 @@ export function MePage() {
     <PageLoading message={t("profile.loading")}>
       <div data-slot="tab-body" className="flex flex-col gap-4 pt-6 pb-6">
         <MeHeader />
+        <MeAway />
         <MeProfile />
         <section aria-labelledby={appId} className="mt-0 flex flex-col gap-2">
           <SectionHeading variant="label" id={appId} title={t("me.group.app")} />

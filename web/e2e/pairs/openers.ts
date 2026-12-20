@@ -228,6 +228,17 @@ const choreWrites = (page: Page, respond: (count: number) => { status: number; b
 
 const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "out_of_range" } } };
 
+function awayThrough(from: string, to: string): (page: Page) => Promise<void> {
+  return async (page) => {
+    await button(page, ptBR["away.mark"]).click();
+    await page.getByLabel(ptBR["away.from"], { exact: true }).fill(from);
+    await page.getByLabel(ptBR["away.to"], { exact: true }).fill(to);
+    await button(page, ptBR["away.save"]).click();
+    await button(page, ptBR["away.changeEnd"]).or(button(page, ptBR["away.change"])).waitFor();
+    await page.mouse.move(0, 0);
+  };
+}
+
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   // "Pegar" of the pool's first row, then the Task shows among yours.
   take: async (page) => {
@@ -384,6 +395,13 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "me-account": row(ptBR["me.account.title"]),
   "me-voice-confirm": async (page) => {
     await page.getByRole("switch", { name: ptBR["settings.voiceConfirm.label"] }).click();
+    await page.mouse.move(0, 0);
+  },
+  // The fake Home's today is 2030-01-15 (see the "Quem fez saiu do lar" Completion in data.ts).
+  "me-away-upcoming": awayThrough("2030-01-20", "2030-01-30"),
+  "me-away-current": awayThrough("2030-01-15", "2030-01-25"),
+  "me-away-editing": async (page) => {
+    await button(page, ptBR["away.mark"]).click();
     await page.mouse.move(0, 0);
   },
   "invite-sheet": async (page) => {

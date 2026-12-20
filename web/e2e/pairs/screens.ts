@@ -76,6 +76,9 @@ export const STATES = [
   "me-appearance", // the Appearance and language Sheet
   "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
   "me-account", // the Account Sheet, with Sign out
+  "me-away-upcoming", // Away saved with a start after today
+  "me-away-current", // Away saved starting today
+  "me-away-editing", // the Away editor, opened from "Marcar ausência"
   "catalog-questions-offline", // the questions' "Sugerir afazeres" pressed with no connection
   "catalog-questions-error", // the questions' "Sugerir afazeres" pressed and the service failing
   "catalog-questions-invalid", // the questions' "Sugerir afazeres" pressed and two answers refused
@@ -232,7 +235,14 @@ export const SCREENS: Record<string, Entry> = {
   HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
-  Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
+  Me: at("/me", ["profile", "settings", "residents", "push"], {
+    views: {
+      "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" },
+      "away-upcoming": { state: "me-away-upcoming", props: "away=upcoming" },
+      "away-current": { state: "me-away-current", props: "away=current" },
+      "away-editing": { state: "me-away-editing", props: "away=editing" },
+    },
+  }),
   MeInsights: none("Not built yet: #1180."),
   NameEdit: at("/me/edit", ["profile"]),
   Ranking: none("built by #1167"),

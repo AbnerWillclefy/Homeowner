@@ -23,6 +23,7 @@ const SEED: Profile = {
   baseline: { sunday: null, monday: 3, tuesday: 5, wednesday: null, thursday: null, friday: null, saturday: null },
   preferences: {},
   restrictions: [],
+  away: null,
 };
 
 /** A change wired the way useProfile wires it: apply and revert write the cache, one field each. */

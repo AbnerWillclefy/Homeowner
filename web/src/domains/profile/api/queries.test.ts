@@ -44,7 +44,7 @@ describe.each([
   });
 });
 
-const PROFILE = { baseline: { monday: 3 }, preferences: {}, restrictions: [] };
+const PROFILE = { baseline: { monday: 3 }, preferences: {}, restrictions: [], away: null };
 const SETTINGS = { c1: { preference: "like", restricted: false } };
 
 describe.each([
