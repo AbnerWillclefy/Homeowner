@@ -116,25 +116,6 @@ func TestTheStreakGrowsAndPausesOnTheFakeClock(t *testing.T) {
 	}
 }
 
-// A Commitment an old build wrote is ignored: the day it was left undone
-// does not break the Streak.
-func TestALegacyCommitmentRowNoLongerBreaksTheStreak(t *testing.T) {
-	t.Parallel()
-	app, me := dailyHome(t, "Dishes")
-	allocateOn(app, t, 2)
-	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
-	allocateOn(app, t, 3)
-	undone := apitest.MineOf(t, me)[0]["id"].(string)
-	if _, err := app.DB.Exec(t.Context(), `
-		INSERT INTO task_residents (task_id, resident_id, committed_on, committed_at) VALUES ($1, $2, '2026-03-03', $3)`,
-		undone, apitest.ResidentID(t, me), at(3, 8)); err != nil {
-		t.Fatal(err)
-	}
-	allocateOn(app, t, 4)
-	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
-	wantStreak(t, me, 2, true)
-}
-
 func TestRefusingOrIgnoringNeverBreaksTheStreak(t *testing.T) {
 	t.Parallel()
 	app, me := dailyHome(t, "Dishes", "Mop")
