@@ -32,7 +32,8 @@ export function InsightCard({ insight, onDismissed }: { insight: Insight; onDism
       dismissingLabel={dismissing ? t("insight.dismissing") : undefined}
     >
       <div className="flex min-h-12 min-w-0 flex-col pe-16">
-        <span className="label flex items-center gap-1 text-text-muted">
+        {/* the card is dimmed while dismissing, which would drop the muted label under 4.5:1 */}
+        <span className={`label flex items-center gap-1 ${dismissing ? "text-text" : "text-text-muted"}`}>
           <Sparkles aria-hidden className="size-4" />
           {t("insight.label")}
         </span>
