@@ -52,7 +52,7 @@ export function RankDialog({ rank }: { rank: Rank }) {
         </div>
       )}
       <p className="body m-0 flex items-start gap-2 text-text-muted">
-        <NoteIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <NoteIcon aria-hidden className="mt-1 size-4 shrink-0" />
         <span>{t(note.key, { date: rank.protectedUntil === null ? "" : formatDay(rank.protectedUntil, locale, "short") })}</span>
       </p>
       <ul aria-label={t("rank.ladder.label")} className="m-0 flex list-none justify-between p-0">

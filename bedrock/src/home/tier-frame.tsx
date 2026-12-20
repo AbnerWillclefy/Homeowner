@@ -24,19 +24,19 @@ const RING: Record<Tier, string> = {
 const BADGE: Record<TierFrameSize, { box: string; emblem: number }> = {
   sm: { box: "-end-2 -bottom-2", emblem: 16 },
   md: { box: "-end-2 -bottom-2", emblem: 16 },
-  lg: { box: "-end-1.5 -bottom-1.5", emblem: 24 },
+  lg: { box: "-end-2 -bottom-2", emblem: 24 },
 };
 
 /**
- * A 2px tier-coloured ring around an `Avatar`, 2px of the surface between, and the tier's emblem as a badge on the
+ * A 2px tier-coloured ring around an `Avatar`, 4px of the surface between, and the tier's emblem as a badge on the
  * corner. Decorative and `aria-hidden`: the row or header beside it says the tier in words. Home layer.
  */
 export function TierFrame({ tier, size = "md", children, className }: TierFrameProps) {
   const badge = BADGE[size];
   return (
-    <span aria-hidden="true" className={cn("relative inline-grid shrink-0 rounded-full border-2 p-0.5", RING[tier], className)}>
+    <span aria-hidden="true" className={cn("relative inline-grid shrink-0 rounded-full border-2 p-1", RING[tier], className)}>
       {children}
-      <span className={cn("absolute grid place-items-center rounded-full bg-bg p-0.5", badge.box)}>
+      <span className={cn("absolute grid place-items-center rounded-full bg-bg p-1", badge.box)}>
         <TierEmblem tier={tier} size={badge.emblem} decorative />
       </span>
     </span>
