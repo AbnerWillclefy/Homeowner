@@ -10,7 +10,8 @@ const json = JSON.parse(readFileSync("../docs/design/bedrock/tokens.json", "utf8
   color: { tokens: { name: string; value: Record<"dark" | "light", string> }[] };
 };
 const choreSpec = json.color.tokens.filter((t) => t.name.startsWith("chore-"));
-const notChore = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([n]) => !n.startsWith("chore-")));
+// tier-* come from docs/design/homeowner/tier.css (#1161), not the Bedrock spec: tested below.
+const notChore = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([n]) => !n.startsWith("chore-") && !n.startsWith("tier-")));
 
 /** The `--name: value` declarations of the block that starts with `selector`, keyed without `--`. */
 function block(selector: string, source: string = css): Record<string, string> {
@@ -44,6 +45,7 @@ function theme(selector: string): Record<string, string> {
 const themes = { dark: theme('[data-theme="dark"]'), light: theme('[data-theme="light"]') };
 const cats = Object.keys(themes.dark).filter((n) => n.startsWith("cat-") && !n.endsWith("-soft"));
 const chores = Object.keys(themes.dark).filter((n) => n.startsWith("chore-") && !n.endsWith("-soft"));
+const tiers = Object.keys(themes.dark).filter((n) => n.startsWith("tier-"));
 const surfaces = ["bg", "surface", "surface-raised", "surface-sunken", "surface-hover"];
 
 // [foreground, background, minimum ratio]
@@ -62,6 +64,8 @@ const pairs: [string, string, number][] = [
   ["bg", "text", 4.5],
   ...cats.map((c): [string, string, number] => [c, "surface", 4.5]),
   ...chores.map((c): [string, string, number] => [c, "surface", 4.5]),
+  // The chip sits on surface, the frame badge on bg, the sheet on surface-raised; light bronze and platinum are just under 4.5:1 on the sunken wash, which no tier is drawn on.
+  ...tiers.flatMap((c) => ["bg", "surface", "surface-raised"].map((bg): [string, string, number] => [c, bg, 4.5])),
   ...surfaces.map((bg): [string, string, number] => ["focus", bg, 3]),
   ["border-strong", "surface-sunken", 3],
   ["border-strong", "surface", 3],
@@ -105,6 +109,22 @@ describe("tokens.css", () => {
 
     it("maps each one into Tailwind", () => {
       for (const t of choreSpec) expect(css).toContain(`--color-${t.name}: var(--${t.name});`);
+    });
+  });
+
+  describe("tier-*", () => {
+    it("has the five tiers in both themes, each mapped into Tailwind", () => {
+      expect(tiers).toEqual(["tier-bronze", "tier-silver", "tier-gold", "tier-platinum", "tier-diamond"]);
+      expect(Object.keys(themes.light).filter((n) => n.startsWith("tier-"))).toEqual(tiers);
+      for (const t of tiers) expect(css).toContain(`--color-${t}: var(--${t});`);
+    });
+
+    it("matches tier.css, the artboards' local values", () => {
+      const art = readFileSync("../docs/design/homeowner/tier.css", "utf8");
+      const values = (re: RegExp) => Object.fromEntries([...art.match(re)![0].matchAll(/--(tier-[a-z]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+      const pick = (name: "dark" | "light") => Object.fromEntries(tiers.map((n) => [n, themes[name][n]]));
+      expect(pick("dark")).toEqual(values(/:root, \.hm-phone[^{]*\{[^}]*\}/));
+      expect(pick("light")).toEqual(values(/\.hm-phone\[data-theme="light"\] \{[^}]*\}/));
     });
   });
 
