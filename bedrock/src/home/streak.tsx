@@ -4,7 +4,7 @@ import { cn } from "../lib/cn";
 
 type StreakProps = Omit<ComponentProps<"button">, "children" | "aria-label"> & {
   days: number;
-  /** On a drained day the streak pauses: a pause icon in place of the flame, the number stays. */
+  /** On a day without a Completion the streak pauses: a pause icon in place of the flame, the number stays. */
   paused?: boolean;
   /** Required: the accessible name, such as "Sequência: 6 dias" or "Sequência pausada: 6 dias". */
   label: string;
