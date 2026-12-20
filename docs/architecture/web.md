@@ -340,7 +340,7 @@ flowchart TD
     SH --> H[Home]
     H -->|a Resident's row| R[Resident: /home/residents/:id]
     SH --> M[Me]
-    M --> ME[/me/edit]
+    M --> ME["/me/edit"]
 ```
 
 - **The guard** is the pure `app/logic/resolveRoute.ts`: `{ auth, onboarding, pathname, wanted, hasPendingInvite, steps }` in, `wait`, `retry`, `render` or `redirect` out. In order: auth loading waits. Signed out reaches only the auth routes (`/invite` only with a pending Invite, else `/signin`), everything else goes to `/signin` (`/invite` with a pending Invite), and `Guard` keeps the wanted path in router state as `from`. Signed in on an auth route is decided for the wanted place (or Today) in one hop. A pending Invite sends every path except Today to Today, before onboarding is read. Onboarding loading waits and a failed read shows "Try again", never a guess. Unfinished goes to the saved step (an unknown step, one that does not apply on this device, or one ahead of the saved step all go there; earlier steps may be revisited, and the saved step is never lowered). Done sends auth, `/welcome/*` and unknown paths to Today, but renders a shell path: the four tabs and the screens under a tab listed in `SHELL_SUBPATHS` (`/me/edit`, see Me; the old `/me/completions` now goes to Today) and any path `residentIdFromPath` accepts, which is exactly `/home/residents/<one segment>` (so `/home/residents` and `/home/residents/a/b` still go to Today). That is what lets a deep link, a reload and an offline start reach a Resident's page: offline the guard cannot read onboarding and shows "Try again" without redirecting, and after Retry the page renders its own offline message. `safeWantedPath` keeps the path, so the link survives sign-in. `resolveRoute.test.ts` is a table of cases and also proves that no redirect target redirects again, over every path, state and device.
@@ -371,7 +371,7 @@ flowchart TD
     SES[SessionProvider: useOnboarding GET /me/onboarding] --> GUARD[Guard: resolveRoute]
     GUARD -->|loading or failed| MSG[message and Try again, never a guess]
     GUARD -->|done| SHELL[Shell: Today, Chores, Home, Me]
-    GUARD -->|any other step| ONB[/welcome/step: Onboarding]
+    GUARD -->|any other step| ONB["/welcome/step: Onboarding"]
     ONB --> PUSH[session usePush, shared]
     ONB --> PROF[useProfile, once]
     ONB --> WALK[useWalk: Next calls PUT then navigates, Back navigates]
