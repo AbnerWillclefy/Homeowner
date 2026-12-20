@@ -2,6 +2,7 @@ package users
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -37,4 +38,42 @@ func NormalizeName(raw string) (string, error) {
 
 func isBidiControl(r rune) bool {
 	return (r >= 0x202A && r <= 0x202E) || (r >= 0x2066 && r <= 0x2069)
+}
+
+// Nickname length, in code points, and what NormalizeNickname rejects one for.
+const (
+	MinNicknameLength = 3
+	MaxNicknameLength = 20
+)
+
+var (
+	ErrNicknameTooShort = errors.New("nickname too short")
+	ErrNicknameTooLong  = errors.New("nickname too long")
+	ErrNicknameInvalid  = errors.New("nickname invalid")
+	ErrNicknameReserved = errors.New("nickname reserved")
+)
+
+// reservedNicknames are words that could pass for the app; compared without case.
+var reservedNicknames = []string{"admin", "homeowner", "suporte", "support", "moderador", "sistema"}
+
+// NormalizeNickname trims raw and checks it like NormalizeName, then wants
+// 3 to 20 code points and not a reserved word.
+// shortcut: confusable nicknames (fullwidth, Cyrillic) are not folded, upgrade with moderation.
+func NormalizeNickname(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	for _, r := range trimmed {
+		if unicode.IsControl(r) || isBidiControl(r) {
+			return "", ErrNicknameInvalid
+		}
+	}
+	switch n := utf8.RuneCountInString(trimmed); {
+	case n < MinNicknameLength:
+		return "", ErrNicknameTooShort
+	case n > MaxNicknameLength:
+		return "", ErrNicknameTooLong
+	}
+	if slices.ContainsFunc(reservedNicknames, func(w string) bool { return strings.EqualFold(w, trimmed) }) {
+		return "", ErrNicknameReserved
+	}
+	return trimmed, nil
 }
