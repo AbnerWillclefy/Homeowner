@@ -33,7 +33,6 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/residents"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/streak"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/users"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/vocab"
@@ -144,12 +143,10 @@ func New(deps Deps) http.Handler {
 	planner := dayplan.New(db, deps.Allocator, log)
 	dayPlan := dayplan.NewHandler(planner, dayplan.NewStore(db), clk, log)
 	prof := profile.NewHandler(profile.NewStore(db), clk, log)
-	streakStore := streak.NewStore(db)
-	streaks := streak.NewHandler(streakStore, clk, log)
 	rankStore := ranks.NewStore(db)
 	rankH := ranks.NewHandler(rankStore, clk, log)
 	insightsH := insight.NewHandler(db, clk, log)
-	residentsH := residents.NewHandler(residents.NewStore(db), streakStore, rankStore, planner, photoURL, clk, log)
+	residentsH := residents.NewHandler(residents.NewStore(db), rankStore, planner, photoURL, clk, log)
 	voiceH := voice.NewHandler(deps.Voice, voice.NewStore(db), deps.VoiceModel, clk, log)
 	pushes := push.NewHandler(push.NewStore(db), deps.Push, deps.VAPIDPublicKey, financeAllow.Allows, clk, log)
 	fin := finance.NewHandler(finance.NewStore(db), deps.FinanceKey, deps.Pluggy, deps.Environment, clk, log)
@@ -162,7 +159,7 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /boot", user(s.boot(financeAllow, []bootRead{
 		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/me/rank", rankH.Get, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
 		{"/home", home.Get, gateResident, ""}, {"/home/day-plan", dayPlan.Get, gateResident, ""},
-		{"/home/streak", streaks.Get, gateResident, ""}, {"/home/insights/current", insightsH.Current, gateResident, ""},
+		{"/home/insights/current", insightsH.Current, gateResident, ""},
 		{"/home/residents", residentsH.List, gateResident, ""},
 		{"/me/finance", fin.Status, gateFinance, ""}, {"/me/finance/bills", fin.ListBills, gateFinance, "month"},
 		{"/me/finance/commitments", fin.Commitments, gateFinance, "from"},
@@ -214,7 +211,6 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("POST /home/tasks/{id}/refuse", resident(dayPlan.Refuse))
 	mux.HandleFunc("POST /home/tasks/{id}/take", resident(dayPlan.Take))
 	mux.HandleFunc("POST /home/tasks/{id}/complete", resident(dayPlan.Complete))
-	mux.HandleFunc("GET /home/streak", resident(streaks.Get))
 	mux.HandleFunc("GET /categories", user(vocab.ServeCategories))
 	mux.HandleFunc("GET /demands", user(vocab.ServeDemands))
 	mux.HandleFunc("GET /catalog", user(catalog.ServeEntries))
