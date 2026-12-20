@@ -1,11 +1,10 @@
-import { Card, EmptyState, List, PageHeader, Row, Skeleton } from "@homeowner/bedrock";
+import { Button, Card, EmptyState, List, PageHeader, Row, Skeleton } from "@homeowner/bedrock";
 import { ChevronRight, CircleAlert, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ME_INSIGHTS_ROW_ID } from "../../../app/logic/meRows";
 import { ME_PATH } from "../../../app/logic/routes";
 import { useI18n } from "../../../shared/i18n";
 import { BackLink } from "../../../shared/ui/BackLink";
-import { Button } from "../../../shared/ui/Button";
 import { RowTile } from "../../../shared/ui/RowTile";
 import type { InsightEntry } from "../api/api";
 import { useInsightHistory } from "../hooks/useInsightHistory";
@@ -39,7 +38,9 @@ export function InsightHistory() {
     <div className="flex flex-col gap-4 pb-6">
       <div>
         <BackLink to={ME_PATH} label={t("me.edit.back")} focusId={ME_INSIGHTS_ROW_ID} />
-        <PageHeader title={t("me.insights.title")} />
+        <div className="pt-2">
+          <PageHeader title={t("me.insights.title")} />
+        </div>
       </div>
       {history.loading && (
         <div role="status" aria-busy="true" aria-label={t("insight.loading")} data-skeleton="insights">
@@ -52,7 +53,9 @@ export function InsightHistory() {
       )}
       {history.failed && <LoadFailed onRetry={history.retry} />}
       {!history.loading && !history.failed && history.entries.length === 0 && (
-        <EmptyState icon={Sparkles} title={t("insight.empty.title")} message={t("insight.empty.text")} />
+        <div className="pt-2">
+          <EmptyState compact icon={Sparkles} title={t("insight.empty.title")} message={t("insight.empty.text")} />
+        </div>
       )}
       {history.entries.length > 0 && (
         <List>
@@ -107,13 +110,13 @@ function LoadFailed({ onRetry }: { onRetry(): void }) {
   return (
     <Card variant="compact">
       <div className="flex items-start gap-4">
-        <CircleAlert className="size-6 shrink-0 text-danger" aria-hidden="true" />
+        <CircleAlert className="mt-1 size-4 shrink-0 text-danger" aria-hidden="true" />
         <div role="alert" className="flex min-w-0 flex-col gap-1">
-          <p className="body-strong my-0">{t("insight.error.title")}</p>
-          <p className="body my-0 text-text-muted">{t("insight.error.text")}</p>
+          <p className="my-0 text-base/6 font-semibold">{t("insight.error.title")}</p>
+          <p className="my-0 text-sm/6 text-text-muted">{t("insight.error.text")}</p>
         </div>
       </div>
-      <Button variant="secondary" onClick={onRetry} className="self-start">
+      <Button variant="secondary" size="sm" onClick={onRetry} className="self-start">
         {t("insight.retry")}
       </Button>
     </Card>

@@ -35,11 +35,11 @@ export function InsightSheet({
       title={weekRange(t, locale, entry.weekStart, entry.weekEnd)}
       closeLabel={t("insight.close")}
     >
-      <div className="flex flex-col gap-4">
-        <p className="body my-0 whitespace-pre-line text-text">{entry.summary[locale]}</p>
+      <div className="flex flex-col gap-4 pb-2">
+        <p className="my-0 whitespace-pre-line text-base/6 text-text">{entry.summary[locale]}</p>
         <div className="flex flex-col gap-2 rounded-md bg-brand-soft p-4">
           <span className="label text-text">{t("insight.idea")}</span>
-          <p className="body my-0 whitespace-pre-line text-text">{entry.recommendation[locale]}</p>
+          <p className="my-0 whitespace-pre-line text-base/6 text-text">{entry.recommendation[locale]}</p>
         </div>
       </div>
     </Sheet>
