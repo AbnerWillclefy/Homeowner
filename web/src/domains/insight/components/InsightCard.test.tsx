@@ -108,7 +108,11 @@ describe("InsightCard", () => {
     let finish!: (result: DismissResult) => void;
     dismissInsight.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     show("en-US");
-    await click();
+    const dismiss = button()!;
+    await act(async () => {
+      dismiss.click();
+      dismiss.click();
+    });
     expect(container.querySelector("[role=status]")?.getAttribute("aria-label")).toBe("Dismissing the insight");
     expect(button()).toBeNull();
     expect(container.querySelector("[data-slot=card]")?.getAttribute("aria-busy")).toBe("true");

@@ -48,7 +48,7 @@ type CardProps = ComponentProps<"div"> &
   };
 
 const dismissClasses =
-  "absolute right-4 top-4 flex size-12 items-center justify-center rounded-full border border-border-strong bg-surface text-text";
+  "absolute right-4 top-4 flex size-12 items-center justify-center rounded-full border border-border bg-surface text-text";
 
 export function Card({ variant, asChild, className, children, onDismiss, dismissLabel, dismissDisabled, dismissingLabel, ...props }: CardProps) {
   const classes = cn(cardVariants({ variant, interactive: asChild }), className);

@@ -1,5 +1,5 @@
 import { Card } from "@homeowner/bedrock";
-import { CircleAlert, Sparkles } from "lucide-react";
+import { TriangleAlert, Sparkles } from "lucide-react";
 import { useI18n } from "../../../shared/i18n";
 import { useOnline } from "../../../shared/useOnline";
 import type { Insight } from "../api/api";
@@ -48,7 +48,7 @@ export function InsightCard({ insight, onDismissed }: { insight: Insight; onDism
       </div>
       {failed && (
         <span role="alert" className="body flex items-center gap-2 text-text">
-          <CircleAlert aria-hidden className="size-4 text-danger" />
+          <TriangleAlert aria-hidden className="size-4 text-danger" />
           {t("insight.failed")}
         </span>
       )}
