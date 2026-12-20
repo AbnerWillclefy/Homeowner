@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -353,4 +354,49 @@ func (s *Store) MarkSeen(ctx context.Context, userID string, tier Tier) error {
 		return fmt.Errorf("ranks: mark tier seen: %w", err)
 	}
 	return nil
+}
+
+// RankingSize is how many rows GET /ranking lists.
+const RankingSize = 50
+
+// Entry is one opted-in User's standing.
+type Entry struct {
+	UserID   string
+	Nickname string
+	State    State
+}
+
+// OptedIn is every User with a nickname and their standing at now, best first:
+// points descending, then nickname ascending without case.
+// shortcut: computes every opted-in User on each read, add a materialised ranking when opted-in Users reach the thousands.
+func (s *Store) OptedIn(ctx context.Context, now time.Time) ([]Entry, error) {
+	rows, err := s.db.Query(ctx, `SELECT id::text, nickname FROM users WHERE nickname IS NOT NULL`)
+	if err != nil {
+		return nil, fmt.Errorf("ranks: list opted in: %w", err)
+	}
+	entries, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Entry, error) {
+		var e Entry
+		return e, r.Scan(&e.UserID, &e.Nickname)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ranks: list opted in: %w", err)
+	}
+	ids := make([]string, len(entries))
+	for i, e := range entries {
+		ids[i] = e.UserID
+	}
+	readings, err := s.ReadFor(ctx, ids, now)
+	if err != nil {
+		return nil, err
+	}
+	for i := range entries {
+		entries[i].State = readings[entries[i].UserID].State
+	}
+	slices.SortFunc(entries, func(a, b Entry) int {
+		if a.State.Points != b.State.Points {
+			return b.State.Points - a.State.Points
+		}
+		return strings.Compare(strings.ToLower(a.Nickname), strings.ToLower(b.Nickname))
+	})
+	return entries, nil
 }
