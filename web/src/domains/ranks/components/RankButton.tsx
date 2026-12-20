@@ -9,7 +9,7 @@ import { chipText } from "../logic/rankText";
 import { RankDialog } from "./RankDialog";
 
 /**
- * The Resident's Tier as Bedrock's `TierChip` in Today's header, where the Streak chip was. Tapping it opens the tier
+ * The Resident's Tier as Bedrock's `TierChip` in Today's header. Tapping it opens the tier
  * Sheet. It holds a box of the chip's size (8.5rem wide) from the first frame, a pulsing pill after 300ms during the
  * first load, so the header does not reflow when the rank arrives; when the rank could not be read the box stays
  * empty. The open state is local: a refetch while the Sheet is open updates it in place and never closes it.

@@ -125,7 +125,7 @@ export function useDayPlan() {
       const { plan, notice } = outcome(result, fresh);
       setNotice(notice);
       if (plan) {
-        // Any accepted action may change the Streak and the rank, not only `done`; see `invalidateStreak`, `invalidateRank`.
+        // Any accepted action may change the rank, not only `done`; see `invalidateRank`.
         await (result.kind === "ok" ? writeAcceptedAnswer : writeActionAnswer)(queryClient, plan);
         if (mounted.current) setChanged((n) => n + 1);
       }

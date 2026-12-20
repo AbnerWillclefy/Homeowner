@@ -14,14 +14,8 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/clock"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/streak"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/users"
 )
-
-// Streaks reads the Streak of many Residents at once. streak.Store is one.
-type Streaks interface {
-	CurrentFor(ctx context.Context, residentIDs []string, today allocation.Date) (map[string]streak.Reading, error)
-}
 
 // Tiers reads the ranks of many Users at once. ranks.Store is one.
 type Tiers interface {
@@ -31,7 +25,6 @@ type Tiers interface {
 // Handler serves the /home/residents routes and the Home's Completion history.
 type Handler struct {
 	store    *Store
-	streaks  Streaks
 	tiers    Tiers
 	mover    *dayplan.Planner
 	photoURL func(*string) *string
@@ -41,15 +34,15 @@ type Handler struct {
 
 // NewHandler returns a Handler. photoURL turns a stored photo key into its
 // public URL (nil when photos are off).
-func NewHandler(store *Store, streaks Streaks, tiers Tiers, mover *dayplan.Planner, photoURL func(*string) *string, clk clock.Clock, log *slog.Logger) *Handler {
-	return &Handler{store: store, streaks: streaks, tiers: tiers, mover: mover, photoURL: photoURL, clock: clk, log: log}
+func NewHandler(store *Store, tiers Tiers, mover *dayplan.Planner, photoURL func(*string) *string, clk clock.Clock, log *slog.Logger) *Handler {
+	return &Handler{store: store, tiers: tiers, mover: mover, photoURL: photoURL, clock: clk, log: log}
 }
 
 // windowDays is how many local dates the detail covers: today and 29 before.
 const windowDays = 30
 
-// Get answers GET /home/residents/{id}: one Resident of the caller's Home with
-// their Streak and the Completions of the last 30 local days, grouped by date.
+// Get answers GET /home/residents/{id}: one Resident of the caller's Home and
+// the Completions of the last 30 local days, grouped by date.
 // A malformed id is answered before any query, and every way of not finding
 // the Resident (malformed, unknown, another Home, left) gives the same 404.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
@@ -85,10 +78,6 @@ func (h *Handler) detail(ctx context.Context, m identity.Membership, id string) 
 	if err != nil {
 		return detailResponse{}, err
 	}
-	readings, err := h.streaks.CurrentFor(ctx, []string{id}, today)
-	if err != nil {
-		return detailResponse{}, err
-	}
 	ranked, err := h.tiers.ReadFor(ctx, []string{member.UserID}, h.clock.Now())
 	if err != nil {
 		return detailResponse{}, err
@@ -102,7 +91,6 @@ func (h *Handler) detail(ctx context.Context, m identity.Membership, id string) 
 		Name: member.Name, PhotoURL: h.photoURL(member.PhotoKey),
 		Initials:       users.Initials(member.Name),
 		AvatarTone:     users.AvatarTone(member.UserID),
-		Streak:         readings[id].Current,
 		Tier:           ranked[member.UserID].State.Tier.String(),
 		DoneLast30Days: len(done),
 		DoneLast7Days:  doneSince(done, today-6),
@@ -144,8 +132,8 @@ func groupByDay(done []Completion) []dayView {
 }
 
 // List answers GET /home/residents: every Resident of the caller's Home, the
-// caller first, then the others in joining order (never by Streak), each with
-// the name to show, their Streak, their tier, and what they completed today. It only reads: it never plans. It costs a fixed number of queries, whatever the number of Residents.
+// caller first, then the others in joining order (never by tier), each with
+// the name to show, their tier, and what they completed today. It only reads: it never plans. It costs a fixed number of queries, whatever the number of Residents.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	m := identity.CurrentMembership(r.Context())
 	today, err := dayplan.LocalDate(m.Home.Timezone, h.clock.Now())
@@ -167,7 +155,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, h.log, "list residents", err)
 		return
 	}
-	readings, err := h.streaks.CurrentFor(r.Context(), ids, today)
+	done, err := h.store.DoneTodayFor(r.Context(), ids, today)
 	if err != nil {
 		httpx.InternalError(w, h.log, "list residents", err)
 		return
@@ -175,15 +163,13 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	out := listResponse{Date: today.Time().Format(time.DateOnly), Residents: make([]residentView, 0, len(roster))}
 	for _, member := range roster {
 		name := member.Name
-		reading := readings[member.ID]
 		out.Residents = append(out.Residents, residentView{
 			ID: member.ID, You: member.ID == m.ResidentID, Name: name,
 			PhotoURL:   h.photoURL(member.PhotoKey),
 			Initials:   users.Initials(name),
 			AvatarTone: users.AvatarTone(member.UserID),
-			Streak:     reading.Current,
 			Tier:       ranked[member.UserID].State.Tier.String(),
-			DoneToday:  reading.DoneToday,
+			DoneToday:  done[member.ID],
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)

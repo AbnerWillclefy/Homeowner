@@ -10,7 +10,7 @@ import { launchApp } from "../pages/launch";
 import { shell } from "../pages/shell";
 import type { Rank } from "../../src/domains/ranks/api/api";
 
-// What this covers: the tier chip in Today's header, beside the microphone, where the Streak chip was. It names the
+// What this covers: the tier chip in Today's header, beside the microphone. It names the
 // tier and the way to the next one, opens the tier Sheet (the points, the bar, the five tiers and the rules), and
 // focus comes back to it on close (Close and Escape). The protected, no-points and top-tier states each read their
 // own line, a held read does not hold Today (the chip arrives in its reserved slot, 136px wide, and nothing moves),

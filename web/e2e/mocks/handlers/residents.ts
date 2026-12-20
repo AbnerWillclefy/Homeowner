@@ -49,7 +49,6 @@ function detailOf(resident: FakeResident, timeZone: string) {
     photoUrl: resident.photoUrl,
     ...avatarFor(resident.name),
     tier: resident.tier ?? "bronze",
-    streak: resident.streak ?? 0,
     doneLast30Days: count,
     doneLast7Days: lastWeek,
     days,
@@ -62,11 +61,11 @@ function detailOf(resident: FakeResident, timeZone: string) {
  * is the id of the Home's Chore with the Completion's name), and `before` is the cursor `next` gave, `<completedAt>|<id>`; a bad one is 400.
  * `editable` is whether its Home-local day is within the last 30 (the window of PATCH).
  *
- * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, tier (never points), Streak,
+ * `GET /home/residents`: `{date, residents}` with the Home's Residents, their shown names, avatar fallback, tier (never points),
  * done-today count, and no emails or user ids. Without `state.residents` it lists only the caller, so a spec
  * that does not care about housemates still gets a valid answer. 404 without a Home.
  *
- * `GET /home/residents/{id}`: one of those Residents with their Streak, the number of Completions in the last 30
+ * `GET /home/residents/{id}`: one of those Residents with the number of Completions in the last 30
  * and the last 7 local days, the date they joined and those Completions grouped by day (from `FakeResident.completions`, in the Home's time zone). An
  * id that is not in the list is `404 resident not found`, like the API; 404 `no home` without a Home.
  *
@@ -91,8 +90,7 @@ export function residentsHandlers(api: FakeApi): void {
         photoUrl: resident.photoUrl,
         ...avatarFor(resident.name),
         tier: resident.tier ?? "bronze",
-        streak: resident.streak ?? 0,
-        doneToday: resident.doneToday ?? 0,
+            doneToday: resident.doneToday ?? 0,
       }));
       return json(200, { date: FAKE_TODAY, residents });
     }),

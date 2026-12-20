@@ -1,7 +1,6 @@
 import { it } from "vitest";
 import { Effort } from "./effort";
 import { Energy } from "./energy";
-import { Streak } from "./streak";
 import { TierChip } from "./tier-chip";
 import { TierEmblem } from "./tier-emblem";
 
@@ -12,8 +11,6 @@ export function requiredProps() {
   <Effort level={2} name="Leve" />;
   // @ts-expect-error an Energy needs its accessible name
   <Energy level={3} name="Normal" />;
-  // @ts-expect-error a Streak needs its accessible name
-  <Streak days={6} />;
   // @ts-expect-error a TierEmblem is named or decorative
   <TierEmblem tier="gold" />;
   // @ts-expect-error a TierChip needs its accessible name

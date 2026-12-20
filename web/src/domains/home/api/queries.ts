@@ -28,7 +28,7 @@ export async function forgetHomeScope(client: QueryClient): Promise<void> {
 }
 
 /**
- * The caller created (or recovered) their Home. The launch reads cached "none" for the Day Plan, Streak
+ * The caller created (or recovered) their Home. The launch reads cached "none" for the Day Plan
  * and the rest while they had no Home, and a success is not read again on mount (ADR 0016), so those answers are
  * forgotten before the new Home is shown. The read of the Home itself is cancelled first so an older answer
  * cannot bring the null back.

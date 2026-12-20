@@ -31,7 +31,6 @@ const ROW = {
   initials: "A",
   avatarTone: "kitchen",
   tier: "gold",
-  streak: 3,
   doneToday: 2,
 };
 const body = (residents: unknown[]) => ({ date: "2026-10-19", residents });
@@ -56,13 +55,13 @@ describe("getResidents", () => {
     expect(result.kind === "ok" && result.residents.map((r) => r.photoUrl)).toEqual([null, null, null, null]);
   });
 
-  it("reads a missing or odd Streak and count as 0, and a missing avatar as empty", async () => {
-    const { streak: _s, doneToday: _d, initials: _i, avatarTone: _t, ...bare } = ROW;
-    stubFetch(Response.json(body([bare, { ...ROW, id: "r2", streak: -1, doneToday: "2" }])));
+  it("reads a missing or odd count as 0, and a missing avatar as empty", async () => {
+    const { doneToday: _d, initials: _i, avatarTone: _t, ...bare } = ROW;
+    stubFetch(Response.json(body([bare, { ...ROW, id: "r2", doneToday: "2" }])));
     const result = await getResidents();
-    expect(result.kind === "ok" && result.residents.map((r) => [r.streak, r.doneToday, r.initials, r.avatarTone])).toEqual([
-      [0, 0, "", ""],
-      [0, 0, "A", "kitchen"],
+    expect(result.kind === "ok" && result.residents.map((r) => [r.doneToday, r.initials, r.avatarTone])).toEqual([
+      [0, "", ""],
+      [0, "A", "kitchen"],
     ]);
   });
 
@@ -146,7 +145,6 @@ const DETAIL = {
   initials: "A",
   avatarTone: "mint",
   tier: "platinum",
-  streak: 11,
   doneLast30Days: 2,
   doneLast7Days: 1,
   days: [{ date: "2026-10-19", completions: [COMPLETION, { ...COMPLETION, id: "c2", with: [] }] }],
@@ -169,7 +167,6 @@ describe("getResident", () => {
         initials: "A",
         avatarTone: "mint",
         tier: "platinum",
-        streak: 11,
         doneLast30Days: 2,
         doneLast7Days: 1,
         days: [
@@ -221,7 +218,6 @@ describe("getResident", () => {
     ["a partner without a name", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, with: [{ id: "r2" }] }] }] }],
     ["completedAt is not a date", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, completedAt: "later" }] }] }],
     ["a Completion without a Chore name", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, choreName: 3 }] }] }],
-    ["a negative Streak", { ...DETAIL, streak: -1 }],
     ["a fractional count", { ...DETAIL, doneLast30Days: 1.5 }],
     ["a missing doneLast30Days", { ...DETAIL, doneLast30Days: undefined }],
     ["a missing doneLast7Days", { ...DETAIL, doneLast7Days: undefined }],

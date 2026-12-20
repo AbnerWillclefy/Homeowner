@@ -12,7 +12,7 @@ It ships TypeScript source, with no build step, and is not published to npm. Rev
 |---|---|
 | `@homeowner/bedrock` | Core (`src/index.ts`): the components every app can use, from `Button` to `ChartContainer`, plus the shared browser helpers (VAPID key decoding, platform detection for the install steps) and `EnvironmentBadge`. |
 | `@homeowner/bedrock/finance` | Finance (`src/finance/index.ts`): what only a money app needs, such as `Amount`, `MoneyInput`, `CategoryTag` and the charts. |
-| `@homeowner/bedrock/home` | Home (`src/home/index.ts`): what only the Homeowner PWA needs: `ChoreTag` and `ChoreIcon`, `Effort`, `Energy` and `EnergyBars`, `Streak`, `TaskCard`, `TierEmblem`, `TierFrame`, `TierChip`. |
+| `@homeowner/bedrock/home` | Home (`src/home/index.ts`): what only the Homeowner PWA needs: `ChoreTag` and `ChoreIcon`, `Effort`, `Energy` and `EnergyBars`, `TaskCard`, `TierEmblem`, `TierFrame`, `TierChip`. |
 | `@homeowner/bedrock/tokens.css` | The tokens, the Tailwind theme and the type utilities (`src/tokens.css`). |
 
 Core imports neither Finance nor Home, and Home and Finance import only Core. `src/layers.test.ts`

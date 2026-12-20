@@ -12,7 +12,7 @@ Bedrock has three layers, so a project that is not about money can use it too:
 
 - **Core**: every token except `cat-*`, `chore-*` and `tier-*`, and every component that does not handle money. Any project uses it, and changes the brand by remapping the primitives (see Colour).
 - **Finance**: what only a money app needs: `Amount`, `MoneyInput`, `CategoryTag`, `Swatch`, `ShareBar`, `StatCard`, `ListRow`, `AlertCard`, `PaceChart`, `DonutChart`, `BarChart` and the `cat-*` tokens.
-- **Home**: what only the chores app (the PWA) needs: `ChoreTag`, `Effort`, `Energy`, `Streak`, `TaskCard`, `TierEmblem`, `TierFrame`, `TierChip` and the `chore-*` and `tier-*` tokens.
+- **Home**: what only the chores app (the PWA) needs: `ChoreTag`, `Effort`, `Energy`, `TaskCard`, `TierEmblem`, `TierFrame`, `TierChip` and the `chore-*` and `tier-*` tokens.
 
 Core never imports Finance or Home, and Finance and Home do not import each other. The layer of each component is in the Inventory at the end.
 
@@ -211,7 +211,6 @@ Charts are part of the visual system, not a style of their own:
 | ChoreTag | Home | draft |
 | Effort | Home | draft |
 | Energy | Home | draft |
-| Streak | Home | draft |
 | TaskCard | Home | draft |
 | TierEmblem | Home | draft |
 | TierFrame | Home | draft |

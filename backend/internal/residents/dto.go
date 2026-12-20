@@ -28,17 +28,15 @@ type residentView struct {
 	// server, so the id itself never leaves.
 	Initials   string `json:"initials"`
 	AvatarTone string `json:"avatarTone"`
-	// Streak is the current Streak. DoneToday is how many Tasks they completed
-	// today (a two-person Completion counts for both).
-	Streak    int `json:"streak"`
+	// DoneToday is how many Tasks they completed today (a two-person
+	// Completion counts for both).
 	DoneToday int `json:"doneToday"`
 	// Tier is the rank's name (bronze to diamond). Never the points behind it:
 	// housemates see the frame, not the score (#1158).
 	Tier string `json:"tier"`
 }
 
-// detailResponse is GET /home/residents/{id} on the wire: one Resident, their
-// Streak and what they completed in the last 30 days. Like listResponse it is
+// detailResponse is GET /home/residents/{id} on the wire: one Resident and what they completed in the last 30 days. Like listResponse it is
 // plain structs filled field by field, with no embedded User, profile
 // or Day Plan type, and the same privacy rule: never Energy, Baseline,
 // Preferences, Restrictions, email or user id, and never points, only the tier.
@@ -53,8 +51,6 @@ type detailResponse struct {
 	PhotoURL   *string `json:"photoUrl"`
 	Initials   string  `json:"initials"`
 	AvatarTone string  `json:"avatarTone"`
-	// Streak is the current Streak, as in the list and GET /home/streak.
-	Streak int `json:"streak"`
 	// Tier is the rank's name, as in the list; never the points.
 	Tier string `json:"tier"`
 	// DoneLast30Days is the number of Completions in Days.

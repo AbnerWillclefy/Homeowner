@@ -8,7 +8,7 @@ import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
 // What this covers, in pt-BR: the Me header, one link to the edit route (Avatar initials, the name as the page's h1,
-// the email, a pencil), with no Streak line (it lives in Today's header); the edit route "Nome e foto" (saving,
+// the email, a pencil), the edit route "Nome e foto" (saving,
 // clearing, the length message before and after the request, Back returning focus to the header row); no History
 // section without a Home; and a failed GET /me that leaves the rows below working, with the h1 still there.
 
@@ -33,10 +33,9 @@ const LOCALES = [
   },
 ] as const;
 
-/** A Resident with a Home, a 5-day Streak and (unless `name` is null) a name they set. */
+/** A Resident with a Home and (unless `name` is null) a name they set. */
 function resident(name: string | null): FakeState {
   const state = signedInResident();
-  state.streak = 5;
   if (name !== null) {
     state.user.displayName = name;
     state.residents![0]!.name = name;
@@ -66,7 +65,7 @@ for (const l of LOCALES) {
     test.describe("with a name", () => {
       test.use({ fakeState: resident("Abner Lima") });
 
-      test("is one link: the initials, the name as the h1, the email and a pencil, and no Streak line", async ({ page, baseURL }) => {
+      test("is one link: the initials, the name as the h1, the email and a pencil", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
         const link = headerLink(page);
         await expect(link).toHaveAccessibleName(`Abner Lima ${l.tier} ${RESIDENT_EMAIL} ${l.edit}`);
@@ -74,7 +73,6 @@ for (const l of LOCALES) {
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");
         await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
         await expect(link.getByText(RESIDENT_EMAIL, { exact: true })).toBeVisible();
-        await expect(page.getByText(/Streak|Sequência/)).toHaveCount(0);
 
         const box = (await link.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
@@ -175,10 +173,9 @@ for (const l of LOCALES) {
     test.describe("without a Home", () => {
       test.use({ fakeState: { ...resident("Abner Lima"), home: null } });
 
-      test("has no Streak line", async ({ page, baseURL }) => {
+      test("shows the name as the h1", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");
-        await expect(page.getByText(/Streak|Sequência/)).toHaveCount(0);
       });
 
       test("shows the profile and App parts and no history part", async ({ page, baseURL }) => {

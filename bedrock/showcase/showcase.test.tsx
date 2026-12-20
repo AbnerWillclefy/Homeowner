@@ -9,7 +9,7 @@ import { App } from "./App";
 const NAMES = [
   "Button", "Input", "SearchField", "SegmentedControl", "Switch", "Checkbox", "Stepper", "List", "Card", "StatCard", "Amount", "Badge",
   "CategoryTag", "Swatch", "ShareBar", "ListRow", "ProgressBar", "AlertCard", "Toast", "EmptyState", "Skeleton", "Sheet", "Dialog",
-  "Sidebar", "BottomBar", "PaceChart", "DonutChart", "BarChart", "Avatar", "StepIndicator", "ChoiceGroup", "PageHeader", "SectionHeading", "Banner", "Tooltip", "Menu", "Select", "Table", "DescriptionList", "ChoreTag", "Effort", "Energy", "Streak", "TaskCard", "TierEmblem", "TierFrame", "TierChip",
+  "Sidebar", "BottomBar", "PaceChart", "DonutChart", "BarChart", "Avatar", "StepIndicator", "ChoiceGroup", "PageHeader", "SectionHeading", "Banner", "Tooltip", "Menu", "Select", "Table", "DescriptionList", "ChoreTag", "Effort", "Energy", "TaskCard", "TierEmblem", "TierFrame", "TierChip",
 ];
 const COMBOS = [
   ["dark", "pt-BR"],

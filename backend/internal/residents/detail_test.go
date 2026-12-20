@@ -11,7 +11,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
-// GET /home/residents/{id}: one Resident, their Streak and the last 30 days.
+// GET /home/residents/{id}: one Resident, and the last 30 days.
 
 func detail(c *apitest.Client, id string) apitest.Response {
 	return c.Get("/home/residents/" + id)
@@ -68,8 +68,8 @@ func TestDetailWithNoCompletionsIsZeroAndAnEmptyArray(t *testing.T) {
 	a := apitest.HomeWithResident(t, app, "a@example.com")
 
 	res := detailOf(t, a, ownID(t, a))
-	if res.Body["doneLast7Days"] != float64(0) || res.Body["doneLast30Days"] != float64(0) || res.Body["streak"] != float64(0) {
-		t.Errorf("body = %s, want doneLast7Days 0 and streak 0", res.Raw)
+	if res.Body["doneLast7Days"] != float64(0) || res.Body["doneLast30Days"] != float64(0) {
+		t.Errorf("body = %s, want doneLast7Days 0 and doneLast30Days 0", res.Raw)
 	}
 	if !strings.Contains(string(res.Raw), `"days":[]`) {
 		t.Errorf("body %s, want \"days\":[]", res.Raw)
@@ -205,35 +205,6 @@ func TestDetailListsDaysNewestFirstAndCompletionsOldestFirst(t *testing.T) {
 	}
 }
 
-func TestDetailStreakEqualsTheListsAndGETStreak(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t)
-	cs := dailyHome(t, app, "a@example.com", "b@example.com")
-	a := cs[0]
-	for day := range 3 {
-		at := apitest.MondayAt(7).AddDate(0, 0, day)
-		ids := planAt(t, app, a, at)
-		completeAt(t, app, a, ids[0], at.Add(2*time.Hour))
-	}
-
-	for _, viewer := range cs {
-		l := listOf(t, viewer)
-		for _, r := range l.Residents {
-			got := detailOf(t, viewer, r.ID).Body["streak"]
-			if got != float64(r.Streak) {
-				t.Errorf("%s: detail streak %v, list streak %d", r.Name, got, r.Streak)
-			}
-		}
-	}
-	res := detailOf(t, a, ownID(t, a))
-	if res.Body["streak"] != float64(streakOf(t, a)) || res.Body["streak"] != float64(3) {
-		t.Errorf("detail streak = %v, GET /home/streak = %d, want both 3", res.Body["streak"], streakOf(t, a))
-	}
-	if got := detailOf(t, a, ownID(t, cs[1])).Body["streak"]; got != float64(0) {
-		t.Errorf("B's streak = %v, want 0 so the parity check tells them apart", got)
-	}
-}
-
 func TestDetailOfATwoPersonCompletionAppearsOnBothPagesNamingTheOther(t *testing.T) {
 	t.Parallel()
 	app, a, b := apitest.DuoHome(t, 4, 4)
@@ -273,7 +244,7 @@ func TestDetailHasExactlyTheAgreedKeysAndLeaksNothingPrivate(t *testing.T) {
 
 	for _, viewer := range []*apitest.Client{a, b} {
 		res := detailOf(t, viewer, ownID(t, a))
-		wantKeys(t, "body", res.Body, "avatarTone", "date", "days", "doneLast30Days", "doneLast7Days", "id", "initials", "joinedAt", "name", "photoUrl", "streak", "tier", "you")
+		wantKeys(t, "body", res.Body, "avatarTone", "date", "days", "doneLast30Days", "doneLast7Days", "id", "initials", "joinedAt", "name", "photoUrl", "tier", "you")
 		days := daysOf(t, res)
 		if len(days) != 1 {
 			t.Fatalf("days = %s, want 1", res.Raw)

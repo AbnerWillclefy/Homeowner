@@ -201,7 +201,7 @@
       },
       {
         "name": "The Calm at Every Number Rule",
-        "body": "A Streak of 0, an empty plan or a Drained day uses the same neutral colours as a good day. There is no alarm colour for rest.",
+        "body": "0 Points, an empty plan or a Drained day uses the same neutral colours as a good day. There is no alarm colour for rest.",
         "section": "colors"
       },
       {
@@ -238,7 +238,7 @@
       "Don't use teal for anything but the primary action and the active tab.",
       "Don't use a pastel to mean status, urgency or success.",
       "Don't truncate text with an ellipsis.",
-      "Don't use alarm colours, exclamation marks or countdowns for rest, empty days or a Streak of 0.",
+      "Don't use alarm colours, exclamation marks or countdowns for rest, empty days or 0 Points.",
       "Don't put the action you expect people to take on the left edge of a card or dialog.",
       "Don't size a button, chip or row around the English label; the pt-BR label is usually longer."
     ]

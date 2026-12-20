@@ -169,7 +169,7 @@ func TestCorrectingResidentsRejectsWhatIsNotAValidSetAndChangesNothing(t *testin
 	wantMoveError(t, correct(outsider, id, map[string]any{"residentIds": []string{a}}), http.StatusNotFound, "completion not found")
 }
 
-func TestCorrectingResidentsReplacesTheNamesAndTheStreak(t *testing.T) {
+func TestCorrectingResidentsReplacesTheNames(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	cs := dailyHome(t, app, "a@example.com", "b@example.com")
@@ -177,18 +177,9 @@ func TestCorrectingResidentsReplacesTheNamesAndTheStreak(t *testing.T) {
 	id := completionOf(t, app, doneOn(t, app, a, apitest.MondayAt(9)))
 
 	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 1))
-	if res := a.Get("/home/streak"); res.Body["current"] != float64(1) {
-		t.Fatalf("before: A streak = %s, want 1", res.Raw)
-	}
 	apitest.ExpectStatus(t, correct(b, id, map[string]any{"residentIds": []string{ownID(t, b)}}), http.StatusOK)
 	if got := residentsOf(t, app, id); got != ownID(t, b) {
 		t.Errorf("residents = %s, want only B", got)
-	}
-	if res := a.Get("/home/streak"); res.Body["current"] != float64(0) {
-		t.Errorf("A streak = %s, want 0 (Monday no longer theirs)", res.Raw)
-	}
-	if res := b.Get("/home/streak"); res.Body["current"] != float64(1) {
-		t.Errorf("B streak = %s, want 1", res.Raw)
 	}
 }
 
@@ -312,23 +303,6 @@ func TestMoveRedatesTheCompletionTheTaskAndEveryReadModel(t *testing.T) {
 	}
 	if got := listOf(t, a).Residents[0].DoneToday; got != 0 {
 		t.Errorf("list doneToday = %d, want 0", got)
-	}
-}
-
-// A Task completed on Tuesday and then moved to Monday leaves Tuesday a pause.
-func TestMovingATaskBackDoesNotBreakTheStreak(t *testing.T) {
-	t.Parallel()
-	app := apitest.Start(t)
-	a := dailyHome(t, app, "a@example.com")[0]
-	doneOn(t, app, a, apitest.MondayAt(9))
-	tue := planAt(t, app, a, apitest.MondayAt(7).AddDate(0, 0, 1))[0]
-	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 1))
-	apitest.MustAct(t, a, "complete", tue)
-	apitest.ExpectStatus(t, move(a, completionOf(t, app, tue), apitest.MondayAt(20)), http.StatusOK)
-
-	app.Clock.Set(apitest.MondayAt(9).AddDate(0, 0, 2))
-	if res := a.Get("/home/streak"); res.Body["current"] != float64(1) {
-		t.Errorf("GET /home/streak = %s, want 1 (Monday grew, Tuesday paused)", res.Raw)
 	}
 }
 
