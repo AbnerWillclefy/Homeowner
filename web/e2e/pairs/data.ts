@@ -1,7 +1,7 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan, PlanTask } from "../../src/domains/dayplan/api/api";
 import type { Insight, InsightEntry } from "../../src/domains/insight/api/api";
-import type { Rank } from "../../src/domains/ranks/api/api";
+import type { Rank, RankingRow } from "../../src/domains/ranks/api/api";
 import type { FakeState } from "../mocks/api";
 import { signedInResident, withExplanation } from "../mocks/sampleHome";
 import type { Data } from "./screens";
@@ -135,6 +135,41 @@ const INSIGHTS: InsightEntry[] = [
   weekOf("2025-10-20", "2025-10-26", "A primeira semana com o plano completo. Vocês concluíram 12 de 15 tarefas.", "The first week with the full plan. You finished 12 of 15 tasks."),
 ];
 
+// Ranking.dc.html's rows: the six above the Resident, whose own row is 7th (the default) or 312th (Me.dc.html's).
+const ranked = (position: number, nickname: string, tier: RankingRow["tier"], points: number, you = false): RankingRow => ({ position, nickname, tier, points, you });
+const RANKING_ROWS = [
+  ranked(1, "Marina", "diamond", 12480),
+  ranked(2, "CasaLimpa", "diamond", 11905),
+  ranked(3, "Zé do Rodo", "diamond", 10240),
+  ranked(4, "Bia", "platinum", 8730),
+  ranked(5, "LavaTudo", "platinum", 8115),
+  ranked(6, "Pietro", "gold", 6990),
+];
+
+/** What `GET /ranking` shows for the Resident: Main's points and tier on their own row, at the position the artboard draws. */
+function rankingWorld(data: Data, rank: Rank): NonNullable<FakeState["ranking"]> {
+  const you = (position: number, nickname = "Abner") => ranked(position, nickname, rank.tier, rank.points, true);
+  switch (data) {
+    case "ranking-top": {
+      const own = you(7);
+      return { rows: [...RANKING_ROWS, own], me: own };
+    }
+    case "ranking-ties": {
+      const own = you(7);
+      return { rows: [...RANKING_ROWS.slice(0, 4), { ...RANKING_ROWS[4]!, position: 4, points: 8730 }, { ...RANKING_ROWS[5]!, position: 6 }, own], me: own };
+    }
+    case "ranking-alone": {
+      const own = you(1);
+      return { rows: [own], me: own };
+    }
+    case "ranking-longest":
+      return { rows: [ranked(1, "NomeDeVinteLetras_01", "diamond", 112480), ...RANKING_ROWS.slice(1, 4)], me: you(1204, "NomeDeVinteLetras_02") };
+    default:
+      // Outside the top 50 (the default, Me.dc.html's 312th): the rows are the six, the own row is apart.
+      return { rows: RANKING_ROWS, me: you(312) };
+  }
+}
+
 /** The FakeState a screen is shot with: the household above, shaped by what its `data` asks for. */
 export function pairsHome(data: Data = "default", stored?: string): FakeState {
   const state = signedInResident();
@@ -201,6 +236,10 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     "rank-max": { points: 9420, tier: "diamond", nextTier: null, toNextTier: null, protectedUntil: null },
   };
   state.rank = rank[data] ?? { points: 1760, tier: "gold", nextTier: "platinum", toNextTier: 1240, protectedUntil: null };
+  // The Resident is in the ranking as Abner (Me.dc.html's "Competição" row), except in the data that shows the invitation or a failed read.
+  state.ranking = rankingWorld(data, state.rank);
+  if (data !== "ranking-notin") state.user.nickname = data === "ranking-longest" ? "NomeDeVinteLetras_02" : "Abner";
+  state.rankingFailing = data === "ranking-error";
   state.streak = data === "done" ? 7 : 6; // TodayDone: "foi para 7 dias"
   state.streakTodayGrew = data === "done";
   // Sunday the 9th to today; Saturday the 12th was a paused day. Streak.dc.html's week.

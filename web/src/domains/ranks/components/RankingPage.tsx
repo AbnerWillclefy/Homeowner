@@ -1,4 +1,4 @@
-import { Banner, Button, Card, List, PageHeader, Skeleton } from "@homeowner/bedrock";
+import { Banner, Button, Card, List, Skeleton } from "@homeowner/bedrock";
 import { RefreshCw } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
@@ -51,7 +51,7 @@ function RankingBody() {
     <div className="flex flex-col gap-4 pb-6">
       <div className="relative">
         <BackLink to={ME_PATH} label={t("me.edit.back")} focusId={ME_RANKING_ROW_ID} />
-        <PageHeader title={t("ranking.title")} />
+        <h1 className="page-title my-0 pt-2">{t("ranking.title")}</h1>
         <span className="absolute end-0 top-0">
           <PageFetchingSlot />
         </span>

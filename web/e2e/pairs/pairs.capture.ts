@@ -80,7 +80,7 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
 
   // The plan comes with GET /boot, which the fake answers from inside: without it the app asks /home/day-plan, which can be held.
   if (data === "loading") fakeApi.use(withoutBoot);
-  const held = data === "loading" ? hold(page, /\/home\/day-plan/) : data === "insights-loading" ? hold(page, /\/home\/insights/) : null;
+  const held = data === "loading" ? hold(page, /\/home\/day-plan/) : data === "insights-loading" ? hold(page, /\/home\/insights/) : data === "ranking-loading" ? hold(page, /\/ranking$/) : null;
   await page.goto(new URL(entry.path, baseURL).toString(), { waitUntil: "load" });
   if (held) {
     // The skeleton is the state: shoot it before the read is released.

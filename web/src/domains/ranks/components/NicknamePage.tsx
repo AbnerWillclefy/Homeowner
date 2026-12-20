@@ -1,4 +1,4 @@
-import { Banner, Button, Input, List, PageHeader, Row } from "@homeowner/bedrock";
+import { Banner, Button, Input, List, Row, SectionHeading } from "@homeowner/bedrock";
 import { TierEmblem } from "@homeowner/bedrock/home";
 import { Eye, Lock } from "lucide-react";
 import type { FormEvent } from "react";
@@ -36,7 +36,7 @@ export function NicknamePage() {
     <div className="flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col gap-6 pb-8">
       <div>
         <BackLink to={RANKING_PATH} label={t("nickname.back")} focusId={RANKING_NICKNAME_LINK_ID} />
-        <PageHeader title={t(title)} />
+        <h1 className="page-title my-0 pt-2">{t(title)}</h1>
       </div>
       {me.state.kind === "ready" && <NicknameForm current={current} rank={rank.rank} />}
       {me.state.kind === "loading" && <p role="status" className="my-2">{t("profile.loading")}</p>}
@@ -60,7 +60,7 @@ function NicknameForm({ current, rank }: { current: string | null; rank: Rank | 
       {form.offline && <Banner tone="warning">{t("nickname.offline")}</Banner>}
       {rank !== null && (
         <div className="flex flex-col gap-2">
-          <span className="label text-text-muted">{t("nickname.preview")}</span>
+          <SectionHeading variant="label" title={t("nickname.preview")} />
           <List>
             <Row
               leading={<span className="min-w-8 text-center text-base/6 font-semibold text-text-muted">?</span>}
@@ -77,10 +77,10 @@ function NicknameForm({ current, rank }: { current: string | null; rank: Rank | 
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <span className="label text-text-muted">{t("nickname.public")}</span>
+        <SectionHeading variant="label" title={t("nickname.public")} />
         <List>
           {PUBLIC_FIELDS.map((key) => (
-            <li key={key} className="m-0 flex min-h-12 items-center gap-4 px-4 text-text">
+            <li key={key} data-slot="row" className="m-0 flex min-h-12 items-center gap-4 px-4 text-text">
               <Eye size={20} aria-hidden="true" className="shrink-0 text-text-muted" />
               <span className="body-strong">{t(key)}</span>
             </li>

@@ -21,6 +21,21 @@ describe("pairsHome", () => {
     expect(pairsHome("rank-max").rank).toMatchObject({ tier: "diamond", nextTier: null, toNextTier: null });
   });
 
+  it("puts the Resident in the ranking as Abner, 312th by default (Me), 7th for Ranking, and out of it for the invitation", () => {
+    expect(pairsHome().ranking?.me).toMatchObject({ position: 312, nickname: "Abner", tier: "gold", points: 1760, you: true });
+    expect(pairsHome().user.nickname).toBe("Abner");
+    const top = pairsHome("ranking-top").ranking!;
+    expect(top.rows).toHaveLength(7);
+    expect(top.rows.at(-1)).toEqual(top.me);
+    expect(pairsHome("ranking-notin").user.nickname).toBeUndefined();
+    expect(pairsHome("ranking-longest").user.nickname).toBe("NomeDeVinteLetras_02");
+    expect(pairsHome("ranking-longest").ranking?.me).toMatchObject({ position: 1204, nickname: "NomeDeVinteLetras_02" });
+    expect(pairsHome("ranking-ties").ranking?.rows.map((r) => r.position)).toEqual([1, 2, 3, 4, 4, 6, 7]);
+    expect(pairsHome("ranking-alone").ranking?.rows).toHaveLength(1);
+    expect(pairsHome("ranking-error").rankingFailing).toBe(true);
+    expect(pairsHome().rankingFailing).toBe(false);
+  });
+
   it("carries louça's last Completion (Ana, yesterday), the week and the commands left", () => {
     const state = pairsHome();
     expect(state.dayPlan?.mine.find((t) => t.choreId === "louca")?.lastDone).toEqual({ date: "2030-01-14", residentIds: ["resident-2"] });
