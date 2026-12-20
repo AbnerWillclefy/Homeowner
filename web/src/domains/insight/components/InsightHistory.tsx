@@ -5,7 +5,7 @@ import { ME_INSIGHTS_ROW_ID } from "../../../app/logic/meRows";
 import { ME_PATH } from "../../../app/logic/routes";
 import { useI18n } from "../../../shared/i18n";
 import { BackLink } from "../../../shared/ui/BackLink";
-import { PageLoading, useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLoading";
+import { PageFetchingSlot, PageLoading, useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { RowTile } from "../../../shared/ui/RowTile";
 import type { InsightEntry } from "../api/api";
 import { useInsightHistory } from "../hooks/useInsightHistory";
@@ -48,9 +48,12 @@ function InsightHistoryBody() {
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <div>
+      <div className="relative">
         <BackLink to={ME_PATH} label={t("me.edit.back")} focusId={ME_INSIGHTS_ROW_ID} />
         <h1 className="page-title my-0 pt-2">{t("me.insights.title")}</h1>
+        <span className="absolute end-0 top-0">
+          <PageFetchingSlot />
+        </span>
       </div>
       {showSkeleton && (
         <List aria-hidden="true" data-skeleton="insights">

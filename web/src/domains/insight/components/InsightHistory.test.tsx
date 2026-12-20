@@ -7,6 +7,7 @@ import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { I18nContext, type I18n } from "../../../shared/i18n/context";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
 import { renderWithQueryClient, type Rendered } from "../../../shared/query/testing";
+import { insightHistoryKey } from "../api/queries";
 import type { InsightEntry, InsightHistoryResult } from "../api/api";
 
 const getInsightHistory = vi.fn<(before?: string) => Promise<InsightHistoryResult>>();
@@ -116,6 +117,16 @@ describe("InsightHistory", () => {
     expect(document.querySelector("[data-skeleton=insights]")).not.toBeNull();
     expect(document.querySelector("[role=status]")?.textContent).toBe("Loading insights");
     expect(h1s()).toEqual(["Weekly insights"]);
+  });
+
+  it("shows the header's refresh indicator while loaded weeks refetch", async () => {
+    getInsightHistory.mockResolvedValueOnce({ kind: "ok", entries: [NEWEST], next: null });
+    await mount();
+    expect(document.querySelector("[data-slot=fetching] [role=img]")).toBeNull();
+    getInsightHistory.mockReturnValue(new Promise(() => {}));
+    await act(async () => void rendered!.client.invalidateQueries({ queryKey: insightHistoryKey }));
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 350))));
+    expect(document.querySelector("[data-slot=fetching] [role=img]")?.getAttribute("aria-label")).toBe("Refreshing");
   });
 
   it("shows the alert with Retry when the first page fails, and Retry reads again", async () => {
