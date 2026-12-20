@@ -231,8 +231,8 @@ const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "
 function awayThrough(from: string, to: string): (page: Page) => Promise<void> {
   return async (page) => {
     await button(page, ptBR["away.mark"]).click();
-    await page.getByLabel(ptBR["away.from"]).fill(from);
-    await page.getByLabel(ptBR["away.to"]).fill(to);
+    await page.getByLabel(ptBR["away.from"], { exact: true }).fill(from);
+    await page.getByLabel(ptBR["away.to"], { exact: true }).fill(to);
     await button(page, ptBR["away.save"]).click();
     await button(page, ptBR["away.changeEnd"]).or(button(page, ptBR["away.change"])).waitFor();
     await page.mouse.move(0, 0);
