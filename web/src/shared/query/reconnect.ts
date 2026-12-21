@@ -3,7 +3,7 @@ import { ApiFailure } from "./ApiFailure";
 
 // Three passes inside the 8 s a Resident waits: TanStack's own read at the `online` event often fails again while the
 // connection is still settling, and with `retry: false` nothing else would run.
-export const RECONNECT_PASS_DELAYS_MS = [1000, 2000, 4000];
+const RECONNECT_PASS_DELAYS_MS = [1000, 2000, 4000];
 
 /** Reads again, a few times and then stops, the active reads that failed offline once the connection returns. Returns the unsubscribe. */
 export function refetchOfflineReadsOnReconnect(client: QueryClient): () => void {
