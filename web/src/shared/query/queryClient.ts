@@ -10,7 +10,9 @@ export const refetchUnlessSucceeded = (query: { state: Pick<Query["state"], "sta
 
 /**
  * The defaults for every query and mutation (ADR 0013). Queries are stale at once, so opening a screen or
- * resuming the PWA reads the server again; a failure shows Retry instead of retrying in the background.
+ * resuming the PWA reads the server again; a failure shows Retry instead of retrying in the background,
+ * except that a read that failed because the browser was offline is read again when the connection returns
+ * (`reconnect.ts`).
  * `networkMode: "always"` keeps the queryFn running while `navigator.onLine` is false: the default "online"
  * would pause it and leave the skeleton up forever, where the API client reports "offline" for the alert.
  * `onlineManager` starts as online whatever the browser says and only follows `online`/`offline` events, so a launch
