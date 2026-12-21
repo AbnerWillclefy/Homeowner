@@ -19,7 +19,7 @@ export const refetchUnlessSucceeded = (query: { state: Pick<Query["state"], "sta
  * TanStack defaults it to false under `networkMode: "always"`.
  */
 export function createQueryClient(): QueryClient {
-  onlineManager.setOnline(navigator.onLine);
+  onlineManager.setOnline(navigator.onLine !== false);
   return new QueryClient({
     defaultOptions: {
       queries: { staleTime: 0, refetchOnMount: true, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: false, networkMode: "always" },

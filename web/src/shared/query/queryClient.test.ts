@@ -25,6 +25,12 @@ describe("createQueryClient", () => {
     expect(queryFn).toHaveBeenCalledTimes(1);
   });
 
+  it("counts a browser that leaves onLine out as online", () => {
+    vi.stubGlobal("navigator", {});
+    createQueryClient();
+    expect(onlineManager.isOnline()).toBe(true);
+  });
+
   it("still runs the queryFn while the browser reports offline", async () => {
     vi.stubGlobal("navigator", { onLine: false });
     const queryFn = vi.fn().mockResolvedValue("data");
