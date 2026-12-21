@@ -1124,6 +1124,8 @@ export const enUS = {
   "voice.error": "Something went wrong. Try again.",
   "voice.failed": "I could not understand right now",
   "voice.failed.note": "Nothing was changed. Try again.",
+  "voice.offline": "No connection",
+  "voice.offline.note": "Nothing was changed. Try again when you are back online.",
   "voice.retry": "Try again",
   "voice.limit": "You have used today's voice commands. They reset tomorrow.",
   "voice.left": "Voice commands left today: {count}",

@@ -38,10 +38,16 @@ describe("speechError", () => {
     ["not-allowed", "permission"],
     ["no-speech", "nothing"],
     ["aborted", "nothing"],
-    ["network", "error"],
     ["audio-capture", "error"],
     ["something-else", "error"],
   ])("%s is %s", (code, message) => {
-    expect(speechError(code)).toBe(message);
+    expect(speechError(code, true)).toBe(message);
+  });
+
+  it.each([
+    [true, "error"],
+    [false, "offline"],
+  ])("network with online %s is %s", (online, message) => {
+    expect(speechError("network", online)).toBe(message);
   });
 });

@@ -15,10 +15,14 @@ import { tabs } from "../pages/tabs";
 // only request that carries speech is the JSON transcript to /home/voice/interpret; and the Sheet is a conversation:
 // speaking again sends the earlier turns and the reply replaces the list, a person is picked before Apply is on, an
 // already recorded action is shown and never sent, a partial answer still needs Apply, and applying ends it all.
+// Offline says "No connection": heard words are kept and resent by Try again, off until the connection returns.
 
 const SPOKEN = "water the plants and sweep the porch";
 
-/** A fake recognition that "hears" the next of `spoken` shortly after each start() (the last one again, once they run out), and notes its language. */
+/**
+ * A fake recognition that "hears" the next of `spoken` shortly after each start() (the last one again, once they run out), and notes its language.
+ * "error:<code>" fails with that browser error instead, once the page is offline.
+ */
 async function fakeRecognition(page: Page, ...spoken: string[]) {
   if (spoken.length === 0) spoken = [SPOKEN];
   await page.addInitScript((heard) => {
@@ -29,12 +33,18 @@ async function fakeRecognition(page: Page, ...spoken: string[]) {
       lang = "";
       onresult: ((e: unknown) => void) | null = null;
       onend: (() => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
       start() {
         const state = w["__voice"] as { starts: number; lang: string };
         state.starts++;
         state.lang = this.lang;
+        const words = heard[Math.min(turn++, heard.length - 1)]!;
+        if (words.startsWith("error:")) {
+          window.addEventListener("offline", () => this.onerror?.({ error: words.slice("error:".length) }), { once: true });
+          return;
+        }
         setTimeout(() => {
-          this.onresult?.({ results: [[{ transcript: heard[Math.min(turn++, heard.length - 1)] }]] });
+          this.onresult?.({ results: [[{ transcript: words }]] });
           this.onend?.();
         }, 50);
       }
@@ -335,6 +345,92 @@ test("a 504 offers Try again, which sends the same words and changes nothing", a
   expect(bodies[1]).toEqual(bodies[0]);
   expect(fakeApi.requests.filter((r) => r.method !== "GET" && r.path !== "/home/voice/interpret")).toHaveLength(0);
 });
+
+for (const copy of [
+  { locale: "en-US", mic: "Voice command", offline: "No connection", note: "Nothing was changed. Try again when you are back online.", retry: "Try again", again: "Say it again" },
+  { locale: "pt-BR", mic: "Comando de voz", offline: "Sem conexão", note: "Nada foi alterado. Tente de novo quando a internet voltar.", retry: "Tentar de novo", again: "Falar de novo" },
+]) {
+  test.describe(`offline (${copy.locale})`, () => {
+    test.use({ locale: copy.locale });
+
+    const sheet = (page: Page) => page.getByRole("dialog", { name: copy.mic });
+    const retry = (page: Page) => sheet(page).getByRole("button", { name: copy.retry });
+    const again = (page: Page) => sheet(page).getByRole("button", { name: copy.again });
+    const starts = (page: Page) => page.evaluate(() => (window as unknown as { __voice: { starts: number } }).__voice.starts);
+    const open = async (page: Page, baseURL: string | undefined) => {
+      await launchApp(page, baseURL!);
+      await page.getByRole("button", { name: copy.mic }).click();
+    };
+    /** Makes interpret fail as with no connection, and returns the bodies it was sent. */
+    async function cutInterpret(page: Page) {
+      const bodies: unknown[] = [];
+      await page.route("**/home/voice/interpret", (route) => {
+        if (route.request().method() === "OPTIONS") return route.fallback();
+        bodies.push(route.request().postDataJSON());
+        return route.abort();
+      });
+      return bodies;
+    }
+
+    test("a lost connection keeps the words, and Try again sends them once it is back", async ({ page, baseURL, context }) => {
+      await fakeRecognition(page);
+      const cut = await cutInterpret(page);
+      await launchApp(page, baseURL!);
+      await page.getByRole("button", { name: copy.mic }).click();
+      await context.setOffline(true);
+      await expect(sheet(page).getByText(copy.offline)).toBeVisible();
+      await expect(sheet(page).getByText(copy.note, { exact: true })).toBeVisible();
+      await expect(sheet(page).getByText(SPOKEN, { exact: true })).toBeVisible();
+      await expect(retry(page)).toBeDisabled();
+      await expect(again(page)).toHaveCount(0);
+
+      await page.unroute("**/home/voice/interpret");
+      await context.setOffline(false);
+      await expect(retry(page)).toBeEnabled();
+      const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/home/voice/interpret"));
+      await retry(page).click();
+      expect(cut).toHaveLength(1);
+      expect((await sent).postDataJSON()).toEqual(cut[0]);
+      await expect(sheet(page).getByText("Water the plants", { exact: false }).first()).toBeVisible();
+      expect(await starts(page)).toBe(1);
+    });
+
+    test("on a later turn, Try again sends the same earlier turns", async ({ page, baseURL, context }) => {
+      await fakeRecognition(page, "water and sweep", "and add a thing");
+      await open(page, baseURL);
+      await expect(sheet(page).getByText("Water the plants", { exact: false }).first()).toBeVisible();
+      const cut = await cutInterpret(page);
+      await again(page).click();
+      await context.setOffline(true);
+      await expect(sheet(page).getByText(copy.offline)).toBeVisible();
+      await context.setOffline(false);
+      await retry(page).click();
+      await expect.poll(() => cut.length).toBe(2);
+      expect((cut[0] as { history: unknown[] }).history).toHaveLength(1);
+      expect(cut[1]).toEqual(cut[0]);
+    });
+
+    test("a browser that cannot listen offline offers to speak again, never the earlier words", async ({ page, baseURL, context }) => {
+      await fakeRecognition(page, "water and sweep", "error:network");
+      await open(page, baseURL);
+      await expect(sheet(page).getByText("Water the plants", { exact: false }).first()).toBeVisible();
+      await again(page).click();
+      await context.setOffline(true);
+      await expect(sheet(page).getByText(copy.offline)).toBeVisible();
+      await expect(again(page)).toBeVisible();
+      await expect(retry(page)).toHaveCount(0);
+      await expect(sheet(page).getByText("water and sweep", { exact: true })).toHaveCount(0);
+    });
+
+    test("Try again after an AI failure is off while offline", async ({ page, baseURL, context }) => {
+      await fakeRecognition(page, "slow");
+      await open(page, baseURL);
+      await expect(retry(page)).toBeEnabled();
+      await context.setOffline(true);
+      await expect(retry(page)).toBeDisabled();
+    });
+  });
+}
 
 test("a transcript over 500 characters is never sent", async ({ page, baseURL, fakeApi }) => {
   await fakeRecognition(page, "a".repeat(501));

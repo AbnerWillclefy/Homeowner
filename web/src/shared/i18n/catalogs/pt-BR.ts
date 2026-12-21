@@ -1130,6 +1130,8 @@ export const ptBR: Messages = {
   "voice.error": "Algo deu errado. Tente de novo.",
   "voice.failed": "Não consegui entender agora",
   "voice.failed.note": "Nada foi alterado. Tente de novo.",
+  "voice.offline": "Sem conexão",
+  "voice.offline.note": "Nada foi alterado. Tente de novo quando a internet voltar.",
   "voice.retry": "Tentar de novo",
   "voice.limit": "Você usou os comandos de voz de hoje. Eles voltam amanhã.",
   "voice.left": "Comandos de voz restantes hoje: {count}",
