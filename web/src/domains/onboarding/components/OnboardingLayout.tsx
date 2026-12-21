@@ -1,5 +1,6 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, LogOut } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import { useAppAuth } from "../../../app/components/AuthProvider";
 import { HealthBanner } from "../../../app/components/HealthBanner";
 import { useI18n } from "../../../shared/i18n";
 import { Button, StepIndicator } from "@homeowner/bedrock";
@@ -52,6 +53,8 @@ export function OnboardingLayout({
   disabled = false,
 }: Props) {
   const { t } = useI18n();
+  const auth = useAppAuth();
+  const email = auth.state.kind === "signed-in" ? auth.state.email : null;
   return (
     <div className="flex min-h-dvh flex-col bg-bg pt-[env(safe-area-inset-top)] text-text">
       <div className="onboarding-x mx-auto w-full max-w-lg">
@@ -109,11 +112,17 @@ export function OnboardingLayout({
           )}
         </div>
 
-        {actions && (
-          <div className="onboarding-x sticky bottom-0 flex flex-col gap-2 bg-bg pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-bg before:content-['']">
-            {actions}
+        <div className="onboarding-x sticky bottom-0 flex flex-col gap-2 bg-bg pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-bg before:content-['']">
+          {actions}
+          <div className="flex flex-col gap-1">
+            <p className="caption my-0 truncate text-center text-text-muted">
+              {t("me.account.signedInAs")} {email ?? t("signedIn.emailFallback")}
+            </p>
+            <Button variant="ghost" size="lg" icon={LogOut} className="w-full" disabled={disabled} onClick={auth.signOut}>
+              {t("onboarding.otherAccount")}
+            </Button>
           </div>
-        )}
+        </div>
       </main>
     </div>
   );
