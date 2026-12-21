@@ -1,14 +1,21 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useQuery, onlineManager } from "@tanstack/react-query";
+import { renderWithQueryClient } from "./testing";
 import { ApiFailure, toQueryData } from "./ApiFailure";
 import { QueryObserver } from "@tanstack/react-query";
 import { createQueryClient, refetchUnlessSucceeded } from "./queryClient";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  onlineManager.setOnline(true); // a module singleton: an offline flag would leak into other tests
+});
 
 describe("createQueryClient", () => {
   it("sets the defaults the app relies on", () => {
     const { queries, mutations } = createQueryClient().getDefaultOptions();
-    expect(queries).toMatchObject({ staleTime: 0, refetchOnMount: true, refetchOnWindowFocus: true, retry: false, networkMode: "always" });
+    expect(queries).toMatchObject({ staleTime: 0, refetchOnMount: true, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: false, networkMode: "always" });
     expect(mutations).toMatchObject({ retry: false, networkMode: "always" });
   });
 
@@ -23,6 +30,28 @@ describe("createQueryClient", () => {
     const queryFn = vi.fn().mockResolvedValue("data");
     await expect(createQueryClient().fetchQuery({ queryKey: ["home"], queryFn })).resolves.toBe("data");
     expect(queryFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a launch while offline", () => {
+  it("reads again when the browser comes back online", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const queryFn = vi.fn().mockRejectedValueOnce(new ApiFailure("offline")).mockResolvedValueOnce("data");
+    const Probe = () => {
+      const { data } = useQuery({ queryKey: ["onboarding"], queryFn });
+      return createElement("p", null, data ?? "none");
+    };
+    const view = renderWithQueryClient(createElement(Probe), createQueryClient());
+    await act(async () => {});
+    expect(queryFn).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(view.container.textContent).toBe("data"));
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    view.unmount();
   });
 });
 

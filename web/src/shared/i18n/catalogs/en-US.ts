@@ -1046,9 +1046,9 @@ export const enUS = {
   "onboarding.skip": "Skip",
   "onboarding.loading": "Loading your setup...",
   "onboarding.load.offline":
-    "Homeowner cannot reach the service, so we cannot tell where you left off. Check your connection and try again.",
+    "Homeowner cannot reach the service. Check your connection: we try again as soon as it is back.",
   "onboarding.load.error":
-    "Something went wrong loading your setup. Try again in a moment.",
+    "Something went wrong opening Homeowner. Try again in a moment.",
   "onboarding.load.notSignedIn":
     "Your sign-in has ended. Sign in again to continue.",
   "onboarding.retry": "Try again",

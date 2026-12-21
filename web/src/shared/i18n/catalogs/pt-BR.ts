@@ -1053,9 +1053,9 @@ export const ptBR: Messages = {
   "onboarding.skip": "Pular",
   "onboarding.loading": "Carregando a sua configuração...",
   "onboarding.load.offline":
-    "O Homeowner não consegue falar com o serviço, então não sabemos onde você parou. Verifique a sua conexão e tente de novo.",
+    "O Homeowner não consegue falar com o serviço. Verifique a sua conexão: tentamos de novo assim que ela voltar.",
   "onboarding.load.error":
-    "Algo deu errado ao carregar a sua configuração. Tente de novo em instantes.",
+    "Algo deu errado ao abrir o Homeowner. Tente de novo em instantes.",
   "onboarding.load.notSignedIn":
     "O seu login foi encerrado. Entre de novo para continuar.",
   "onboarding.retry": "Tentar de novo",
