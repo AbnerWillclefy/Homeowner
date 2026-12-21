@@ -74,7 +74,7 @@ test.describe("forgot password", () => {
     await forgotPassword.requestCode(page, email);
     await forgotPassword.expectCodeStepFor(page, email);
     await page.getByRole("button", { name: "Send another code", exact: true }).click();
-    await expect(page.getByText("A new code is on its way. Use the latest email.")).toBeVisible();
+    await expect(page.getByText("A new code is on its way. Use the latest email.", { exact: true })).toBeVisible();
     expect(fakeCognito.requests.map((r) => r.action)).toEqual(["ForgotPassword", "ForgotPassword"]);
   });
 
