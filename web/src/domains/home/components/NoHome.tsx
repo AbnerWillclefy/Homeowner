@@ -54,8 +54,8 @@ export function NoHome({ left, onSaved, onRecovered }: Props) {
             {t("noHome.heading")}
           </h1>
           {left !== null && (
-            <p role="status" className="body my-0 flex gap-2 text-text-muted">
-              <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+            <p role="status" className="body my-0 flex items-center gap-2 text-text-muted">
+              <Info aria-hidden="true" size={16} className="shrink-0" />
               <span>{t(leftLineKey(left.name), { name: left.name })}</span>
             </p>
           )}
