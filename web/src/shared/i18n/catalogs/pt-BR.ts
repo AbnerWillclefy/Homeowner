@@ -794,8 +794,9 @@ export const ptBR: Messages = {
   "forgot.newPasswordLabel": "Nova senha",
   "forgot.weakPassword": "Use {rules}",
   "forgot.submit": "Salvar nova senha",
-  "forgot.startAgain": "Começar de novo",
-  "forgot.failure.expiredCode": "Esse código expirou. Toque em Começar de novo para receber outro.",
+  "forgot.saving": "Salvando…",
+  "forgot.banner.rateLimited": "Muitos pedidos de código. Espere um pouco e tente de novo.",
+  "forgot.banner.offline": "Sem conexão. Tente de novo quando a internet voltar.",
 
   // Conectado
   "signedIn.emailFallback": "seu e-mail",
@@ -1060,6 +1061,7 @@ export const ptBR: Messages = {
     "O seu login foi encerrado. Entre de novo para continuar.",
   "onboarding.retry": "Tentar de novo",
   "onboarding.next": "Continuar",
+  "onboarding.otherAccount": "Entrar com outra conta",
   "onboarding.back": "Voltar",
   "onboarding.advance.offline":
     "Não foi possível falar com o serviço, então você continua nesta etapa. Verifique a sua conexão e tente de novo.",

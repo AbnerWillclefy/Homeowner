@@ -101,7 +101,7 @@ describe("confirm submit", () => {
     const w = watch();
     const running: (ConfirmAction | null)[] = [];
     const onRunning = (a: ConfirmAction | null) => running.push(a);
-    return { confirm, resend, onConfirmed, onResent, running, w, form: createConfirmSubmitter({ confirm, resend, onConfirmed, onResent, onRunning, ...w }) };
+    return { confirm, resend, onConfirmed, onResent, running, w, form: createConfirmSubmitter<[code: string]>({ confirm, resend, onConfirmed, onResent, onRunning, ...w }) };
   }
 
   it("reports which action is running, so only that button spins", async () => {
@@ -129,6 +129,14 @@ describe("confirm submit", () => {
     await Promise.all([form.resend("a@b.c"), form.resend("a@b.c")]);
     expect(resend).toHaveBeenCalledTimes(1);
     expect(onResent).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards every argument after the email to confirm", async () => {
+    const confirm = vi.fn(() => Promise.resolve<CognitoResult>({ kind: "ok" }));
+    const w = watch();
+    const form = createConfirmSubmitter<[code: string, password: string]>({ confirm, resend: vi.fn(), onConfirmed() {}, onResent() {}, onRunning() {}, ...w });
+    await form.submit("a@b.c", "123456", "Casa-1234");
+    expect(confirm).toHaveBeenCalledWith("a@b.c", "123456", "Casa-1234");
   });
 
   it("holds a submit while a resend is in flight", async () => {
