@@ -808,6 +808,9 @@ export const ptBR: Messages = {
 
   // Compartilhado pelas telas de login
   "auth.showPassword": "Mostrar senha",
+  "auth.empty.email": "Digite o seu e-mail.",
+  "auth.empty.password": "Digite a senha.",
+  "auth.empty.code": "Digite o código.",
 
   "auth.failure.alreadyRegistered":
     "Esse e-mail já está cadastrado. Entre com ele ou, se você nunca digitou o código, confirme-o.",

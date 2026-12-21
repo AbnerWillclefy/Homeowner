@@ -7,6 +7,7 @@ import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import { useToast } from "../../../shared/ui/useToast";
 import type { CognitoFailure, CognitoResult } from "../api/cognito";
+import { useFieldCheck } from "../hooks/useFieldCheck";
 import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createConfirmSubmitter, createStepSubmitter, type ConfirmAction } from "../logic/authSubmit";
@@ -53,6 +54,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
   const emailForm = useRef<HTMLFormElement>(null);
   // The failure, not its words, so a language switch re-words it.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  const fields = useFieldCheck();
   // Which button of step 2 was pressed last, so a rate limit is worded for what it limited.
   const [lastAction, setLastAction] = useState<ConfirmAction>("submit");
   // Once a save was tried with a weak password the rule error shows, and follows the field as it is edited.
@@ -100,6 +102,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
 
   function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(event.currentTarget)) return setProblem(null);
     void ask(
       String(new FormData(event.currentTarget).get("email") ?? "").trim(),
     );
@@ -111,6 +114,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
     const form = new FormData(event.currentTarget);
     const newPassword = String(form.get("password") ?? "");
     setTried(true);
+    if (!fields.check(event.currentTarget)) return setProblem(null);
     // Cognito would refuse it anyway: say why on the field now, and send nothing.
     if (weakPasswordMessage(t, config.passwordPolicy, newPassword) !== null)
       return;
@@ -162,6 +166,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
         <form
           key="email"
           ref={emailForm}
+          noValidate
           onSubmit={submitEmail}
           className="flex flex-col gap-6"
         >
@@ -176,7 +181,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
             defaultValue={at.email ?? initialEmail}
             required
             icon={Mail}
-            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+            error={fields.error("email") ?? fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
           <div className="flex flex-col">
             <Button type="submit" size="lg" className="w-full" loading={busy}>
@@ -194,7 +199,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
   const [before, after] = splitAtEmail(
     t("forgot.sent", { email: EMAIL_MARKER }),
   );
-  const codeError = fieldMessage(t, problem, "code", config.passwordPolicy);
+  const codeError = fields.error("code") ?? fieldMessage(t, problem, "code", config.passwordPolicy);
   // Rate limit and a lost connection are about the request, not a field: a banner above the buttons, as drawn.
   const banner = problem?.kind === "rate-limited" || problem?.kind === "network" ? problem.kind : null;
   const passwordError =
@@ -217,6 +222,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
     >
       <form
         key="code"
+        noValidate
         onSubmit={submitCode}
         onChange={(event) =>
           setPassword(
