@@ -65,6 +65,20 @@ describe("HealthProvider", () => {
     expect(banners()).toHaveLength(0);
   });
 
+  it("checks again when the browser comes back online", async () => {
+    getHealth.mockResolvedValueOnce({ kind: "unreachable" }).mockResolvedValueOnce({ kind: "ok" });
+    act(() => root.render(page("a")));
+    await flush();
+    expect(banners()).toHaveLength(1);
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await flush();
+    expect(getHealth).toHaveBeenCalledTimes(2);
+    expect(banners()).toHaveLength(0);
+  });
+
   it("throws when useHealthStatus is used outside the provider", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const Probe = () => {
