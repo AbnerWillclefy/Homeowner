@@ -1,4 +1,5 @@
 import { Check, Circle, CircleCheck, CircleX, Clock, Info, Mic, Pencil, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import type { RefObject } from "react";
 import { Banner, Button, List, ProgressBar, Sheet, Skeleton } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { useOnline } from "../../../shared/useOnline";
@@ -58,7 +59,7 @@ const PICK =
  * many commands are left today once it knows; a failed read says nothing rather than "0". Only the frame and layout
  * are here: the states and the words come from `useVoice` and `logic/`.
  */
-export function VoicePanel({ voice }: { voice: Voice }) {
+export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocusRef: RefObject<HTMLElement | null> }) {
   const { t, locale } = useI18n();
   const online = useOnline();
   const { state, remaining, actions, who, residents } = voice;
@@ -210,6 +211,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
     <Sheet
       open
       onOpenChange={(open) => !open && voice.close()}
+      returnFocusRef={returnFocusRef}
       title={t("voice.mic")}
       subtitle={remaining === null ? undefined : t("voice.left", { count: remaining })}
       closeLabel={t("voice.close")}
