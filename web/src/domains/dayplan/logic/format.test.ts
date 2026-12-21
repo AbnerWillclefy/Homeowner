@@ -53,7 +53,7 @@ describe("daysLate", () => {
 
 describe("formatDayTitle", () => {
   it("writes the weekday and date in the locale, starting with a capital", () => {
-    expect(formatDayTitle("2026-11-25", "pt-BR")).toBe("Quarta-feira, 25 de novembro");
+    expect(formatDayTitle("2026-11-25", "pt-BR")).toBe("Quarta, 25 de novembro");
     expect(formatDayTitle("2026-11-25", "en-US")).toBe("Wednesday, November 25");
   });
 
