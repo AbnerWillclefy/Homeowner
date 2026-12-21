@@ -6,7 +6,7 @@ import { HomeSettingsRow } from "../../../domains/home/components/HomeSettingsRo
 import { HomeSkeleton } from "../../../domains/home/components/HomeSkeleton";
 import { LeaveHome } from "../../../domains/home/components/LeaveHome";
 import { formatAllocationTime } from "../../../domains/home/logic/allocationTimes";
-import { zoneCity } from "../../../domains/home/logic/homeSubtitle";
+import { cityOfZone } from "../../../domains/home/logic/timezones";
 import { InviteShare } from "../../../domains/invite/components/InviteShare";
 import { HistoryRow } from "../../../domains/residents/components/HistoryRow";
 import { ResidentsCard } from "../../../domains/residents/components/ResidentsCard";
@@ -30,7 +30,7 @@ export function HomePage() {
             <TabHeader
               // A Home made before names has "": the stand-in is the catalog's.
               title={current.name || t("home.settings.heading")}
-              subtitle={t("home.subtitle", { time: formatAllocationTime(current.allocationTime, locale), city: zoneCity(current.timezone) })}
+              subtitle={t("home.subtitle", { time: formatAllocationTime(current.allocationTime, locale), city: cityOfZone(current.timezone) })}
             />
             <TabBody>
               {recovered !== "no" && (
