@@ -532,7 +532,7 @@ export const ptBR: Messages = {
   "dayplan.pool.reason.waiting_for_responsible": "Aguardando {name}.",
   "dayplan.pool.reason.waiting_for_responsible.you": "Aguardando você.",
   "dayplan.pool.reason.waiting_for_responsible.unknown": "Aguardando o morador responsável.",
-  "dayplan.assigned.reason.taken": "Você pegou esta tarefa das em aberto.",
+  "dayplan.assigned.reason.taken": "Estava em aberto e você pegou.",
   "dayplan.assigned.reason.liked": "Você gosta desta.",
   "dayplan.assigned.reason.spared_dislike": "Poupado de uma tarefa de que você não gosta.",
   "dayplan.assigned.reason.turn_taking": "É a sua vez.",
