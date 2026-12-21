@@ -11,7 +11,7 @@ import { tabs } from "../pages/tabs";
 // artboard's own: Low on Friday and Sunday, "Altura"); focus back on the row when the Sheet closes; every change sent
 // at once with Desfazer in a toast that writes the old value back (a Baseline day, a Restriction, Appearance,
 // Language); the toast on a lasting Restriction that says its Responsibilities do not come back; the Restrictions
-// Sheet's "{count} Chores need this" captions; the icon-only Preference choice keeping its names; and the Lembretes
+// Sheet's "{count} Chores need this" captions; the icon-only Preference choice keeping its names; a Baseline day's levels fitting at 320px; and the Lembretes
 // row. Labels are per locale because rows are found by role and name.
 
 const LOCALES = [
@@ -152,6 +152,14 @@ for (const l of LOCALES) {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(tabs.me.row(page, l.restrictions)).toBeFocused();
+    });
+
+    test("at 320px a Baseline day's three levels fit in their control", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await tabs.me.open(page, l.baseline);
+      const monday = tabs.me.day(page, l.monday);
+      await expect(monday.getByRole("radio")).toHaveCount(3);
+      expect(await monday.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
 
     test("a Baseline day is sent at once and Desfazer sends the old value back for that day only", async ({ page, fakeApi }) => {
