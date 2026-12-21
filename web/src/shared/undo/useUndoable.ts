@@ -59,9 +59,10 @@ export function useUndoable() {
   const toast = useToast();
   const inFlight = useRef(new Set<string>());
 
-  // The one change per `latestWins` key waiting for the request in flight.
+  // Per `latestWins` key, the change waiting for the request in flight (`last`), and the first that waited: its
+  // `revert` is the value they were drawn over, while `last`'s may be one that was never sent.
   // shortcut: closing the page while a change waits loses it, for at most the length of one request.
-  const waiting = useRef(new Map<string, UndoableChange>());
+  const waiting = useRef(new Map<string, { first: UndoableChange; last: UndoableChange }>());
 
   const undoableChange = useCallback(
     async (first: UndoableChange) => {
@@ -84,7 +85,7 @@ export function useUndoable() {
             if (ok) showAccepted = last.apply;
             const next = takeWaiting();
             if (!next) break;
-            last = next;
+            last = next.last;
           }
           if (!ok) {
             showAccepted();
@@ -108,7 +109,7 @@ export function useUndoable() {
         const ok = await settle(origin.sendRevert);
         const next = takeWaiting();
         // A tap made meanwhile is already on screen. A failed write back leaves the server at the value it was drawn over.
-        if (next) return run(next, ok ? origin : next);
+        if (next) return run(next.last, ok ? origin : next.first);
         inFlight.current.delete(key);
         if (ok) origin.revert();
         else fail(origin);
@@ -117,7 +118,7 @@ export function useUndoable() {
       if (inFlight.current.has(key)) {
         if (!first.latestWins) return;
         first.apply();
-        waiting.current.set(key, first);
+        waiting.current.set(key, { first: waiting.current.get(key)?.first ?? first, last: first });
         return;
       }
       inFlight.current.add(key);

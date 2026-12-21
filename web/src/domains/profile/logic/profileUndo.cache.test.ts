@@ -271,6 +271,31 @@ describe("Desfazer on a profile change", () => {
     expect(toasts()).toEqual(["profile.saved", "profile.saveFailed"]);
   });
 
+  it("goes back to the server's value when two taps waited behind a Desfazer that failed", async () => {
+    const { tap, answer, sent, shown, desfazer } = await mountTaps();
+    await tap("like");
+    await answer();
+    await desfazer();
+    await tap("dislike");
+    await tap("neutral");
+    await answer("error");
+    expect(sent()).toEqual(["like", "neutral", "neutral"]);
+    await answer("error");
+    expect(shown()).toBe("like");
+  });
+
+  it("ends on neutral after two fast taps from like", async () => {
+    const { tap, answer, sent, shown } = await mountTaps();
+    await tap("like");
+    await answer();
+    await tap("dislike");
+    await tap("neutral");
+    await answer();
+    await answer();
+    expect(sent()).toEqual(["like", "dislike", "neutral"]);
+    expect(shown()).toBe("neutral");
+  });
+
   it("Desfazer after a tap made during a saved Desfazer writes that same earlier value", async () => {
     const { tap, answer, sent, shown, desfazer } = await mountTaps();
     await tap("like");
