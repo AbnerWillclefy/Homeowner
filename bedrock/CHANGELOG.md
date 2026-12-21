@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: a `block` `SegmentedControl` keeps at least 8px at the sides of each item (it was 16px), as the Homeowner artboards draw it, so three words fit at 320px (#1245).
+
 - Home: removes `Streak` and its `br-streak` spec: the tier chip took its place in Today's header and the PWA no longer reads a Streak (#1171).
 
 - Home: `TierEmblem` takes `shaded`, the cut stone of the rank-up moment (one lit facet per corner and a glint, brighter at each tier), in place of the flat inner outline (#1170).
