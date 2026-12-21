@@ -239,7 +239,7 @@ var whyLines = []string{
 	"vence hoje", "é a que mais importa", "é a que espera há mais tempo", "cabe na sua energia",
 	"ninguém tem energia suficiente sobrando hoje", "ninguém pode fazer", "não é permitida neste dia da semana",
 	"precisa de duas pessoas", "o esforço dela não é válido", "foi adicionada depois que o plano de hoje foi feito",
-	"foi recusada, então voltou para as tarefas em aberto", "você pegou esta tarefa das em aberto",
+	"foi recusada, então voltou para as tarefas em aberto", "estava em aberto e você pegou",
 	"você gosta desta", "poupado de uma tarefa de que você não gosta", "é a sua vez",
 }
 
