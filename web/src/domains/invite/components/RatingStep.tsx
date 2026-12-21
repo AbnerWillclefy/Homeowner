@@ -68,7 +68,7 @@ export function RatingStep({ onClose }: Props) {
             const setting = settingOf(chore.id);
             return (
               <Card key={chore.id} variant="compact" className="gap-2" role="group" aria-labelledby={`rating-name-${chore.id}`}>
-                {/* The control drops below a name left with under 9rem: a 320px screen, or the largest text size. */}
+                {/* The control drops below when the icon and name are left with under 9rem (6rem for the name): a 320px screen, or the largest text size. */}
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <span className="flex min-w-0 flex-1 basis-36 items-center gap-4">
                     <ChoreIcon size="md" category={choreCategory(chore.category)} />
