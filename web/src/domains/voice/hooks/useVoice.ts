@@ -26,10 +26,10 @@ const TICK_MS = 250;
 const MAX_TRANSCRIPT = 500;
 
 /**
- * `unavailable` is voice off (503). `failed` is the AI failing or timing out, retried with the same words. `error` is
- * anything else worth a retry. `device` and `permission` come from the browser.
+ * `unavailable` is voice off (503). `failed` is the AI failing or timing out, and `offline` no connection; both resend
+ * the same words. `error` is anything else worth a retry. `device` and `permission` come from the browser.
  */
-export type VoiceMessage = "nothing" | "split" | "unavailable" | "error" | "failed" | "limit" | "device" | "permission";
+export type VoiceMessage = "nothing" | "split" | "unavailable" | "error" | "failed" | "limit" | "device" | "permission" | "offline";
 
 export type VoiceState =
   | { kind: "idle" }
@@ -50,7 +50,7 @@ const FAILED = {
   unavailable: "unavailable",
   failed: "failed",
   invalid: "error",
-  offline: "error",
+  offline: "offline",
   error: "error",
   "not-signed-in": "error",
 } as const satisfies Record<Exclude<InterpretResult["kind"], "ok">, VoiceMessage>;
@@ -137,7 +137,7 @@ export function useVoice() {
   async function interpretSpeech(listened: ReturnType<typeof listenOnce>, signal: AbortSignal, history: Conversation) {
     const speech = await listened;
     if (signal.aborted) return;
-    if (speech.kind === "error") return setState({ kind: "message", message: speechError(speech.code) });
+    if (speech.kind === "error") return setState({ kind: "message", message: speechError(speech.code, navigator.onLine) });
     const text = speech.kind === "transcript" ? speech.text.trim() : "";
     // Nothing heard or too long: no call, so no voice call is spent.
     if (!text || [...text].length > MAX_TRANSCRIPT) return setState({ kind: "message", message: "nothing" });
