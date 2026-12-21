@@ -1070,7 +1070,7 @@ export const ptBR: Messages = {
   "onboarding.reminders.intro":
     "Um aviso neste aparelho quando o plano do dia ficar pronto. Os lembretes são opcionais.",
   "onboarding.reminders.needsInstall":
-    "Abra o Homeowner pelo ícone na Tela de Início para ativar os lembretes, ou pule esta etapa.",
+    "Abra o Homeowner pelo ícone na Tela de Início para ativar os lembretes.",
   "onboarding.reminders.unsupported":
     "Este navegador não consegue mostrar lembretes.",
   "onboarding.reminders.continue": "Continuar",
