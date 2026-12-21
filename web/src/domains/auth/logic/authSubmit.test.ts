@@ -11,11 +11,16 @@ function watch() {
 }
 
 describe("sign in submit", () => {
-  function setup(result: SignInResult) {
+  function setup(result: SignInResult, resendResult: CognitoResult = { kind: "ok" }) {
+    const calls: string[] = [];
     const logIn = vi.fn(() => Promise.resolve(result));
-    const onNeedsConfirm = vi.fn();
+    const resend = vi.fn((email: string) => {
+      calls.push(`resend:${email}`);
+      return Promise.resolve(resendResult);
+    });
+    const onNeedsConfirm = vi.fn((email: string) => calls.push(`confirm:${email}`));
     const w = watch();
-    return { logIn, onNeedsConfirm, w, submit: createSignInSubmitter({ logIn, onNeedsConfirm, ...w }) };
+    return { logIn, resend, onNeedsConfirm, calls, w, submit: createSignInSubmitter({ logIn, resend, onNeedsConfirm, ...w }) };
   }
 
   it("sends one request for a double click or double Enter in the same tick", async () => {
@@ -33,11 +38,33 @@ describe("sign in submit", () => {
     expect(logIn).toHaveBeenCalledTimes(2);
   });
 
-  it("sends an unconfirmed email to the code screen without showing a failure", async () => {
-    const { onNeedsConfirm, w, submit } = setup({ kind: "not-confirmed" });
+  it("sends a new code, then the unconfirmed email to the code screen, without showing a failure", async () => {
+    const { resend, calls, w, submit } = setup({ kind: "not-confirmed" });
     await submit("a@b.c", "pw");
-    expect(onNeedsConfirm).toHaveBeenCalledWith("a@b.c");
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(["resend:a@b.c", "confirm:a@b.c"]);
     expect(w.problems).toEqual([null]);
+  });
+
+  it("stays on sign-in with the failure when the new code could not be sent", async () => {
+    const { onNeedsConfirm, w, submit } = setup({ kind: "not-confirmed" }, { kind: "rate-limited" });
+    await submit("a@b.c", "pw");
+    expect(onNeedsConfirm).not.toHaveBeenCalled();
+    expect(w.problems.at(-1)).toEqual({ kind: "rate-limited" });
+    expect(w.busy).toEqual([true, false]);
+  });
+
+  it("sends one request and one new code for a double submit of an unconfirmed email", async () => {
+    const { logIn, resend, submit } = setup({ kind: "not-confirmed" });
+    await Promise.all([submit("a@b.c", "pw"), submit("a@b.c", "pw")]);
+    expect(logIn).toHaveBeenCalledTimes(1);
+    expect(resend).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<SignInResult>([{ kind: "ok", tokens }, { kind: "not-authorized" }])("never sends a code for $kind", async (result) => {
+    const { resend, submit } = setup(result);
+    await submit("a@b.c", "pw");
+    expect(resend).not.toHaveBeenCalled();
   });
 });
 

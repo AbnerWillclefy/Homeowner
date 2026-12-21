@@ -25,7 +25,7 @@ interface Props {
   resend(email: string): Promise<CognitoResult>;
   /** The "Começar" button of the account-created step: on to sign-in with this e-mail filled in. */
   onConfirmed(email: string): void;
-  /** The back button on the hero: the way to a different e-mail. */
+  /** The back button on the hero: the way back to the screen that opened this one (sign-up, or sign-in with the same e-mail). */
   onBack(): void;
 }
 
