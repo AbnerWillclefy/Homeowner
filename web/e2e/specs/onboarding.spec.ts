@@ -1,6 +1,7 @@
 import { test, expect } from "../fixtures";
 import type { FakeApi } from "../mocks/api";
 import { json } from "../mocks/api";
+import { hold } from "../mocks/hold";
 import { homeHandlers } from "../mocks/handlers/home";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
 import { residentsHandlers } from "../mocks/handlers/residents";
@@ -279,4 +280,44 @@ test.describe("pt-BR", () => {
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(page.getByText("Este link não é um convite.", { exact: true })).toBeVisible();
   });
+});
+
+// The exit from the walk: "Entrar com outra conta" in the foot of every screen, under the step's own buttons.
+for (const l of [
+  { locale: "pt-BR", exit: "Entrar com outra conta", caption: "Conectado como e2e@example.test", email: /e-?mail/i },
+  { locale: "en-US", exit: "Use another account", caption: "Signed in as e2e@example.test", email: /^email$/i },
+] as const) {
+  test.describe(`the exit from the walk, ${l.locale}`, () => {
+    test.use({ locale: l.locale });
+
+    test("signs out to the sign-in screen and the session is gone", async ({ page, baseURL }) => {
+      await expect(page).toHaveURL(/\/welcome\/home$/);
+      await expect(page.getByText(l.caption, { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: l.exit, exact: true }).click();
+      await expect(page).toHaveURL(/\/signin$/);
+      await expect(page.getByLabel(l.email)).toHaveValue("");
+      await page.goto(new URL("/welcome/home", baseURL!).toString());
+      await expect(page).toHaveURL(/\/signin$/);
+    });
+  });
+}
+
+test.describe("the exit from the walk, past the Home step", () => {
+  test.use({ fakeState: { ...signedInResident(), onboardingStored: "home", joined: true } });
+
+  test("a joiner's Baseline has it too: it lives in the layout", async ({ page }) => {
+    await onboarding.expectOnStep(page, "How much can you usually handle?", 1, 4);
+    await page.getByRole("button", { name: "Use another account", exact: true }).click();
+    await expect(page).toHaveURL(/\/signin$/);
+  });
+});
+
+test("the exit is disabled while the Home is being saved", async ({ page }) => {
+  const saving = hold(page, /\/home$/);
+  await onboarding.homeName(page).fill(HOME.name);
+  await onboarding.next(page);
+  await expect(page.getByRole("button", { name: "Use another account", exact: true })).toBeDisabled();
+  saving.release();
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  await expect(page.getByRole("button", { name: "Use another account", exact: true })).toBeEnabled();
 });
