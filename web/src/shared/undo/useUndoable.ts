@@ -21,7 +21,7 @@ export interface UndoableChange {
   latestWins?: boolean;
   titleKey: MessageKey;
   titleParams?: Record<string, string | number>;
-  /** Said when either write fails. */
+  /** Said when either write fails, unless a `latestWins` change waits behind it and is sent next. */
   failedKey: MessageKey;
   /** True when the screen already shows why the send failed (a field error), so no Toast repeats it. Read after the send. */
   failedQuietly?: boolean;
