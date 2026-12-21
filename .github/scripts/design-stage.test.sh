@@ -52,6 +52,15 @@ case_ "Aprovado! approves" "$owned" design OPEN issue_comment "" maintainer $'  
 case_ "a multi-line comment with an aprovado line is a revision" "$owned" design OPEN issue_comment "" maintainer $'ok\naprovado' revise
 case_ "aprovado with a change is a revision" "$owned" design OPEN issue_comment "" maintainer "aprovado, mas troque o ícone" revise
 case_ "free text is a revision" "$owned" design OPEN issue_comment "" maintainer "ok" revise
+case_ "aprovado B approves" "$owned" design OPEN issue_comment "" maintainer "aprovado B" final
+case_ "aprovado D is a revision: there are at most 3 directions" "$owned" design OPEN issue_comment "" maintainer "aprovado D" revise
+case_ "aprovado B with a change is a revision" "$owned" design OPEN issue_comment "" maintainer "aprovado B, mas troque o ícone" revise
+
+# The approved direction, upper-cased; empty when the comment names none
+direction() { jq -n --arg b "$owned" '{body: $b, labels: [{name: "design"}], state: "OPEN"}' >"$tmp/issue.json"; EVENT=issue_comment COMMENT_AUTHOR=maintainer COMMENT_BODY="$1" "$here/design-stage.sh" 5 | grep '^direction='; }
+[[ "$(direction 'Aprovado c!')" == direction=C ]] && echo "ok   aprovado c! approves direction C" || { echo "FAIL direction C"; failures=$((failures + 1)); }
+[[ "$(direction 'aprovado')" == direction= ]] && echo "ok   a bare aprovado names no direction" || { echo "FAIL bare aprovado"; failures=$((failures + 1)); }
+[[ "$(direction 'aprovado B, mas troque')" == direction= ]] && echo "ok   a revision names no direction" || { echo "FAIL revision direction"; failures=$((failures + 1)); }
 
 # A blocker is open: only the automatic start waits, the maintainer's label does not
 BLOCKERS=1 case_ "a blocked refined ticket does not start" "$owned" ready-for-agent OPEN issues ready-for-agent "" "" none

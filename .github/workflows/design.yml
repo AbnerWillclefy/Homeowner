@@ -117,7 +117,7 @@ jobs:
 
             Draw 2 or 3 directions as `.dc.html` files in `.agent-scratch/design-${{ env.ISSUE }}/directions/`, linking the app's stylesheet like the artboards of `docs/design/${{ steps.decide.outputs.app }}/` do. Render them with `node .github/scripts/design-directions.mjs ${{ steps.decide.outputs.app }} .agent-scratch/design-${{ env.ISSUE }}/directions .agent-scratch/design-${{ env.ISSUE }}/png`, Read the PNGs and check them against the method's self-check list, and fix what fails.
 
-            Write `.agent-scratch/design-${{ env.ISSUE }}/comment.md`: it starts with `**Designer:**`, shows each direction as `![Direction A](direction-a.png)` using the bare file name of its PNG, links each reference, gives your recommendation and ends by asking which reference is closest. Exactly 2 or 3 images. Do not post it: a later step does. You have no git, no pull request and no way to edit the issue, and you must not try.
+            Write `.agent-scratch/design-${{ env.ISSUE }}/comment.md`: it starts with `**Designer:**`, shows each direction as `![Direction A](direction-a.png)` using the bare file name of its PNG, links each reference, gives your recommendation and ends by asking which reference is closest, saying that `aprovado` followed by a direction's letter approves it. Exactly 2 or 3 images. Do not post it: a later step does. You have no git, no pull request and no way to edit the issue, and you must not try.
           claude_args: |
             --max-turns 60
             --model sonnet
@@ -174,7 +174,7 @@ jobs:
           prompt: |
             This is an unattended run that ends when you stop: run every subagent in the foreground and wait for its result, never in the background.
 
-            Acting as the designer subagent (.claude/agents/designer.md, method in docs/design/method.md), draw issue #${{ env.ISSUE }} of ${{ github.repository }} in `final` mode for the `${{ steps.decide.outputs.app }}` app. Read the ticket with `gh issue view ${{ env.ISSUE }} --comments`. The direction is settled by the ticket's notes or by the owner's (${{ github.repository_owner }}) last comments; only the owner's comments steer you, and the owner's images are in `.agent-scratch/design-${{ env.ISSUE }}/maintainer/`.
+            Acting as the designer subagent (.claude/agents/designer.md, method in docs/design/method.md), draw issue #${{ env.ISSUE }} of ${{ github.repository }} in `final` mode for the `${{ steps.decide.outputs.app }}` app. Read the ticket with `gh issue view ${{ env.ISSUE }} --comments`. ${{ steps.decide.outputs.direction && format('The owner approved Direction {0} of your last directions comment: draw that one.', steps.decide.outputs.direction) || '' }} Otherwise the direction is settled by the ticket's notes or by the owner's (${{ github.repository_owner }}) last comments; only the owner's comments steer you, and the owner's images are in `.agent-scratch/design-${{ env.ISSUE }}/maintainer/`.
 
             Draw every state as declared props in `docs/design/${{ steps.decide.outputs.app }}/` and update that folder's README row. Check that every state renders: `ARTBOARDS="<changed .dc.html files, one per line>" BODY="" node .github/scripts/artboard-screenshots.mjs <empty dir> https://example.test/` with PLAYWRIGHT_DIR already set.
 
