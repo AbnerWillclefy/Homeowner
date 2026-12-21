@@ -46,8 +46,8 @@ createRoot(document.getElementById("root")!).render(
     <EnvironmentBadge environment={import.meta.env.VITE_ENVIRONMENT} />
     <ThemeProvider>
       <I18nProvider>
-        {/* Before the router: capturing the Invite strips its #invite= fragment, and the router reads the
-            location on its first render. */}
+        {/* Before the router: at launch, capturing the Invite strips its #invite= fragment, and the router reads
+            the location on its first render. */}
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <PendingInviteProvider>
