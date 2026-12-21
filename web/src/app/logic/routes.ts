@@ -110,6 +110,8 @@ export interface AuthRouteState {
   /** Where the person was headed before they were sent to sign in. */
   from?: string;
   email?: string;
+  /** The screen that opened the code screen, so its Back goes there. */
+  via?: "sign-in";
 }
 
 /** The state for the next auth screen: `patch`, with `from` always forwarded from `prev`. */

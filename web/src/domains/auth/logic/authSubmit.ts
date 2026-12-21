@@ -16,17 +16,23 @@ interface Common {
 
 interface SignInDeps extends Common {
   logIn(email: string, password: string): Promise<SignInResult>;
-  /** The email was never confirmed: go to the code screen. */
+  /** Asks for a new code; an email that was never confirmed has no valid one. */
+  resend(email: string): Promise<CognitoResult>;
+  /** The email was never confirmed and a new code was sent: go to the code screen. */
   onNeedsConfirm(email: string): void;
 }
 
-export function createSignInSubmitter({ logIn, onBusy, onProblem, onNeedsConfirm }: SignInDeps) {
+export function createSignInSubmitter({ logIn, resend, onBusy, onProblem, onNeedsConfirm }: SignInDeps) {
   return guardOnce(async (email: string, password: string) => {
     onProblem(null);
     const result = await logIn(email, password);
     // On success the app moves on to the signed-in view, so there is nothing to show here.
-    if (result.kind === "not-confirmed") onNeedsConfirm(email);
-    else if (result.kind !== "ok") onProblem(result);
+    if (result.kind === "not-confirmed") {
+      // Waits for the send, so the code screen never says a code was sent when none was.
+      const sent = await resend(email);
+      if (sent.kind === "ok") onNeedsConfirm(email);
+      else onProblem(sent);
+    } else if (result.kind !== "ok") onProblem(result);
   }, onBusy);
 }
 
