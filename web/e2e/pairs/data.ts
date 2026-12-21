@@ -253,5 +253,9 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     if (!stored) state.home = null;
     state.onboardingStored = stored ?? null;
   }
+  // NoHome.dc.html: a Resident with onboarding done and no Home, or one who leaves a Home (named as the artboard's line, or unnamed).
+  if (data === "no-home") state.home = null;
+  if (data === "left-home") state.home = { ...state.home!, name: "Apartamento 42, Rua das Flores" };
+  if (data === "left-home-unnamed") state.home = { ...state.home!, name: "" };
   return state;
 }

@@ -47,6 +47,17 @@ async function join(page: Page): Promise<void> {
   await page.getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
 }
 
+/** The create fields as NoHome.dc.html fills them: the name typed. */
+const fillName = (page: Page) => page.getByRole("textbox", { name: ptBR["home.name.label"] }).fill("Nosso lar");
+
+/** Sair deste lar, confirmed: the no-Home screen with its line, as the artboard's create view is filled. */
+async function leftHome(page: Page): Promise<void> {
+  await button(page, new RegExp(`^${ptBR["home.leave.open"]}`)).click();
+  await dialog(page).getByRole("button", { name: ptBR["home.leave.confirm"], exact: true }).click();
+  await page.getByRole("heading", { name: ptBR["noHome.heading"] }).waitFor();
+  await fillName(page);
+}
+
 /** A row of Me: the button named by its title (a second line can follow), which opens its Sheet. */
 const row = (title: string) => async (page: Page) => {
   await page.getByRole("button", { name: new RegExp(`^${title}\\b`) }).click();
@@ -401,6 +412,25 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await button(page, new RegExp(`^${ptBR["home.leave.open"]}`)).click();
     await opened(page);
   },
+  left: leftHome,
+  "left-join": async (page) => {
+    await leftHome(page);
+    await page.getByRole("radio", { name: new RegExp(`^${ptBR["onboarding.home.join"]}`) }).check({ force: true });
+  },
+  // The create never answers, so Continue stays on "Criando…".
+  "left-busy": async (page) => {
+    await page.route(/\/home$/, (route) => (route.request().method() === "POST" ? undefined : route.fallback()));
+    await leftHome(page);
+    await button(page, ptBR["onboarding.next"]).click();
+    await button(page, ptBR["noHome.creating"]).waitFor();
+  },
+  "left-error": async (page) => {
+    await page.route(/\/home$/, (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "internal error" }) }) : route.fallback()));
+    await leftHome(page);
+    await button(page, ptBR["onboarding.next"]).click();
+    await button(page, ptBR["onboarding.retry"]).waitFor();
+  },
+  "no-home-filled": fillName,
   "me-baseline": row(ptBR["profile.baseline.heading"]),
   "me-preferences": row(ptBR["profile.preferences.heading"]),
   "me-restrictions": row(ptBR["profile.restrictions.heading"]),

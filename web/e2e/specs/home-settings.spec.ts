@@ -13,7 +13,7 @@ import { visit } from "../pages/launch";
 
 const LOCALES = [
   { locale: "pt-BR", settings: "Ajustes do lar", name: "Nome do lar", time: "Horário do plano", zone: "Fuso horário", save: "Salvar", undo: "Desfazer", at0645: "6:45", at0700: "7:00", saved: "Ajustes do lar salvos.", zoneError: "Esse fuso horário não foi reconhecido. Escolha um da lista.", leave: "Sair deste lar", cancel: "Cancelar", nothing: "nada mudou", title: "Casa nova" },
-  { locale: "en-US", settings: "Home settings", name: "Home name", time: "Allocation time", zone: "Timezone", save: "Save", undo: "Undo", at0645: "6:45 AM", at0700: "7:00 AM", saved: "Home settings saved.", zoneError: "That timezone is not recognised. Choose one from the list.", leave: "Leave this Home", cancel: "Cancel", nothing: "nothing changed", title: "New home" },
+  { locale: "en-US", settings: "Home settings", name: "Home name", time: "Allocation time", zone: "Time zone", save: "Save", undo: "Undo", at0645: "6:45 AM", at0700: "7:00 AM", saved: "Home settings saved.", zoneError: "That time zone is not recognised. Choose one from the list.", leave: "Leave this Home", cancel: "Cancel", nothing: "nothing changed", title: "New home" },
 ] as const;
 
 const puts = (requests: { method: string; path: string; body: unknown }[]) => requests.filter((r) => r.method === "PUT" && r.path === "/home").map((r) => r.body);

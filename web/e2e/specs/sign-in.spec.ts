@@ -5,7 +5,7 @@ import { launchApp } from "../pages/launch";
 import { confirm } from "../pages/confirm";
 import { signIn } from "../pages/signIn";
 
-// Where sign-in lands: with onboarding stored as done and no Home, the shell shows "Create your Home". Today and
+// Where sign-in lands: with onboarding stored as done and no Home, the shell shows "You have no Home". Today and
 // onboarding need handlers that belong to other tickets, and this one needs only the core handlers.
 test.describe("with onboarding done and no Home", () => {
   test.use({ fakeState: { onboardingStored: "done" } });
@@ -19,7 +19,7 @@ test.describe("with onboarding done and no Home", () => {
     await signIn.expectVisible(page);
     await signIn.signIn(page, email, GOOD_PASSWORD);
 
-    await expect(page.getByRole("heading", { name: "Create your Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You have no Home", level: 1 })).toBeVisible();
     await expect(page).not.toHaveURL(/\/signin/);
 
     const session = await storedSession(page);
