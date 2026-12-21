@@ -245,6 +245,19 @@ test.describe("a User who created the Home and reloads mid-walk", () => {
     await page.reload();
     await onboarding.expectOnStep(page, "What do you like taking care of?", 4, 5);
   });
+
+  test("a second tap while the first pick is being saved still counts", async ({ page, fakeApi }) => {
+    await expect(page).toHaveURL(/\/welcome\/preferences$/);
+    const saving = hold(page, /\/me\/preferences\/floors$/);
+    await onboarding.chip(page, "Floors", "neutral").click();
+    await onboarding.chip(page, "Floors", "like").click();
+    await expect(page.getByText("Like: Kitchen. Dislike: Floors.", { exact: true })).toBeVisible();
+
+    saving.release();
+    await expect.poll(() => fakeApi.state.profile.preferences.floors).toBe("dislike");
+    await expect(onboarding.chip(page, "Floors", "dislike")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  });
 });
 
 test.describe("a User who joins by Invite after the first answer was `home`", () => {
