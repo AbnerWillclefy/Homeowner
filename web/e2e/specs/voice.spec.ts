@@ -15,6 +15,7 @@ import { tabs } from "../pages/tabs";
 // only request that carries speech is the JSON transcript to /home/voice/interpret; and the Sheet is a conversation:
 // speaking again sends the earlier turns and the reply replaces the list, a person is picked before Apply is on, an
 // already recorded action is shown and never sent, a partial answer still needs Apply, and applying ends it all.
+// Closing it returns focus to the microphone, or to the page's title when the microphone is gone.
 // Offline says "No connection": heard words are kept and resent by Try again, off until the connection returns.
 
 const SPOKEN = "water the plants and sweep the porch";
@@ -229,6 +230,32 @@ test("Safari with Siri off says voice is unavailable and the mic is gone once th
   await expect(dialog.getByRole("button", { name: "Say it again" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(mic(page)).toHaveCount(0);
+  await expect(shell.title(page, "Today")).toBeFocused();
+});
+
+test("closing the Sheet puts focus back on the microphone, or on the page's title when the microphone is gone", async ({ page, baseURL, context }) => {
+  await silentRecognition(page);
+  await launchApp(page, baseURL!);
+  const dialog = page.getByRole("dialog", { name: "Voice command" });
+
+  await mic(page).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(mic(page)).toBeFocused();
+
+  await mic(page).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(mic(page)).toBeFocused();
+
+  await mic(page).click();
+  await expect(dialog).toBeVisible();
+  await context.setOffline(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(mic(page)).toHaveCount(0);
+  await expect(shell.title(page, "Today")).toBeFocused();
 });
 
 test("the Resident is asked which Task, and Apply stays off until one is picked", async ({ page, baseURL, fakeApi }) => {
