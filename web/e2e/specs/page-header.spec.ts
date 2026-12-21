@@ -138,7 +138,7 @@ test.describe("a long date", () => {
     test(`${width}px: Today's date is never cut`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 812 });
       await launchApp(page, baseURL!);
-      const date = page.getByText("Quarta-feira, 25 de setembro", { exact: true });
+      const date = page.getByText("Quarta, 25 de setembro", { exact: true });
       await expect(date).toBeVisible();
       await expect(shell.todayTools(page).getByRole("button")).toHaveCount(2);
       expect(await date.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
