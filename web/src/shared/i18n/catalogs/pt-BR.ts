@@ -1060,6 +1060,7 @@ export const ptBR: Messages = {
     "O seu login foi encerrado. Entre de novo para continuar.",
   "onboarding.retry": "Tentar de novo",
   "onboarding.next": "Continuar",
+  "onboarding.otherAccount": "Entrar com outra conta",
   "onboarding.back": "Voltar",
   "onboarding.advance.offline":
     "Não foi possível falar com o serviço, então você continua nesta etapa. Verifique a sua conexão e tente de novo.",

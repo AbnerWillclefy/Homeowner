@@ -1053,6 +1053,7 @@ export const enUS = {
     "Your sign-in has ended. Sign in again to continue.",
   "onboarding.retry": "Try again",
   "onboarding.next": "Continue",
+  "onboarding.otherAccount": "Use another account",
   "onboarding.back": "Back",
   "onboarding.advance.offline":
     "Could not reach the service, so you are still on this step. Check your connection and try again.",
