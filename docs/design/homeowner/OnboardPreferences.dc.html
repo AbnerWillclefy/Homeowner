@@ -25,11 +25,13 @@
 </sc-for>
 </div>
 <p class="hm-caption">{{summary}}</p>
-<div class="hm-foot"><a class="br-btn br-btn--primary br-btn--lg br-btn--block" href="OnboardReminders.dc.html">Continuar</a></div>
+<div class="hm-foot"><a class="br-btn br-btn--primary br-btn--lg br-btn--block" href="OnboardReminders.dc.html">Continuar</a>
+<div class="hm-stack" style="gap: 4px"><span class="hm-caption" style="text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Conectada como ana@exemplo.com</span><button class="br-btn br-btn--ghost br-btn--block" disabled="{{saving}}"><i class="ri ri-log-out" aria-hidden="true"></i>Entrar com outra conta</button></div>
+</div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"saving":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { v: { laundry: 'like', kitchen: 'like', bathroom: 'dislike' } }; }
 renderVals() {
@@ -39,7 +41,7 @@ const next = { neutral: 'like', like: 'dislike', dislike: 'neutral' };
 const likes = C.filter(([id]) => s.v[id] === 'like').map(([, n]) => n);
 const dislikes = C.filter(([id]) => s.v[id] === 'dislike').map(([, n]) => n);
 return {
-theme: this.props.theme ?? 'dark',
+theme: this.props.theme ?? 'dark', saving: this.props.saving === true || this.props.saving === 'true',
 cats: C.map(([id, name]) => { const cur = s.v[id] || 'neutral'; return { id, name, pressed: cur === 'neutral' ? 'false' : 'true', state: { neutral: 'neutro', like: 'gosto', dislike: 'não gosto' }[cur], hasMark: cur !== 'neutral', mark: cur === 'like' ? 'ri-like' : 'ri-dislike', style: cur === 'dislike' ? 'background: var(--surface-hover); border-color: var(--border-strong); border-style: dashed' : '', cycle: () => this.setState({ v: { ...s.v, [id]: next[cur] } }) }; }),
 summary: 'Gosto: ' + (likes.join(', ') || 'nada ainda') + '. Não gosto: ' + (dislikes.join(', ') || 'nada') + '.'
 };

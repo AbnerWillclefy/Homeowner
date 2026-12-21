@@ -72,11 +72,11 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Account created | after Confirm (new, #1080) | [SignUpDone](SignUpDone.dc.html) |
 | Forgot password, e-mail | `FORGOT_PASSWORD_PATH` (`/forgot-password`) | [ForgotPasswordEmail](ForgotPasswordEmail.dc.html) |
 | Forgot password, new password | `FORGOT_PASSWORD_PATH`, second step | [ForgotPassword](ForgotPassword.dc.html) |
-| Onboarding 1, Home | `stepPath("home")` | [OnboardHome](OnboardHome.dc.html) |
-| Onboarding 2, Baseline | `stepPath("baseline")` | [OnboardBaseline](OnboardBaseline.dc.html) |
-| Onboarding 3, Restrictions | `stepPath("restrictions")` | [OnboardRestrictions](OnboardRestrictions.dc.html) |
-| Onboarding 4, Preferences | `stepPath("preferences")` | [OnboardPreferences](OnboardPreferences.dc.html) |
-| Onboarding 5, Reminders | `stepPath("finish")` | [OnboardReminders](OnboardReminders.dc.html) |
+| Onboarding 1, Home | `stepPath("home")` | [OnboardHome](OnboardHome.dc.html) (prop `saving` disables the exit, #1272) |
+| Onboarding 2, Baseline | `stepPath("baseline")` | [OnboardBaseline](OnboardBaseline.dc.html) (prop `saving` disables the exit, #1272) |
+| Onboarding 3, Restrictions | `stepPath("restrictions")` | [OnboardRestrictions](OnboardRestrictions.dc.html) (prop `saving` disables the exit, #1272) |
+| Onboarding 4, Preferences | `stepPath("preferences")` | [OnboardPreferences](OnboardPreferences.dc.html) (prop `saving` disables the exit, #1272) |
+| Onboarding 5, Reminders | `stepPath("finish")` | [OnboardReminders](OnboardReminders.dc.html) (prop `saving` disables the exit, #1272) |
 | Invite, signed out | invite link (join dialog) | [InviteSignedOut](InviteSignedOut.dc.html) |
 | Invite, signed in (#1141) | invite link (over Today) | [JoinInvite](JoinInvite.dc.html) (props `theme`, `view`: `ready`, `loading`, `offline`, `error`, `not-signed-in`, `dead-not-found`, `dead-used`, `dead-expired`, `ready-failed`, `joining`, `warning`, `warning-failed`, `warning-joining`) |
 | Invite, rate the chores | invite link, after joining | [InviteRating](InviteRating.dc.html) |
