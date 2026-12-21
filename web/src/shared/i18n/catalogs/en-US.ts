@@ -1064,7 +1064,7 @@ export const enUS = {
   "onboarding.reminders.intro":
     "A nudge on this device when the Day Plan is ready. Reminders are optional.",
   "onboarding.reminders.needsInstall":
-    "Open Homeowner from its Home Screen icon to turn on reminders, or skip this step.",
+    "Open Homeowner from its Home Screen icon to turn on reminders.",
   "onboarding.reminders.unsupported": "This browser cannot show reminders.",
   "onboarding.reminders.continue": "Continue",
   "onboarding.reminders.notNow": "Not now",
