@@ -1,6 +1,7 @@
 ---
 name: product-manager
 description: Product head of Homeowner. Use to turn a feature request into tickets, to answer what the product should do, or to check a change against product requirements. Owns the user stories and acceptance criteria.
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
