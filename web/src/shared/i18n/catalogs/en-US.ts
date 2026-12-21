@@ -802,6 +802,9 @@ export const enUS = {
 
   // Shared by the auth screens
   "auth.showPassword": "Show password",
+  "auth.empty.email": "Enter your email.",
+  "auth.empty.password": "Enter the password.",
+  "auth.empty.code": "Enter the code.",
 
   "auth.failure.alreadyRegistered":
     "That email is already signed up. Sign in instead, or confirm it if you never entered the code.",

@@ -56,6 +56,7 @@ describe("ForgotPassword", () => {
       render(
         forgot({ request }),
       );
+      container().querySelector<HTMLInputElement>('input[name="email"]')!.value = "ana@example.test";
       await act(async () =>
         container()
           .querySelector("form")!

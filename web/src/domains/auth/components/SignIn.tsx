@@ -6,6 +6,7 @@ import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import type { CognitoFailure, CognitoResult, SignInResult } from "../api/cognito";
+import { useFieldCheck } from "../hooks/useFieldCheck";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createSignInSubmitter } from "../logic/authSubmit";
 import { EntryFoot } from "./EntryFoot";
@@ -41,6 +42,7 @@ export function SignIn({
   const [busy, setBusy] = useState(false);
   // The failure, not its words, so a language switch re-words it.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  const fields = useFieldCheck();
 
   // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
   const stable = useStableHandlers({ logIn, resend, onNeedsConfirm });
@@ -56,6 +58,7 @@ export function SignIn({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(event.currentTarget)) return setProblem(null);
     const form = new FormData(event.currentTarget);
     void submitter(
       String(form.get("email") ?? "").trim(),
@@ -80,7 +83,7 @@ export function SignIn({
         </>
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-6">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-6">
         <div className="flex flex-col gap-4">
           <Input
             label={t("signIn.emailLabel")}
@@ -93,7 +96,7 @@ export function SignIn({
             defaultValue={initialEmail}
             required
             icon={Mail}
-            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+            error={fields.error("email") ?? fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
           <PasswordField
             label={t("signIn.passwordLabel")}
@@ -110,7 +113,7 @@ export function SignIn({
             name="password"
             autoComplete="current-password"
             required
-            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+            error={fields.error("password") ?? fieldMessage(t, problem, "password", config.passwordPolicy)}
           />
         </div>
         <div className="flex flex-col">

@@ -6,6 +6,7 @@ import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import type { CognitoFailure, CognitoResult } from "../api/cognito";
+import { useFieldCheck } from "../hooks/useFieldCheck";
 import { createSignUpSubmitter } from "../logic/authSubmit";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { evaluate } from "../../../../../shared/auth/passwordPolicy";
@@ -34,6 +35,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
   const [busy, setBusy] = useState(false);
   // State holds the failure and the rule change, never their words, so a language switch re-words them.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  const fields = useFieldCheck();
 
   const [password, setPassword] = useState("");
   const [change, setChange] = useState<RuleChange | null>(null);
@@ -65,6 +67,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(event.currentTarget)) return setProblem(null);
     const form = new FormData(event.currentTarget);
     void submitter(
       String(form.get("email") ?? "").trim(),
@@ -94,6 +97,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
       }
     >
       <form
+        noValidate
         onSubmit={submit}
         onChange={(event) =>
           setPassword(
@@ -119,7 +123,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
             spellCheck={false}
             required
             icon={Mail}
-            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+            error={fields.error("email") ?? fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
           <PasswordField
             label={t("signUp.passwordLabel")}
@@ -127,7 +131,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
             autoComplete="new-password"
             required
             aria-describedby="signup-password-rules"
-            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+            error={fields.error("password") ?? fieldMessage(t, problem, "password", config.passwordPolicy)}
           />
           <PasswordRules id="signup-password-rules" rules={rules} />
         </div>
