@@ -77,7 +77,7 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Onboarding 3, Restrictions | `stepPath("restrictions")` | [OnboardRestrictions](OnboardRestrictions.dc.html) (prop `saving` disables the exit, #1272) |
 | Onboarding 4, Preferences | `stepPath("preferences")` | [OnboardPreferences](OnboardPreferences.dc.html) (prop `saving` disables the exit, #1272) |
 | Onboarding 5, Reminders | `stepPath("finish")` | [OnboardReminders](OnboardReminders.dc.html) (prop `saving` disables the exit, #1272) |
-| No Home, signed in | the Home-dependent tabs (`/`, `/chores`, `/home`) while the Home is none (new, #1277, built by #1257) | [NoHome](NoHome.dc.html) (prop `view`: `left-named`, `left-unnamed`, `later`, `join`, `busy`, `error`). No tab bar: "Eu" in a top bar is the way to sign-out, appearance and language |
+| No Home, signed in | the Home-dependent tabs (`/`, `/chores`, `/home`) while the Home is none (new, #1277, built by #1257) | [NoHome](NoHome.dc.html) (prop `view`: `left-named`, `left-unnamed`, `later`, `join`, `busy`, `error`). No tab bar: "Eu" in a top bar is the way to sign-out, appearance and language; `busy` disables "Eu" while a create is in flight |
 | Invite, signed out | invite link (join dialog) | [InviteSignedOut](InviteSignedOut.dc.html) |
 | Invite, signed in (#1141) | invite link (over Today) | [JoinInvite](JoinInvite.dc.html) (props `theme`, `view`: `ready`, `loading`, `offline`, `error`, `not-signed-in`, `dead-not-found`, `dead-used`, `dead-expired`, `ready-failed`, `joining`, `warning`, `warning-failed`, `warning-joining`) |
 | Invite, rate the chores | invite link, after joining | [InviteRating](InviteRating.dc.html) |

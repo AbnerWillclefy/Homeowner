@@ -15,7 +15,7 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="hm-phone" data-theme="{{theme}}">
-<div class="hm-bar"><span class="hm-muted" style="font-weight: 500">Homeowner</span><button class="br-btn br-btn--ghost br-btn--lg"><i class="ri ri-me" aria-hidden="true"></i>Eu</button></div>
+<div class="hm-bar"><span class="hm-muted" style="font-weight: 500">Homeowner</span><button class="br-btn br-btn--ghost br-btn--lg" disabled="{{busy}}"><i class="ri ri-me" aria-hidden="true"></i>Eu</button></div>
 <div class="hm-auth" style="padding-top: 8px">
 <div class="hm-stack" style="gap: 8px"><h1 class="hm-lead">Você está sem lar</h1>
 <sc-if value="{{left}}" hint-placeholder-val="{{ true }}"><p class="hm-muted" role="status" style="display: flex; gap: 8px"><i class="ri ri-info" aria-hidden="true" style="flex: none; line-height: 20px"></i><span>{{leftLine}}</span></p></sc-if></div>
