@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryClient, renderWithQueryClient, type Rendered } from "../../../shared/query/testing";
 import { undoHarness } from "../../../shared/undo/testing";
 import { updateCached } from "../../../shared/query/cacheUpdate";
-import type { Profile, WriteResult } from "../api/api";
+import type { Preference, Profile, WriteResult } from "../api/api";
 import { categoriesKey, demandsKey, profileKey } from "../api/queries";
 import type { useProfile as UseProfile } from "../hooks/useProfile";
 import { withBaseline } from "./changes";
@@ -12,9 +12,11 @@ import { performChange } from "./performChange";
 
 const putBaseline = vi.fn<(body: Record<string, number | null>) => Promise<WriteResult>>();
 const setRestriction = vi.fn<(demand: string, restricted: boolean) => Promise<WriteResult>>();
+const putPreference = vi.fn<(category: string, preference: Preference) => Promise<WriteResult>>();
 vi.mock("../api/api", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   putBaseline: (body: Record<string, number | null>) => putBaseline(body),
+  putPreference: (category: string, preference: Preference) => putPreference(category, preference),
   setRestriction: (demand: string, restricted: boolean) => setRestriction(demand, restricted),
 }));
 const { useProfile } = await import("../hooks/useProfile");
@@ -161,5 +163,137 @@ describe("Desfazer on a profile change", () => {
     await act(async () => hook().setBaseline("monday", 8));
     expect(read().baseline.monday).toBe(3);
     expect(undo.toasts.at(-1)!.request).toMatchObject({ messageKey: "profile.saveFailed", tone: "error" });
+  });
+
+  /** Every PUT stays held until the test answers it, in the order sent. */
+  async function mountTaps() {
+    const answers: ((r: WriteResult) => void)[] = [];
+    putPreference.mockReset().mockImplementation(() => new Promise<WriteResult>((resolve) => answers.push(resolve)));
+    const mounted = mount();
+    await settle();
+    const tap = async (preference: Preference) => {
+      await act(async () => mounted.hook().setPreference("kitchen", preference));
+      await settle();
+    };
+    const answer = async (kind: "ok" | "error" = "ok") => {
+      await act(async () => answers.shift()!({ kind }));
+      await settle();
+    };
+    const sent = () => putPreference.mock.calls.map(([, preference]) => preference);
+    const shown = () => mounted.read().preferences.kitchen ?? "neutral";
+    const toasts = () => mounted.undo.toasts.map((t) => t.request.messageKey);
+    const desfazer = () => act(async () => mounted.undo.undo(mounted.undo.toasts.length - 1));
+    return { tap, answer, sent, shown, toasts, desfazer };
+  }
+
+  it("draws a tap made while the write is in flight and sends it after", async () => {
+    const { tap, answer, sent, shown } = await mountTaps();
+    await tap("like");
+    await tap("dislike");
+    expect(shown()).toBe("dislike");
+    expect(sent()).toEqual(["like"]);
+    await answer();
+    expect(sent()).toEqual(["like", "dislike"]);
+  });
+
+  it("never sends a value that a later tap replaced", async () => {
+    const { tap, answer, sent, shown } = await mountTaps();
+    await tap("like");
+    await tap("dislike");
+    await tap("neutral");
+    await answer();
+    await answer();
+    expect(sent()).toEqual(["like", "neutral"]);
+    expect(shown()).toBe("neutral");
+  });
+
+  it("shows one Toast for a run of taps, and Desfazer writes the value before the run", async () => {
+    const { tap, answer, sent, shown, toasts, desfazer } = await mountTaps();
+    await tap("like");
+    await tap("dislike");
+    await answer();
+    await answer();
+    expect(toasts()).toEqual(["profile.saved"]);
+    await desfazer();
+    await answer();
+    expect(sent()).toEqual(["like", "dislike", "neutral"]);
+    expect(shown()).toBe("neutral");
+  });
+
+  it("keeps the newer tap and says nothing when a replaced write fails", async () => {
+    const { tap, answer, shown, toasts } = await mountTaps();
+    await tap("like");
+    await tap("dislike");
+    await answer("error");
+    expect(shown()).toBe("dislike");
+    await answer();
+    expect(shown()).toBe("dislike");
+    expect(toasts()).toEqual(["profile.saved"]);
+  });
+
+  it.each([
+    { first: "ok" as const, held: "like" },
+    { first: "error" as const, held: "neutral" },
+  ])("shows what the server holds when the last write fails after the first answered $first", async ({ first, held }) => {
+    const { tap, answer, shown, toasts } = await mountTaps();
+    await tap("like");
+    await tap("dislike");
+    await answer(first);
+    await answer("error");
+    expect(shown()).toBe(held);
+    expect(toasts()).toEqual(["profile.saveFailed"]);
+  });
+
+  it("goes back to the last accepted value, not to one that was replaced before it was sent", async () => {
+    const { tap, answer, shown } = await mountTaps();
+    await tap("like");
+    await tap("dislike");
+    await tap("neutral");
+    await answer();
+    await answer("error");
+    expect(shown()).toBe("like");
+  });
+
+  it.each([
+    { undo: "ok" as const, server: "neutral" },
+    { undo: "error" as const, server: "like" },
+  ])("sends a tap made while Desfazer is $undo after it, and a failure then goes back to the server's value", async ({ undo, server }) => {
+    const { tap, answer, sent, shown, toasts, desfazer } = await mountTaps();
+    await tap("like");
+    await answer();
+    await desfazer();
+    await tap("dislike");
+    await answer(undo);
+    expect(shown()).toBe("dislike");
+    expect(sent()).toEqual(["like", "neutral", "dislike"]);
+    await answer("error");
+    expect(shown()).toBe(server);
+    expect(toasts()).toEqual(["profile.saved", "profile.saveFailed"]);
+  });
+
+  it("Desfazer after a tap made during a saved Desfazer writes that same earlier value", async () => {
+    const { tap, answer, sent, shown, desfazer } = await mountTaps();
+    await tap("like");
+    await answer();
+    await desfazer();
+    await tap("dislike");
+    await answer();
+    await answer();
+    expect(shown()).toBe("dislike");
+    await desfazer();
+    await answer();
+    expect(sent()).toEqual(["like", "neutral", "dislike", "neutral"]);
+    expect(shown()).toBe("neutral");
+  });
+
+  it("still ignores a second change to the same day while its write is in flight", async () => {
+    putBaseline.mockReset().mockImplementation(() => new Promise<WriteResult>(() => undefined));
+    const { read, hook } = mount();
+    await settle();
+    await act(async () => hook().setBaseline("monday", 8));
+    await settle();
+    await act(async () => hook().setBaseline("monday", 4));
+    expect(putBaseline).toHaveBeenCalledTimes(1);
+    expect(read().baseline.monday).toBe(8);
   });
 });
