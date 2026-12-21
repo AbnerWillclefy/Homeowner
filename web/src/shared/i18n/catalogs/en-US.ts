@@ -787,8 +787,9 @@ export const enUS = {
   "forgot.newPasswordLabel": "New password",
   "forgot.weakPassword": "Use {rules}",
   "forgot.submit": "Save new password",
-  "forgot.startAgain": "Start again",
-  "forgot.failure.expiredCode": "That code has expired. Choose Start again to get a new one.",
+  "forgot.saving": "Saving…",
+  "forgot.banner.rateLimited": "Too many code requests. Wait a little, then try again.",
+  "forgot.banner.offline": "No connection. Try again when the internet is back.",
 
   // Signed in
   "signedIn.emailFallback": "your email",

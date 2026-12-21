@@ -794,8 +794,9 @@ export const ptBR: Messages = {
   "forgot.newPasswordLabel": "Nova senha",
   "forgot.weakPassword": "Use {rules}",
   "forgot.submit": "Salvar nova senha",
-  "forgot.startAgain": "Começar de novo",
-  "forgot.failure.expiredCode": "Esse código expirou. Toque em Começar de novo para receber outro.",
+  "forgot.saving": "Salvando…",
+  "forgot.banner.rateLimited": "Muitos pedidos de código. Espere um pouco e tente de novo.",
+  "forgot.banner.offline": "Sem conexão. Tente de novo quando a internet voltar.",
 
   // Conectado
   "signedIn.emailFallback": "seu e-mail",

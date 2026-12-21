@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Key, Mail } from "lucide-react";
-import { Button, EntryLayout, Input } from "@homeowner/bedrock";
+import { Key, Mail, WifiOff } from "lucide-react";
+import { Banner, Button, EntryLayout, Input } from "@homeowner/bedrock";
 import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
+import { useToast } from "../../../shared/ui/useToast";
 import type { CognitoFailure, CognitoResult } from "../api/cognito";
 import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 import { fieldMessage, formMessage } from "../logic/failureText";
-import { createStepSubmitter } from "../logic/authSubmit";
+import { createConfirmSubmitter, createStepSubmitter, type ConfirmAction } from "../logic/authSubmit";
 import { weakPasswordMessage } from "../logic/newPassword";
 import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { EntryFoot } from "./EntryFoot";
@@ -22,26 +23,34 @@ import { announcementText } from "../logic/ruleText";
 const FORM = "forgot";
 const STEPS = 2;
 const ANNOUNCE_DELAY_MS = 600;
+const noop = () => {};
 
-type Step = { step: "email" } | { step: "code"; email: string };
+/** Step 1 keeps the address of the code step it came back from, so the field is filled again. */
+type Step = { step: "email"; email?: string } | { step: "code"; email: string };
 
 interface Props {
+  /** Filled into step 1: the address typed on sign-in. */
+  initialEmail?: string;
   request(email: string): Promise<CognitoResult>;
   reset(email: string, code: string, password: string): Promise<CognitoResult>;
   /** The password was changed; go to sign-in with this email filled in. */
   onReset(email: string): void;
-  /** The back link, "Entrar". */
-  onBack(): void;
+  /** Leaving the screen, from step 1's back arrow or the "Entrar" link, with the email typed so far. */
+  onBack(email: string): void;
 }
 
 /**
  * Two steps in local state: ask for a code by email, then trade the code for a new password. A new password that
  * breaks the policy is answered on the field, from the policy itself, and no request is sent.
  */
-export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
+export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }: Props) {
   const { t } = useI18n();
   const [at, setAt] = useState<Step>({ step: "email" });
   const [busy, setBusy] = useState(false);
+  // Which button of step 2 runs, so only that one spins; the other is just disabled while any runs.
+  const [running, setRunning] = useState<ConfirmAction | null>(null);
+  const toast = useToast();
+  const emailForm = useRef<HTMLFormElement>(null);
   // The failure, not its words, so a language switch re-words it.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
   // Once a save was tried with a weak password the rule error shows, and follows the field as it is edited.
@@ -72,15 +81,19 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
       }),
     [stable],
   );
-  const change = useMemo(
+  // One guard for saving and for sending another code: either one in flight holds the other.
+  const code = useMemo(
     () =>
-      createStepSubmitter({
-        task: stable.reset,
-        onOk: (email: string) => stable.onReset(email),
-        onBusy: setBusy,
+      createConfirmSubmitter<[code: string, password: string]>({
+        confirm: stable.reset,
+        resend: stable.request,
+        onConfirmed: stable.onReset,
+        onBusy: noop, // `running` already says whether anything is in flight
+        onRunning: setRunning,
         onProblem: setProblem,
+        onResent: () => toast.show({ messageKey: "confirm.resent", tone: "success" }),
       }),
-    [stable],
+    [stable, toast],
   );
 
   function submitEmail(event: FormEvent<HTMLFormElement>) {
@@ -99,20 +112,30 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
     // Cognito would refuse it anyway: say why on the field now, and send nothing.
     if (weakPasswordMessage(t, config.passwordPolicy, newPassword) !== null)
       return;
-    void change(at.email, String(form.get("code") ?? "").trim(), newPassword);
+    void code.submit(at.email, String(form.get("code") ?? "").trim(), newPassword);
   }
 
-  function startAgain() {
+  /** Step 2's back arrow: step 1 again, with the email kept. */
+  function backToEmail(email: string) {
     setProblem(null);
     setPassword("");
     setTried(false);
-    setAt({ step: "email" });
+    setAt({ step: "email", email });
+  }
+
+  function leave() {
+    onBack(String(new FormData(emailForm.current!).get("email") ?? "").trim());
   }
 
   const illustration = (
     <EntryIllustration
       badge={Key}
-      back={{ label: t("auth.back"), onClick: onBack }}
+      // Back during a request would let its late result land on step 1.
+      back={{
+        label: t("auth.back"),
+        onClick: at.step === "code" ? () => backToEmail(at.email) : leave,
+        disabled: running !== null,
+      }}
     />
   );
 
@@ -129,12 +152,13 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
           <EntryFoot
             text={t("forgot.remembered")}
             action={t("signIn.submit")}
-            onClick={onBack}
+            onClick={leave}
           />
         }
       >
         <form
           key="email"
+          ref={emailForm}
           onSubmit={submitEmail}
           className="flex flex-col gap-6"
         >
@@ -146,6 +170,7 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
+            defaultValue={at.email ?? initialEmail}
             required
             icon={Mail}
             error={fieldMessage(t, problem, "email", config.passwordPolicy)}
@@ -166,11 +191,9 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
   const [before, after] = splitAtEmail(
     t("forgot.sent", { email: EMAIL_MARKER }),
   );
-  // No resend button here, so an expired code points at "Start again" instead.
-  const expired = problem?.kind === "expired-code";
-  const codeError = expired
-    ? t("forgot.failure.expiredCode")
-    : fieldMessage(t, problem, "code", config.passwordPolicy);
+  const codeError = fieldMessage(t, problem, "code", config.passwordPolicy);
+  // Rate limit and a lost connection are about the request, not a field: a banner above the buttons, as drawn.
+  const banner = problem?.kind === "rate-limited" || problem?.kind === "network" ? problem.kind : null;
   const passwordError =
     (tried ? weakPasswordMessage(t, config.passwordPolicy, password) : null) ??
     fieldMessage(t, problem, "password", config.passwordPolicy);
@@ -225,32 +248,46 @@ export function ForgotPassword({ request, reset, onReset, onBack }: Props) {
             rules={evaluate(config.passwordPolicy, password)}
           />
         </div>
+        {banner === "rate-limited" && (
+          <Banner tone="danger">{t("forgot.banner.rateLimited")}</Banner>
+        )}
+        {banner === "network" && (
+          <Banner tone="warning" icon={WifiOff}>
+            {t("forgot.banner.offline")}
+          </Banner>
+        )}
         <div className="flex flex-col gap-2">
           <div className="flex flex-col">
             <div role="status" aria-atomic="true" className="sr-only">
               {announcementText(t, ruleNote)}
             </div>
-            <Button type="submit" size="lg" className="w-full" loading={busy}>
-              {t("forgot.submit")}
-            </Button>
-            <FormError form={FORM}>
-              {formMessage(t, problem, config.passwordPolicy, [
-                "code",
-                "password",
-              ])}
-            </FormError>
-          </div>
-          {expired && (
             <Button
-              variant="ghost"
+              type="submit"
               size="lg"
               className="w-full"
-              onClick={startAgain}
-              disabled={busy}
+              disabled={running !== null}
+              loading={running === "submit"}
             >
-              {t("forgot.startAgain")}
+              {running === "submit" ? t("forgot.saving") : t("forgot.submit")}
             </Button>
-          )}
+            <FormError form={FORM}>
+              {banner === null &&
+                formMessage(t, problem, config.passwordPolicy, [
+                  "code",
+                  "password",
+                ])}
+            </FormError>
+          </div>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="w-full"
+            onClick={() => void code.resend(at.email)}
+            disabled={running !== null}
+            loading={running === "resend"}
+          >
+            {t("confirm.resend")}
+          </Button>
         </div>
       </form>
     </EntryLayout>
