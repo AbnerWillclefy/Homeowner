@@ -2,8 +2,8 @@
 # Decides what the designer stage does on an issue event. Usage: design-stage.sh <issue>
 # (needs GH_TOKEN and GITHUB_REPOSITORY; tested in design-stage.test.sh). The event comes from the environment:
 #   EVENT=issues|issue_comment  LABEL=<added label>  COMMENT_AUTHOR=<login>  COMMENT_BODY=<text>  OWNER=<maintainer login>
-# Prints mode=directions|revise|final|none and app=homeowner|revenue. The workflow's `if:` is only the cheap filter: the
-# rules are repeated here so they are tested. Rules are explained in docs/agents/design.md.
+# Prints mode=directions|revise|final|none, direction=A|B|C or empty (the one `aprovado <letter>` approved) and
+# app=homeowner|revenue. The workflow's `if:` is only the cheap filter: the rules are repeated here so they are tested. Rules are explained in docs/agents/design.md.
 set -euo pipefail
 
 issue="$1"
@@ -18,6 +18,7 @@ has_label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$view" >/dev/
 settled() { grep -qiE '^\*\*Direction:\*\*[[:space:]]*settled' <<<"$body" && echo final || echo directions; }
 
 mode=none
+direction=
 if [[ "$(jq -r .state <<<"$view")" == OPEN ]] && ! has_label ready-for-human; then
   case "$EVENT:${LABEL:-}" in
     issues:ready-for-agent)
@@ -31,7 +32,10 @@ if [[ "$(jq -r .state <<<"$view")" == OPEN ]] && ! has_label ready-for-human; th
       if [[ "${COMMENT_AUTHOR:-}" == "$OWNER" ]] && has_label design && [[ "${COMMENT_BODY:-}" != *@claude* ]]; then
         reply=$(printf '%s' "${COMMENT_BODY:-}" | tr -d '\r' | sed -e :a -e '/./,$!d' | sed -e :b -e '/^[[:space:]]*$/{$d;N;bb}')
         shopt -s nocasematch
-        if [[ $reply =~ ^[[:space:]]*aprovado[.!]?[[:space:]]*$ ]]; then mode=final; else mode=revise; fi
+        if [[ $reply =~ ^[[:space:]]*aprovado([[:space:]]+([abc]))?[.!]?[[:space:]]*$ ]]; then
+          mode=final
+          direction=$(tr '[:lower:]' '[:upper:]' <<<"${BASH_REMATCH[2]}")
+        else mode=revise; fi
       fi ;;
   esac
 fi
@@ -39,4 +43,5 @@ fi
 app=homeowner
 if grep -q 'docs/design/revenue/' <<<"$body" && ! grep -q 'docs/design/homeowner/' <<<"$body"; then app=revenue; fi
 echo "mode=$mode"
+echo "direction=$direction"
 echo "app=$app"
