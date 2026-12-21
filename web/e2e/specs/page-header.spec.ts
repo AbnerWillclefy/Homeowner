@@ -128,17 +128,17 @@ test.describe("320px, hero card", () => {
   });
 });
 
-// One of the longest dates there is; the header has little room beside the tier chip and the microphone.
+// The longest weekday in pt-BR with a long month; the header has little room beside the tier chip and the microphone.
 test.describe("a long date", () => {
   const state = signedInResident();
-  state.dayPlan!.date = "2030-09-25";
+  state.dayPlan!.date = "2030-09-22";
   test.use({ fakeState: state });
 
   for (const width of [390, 320]) {
     test(`${width}px: Today's date is never cut`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 812 });
       await launchApp(page, baseURL!);
-      const date = page.getByText("Quarta, 25 de setembro", { exact: true });
+      const date = page.getByText("Domingo, 22 de setembro", { exact: true });
       await expect(date).toBeVisible();
       await expect(shell.todayTools(page).getByRole("button")).toHaveCount(2);
       expect(await date.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
