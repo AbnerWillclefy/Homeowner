@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sem lar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<div class="hm-bar"><span class="hm-muted" style="font-weight: 500">Homeowner</span><button class="br-btn br-btn--ghost br-btn--lg" disabled="{{busy}}"><i class="ri ri-me" aria-hidden="true"></i>Eu</button></div>
+<div class="hm-auth" style="padding-top: 8px">
+<div class="hm-stack" style="gap: 8px"><h1 class="hm-lead">Você está sem lar</h1>
+<sc-if value="{{left}}" hint-placeholder-val="{{ true }}"><p class="hm-muted" role="status" style="display: flex; gap: 8px"><i class="ri ri-info" aria-hidden="true" style="flex: none; line-height: 20px"></i><span>{{leftLine}}</span></p></sc-if></div>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}"><div class="br-banner br-banner--danger" role="alert"><i class="ri ri-alert" aria-hidden="true" style="color: var(--danger)"></i><span class="br-banner__text">Não deu para criar o lar. Tente de novo.</span></div></sc-if>
+<div class="br-choices" role="radiogroup" aria-label="Como começar">
+<button class="br-choice" role="radio" aria-checked="{{createOn}}" disabled="{{busy}}"><span class="hm-icotile hm-icotile--brand"><i class="ri ri-home" aria-hidden="true"></i></span><span class="br-choice__body">Criar um lar<span class="br-choice__hint">Você convida os outros depois</span></span><i class="ri ri-lg {{createMark}} br-choice__mark" aria-hidden="true"></i></button>
+<button class="br-choice" role="radio" aria-checked="{{joinOn}}" disabled="{{busy}}"><span class="hm-icotile"><i class="ri ri-user-plus" aria-hidden="true"></i></span><span class="br-choice__body">Tenho um convite<span class="br-choice__hint">Alguém do seu lar mandou um link</span></span><i class="ri ri-lg {{joinMark}} br-choice__mark" aria-hidden="true"></i></button>
+</div>
+<sc-if value="{{create}}" hint-placeholder-val="{{ true }}">
+<div class="hm-stack-16">
+<label class="hm-field"><span class="hm-label">Nome do lar</span><input class="hm-input" value="Nosso lar" disabled="{{busy}}"></label>
+<div class="hm-field"><span class="hm-label" id="tm">Horário do plano</span>
+<button class="br-input br-select" style="height: 48px; font-size: 16px" aria-labelledby="tm" aria-haspopup="listbox" aria-expanded="false" disabled="{{busy}}"><span class="hm-row"><i class="ri ri-clock" aria-hidden="true"></i>07:00</span><i class="ri ri-chevron-down" aria-hidden="true"></i></button>
+<span class="hm-caption">Todo dia a essa hora, no fuso de São Paulo, o plano do dia fica pronto. A cada 15 minutos.</span></div>
+</div>
+</sc-if>
+<sc-if value="{{join}}" hint-placeholder-val="{{ false }}">
+<label class="hm-field"><span class="hm-label">Link do convite</span><input class="hm-input" placeholder="Cole o link aqui"><span class="hm-caption">O link vale por 7 dias e só para uma pessoa.</span></label>
+</sc-if>
+<div class="hm-foot"><button class="br-btn br-btn--primary br-btn--lg br-btn--block" aria-busy="{{busy}}" disabled="{{busy}}"><i class="ri ri-refresh br-spin" aria-hidden="true" style="{{spin}}"></i>{{label}}</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["left-named","left-unnamed","later","join","busy","error"],"default":"left-named"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const v = this.props.view ?? 'left-named';
+const j = v === 'join';
+const busy = v === 'busy';
+return {
+theme: this.props.theme ?? 'dark',
+left: v !== 'later',
+leftLine: v === 'left-unnamed' ? 'Você saiu do lar.' : 'Você saiu do lar Apartamento 42, Rua das Flores.',
+failed: v === 'error', busy: busy,
+create: !j, join: j,
+createOn: j ? 'false' : 'true', joinOn: j ? 'true' : 'false',
+createMark: j ? 'ri-circle' : 'ri-circle-check', joinMark: j ? 'ri-circle-check' : 'ri-circle',
+spin: busy ? '' : 'display: none',
+label: busy ? 'Criando…' : v === 'error' ? 'Tentar de novo' : 'Continuar'
+};
+}
+}
+</script>
+</body>
+</html>
