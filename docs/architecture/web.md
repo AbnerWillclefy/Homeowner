@@ -329,7 +329,7 @@ A join resets the Home's children rather than only marking them stale (the old H
 | `/chores` | Chores: list, add, edit | tab |
 | `/home` | Home: its name and plan time, Residents with the Invite, "Ajustes do lar", Chores and "Histórico" rows (the Histórico is a Sheet, see Residents), Leave | tab |
 | `/home/residents/:id` | A housemate's page: Avatar in its tier frame, name, when they joined, Tier, Tasks done in 7 days and their Completions by day over 30 days (see Residents) | none; the Home tab stays current |
-| `/me` | Me: the person's row (Avatar in its tier frame, name, email), Competição (the Ranking row and the Away card), the Baseline, Preferences and Restrictions rows, the "Resumos da semana" row, then Aparência e idioma, Reminders and the account row with sign out | tab |
+| `/me` | Me: the person's row (Avatar in its tier frame, name, email), Competição (the Ranking row and the Away card), the Baseline, Preferences and Restrictions rows, the "Resumos da semana" row, then Aparência e idioma, Reminders and the account row with sign out (onboarding has its own exit, see Onboarding) | tab |
 | `/me/edit` | Edit the display name and photo (see Me) | none; the Me tab stays highlighted |
 | `/me/insights` | The weekly insights, newest first, each opening a Sheet (see The weekly insight) | tab bar shown; the Me tab stays highlighted |
 | `/ranking` | The global Ranking: the caller's place, the top 50 and the way to the Nickname form, or the invitation to join (see Ranks) | tab bar shown; no tab current |
@@ -374,6 +374,8 @@ flowchart TD
 ## Onboarding
 
 A new User is walked through the Home, Baseline, Restrictions, Preferences and a last screen that installs and asks for reminders before they see the dashboard: five screens over the server's six stored steps (`install` and `reminders` share the last screen, `screens.ts`). A joiner (`joined` in `GET /me/onboarding`) never sees the Home screen. The walk is a set of full-screen routes, `/welcome/<step>`, with no bottom nav (see Navigation); the guard keeps the address on a step the User may be on.
+
+Every screen's foot, under the step's own buttons, holds a caption "Conectado como <email>" and the ghost button "Entrar com outra conta" (`onboarding.otherAccount`). `OnboardingLayout` renders it, so a joiner's four screens have it too. It calls `useAppAuth().signOut`, the same call as the Me account row: the session and the query cache are cleared and the guard sends the person to `/signin`, which the guard otherwise keeps out of reach mid-walk. It is disabled while a step saves and stays enabled offline, since signing out is local.
 
 Progress lives on the server (`users.onboarding_step`, see the backend docs), because on iOS the install step ends with the User leaving Safari for the Home Screen app, which has its own `localStorage`. `src/domains/onboarding/api/api.ts` has `getOnboarding` (`GET /me/onboarding`: the step to show, or `done`) and `putOnboardingStep` (`PUT /me/onboarding`: records a step as completed or skipped and returns the next step). It returns the usual result union (`ok`, `not-signed-in`, `offline`, `error`). `home` is never sent: `POST /home` (or joining by Invite) completes it on the server. The last screen reports `reminders`, which moves the server past `install` too.
 
