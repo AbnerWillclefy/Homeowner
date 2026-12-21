@@ -27,7 +27,7 @@ export function SignInPage() {
       resend={auth.resend}
       onNeedsConfirm={(email) => go(CONFIRM_PATH, { email, via: "sign-in" })}
       onNeedsSignUp={() => go(SIGN_UP_PATH)}
-      onForgotPassword={() => go(FORGOT_PASSWORD_PATH)}
+      onForgotPassword={(email) => go(FORGOT_PASSWORD_PATH, { email })}
     />
   );
 }
@@ -61,9 +61,10 @@ export function ConfirmPage() {
 export function ForgotPasswordPage() {
   const auth = useAppAuth();
   const toast = useToast();
-  const { go } = useAuthNav();
+  const { current, go } = useAuthNav();
   return (
     <ForgotPassword
+      initialEmail={current.email}
       request={auth.requestReset}
       reset={auth.confirmReset}
       onReset={(email) => {
@@ -71,7 +72,7 @@ export function ForgotPasswordPage() {
         toast.show({ messageKey: "signIn.passwordChangedNotice", tone: "success" });
         go(SIGN_IN_PATH, { email });
       }}
-      onBack={() => go(SIGN_IN_PATH)}
+      onBack={(email) => go(SIGN_IN_PATH, { email })}
     />
   );
 }

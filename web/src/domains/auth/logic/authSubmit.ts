@@ -74,8 +74,9 @@ export function createStepSubmitter<Args extends unknown[]>({ task, onOk, onBusy
 /** Which of the code screen's two buttons is running. */
 export type ConfirmAction = "submit" | "resend";
 
-interface ConfirmDeps extends Common {
-  confirm(email: string, code: string): Promise<CognitoResult>;
+interface ConfirmDeps<Rest extends unknown[]> extends Common {
+  /** Gets the email, then whatever the screen's submit passes: the code, and for a new password that too. */
+  confirm(email: string, ...rest: Rest): Promise<CognitoResult>;
   resend(email: string): Promise<CognitoResult>;
   /** A new code was sent. */
   onResent(): void;
@@ -84,8 +85,8 @@ interface ConfirmDeps extends Common {
   onRunning(action: ConfirmAction | null): void;
 }
 
-/** Confirming and resending share one guard: either one in flight holds the other. */
-export function createConfirmSubmitter({ confirm, resend, onBusy, onProblem, onResent, onConfirmed, onRunning }: ConfirmDeps) {
+/** Both code steps (sign-up's and forgot password's) use it: submitting and resending share one guard, so either one in flight holds the other. */
+export function createConfirmSubmitter<Rest extends unknown[] = [code: string]>({ confirm, resend, onBusy, onProblem, onResent, onConfirmed, onRunning }: ConfirmDeps<Rest>) {
   const run = guardOnce(async (action: ConfirmAction, go: () => Promise<void>) => {
     onRunning(action);
     try {
@@ -95,8 +96,8 @@ export function createConfirmSubmitter({ confirm, resend, onBusy, onProblem, onR
     }
   }, onBusy);
   return {
-    submit: (email: string, code: string) =>
-      run("submit", () => attempt(onProblem, () => confirm(email, code), () => onConfirmed(email))),
+    submit: (email: string, ...rest: Rest) =>
+      run("submit", () => attempt(onProblem, () => confirm(email, ...rest), () => onConfirmed(email))),
     resend: (email: string) => run("resend", () => attempt(onProblem, () => resend(email), onResent)),
   };
 }
