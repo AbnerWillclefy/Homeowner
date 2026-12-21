@@ -23,6 +23,9 @@ export type Data =
   | "insight-offline" // the same, with the network gone
   | "signed-out" // no session
   | "onboarding" // signed in, no Home yet
+  | "no-home" // onboarding done and the Resident has no Home (NoHome's `later` view)
+  | "left-home" // a Resident of "Apartamento 42, Rua das Flores" who is about to leave it
+  | "left-home-unnamed" // the same for a Home made before names
   | "invite" // signed in, with an Invite link to open
   | "rank-protected" // the tier is protected until a date (Main's `protected` chip, TierSheet's `protected` view)
   | "rank-start" // no points yet: Bronze
@@ -76,6 +79,11 @@ export const STATES = [
   "start-choice", // the start choice, after joining through an Invite
   "invite-rating", // the rating page, after joining through an Invite
   "leave", // the Leave Home confirm
+  "left", // Sair do lar confirmed: the no-Home screen with the create fields as the artboard fills them
+  "left-join", // the same with "Tenho um convite" chosen
+  "left-busy", // the same with Continue sent and not answered
+  "left-error", // the same with Continue sent and refused
+  "no-home-filled", // the no-Home screen of a later sign-in, with the name filled
   "invite-sheet", // the Sheet of the Invite row on Home
   "home-settings", // the Sheet of the Home settings row on Home
   "home-history", // the Histórico Sheet, from its row on Home
@@ -336,7 +344,17 @@ export const SCREENS: Record<string, Entry> = {
   OnboardReminders: onboard("finish", ["push"], "preferences", IPHONE_SAFARI),
   // The signed-out visitor with an Invite link is sent to /invite.
   InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
-  NoHome: none("Not built yet: #1257."),
+  NoHome: at("/home", ["home", "onboarding"], {
+    data: "left-home",
+    state: "left",
+    views: {
+      "left-unnamed": { data: "left-home-unnamed", state: "left" },
+      later: { data: "no-home", state: "no-home-filled" },
+      join: { data: "left-home", state: "left-join" },
+      busy: { data: "left-home", state: "left-busy" },
+      error: { data: "left-home", state: "left-error" },
+    },
+  }),
   JoinInvite: none("Not built yet: #1143."),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes

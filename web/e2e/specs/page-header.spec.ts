@@ -127,19 +127,3 @@ test.describe("320px, hero card", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });
-
-test.describe("with no Home", () => {
-  test.use({ fakeState: { onboardingStored: "done" } });
-
-  test("each step of Create your Home has the screen's one h1", async ({ page, baseURL }) => {
-    const h1 = page.getByRole("heading", { level: 1 });
-    await launchApp(page, baseURL!);
-    await expect(h1).toHaveCount(1);
-    await expect(h1).toHaveText(/lar/i);
-    await page.getByRole("button", { name: "Próximo: sobre o seu lar" }).click();
-    await expect(h1).toHaveText("Sobre o seu lar");
-    await page.getByRole("button", { name: "Pular e adicionar afazeres depois" }).click();
-    await expect(h1).toHaveText("Afazeres sugeridos");
-    await expect(h1).toHaveCount(1);
-  });
-});

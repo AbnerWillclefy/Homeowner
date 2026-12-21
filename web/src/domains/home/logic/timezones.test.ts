@@ -39,7 +39,7 @@ describe("defaultTimezone", () => {
 
 describe("cityOfZone", () => {
   it("is the last segment with spaces for underscores", () => {
-    expect(cityOfZone("America/Sao_Paulo")).toBe("Sao Paulo");
+    expect(cityOfZone("America/Sao_Paulo")).toBe("São Paulo");
     expect(cityOfZone("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
     expect(cityOfZone("UTC")).toBe("UTC");
   });

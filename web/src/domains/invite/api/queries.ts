@@ -39,7 +39,6 @@ export class CreateInviteFailure extends Error {
  * (ADR 0013). The Residents count is in the key too: someone using the link changes it, and an Invite is single-use, so
  * the used one must not be shown again.
  */
-/** @internal used only by tests or e2e/ */
 export const homeInviteKey = (homeId: string, residents: number | null) => ["home", homeId, "invite", residents] as const;
 
 /** An Invite is valid 7 days (`invites.Validity`); the cache keeps it that long, so reopening the Sheet never makes another. */

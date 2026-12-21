@@ -173,6 +173,12 @@ for (const l of LOCALES) {
     test.describe("without a Home", () => {
       test.use({ fakeState: { ...resident("Abner Lima"), home: null } });
 
+      // The no-Home screen has no tab bar: its top bar's "Eu" is the way to Me.
+      async function openMe(page: Page, baseURL: string | undefined) {
+        await launchApp(page, baseURL!);
+        await page.getByRole("button", { name: l.me, exact: true }).click();
+      }
+
       test("shows the name as the h1", async ({ page, baseURL }) => {
         await openMe(page, baseURL);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abner Lima");

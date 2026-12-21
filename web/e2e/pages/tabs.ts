@@ -36,7 +36,7 @@ export const tabs = {
     invite: (page: Page) => page.getByRole("button", { name: /^Invite a Resident/ }),
     leave: (page: Page) => page.getByRole("button", { name: /^Leave this Home/ }),
     /** The settings Sheet's two controls. */
-    timezone: (page: Page) => page.getByRole("combobox", { name: "Timezone", exact: true }),
+    timezone: (page: Page) => page.getByRole("combobox", { name: "Time zone", exact: true }),
     allocationTime: (page: Page) => page.getByRole("combobox", { name: "Allocation time", exact: true }),
   },
   me: {

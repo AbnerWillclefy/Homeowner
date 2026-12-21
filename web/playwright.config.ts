@@ -19,7 +19,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     colorScheme: "light",
     reducedMotion: "reduce",
-    // A canonical zone: the Create Home form defaults to the browser zone only if Intl lists it.
+    // A canonical zone: the Home form defaults to the browser zone only if Intl lists it.
     timezoneId: "America/Sao_Paulo",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

@@ -1,6 +1,6 @@
 import type { ChoreWire } from "../../../src/domains/chores/api/api";
 import type { Home, HomeSettings } from "../../../src/domains/home/api/api";
-import { json, signedIn, type FakeApi, type FakeState } from "../api";
+import { empty, json, signedIn, type FakeApi, type FakeState } from "../api";
 import { FAKE_NOW } from "./today";
 
 // Mirrors maxNewHomeChores in backend/internal/homes/handler.go: more Chores than this is `chores: too_many`.
@@ -166,6 +166,17 @@ export function homeHandlers(api: FakeApi): void {
       // Like the API, an omitted name clears it.
       state.home = { ...state.home, name: typeof name === "string" ? name.trim() : "", timezone, allocationTime };
       return json(200, state.home);
+    }),
+  );
+
+  // The caller leaves: they are out of the Home, which goes too when nobody else is left (`LeaveTx`). Their onboarding stays done.
+  api.on(
+    "DELETE /home/residents/me",
+    signedIn((_, state) => {
+      if (state.home === null) return json(404, { error: "no home" });
+      state.home = null;
+      state.residents = undefined;
+      return empty(204);
     }),
   );
 

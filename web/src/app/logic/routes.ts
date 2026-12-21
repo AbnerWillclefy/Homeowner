@@ -42,6 +42,12 @@ const NO_BAR_PATHS = [ME_EDIT_PATH, CHORES_CATALOG_PATH, RANKING_PATH, NICKNAME_
 
 export const hasTabBar = (path: string): boolean => !(NO_BAR_PATHS as readonly string[]).includes(normalizePath(path));
 
+/** The screens behind `HomeGate`: with no Home they show the no-Home screen, which draws its own top bar and no tab bar. */
+export const isHomeGated = (path: string): boolean => {
+  const p = normalizePath(path);
+  return p === TODAY_PATH || p === CHORES_PATH || p === HOME_PATH || residentIdFromPath(p) !== null;
+};
+
 /** The full-screen signed-out screens. */
 /** @internal used only by tests or e2e/ */
 export const AUTH_PATHS = [SIGN_IN_PATH, SIGN_UP_PATH, CONFIRM_PATH, FORGOT_PASSWORD_PATH, INVITE_PATH] as const;

@@ -1,6 +1,5 @@
 import type { Proposal } from "../api/api";
 import type { Chore, ChoreInput, ChoreWire } from "../../chores/api/api";
-import type { FieldCodes } from "../../home/api/api";
 import type { Translate } from "../../../shared/i18n";
 import { formFromChore, toChoreInput, type ChoreFormState } from "../../chores/logic/form";
 import { catalogName } from "./name";
@@ -71,35 +70,4 @@ export function previewOf(item: ReviewItem): ChoreInput {
 /** The Chores to send with the new Home, in list order. */
 export function toWire(items: readonly ReviewItem[]): ChoreWire[] {
   return items.map((item) => toChoreInput(item.form));
-}
-
-export interface SplitErrors {
-  /** The Home's own fields (timezone, Allocation time). */
-  settings: FieldCodes;
-  /** Each item's field errors, keyed by `ReviewItem.key`. */
-  byItem: Record<number, FieldCodes>;
-  /** More Chores than one request can carry. */
-  tooMany: boolean;
-}
-
-const INDEXED = /^chores\.(\d+)\.(.+)$/;
-
-/**
- * Sorts the API's field errors for a create. A key like `chores.2.baseEffort` is about the third Chore sent,
- * which is the item at that position in the list that was sent, so the position maps back to the item.
- */
-export function splitSaveErrors(fields: FieldCodes, items: readonly ReviewItem[]): SplitErrors {
-  const result: SplitErrors = { settings: {}, byItem: {}, tooMany: false };
-  for (const [key, code] of Object.entries(fields)) {
-    const match = INDEXED.exec(key);
-    if (match) {
-      const item = items[Number(match[1])];
-      if (item) result.byItem[item.key] = { ...result.byItem[item.key], [match[2]!]: code };
-    } else if (key === "chores") {
-      result.tooMany = true;
-    } else {
-      result.settings[key] = code;
-    }
-  }
-  return result;
 }
