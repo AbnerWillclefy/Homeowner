@@ -65,6 +65,7 @@ export function HomeDay() {
       headingRef={heading}
       title={t("nav.today")}
       subtitle={state.kind === "ready" ? formatDayTitle(state.plan.date, locale) : undefined}
+      wrapSubtitle
       tools={<TodayTools />}
     />
   );

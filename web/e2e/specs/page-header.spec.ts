@@ -8,7 +8,7 @@ import { shell, TABS } from "../pages/shell";
 // What this covers: the page header that replaced the top bar. Every tab opens with its one h1 (Bedrock's PageHeader; on Me, the person's name)
 // (the logo is gone) and the place focus lands on when the tab opens; Today's header also holds the tier chip and the
 // voice microphone, which no other tab has (the Energy is on the hero card below it), and at 320px in pt-BR neither
-// leaves the screen. In pt-BR.
+// leaves the screen, and Today's date wraps instead of being cut. In pt-BR.
 
 const TITLES: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Seu lar", Me: "resident" };
 const LABELS: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Lar", Me: "Eu" };
@@ -126,4 +126,22 @@ test.describe("320px, hero card", () => {
     expect(box.x + box.width).toBeLessThanOrEqual(320);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+});
+
+// One of the longest dates there is; the header has little room beside the tier chip and the microphone.
+test.describe("a long date", () => {
+  const state = signedInResident();
+  state.dayPlan!.date = "2030-09-25";
+  test.use({ fakeState: state });
+
+  for (const width of [390, 320]) {
+    test(`${width}px: Today's date is never cut`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width, height: 812 });
+      await launchApp(page, baseURL!);
+      const date = page.getByText("Quarta-feira, 25 de setembro", { exact: true });
+      await expect(date).toBeVisible();
+      await expect(shell.todayTools(page).getByRole("button")).toHaveCount(2);
+      expect(await date.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+  }
 });
