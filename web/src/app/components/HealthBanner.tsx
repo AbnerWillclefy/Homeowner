@@ -3,7 +3,7 @@ import { Button } from "../../shared/ui/Button";
 import { bannerFor } from "../logic/bannerFor";
 import { useHealthStatus } from "./HealthProvider";
 
-/** A slim banner with Retry, shown only when the API is unavailable or unreachable. It reads the one shared check. */
+/** A slim banner with Retry, shown only when the API is unavailable or unreachable. It reads the one shared check, which also re-runs when the browser comes back online. The Guard's retry screen leaves it out (`PageFrame banner={false}`). */
 export function HealthBanner() {
   const { t } = useI18n();
   const { state, retry } = useHealthStatus();

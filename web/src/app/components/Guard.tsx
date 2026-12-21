@@ -4,6 +4,7 @@ import { useInvite } from "../../domains/invite/components/PendingInviteProvider
 import type { OnboardingProblem } from "../../domains/onboarding/logic/onboardingState";
 import { Button } from "../../shared/ui/Button";
 import { useAppAuth } from "./AuthProvider";
+import { useHealthStatus } from "./HealthProvider";
 import { PageFrame } from "./PageFrame";
 import { onboardingInput, resolveRoute } from "../logic/resolveRoute";
 import { safeWantedPath, type AuthRouteState } from "../logic/routes";
@@ -16,7 +17,7 @@ const PROBLEM_KEY: Record<OnboardingProblem, MessageKey> = {
 };
 
 /**
- * Decides where the person may be (see resolveRoute) and renders the route, a wait status, or "Try again".
+ * Decides where the person may be (see resolveRoute) and renders the route, a wait status, or "Try again" (one Retry that repeats the launch read and the health check, with no health banner above it).
  * The signed-in session is mounted here, once, so it is shared by every route below.
  */
 export function Guard() {
@@ -73,14 +74,18 @@ function Decide() {
 function Retry() {
   const { t } = useI18n();
   const { onboarding } = useSession();
+  const health = useHealthStatus();
   if (onboarding.state.kind !== "problem") return null;
   const { problem } = onboarding.state;
   return (
-    <PageFrame>
+    <PageFrame banner={false}>
       <section className="mt-8">
         <p role="alert" className="my-2">{t(PROBLEM_KEY[problem])}</p>
         {problem !== "not-signed-in" && (
-          <Button variant="secondary" onClick={onboarding.retry}>
+          <Button variant="secondary" onClick={() => {
+            onboarding.retry();
+            health.retry();
+          }}>
             {t("onboarding.retry")}
           </Button>
         )}
