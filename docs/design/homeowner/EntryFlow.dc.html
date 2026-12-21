@@ -88,7 +88,9 @@
 <ul id="fp-rules" class="en-rules"><sc-for list="{{rules}}" as="r" hint-placeholder-count="5"><li class="en-rule {{r.cls}}"><i class="ri {{r.icon}}" aria-hidden="true" style="width: 12px; height: 12px"></i>{{r.name}}</li></sc-for></ul></div>
 <div class="en-field"><label class="en-label" for="fp-pw2">Confirmar senha</label><span class="br-input {{pw2Cls}}"><i class="ri ri-lock" aria-hidden="true"></i><input id="fp-pw2" type="{{pwType}}" autocomplete="new-password" value="{{pw2}}" onInput="{{typePw2}}" aria-describedby="fp-match"></span>
 <span id="fp-match" class="en-status {{matchCls}}" aria-live="polite"><i class="ri {{matchIcon}}" aria-hidden="true" style="width: 12px; height: 12px"></i>{{matchText}}</span></div></div>
-<button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goIn}}">Salvar nova senha</button></form></sc-if>
+<sc-if value="{{fBanner}}" hint-placeholder-val="{{ false }}"><div class="br-banner {{fBannerCls}}" role="alert"><i class="ri {{fBannerIcon}}" aria-hidden="true" style="color: var({{fBannerTone}})"></i><span class="br-banner__text">{{fBannerText}}</span></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px"><button type="submit" class="br-btn br-btn--primary br-btn--lg br-btn--block" aria-busy="{{fSaving}}" disabled="{{fResending}}" onClick="{{goIn}}"><i class="ri ri-refresh br-spin" aria-hidden="true" style="{{fSaveSpin}}"></i>{{fSaveLabel}}</button>
+<button type="button" class="br-btn br-btn--ghost br-btn--lg br-btn--block" aria-busy="{{fResending}}" disabled="{{fSaving}}"><i class="ri ri-refresh br-spin" aria-hidden="true" style="{{fResendSpin}}"></i>Mandar outro código</button></div></form></sc-if>
 <sc-if value="{{is_invite}}" hint-placeholder-val="{{ false }}"><div class="en-form en-step"><div style="display: flex; flex-direction: column; gap: 4px"><sc-if value="{{stepLabel}}" hint-placeholder-val="{{ false }}"><span class="en-overline">{{stepLabel}}</span></sc-if><h1 class="en-title" tabindex="-1">{{title}}</h1><p class="en-sub">{{sub}}</p></div>
 <div class="en-invite"><span class="en-avatar" aria-hidden="true">AS</span><div style="display: flex; flex-direction: column; min-width: 0"><span class="en-label">Convite de Ana</span><span style="font: 600 18px/24px var(--font-sans)">Nosso lar</span><span class="en-sub" style="font-size: 12px; line-height: 16px">3 moradores · vale até 12 de dezembro</span></div></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><button type="button" class="br-btn br-btn--primary br-btn--lg br-btn--block" onClick="{{goUp}}">Criar conta e entrar no lar</button>
@@ -101,7 +103,7 @@
 </div></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":"enum","options":["home","revenue"],"default":"home"},"layout":{"editor":"enum","options":["phone","wide"],"default":"phone"},"start":{"editor":"enum","options":["in","up","code","done","f1","f2","invite","noaccess"],"default":"in"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"settings":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":"enum","options":["home","revenue"],"default":"home"},"layout":{"editor":"enum","options":["phone","wide"],"default":"phone"},"start":{"editor":"enum","options":["in","up","code","done","f1","f2","invite","noaccess"],"default":"in"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"settings":{"editor":"enum","options":["closed","open"],"default":"closed"},"fstate":{"editor":"enum","options":["idle","resending","saving","rate-limited","offline"],"default":"idle"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { set: null, pick: 'system', lang: 'pt-BR', mode: null, pw: 'Casalimpa7', pw2: 'Casalimpa', show: false, code: '4821' }; }
 renderVals() {
@@ -126,6 +128,8 @@ const artH = Math.round(heroH * 0.5);
 const { pw, pw2, show, code } = this.state;
 const R = [['8 caracteres ou mais', pw.length >= 8], ['Uma letra minúscula', /[a-z]/.test(pw)], ['Uma letra maiúscula', /[A-Z]/.test(pw)], ['Um número', /[0-9]/.test(pw)], ['Um símbolo', /[^A-Za-z0-9]/.test(pw)]];
 const match = pw2 === '' ? 'empty' : pw2 === pw ? 'ok' : 'bad';
+const fs = mode === 'f2' ? (this.props.fstate ?? 'idle') : 'idle';
+const FB = { 'rate-limited': ['br-banner--danger', 'ri-alert', '--danger', 'Muitos pedidos de código. Espere um pouco e tente de novo.'], offline: ['br-banner--warning', 'ri-offline', '--warning', 'Sem conexão. Tente de novo quando a internet voltar.'] }[fs];
 const setShown = this.state.set ?? this.props.settings === 'open';
 const flags = {}; ['in', 'up', 'code', 'done', 'f1', 'f2', 'invite', 'noaccess'].forEach((k) => { flags['is_' + k] = mode === k; });
 return {
@@ -142,6 +146,9 @@ return {
   code, boxes: [0, 1, 2, 3, 4, 5].map((i) => ({ d: code[i] ?? '', cls: 'en-code__box' + (i === Math.min(code.length, 5) ? ' en-code__box--active' : '') })),
   doneList: rev ? ['E-mail confirmado', 'Senha guardada com segurança', 'Falta só o administrador liberar o acesso'] : ['E-mail confirmado', 'Senha guardada com segurança', 'Próximo passo: criar ou entrar num lar'],
   doneCta: rev ? 'Entrar' : 'Começar',
+  fResending: fs === 'resending', fSaving: fs === 'saving',
+  fSaveLabel: fs === 'saving' ? 'Salvando...' : 'Salvar nova senha', fSaveSpin: fs === 'saving' ? 'margin-right: 8px' : 'display: none', fResendSpin: fs === 'resending' ? 'margin-right: 8px' : 'display: none',
+  fBanner: !!FB, fBannerCls: FB ? FB[0] : '', fBannerIcon: FB ? FB[1] : '', fBannerTone: FB ? FB[2] : '', fBannerText: FB ? FB[3] : '',
   stop: (e) => e.preventDefault(),
   goIn: go('in'), goUp: go('up'), goCode: go('code'), goDone: go('done'), goForgot: go('f1'), goF2: go('f2'), signInGo: rev ? go('noaccess') : () => {},
   setCls: rev && wide ? 'en-set--rows' : '', setShown, setOpen: setShown ? 'true' : 'false', setChevron: setShown ? 'en-set__chev--open' : '',
