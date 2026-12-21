@@ -20,7 +20,8 @@ import { RatingPage } from "./RatingPage";
 import { useSession } from "./SessionProvider";
 import { ShellContext } from "./ShellContext";
 import { isCurrent, NAV_ITEMS } from "../logic/navItems";
-import { hasTabBar, TODAY_PATH } from "../logic/routes";
+import { homeView } from "../../domains/home/logic/homeView";
+import { hasTabBar, isHomeGated, TODAY_PATH } from "../logic/routes";
 import { useFocusOnNavigate } from "../hooks/useFocusOnNavigate";
 
 // The join dialog loads on demand: most launches never show it.
@@ -55,6 +56,7 @@ export function Shell() {
     [session, queryClient],
   );
 
+  const noHome = homeView(home.state, invite.token !== null) === "create";
   const content = useRef<HTMLDivElement>(null);
   useFocusOnNavigate(content, pathname, t("app.name"));
 
@@ -78,8 +80,8 @@ export function Shell() {
               <Outlet />
             </div>
           </PageFrame>
-          {/* Editar nome and the Catalog are sub-pages that draw no tab bar (their artboards). */}
-          {hasTabBar(pathname) && (
+          {/* Editar nome and the Catalog are sub-pages that draw no tab bar (their artboards), nor is the no-Home screen (NoHome.dc.html): its "Eu" is the way to Me. */}
+          {hasTabBar(pathname) && !(noHome && isHomeGated(pathname)) && (
             <div className="sticky bottom-0 z-(--z-sticky) mx-auto w-full max-w-[32rem]">
               <BottomBar
                 label={t("nav.label")}

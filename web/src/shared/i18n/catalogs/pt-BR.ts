@@ -40,8 +40,12 @@ export const ptBR: Messages = {
     "Algo deu errado ao carregar o seu lar. Tente novamente em instantes.",
   "home.notSignedIn": "Seu login terminou. Entre novamente para continuar.",
   "home.retry": "Tentar novamente",
-  "home.create.heading": "Crie o seu lar",
-  "home.create.submit": "Criar lar",
+  "noHome.heading": "Você está sem lar",
+  "noHome.creating": "Criando…",
+  "noHome.failed.error": "Não deu para criar o lar. Tente de novo.",
+  "noHome.failed.offline": "Sem conexão. Verifique a internet e tente de novo.",
+  "home.left": "Você saiu do lar {name}.",
+  "home.left.unnamed": "Você saiu do lar.",
   "home.create.recovered":
     "Você já tem um lar, então o Homeowner o carregou. Confira os ajustes dele abaixo.",
   "home.settings.heading": "Seu lar",
@@ -125,8 +129,6 @@ export const ptBR: Messages = {
     "O Homeowner não consegue acessar o serviço, então você ainda não saiu. Verifique sua conexão e tente novamente.",
   "home.leave.error":
     "Algo deu errado e você ainda não saiu. Tente novamente em instantes.",
-  "home.invalid.summary":
-    "Alguns dados precisam ser corrigidos. Confira os campos abaixo.",
   "home.field.name.too_long": "O nome pode ter até 40 caracteres.",
   "home.field.name.invalid": "Esse nome tem caracteres que não são aceitos.",
   "home.field.timezone.required": "Escolha um fuso horário.",
@@ -943,11 +945,6 @@ export const ptBR: Messages = {
   "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Confirmar.",
 
   // Catálogo: o questionário, a revisão dos afazeres sugeridos e a adição pelo Catálogo
-  "home.create.step": "Etapa {step} de {total}",
-  "home.create.next": "Próximo: sobre o seu lar",
-  "home.create.back": "Voltar",
-  "home.create.recovered.chores":
-    "Você já tem um lar, então ele foi carregado. Os afazeres que você revisou não foram adicionados; adicione-os pelo Catálogo.",
   "catalog.questions.heading": "Sobre o seu lar",
   "catalog.questions.lead": "Com isso sugerimos afazeres. Você revisa antes de salvar.",
   "catalog.questions.submit": "Sugerir afazeres",

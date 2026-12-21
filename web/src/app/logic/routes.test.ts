@@ -4,6 +4,7 @@ import {
   authState,
   confirmNeedsEmail,
   hasTabBar,
+  isHomeGated,
   isShellPath,
   isWelcomePath,
   normalizePath,
@@ -194,5 +195,15 @@ describe("hasTabBar", () => {
 
   it.each(["/me/edit", "/me/edit/", "/chores/catalog", "/chores/catalog?x=1", "/ranking", "/ranking/nickname"])("draws no bar on %s", (path) => {
     expect(hasTabBar(path)).toBe(false);
+  });
+});
+
+describe("isHomeGated", () => {
+  it.each(["/", "/chores", "/chores/", "/home", "/home/residents/abc"])("%s is behind the Home gate", (path) => {
+    expect(isHomeGated(path)).toBe(true);
+  });
+
+  it.each(["/me", "/me/insights", "/me/edit", "/chores/catalog", "/ranking", "/home/residents"])("%s is not", (path) => {
+    expect(isHomeGated(path)).toBe(false);
   });
 });

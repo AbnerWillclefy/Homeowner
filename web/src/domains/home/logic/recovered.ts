@@ -1,2 +1,2 @@
-/** What a create that found an existing Home leaves to say. `chores-dropped`: the reviewed Chores were not added. */
-export type RecoveredNotice = "plain" | "chores-dropped";
+/** What a create that found an existing Home leaves to say: the Home was loaded instead of a new one made. */
+export type RecoveredNotice = "plain";

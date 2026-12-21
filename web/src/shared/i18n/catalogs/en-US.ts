@@ -36,8 +36,12 @@ export const enUS = {
     "Something went wrong loading your Home. Try again in a moment.",
   "home.notSignedIn": "Your sign-in has ended. Sign in again to continue.",
   "home.retry": "Try again",
-  "home.create.heading": "Create your Home",
-  "home.create.submit": "Create Home",
+  "noHome.heading": "You have no Home",
+  "noHome.creating": "Creating…",
+  "noHome.failed.error": "Could not create the Home. Try again.",
+  "noHome.failed.offline": "No connection. Check the internet and try again.",
+  "home.left": "You left {name}.",
+  "home.left.unnamed": "You left the Home.",
   "home.create.recovered":
     "You already have a Home, so Homeowner loaded it instead. Check its settings below.",
   "home.settings.heading": "Your Home",
@@ -98,7 +102,7 @@ export const enUS = {
   "resident.notFound": "We could not find this Resident in your Home.",
   "resident.error": "Something went wrong loading this Resident. Try again in a moment.",
   "resident.offline": "Homeowner cannot reach the service. Check your connection and try again.",
-  "home.timezone.label": "Timezone",
+  "home.timezone.label": "Time zone",
   "home.allocationTime.label": "Allocation time",
   "home.save.offline":
     "Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",
@@ -121,12 +125,11 @@ export const enUS = {
     "Homeowner cannot reach the service, so you have not left. Check your connection and try again.",
   "home.leave.error":
     "Something went wrong and you have not left. Try again in a moment.",
-  "home.invalid.summary": "Some details need fixing. Check the fields below.",
   "home.field.name.too_long": "The name can have up to 40 characters.",
   "home.field.name.invalid": "This name has characters that are not accepted.",
-  "home.field.timezone.required": "Choose a timezone.",
+  "home.field.timezone.required": "Choose a time zone.",
   "home.field.timezone.unknown":
-    "That timezone is not recognised. Choose one from the list.",
+    "That time zone is not recognised. Choose one from the list.",
   "home.field.allocationTime.required": "Choose an Allocation time.",
   "home.field.allocationTime.invalid":
     "That is not a valid time. Choose one from the list.",
@@ -936,11 +939,6 @@ export const enUS = {
   "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Confirm.",
 
   // Catalog: the questionnaire, the review of suggested Chores, and adding from the Catalog
-  "home.create.step": "Step {step} of {total}",
-  "home.create.next": "Next: about your Home",
-  "home.create.back": "Back",
-  "home.create.recovered.chores":
-    "You already have a Home, so it was loaded. The Chores you reviewed were not added; add them from the Catalog.",
   "catalog.questions.heading": "About your Home",
   "catalog.questions.lead": "With this we suggest Chores. You review them before saving.",
   "catalog.questions.submit": "Suggest Chores",

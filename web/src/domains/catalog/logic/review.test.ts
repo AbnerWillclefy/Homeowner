@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Proposal } from "../api/api";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
-import { afterQuestions, checkedItems, itemsFromProposals, previewOf, splitSaveErrors, toWire } from "./review";
+import { afterQuestions, checkedItems, itemsFromProposals, previewOf, toWire } from "./review";
 
 const english: Translate = (key) => String(enUS[key]);
 
@@ -103,34 +103,5 @@ describe("toWire", () => {
 
   it("is empty for no items", () => {
     expect(toWire([])).toEqual([]);
-  });
-});
-
-describe("splitSaveErrors", () => {
-  const items = itemsFromProposals(PROPOSALS, english);
-
-  it("maps an indexed key to the item at that position and its own field", () => {
-    const result = splitSaveErrors({ "chores.2.baseEffort": "out_of_range", "chores.0.name": "required" }, items);
-    expect(result.byItem).toEqual({ [items[2]!.key]: { baseEffort: "out_of_range" }, [items[0]!.key]: { name: "required" } });
-    expect(result.settings).toEqual({});
-  });
-
-  it("maps by position after an item was left out, so the key names the right Chore", () => {
-    const remaining = items.slice(1);
-    const result = splitSaveErrors({ "chores.0.name": "too_long" }, remaining);
-    expect(result.byItem).toEqual({ [items[1]!.key]: { name: "too_long" } });
-  });
-
-  it("keeps the Home's own fields apart from the Chores'", () => {
-    const result = splitSaveErrors({ timezone: "unknown", "chores.1.category": "unknown" }, items);
-    expect(result.settings).toEqual({ timezone: "unknown" });
-    expect(result.byItem).toEqual({ [items[1]!.key]: { category: "unknown" } });
-  });
-
-  it("flags too many Chores, and ignores an index that matches no item", () => {
-    expect(splitSaveErrors({ chores: "too_many" }, items).tooMany).toBe(true);
-    const stray = splitSaveErrors({ "chores.9.name": "required" }, items);
-    expect(stray.byItem).toEqual({});
-    expect(stray.tooMany).toBe(false);
   });
 });
