@@ -8,7 +8,8 @@ const PendingInviteContext = createContext<PendingInvite | null>(null);
 /**
  * Holds the Invite token for the whole app. It must render ABOVE the router: capturing the token strips the
  * `#invite=` fragment from the address with history.replaceState, and the router reads the location on its first
- * render, so the strip has to happen before that. The token never goes into router state or a query string.
+ * render, so at launch the strip has to happen before that. A link opened while the app runs is stripped on
+ * `hashchange`, after the router heard it; nothing reads the router's hash, and the token never goes into a query string.
  */
 export function PendingInviteProvider({ children }: { children: ReactNode }) {
   const invite = usePendingInvite();

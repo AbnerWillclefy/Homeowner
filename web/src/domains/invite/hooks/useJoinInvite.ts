@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
 import { acceptInvite, type DeadInvite } from "../api/api";
 import { getHome, type FailureReason } from "../../home/api/api";
@@ -40,9 +41,14 @@ export function useJoinInvite(token: string, onFinished: (outcome: JoinOutcome) 
     };
   }, [attempt]);
 
+  const flush = useUndoFlush();
   // The guard lives in the joiner, so a second tap in the same tick is ignored, not only a disabled button.
   const stable = useStableHandlers({
-    accept: (confirmLeave: boolean) => acceptInvite(token, confirmLeave),
+    // A held undoable write belongs to the Home being left, so it goes first.
+    accept: async (confirmLeave: boolean) => {
+      await flush();
+      return acceptInvite(token, confirmLeave);
+    },
     onFinished,
   });
   const join = useMemo(() => createJoiner({ ...stable, onState: setState }), [stable]);

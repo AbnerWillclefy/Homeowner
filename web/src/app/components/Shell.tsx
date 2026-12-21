@@ -100,7 +100,7 @@ export function Shell() {
       )}
       {dialog === "join" && invite.token !== null && (
         <LazyDialog>
-          <JoinInvite token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
+          <JoinInvite key={invite.token} token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
         </LazyDialog>
       )}
       <RankUpHost rank={rank.rank} onToday={pathname === TODAY_PATH && session.after !== "rating" && dialog === null} />
