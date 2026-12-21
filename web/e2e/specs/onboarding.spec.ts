@@ -59,7 +59,7 @@ test("a new User walks the five screens with Continue and lands on Today", async
   await expect(page.getByText("Settings", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/of 3\b/)).toHaveCount(0);
   await expect(onboarding.allocationTime(page)).toHaveText("7:00 AM");
-  await expect(page.getByText("in the Sao Paulo time zone", { exact: false })).toBeVisible();
+  await expect(page.getByText("in the São Paulo time zone", { exact: false })).toBeVisible();
 
   await onboarding.completeHome(page, HOME);
 

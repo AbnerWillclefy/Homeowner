@@ -17,5 +17,8 @@ export function defaultTimezone(supported: readonly string[], browserZone: strin
   return supported[0] ?? "";
 }
 
-/** The city of a zone id, as it reads in a sentence: the last segment, "America/Sao_Paulo" -> "Sao Paulo". */
-export const cityOfZone = (zone: string): string => (zone.split("/").pop() ?? zone).replaceAll("_", " ");
+/** Cities whose Portuguese name carries an accent the IANA id drops; `Intl` has no exemplar city names. shortcut: only this one, add rows as zones are reported. */
+const ACCENTED_CITIES: Record<string, string> = { "America/Sao_Paulo": "São Paulo" };
+
+/** The city of a zone id, as it reads in a sentence: the last segment, "America/Argentina/Buenos_Aires" -> "Buenos Aires". */
+export const cityOfZone = (zone: string): string => ACCENTED_CITIES[zone] ?? (zone.split("/").pop() ?? zone).replaceAll("_", " ");
