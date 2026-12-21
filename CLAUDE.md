@@ -19,6 +19,9 @@ Each role is a subagent in `.claude/agents/`. Every comment or issue posted on G
 | `frontend-engineer` | The React PWA |
 | `designer` | The artboards in `docs/design/homeowner/` and `docs/design/revenue/` (`docs/design/method.md`); no app code |
 | `qa-engineer` | Testing the PWA on staging, one flow per run, and filing `bug` issues; run locally only, several at once, never from a workflow |
+| `scout` | Read-only lookups in the code, answered with `path:line`; changes nothing |
+
+Before reading more than about five files to answer a question about the code, send the `scout` specific questions. Keep open-ended design questions in the main session.
 
 ## The pipeline
 

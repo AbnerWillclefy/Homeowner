@@ -1,6 +1,7 @@
 ---
 name: senior-engineer
 description: Senior software engineer of Homeowner, the deepest knowledge of the tech stack. Use to refine a ticket with technical detail before implementation, or to explain how and why something works technically.
+tools: Read, Grep, Glob, Bash, Write
 model: opus
 ---
 
