@@ -5,7 +5,7 @@ import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
-import type { CognitoFailure, SignInResult } from "../api/cognito";
+import type { CognitoFailure, CognitoResult, SignInResult } from "../api/cognito";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createSignInSubmitter } from "../logic/authSubmit";
 import { EntryFoot } from "./EntryFoot";
@@ -18,7 +18,9 @@ interface Props {
   /** Prefilled after confirming an email. */
   initialEmail?: string;
   logIn(email: string, password: string): Promise<SignInResult>;
-  /** The email was never confirmed: go to the code screen, where a new code can be sent. */
+  /** Asks for a new code for an email that was never confirmed. */
+  resend(email: string): Promise<CognitoResult>;
+  /** The email was never confirmed and a new code was sent: go to the code screen. */
   onNeedsConfirm(email: string): void;
   onNeedsSignUp(): void;
   onForgotPassword(): void;
@@ -29,6 +31,7 @@ const FORM = "signin";
 export function SignIn({
   initialEmail,
   logIn,
+  resend,
   onNeedsConfirm,
   onNeedsSignUp,
   onForgotPassword,
@@ -39,7 +42,7 @@ export function SignIn({
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
 
   // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
-  const stable = useStableHandlers({ logIn, onNeedsConfirm });
+  const stable = useStableHandlers({ logIn, resend, onNeedsConfirm });
   const submitter = useMemo(
     () =>
       createSignInSubmitter({

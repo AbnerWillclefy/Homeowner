@@ -24,7 +24,8 @@ export function SignInPage() {
     <SignIn
       initialEmail={current.email}
       logIn={auth.logIn}
-      onNeedsConfirm={(email) => go(CONFIRM_PATH, { email })}
+      resend={auth.resend}
+      onNeedsConfirm={(email) => go(CONFIRM_PATH, { email, via: "sign-in" })}
       onNeedsSignUp={() => go(SIGN_UP_PATH)}
       onForgotPassword={() => go(FORGOT_PASSWORD_PATH)}
     />
@@ -52,7 +53,7 @@ export function ConfirmPage() {
       resend={auth.resend}
       // After the account-created step's button: the screen itself says the e-mail is confirmed.
       onConfirmed={(email) => go(SIGN_IN_PATH, { email })}
-      onBack={() => go(SIGN_UP_PATH)}
+      onBack={() => (current.via === "sign-in" ? go(SIGN_IN_PATH, { email: current.email }) : go(SIGN_UP_PATH))}
     />
   );
 }
