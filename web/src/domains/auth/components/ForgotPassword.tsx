@@ -53,6 +53,8 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
   const emailForm = useRef<HTMLFormElement>(null);
   // The failure, not its words, so a language switch re-words it.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  // Which button of step 2 was pressed last, so a rate limit is worded for what it limited.
+  const [lastAction, setLastAction] = useState<ConfirmAction>("submit");
   // Once a save was tried with a weak password the rule error shows, and follows the field as it is edited.
   const [tried, setTried] = useState(false);
   const [password, setPassword] = useState("");
@@ -112,6 +114,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
     // Cognito would refuse it anyway: say why on the field now, and send nothing.
     if (weakPasswordMessage(t, config.passwordPolicy, newPassword) !== null)
       return;
+    setLastAction("submit");
     void code.submit(at.email, String(form.get("code") ?? "").trim(), newPassword);
   }
 
@@ -249,7 +252,9 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
           />
         </div>
         {banner === "rate-limited" && (
-          <Banner tone="danger">{t("forgot.banner.rateLimited")}</Banner>
+          <Banner tone="danger">
+            {t(lastAction === "resend" ? "forgot.banner.rateLimited" : "auth.failure.rateLimited")}
+          </Banner>
         )}
         {banner === "network" && (
           <Banner tone="warning" icon={WifiOff}>
@@ -282,7 +287,10 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
             variant="ghost"
             size="lg"
             className="w-full"
-            onClick={() => void code.resend(at.email)}
+            onClick={() => {
+              setLastAction("resend");
+              void code.resend(at.email);
+            }}
             disabled={running !== null}
             loading={running === "resend"}
           >

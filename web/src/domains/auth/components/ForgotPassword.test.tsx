@@ -151,6 +151,17 @@ describe("ForgotPassword", () => {
     expect(banner.compareDocumentPosition(byName("Save new password")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("words a rate-limited save as too many attempts, not too many code requests", async () => {
+    const reset = vi.fn().mockResolvedValue({ kind: "rate-limited" });
+    await toCodeStep({ reset });
+    fieldValue("code").value = "123456";
+    fieldValue("password").value = "Casa-Nova-2026!x";
+    await submit();
+    expect(reset).toHaveBeenCalled();
+    expect(container().textContent).toContain("Too many attempts. Wait a few minutes, then try again.");
+    expect(container().textContent).not.toContain("Too many code requests");
+  });
+
   it("shows an expired code on the code field and offers no Start again", async () => {
     const reset = vi.fn().mockResolvedValue({ kind: "expired-code" });
     await toCodeStep({ reset });
