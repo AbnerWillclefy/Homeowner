@@ -89,3 +89,23 @@ test("a refetch that fails keeps the list and shows no alert", async ({ page, ba
   for (const name of CHORES) await expect(tabs.chores.chore(page, name)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("a Chores read that failed offline loads on its own when the connection returns, with no tap on Try again", async ({ page, baseURL, context }) => {
+  // The read fails while the connection is down, and once more right after it returns: TanStack's single read at the
+  // `online` event is what that second failure stands for. The pass at about 1 s is the first to be answered.
+  let failing = true;
+  await page.route(/\/home\/chores$/, async (route) => {
+    if (route.request().resourceType() === "document" || !failing) return route.fallback();
+    await route.abort("internetdisconnected");
+  });
+  await launchApp(page, baseURL!);
+  await shell.openTab(page, "Chores");
+  await expect(page.getByText(/Your Chores could not be loaded/)).toBeVisible();
+
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await page.waitForTimeout(100);
+  failing = false;
+  await expect(page.getByText(/Your Chores could not be loaded/)).toHaveCount(0, { timeout: 8000 });
+  for (const name of CHORES) await expect(tabs.chores.chore(page, name)).toBeVisible();
+});
