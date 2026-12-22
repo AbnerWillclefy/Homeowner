@@ -27,7 +27,7 @@ interface Props {
 const TILE = "grid size-14 place-items-center rounded-lg bg-brand-soft text-brand";
 
 /**
- * A Sheet over Today, shown once at the end of either onboarding: it explains when the daily plan comes out, then
+ * A Sheet over Today, shown once after either onboarding, as soon as the Home has Chores: it explains when the daily plan comes out, then
  * offers to get Tasks now (first, the primary button) or wait for the next daily Allocation. "Start tomorrow" is the
  * way out, so there is no ✕; Escape and a drag down close it as "tomorrow" too, except while planning. "Right away"
  * plans this Resident alone and the result appears in Today.
