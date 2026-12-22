@@ -45,11 +45,12 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
 
   const { run: onShare, pending: sharing } = useSubmitOnce(async () => {
     if (link === null) return;
+    // Taken back first, so sharing again is seen and announced again.
+    setShared(null);
     const outcome = await shareInvite({ title: t("invite.share.title"), text: t("invite.share.text"), url: link });
     // Closing the share sheet is the person's choice: nothing to confirm.
-    if (outcome === "cancelled") return;
-    setShared(outcome === "failed" ? null : outcome);
-    if (outcome === "failed") toast.show({ messageKey: "invite.share.failed", tone: "error" });
+    if (outcome === "shared" || outcome === "copied") setShared(outcome);
+    else if (outcome === "failed") toast.show({ messageKey: "invite.share.failed", tone: "error" });
   });
   const { run: onRenew, pending: renewing } = useSubmitOnce(async () => {
     const reason = await renew();

@@ -71,7 +71,16 @@ const posts = (requests: { method: string; path: string }[]) => requests.filter(
 const stubSharing = (page: Page, { share }: { share: boolean }) =>
   page.addInitScript((hasShare) => {
     Object.defineProperty(navigator, "share", { configurable: true, value: hasShare ? async () => {} : undefined });
-    const clipboard = { writeText: async () => { if ((window as unknown as { refuseCopy?: boolean }).refuseCopy) throw new Error("refused"); } };
+    const w = window as unknown as { refuseCopy?: boolean; copies: number };
+    w.copies = 0;
+    const clipboard = {
+      writeText: async () => {
+        w.copies++;
+        // Long enough to see the button between two copies.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        if (w.refuseCopy) throw new Error("refused");
+      },
+    };
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
   }, share);
 const open = async (page: Page, name: string) => {
@@ -160,9 +169,12 @@ for (const l of LOCALES) {
         await expect(copied).toBeInViewport({ ratio: 1 });
         await expect(sheet.getByRole("status")).toHaveText(l.copiedStatus);
         await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
-        // Still live: a second tap copies again.
+        // Still live: a second tap copies again, and the message goes and comes back, so it is announced again.
         await copied.click();
+        await expect(sheet.getByRole("status")).toHaveText("");
+        await expect(sheet.getByRole("status")).toHaveText(l.copiedStatus);
         await expect(copied).toBeEnabled();
+        expect(await page.evaluate(() => (window as unknown as { copies: number }).copies)).toBe(2);
 
         await sheet.getByRole("button", { name: l.renew, exact: true }).click();
         await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
@@ -177,7 +189,7 @@ for (const l of LOCALES) {
       });
     }
 
-    test("the phone's share sheet is said by the share button too, and a later failure takes that back and shows its Toast", async ({ page }) => {
+    test("the phone's share sheet is said by the share button too, and a cancel or a failure later takes that back", async ({ page }) => {
       await stubSharing(page, { share: true });
       await visit(page, "/home");
       const sheet = await open(page, l.invite);
@@ -186,11 +198,19 @@ for (const l of LOCALES) {
       await expect(sheet.getByRole("status")).toHaveText(l.sharedStatus);
       await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
 
+      // Closing the phone's share sheet says nothing.
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, "share", { configurable: true, value: () => Promise.reject(new DOMException("", "AbortError")) }),
+      );
+      await sheet.getByRole("button", { name: l.shared, exact: true }).click();
+      await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeEnabled();
+      await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
+
       await page.evaluate(() => {
         (window as unknown as { refuseCopy: boolean }).refuseCopy = true;
         Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
       });
-      await sheet.getByRole("button", { name: l.shared, exact: true }).click();
+      await sheet.getByRole("button", { name: l.share, exact: true }).click();
       await expect(page.locator('[data-slot="toast"]')).toContainText(l.shareFailed);
       await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
     });
