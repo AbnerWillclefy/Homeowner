@@ -415,7 +415,7 @@ export const enUS = {
   "chores.form.submit.save": "Save",
   "chores.form.saved": "The Chore is saved.",
   "chores.form.invalid.summary":
-    "Some details need fixing. Check the fields below.",
+    "Some details need fixing. Check the marked fields.",
   "chores.form.save.offline":
     "The Chore was not saved because Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",
   "chores.form.save.error":

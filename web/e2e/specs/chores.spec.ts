@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { fieldErrors } from "../mocks/api";
 import { catalogHandlers } from "../mocks/handlers/catalog";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
-import { deleteFromMenu } from "../pages/choreSheet";
+import { chooseCategory, deleteFromMenu } from "../pages/choreSheet";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
@@ -206,3 +207,77 @@ test.describe("pt-BR on a phone", () => {
     await expect(page.getByRole("dialog").getByLabel("Nome")).toHaveValue(name);
   });
 });
+
+// A save that did not go through says so above the Save button, wherever the form is scrolled.
+for (const l of [
+  {
+    locale: "pt-BR",
+    add: "Adicionar afazer",
+    create: "Novo afazer",
+    name: "Nome",
+    category: "Categoria",
+    save: "Salvar",
+    offline: /^O afazer não foi salvo porque o Homeowner não consegue falar com o serviço\./,
+    summary: "Alguns dados precisam de ajuste. Confira os campos marcados.",
+    responsible: "Responsável",
+    restricted: "Bruna Souza tem restrição neste afazer. Escolha outro morador ou Ninguém.",
+    weekdays: "Um dos dias não é válido. Desmarque-o e tente de novo.",
+  },
+  {
+    locale: "en-US",
+    add: "Add a Chore",
+    create: "New Chore",
+    name: "Name",
+    category: "Category",
+    save: "Save",
+    offline: /^The Chore was not saved because Homeowner cannot reach the service\./,
+    summary: "Some details need fixing. Check the marked fields.",
+    responsible: "Responsible",
+    restricted: "Bruna Souza has a Restriction on this Chore. Pick someone else, or Nobody.",
+    weekdays: "One of the days is not valid. Untick it and try again.",
+  },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a save that fails, ${l.locale} at ${viewport.width}px`, () => {
+      test.use({ locale: l.locale, viewport });
+
+      test("a create with no connection says so on screen and keeps what was typed", async ({ page }) => {
+        await page.route(/\/home\/chores$/, (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback()));
+        await page.getByRole("button", { name: l.add, exact: true }).click();
+        await page.getByRole("button", { name: l.create }).click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByLabel(l.name).fill("Dust");
+        await chooseCategory(page, 0, l.category);
+        await sheet.locator('button[type="submit"]').click();
+        await expect(sheet.getByRole("alert")).toHaveText(l.offline);
+        await expect(sheet.getByRole("alert")).toBeInViewport({ ratio: 1 });
+        await expect(sheet.locator('button[type="submit"]')).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByLabel(l.name)).toHaveValue("Dust");
+      });
+
+      test("an edit with a refused weekday shows the summary on screen and the error at the field", async ({ page, fakeApi }) => {
+        fakeApi.override("PUT /home/chores/{id}", fieldErrors({ allowedWeekdays: "invalid" }));
+        await tabs.chores.row(page, "Wash the dishes").click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByRole("button", { name: l.save, exact: true }).click();
+        const summary = sheet.getByText(l.summary, { exact: true });
+        await expect(summary).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByText(l.weekdays, { exact: true })).toBeVisible();
+      });
+
+      test("an edit with a refused Responsible shows the summary on screen and the error at the field", async ({ page, fakeApi }) => {
+        fakeApi.state.restrictions = { "resident-2:chore-1": { restrictedBy: [], restrictedByChore: true } };
+        await tabs.chores.row(page, "Wash the dishes").click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByRole("combobox", { name: l.responsible }).click();
+        await page.getByRole("option", { name: "Bruna Souza" }).click();
+        await sheet.getByRole("button", { name: l.save, exact: true }).click();
+        await expect(sheet.getByText(l.summary, { exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByText(l.restricted, { exact: true })).toBeVisible();
+      });
+    });
+  }
+}
