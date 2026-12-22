@@ -334,3 +334,59 @@ test("the exit is disabled while the Home is being saved", async ({ page }) => {
   await expect(page).toHaveURL(/\/welcome\/baseline$/);
   await expect(page.getByRole("button", { name: "Use another account", exact: true })).toBeEnabled();
 });
+
+// Continue on a week with some days missing: the message sits by the button, says days are missing, and leaves with them.
+for (const l of [
+  {
+    locale: "pt-BR",
+    next: "Continuar",
+    normal: "Normal",
+    none: "Escolha um nível para continuar.",
+    some: "Escolha um nível para os dias que faltam.",
+    missing: ["quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"],
+  },
+  {
+    locale: "en-US",
+    next: "Continue",
+    normal: "Normal",
+    none: "Pick a level to continue.",
+    some: "Pick a level for the remaining days.",
+    missing: ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+  },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a Baseline with days missing, ${l.locale} at ${viewport.width}px`, () => {
+      const state = signedInResident();
+      const none = { sunday: null, monday: null, tuesday: null, wednesday: null, thursday: null, friday: null, saturday: null };
+      state.profile.baseline = { ...none, monday: 14, tuesday: 14 };
+      test.use({ locale: l.locale, viewport, fakeState: { ...state, onboardingStored: "home", joined: true } });
+
+      test("Continue says days are missing, on screen, until every day has a level", async ({ page }) => {
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        const alert = page.getByRole("alert");
+        await expect(alert).toHaveText(l.some);
+        await expect(alert).toBeInViewport({ ratio: 1 });
+
+        for (const day of l.missing) {
+          await expect(alert).toBeVisible();
+          await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: l.normal, exact: true }).click();
+        }
+        await expect(alert).toHaveCount(0);
+        await expect(page).toHaveURL(/\/welcome\/baseline$/);
+      });
+
+      test.describe("and none set", () => {
+        test.use({ fakeState: { ...state, profile: { ...state.profile, baseline: none }, onboardingStored: "home", joined: true } });
+
+        test("Continue asks for a level, on screen", async ({ page }) => {
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          await expect(page.getByRole("alert")).toHaveText(l.none);
+          await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+        });
+      });
+    });
+  }
+}

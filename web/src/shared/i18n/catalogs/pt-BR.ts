@@ -1080,6 +1080,7 @@ export const ptBR: Messages = {
   "onboarding.reminders.notNow": "Agora não",
   "onboarding.baseline.heading": "Quanto você costuma dar conta?",
   "onboarding.baseline.incomplete": "Escolha um nível para continuar.",
+  "onboarding.baseline.daysMissing": "Escolha um nível para os dias que faltam.",
   "onboarding.restrictions.heading": "Algo que você não pode fazer?",
   "onboarding.preferences.heading": "De que você gosta de cuidar?",
   "onboarding.home.heading": "Onde você mora?",

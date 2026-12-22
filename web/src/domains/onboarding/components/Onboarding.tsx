@@ -16,7 +16,7 @@ import { useProfile, type ProfileState } from "../../profile/hooks/useProfile";
 import { EnableReminders } from "../../push/components/EnableReminders";
 import { InstallCard } from "../../push/components/InstallCard";
 import { Button } from "@homeowner/bedrock";
-import { allBaselineDaysSet } from "../logic/baselineComplete";
+import { baselineMissingKey } from "../logic/baselineMissing";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { effectiveStep, progress } from "../logic/steps";
 import type { OnboardingProblem } from "../logic/onboardingState";
@@ -102,7 +102,8 @@ export function Onboarding({ position, onPosition }: Props) {
     onSaved: (created) => void finishHome(created, null),
     onRecovered: (found) => void finishHome(found, "plain"),
   });
-  const [baselineIncomplete, setBaselineIncomplete] = useState(false);
+  // Continue was tapped with days missing. Which days are is read from the Profile, so the message leaves by itself.
+  const [baselineRefused, setBaselineRefused] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const arrived = useRef(false);
@@ -111,7 +112,7 @@ export function Onboarding({ position, onPosition }: Props) {
   useEffect(() => {
     if (arrived.current) headingRef.current?.focus();
     arrived.current = true;
-    setBaselineIncomplete(false);
+    setBaselineRefused(false);
   }, [current]);
 
   if (current === "done") return null;
@@ -119,6 +120,7 @@ export function Onboarding({ position, onPosition }: Props) {
   const { step, total } = progress(steps, current);
   const saving = walk.advance.kind === "saving" || homeForm.pending;
   const ready = profile.state.kind === "ready";
+  const missingKey = profile.state.kind === "ready" ? baselineMissingKey(profile.state.profile.baseline) : null;
 
   const goNext = () => void walk.next();
 
@@ -142,26 +144,18 @@ export function Onboarding({ position, onPosition }: Props) {
   }
 
   function nextFromBaseline() {
-    if (profile.state.kind !== "ready" || !allBaselineDaysSet(profile.state.profile.baseline)) {
-      return setBaselineIncomplete(true);
-    }
-    setBaselineIncomplete(false);
+    if (missingKey !== null) return setBaselineRefused(true);
     void walk.next();
   }
 
   // A step that edits the Profile: its status line, its fields once loaded, and Next held back until ready.
-  function profileStep(
-    fields: (loaded: ProfileReady) => ReactNode,
-    onNext: () => void = goNext,
-    extra: ReactNode = null,
-  ): StepView {
+  function profileStep(fields: (loaded: ProfileReady) => ReactNode, onNext: () => void = goNext): StepView {
     return {
       body: (
         <>
           {profile.state.kind === "loading" && <p role="status" className="my-2">{t("profile.loading")}</p>}
           <ProfileStatus state={profile.state} retry={profile.retry} />
           {profile.state.kind === "ready" && fields(profile.state)}
-          {extra}
         </>
       ),
       next: { label: "onboarding.next", primary: true, disabled: !ready, onClick: onNext },
@@ -218,7 +212,6 @@ export function Onboarding({ position, onPosition }: Props) {
       profileStep(
         (loaded) => <BaselineStep baseline={loaded.profile.baseline} onPickAll={profile.setBaselineAll} onSaveDay={profile.setBaseline} />,
         nextFromBaseline,
-        baselineIncomplete && <p role="alert" className="my-0 text-danger">{t("onboarding.baseline.incomplete")}</p>,
       ),
 
     restrictions: () => ({
@@ -277,7 +270,16 @@ export function Onboarding({ position, onPosition }: Props) {
       onSkip={skippable ? goNext : undefined}
       disabled={saving}
       failure={failure}
-      actions={foot ?? (next && <NextButton {...next} saving={saving} />)}
+      actions={
+        <>
+          {current === "baseline" && baselineRefused && missingKey !== null && (
+            <p role="alert" className="my-0 text-danger">
+              {t(missingKey)}
+            </p>
+          )}
+          {foot ?? (next && <NextButton {...next} saving={saving} />)}
+        </>
+      }
     >
       {body}
     </OnboardingLayout>
