@@ -20,3 +20,10 @@ bedrock/dist-showcase
 *.tsbuildinfo
 web/pairs-out
 web/pairs-results
+web/reports
+web/.stryker-tmp
+revenue/reports
+revenue/.stryker-tmp
+admin/reports
+admin/.stryker-tmp
+backend/gremlins.json

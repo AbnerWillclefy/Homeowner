@@ -3,7 +3,7 @@
 # backend, web, admin, infra, bedrock, revenue, scripts (the Node and shell tests of .github/scripts and every file they read). Run it inside a clone with full history.
 # Usage: changed-apps.sh [base-commit]   (diffs base against HEAD)
 # Fails safe: with no base, a base that is not an ancestor of HEAD, or a failed diff, every key is true.
-# The only place that maps paths to apps. See docs/agents/pr-risk.md.
+# The only place that maps paths to apps, except the source lines the mutation check picks (mutation-report.mjs). See docs/agents/pr-risk.md.
 set -uo pipefail
 
 areas=(backend web admin infra bedrock revenue scripts)
