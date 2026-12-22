@@ -351,6 +351,7 @@ export const enUS = {
     "Each Chore becomes Tasks in the day's plan, shared by each Resident's energy. Answer 3 questions and we suggest a list for you to review.",
   "chores.empty.suggest": "Suggest Chores",
   "chores.empty.scratch": "Start from scratch",
+  "chores.emptyCategory.title": "No Chores in {category} yet",
   "chores.noResults.title": "No Chores found",
   "chores.noResults.message": "Try another name or another Category.",
   "chores.noResults.clear": "Clear filters",
