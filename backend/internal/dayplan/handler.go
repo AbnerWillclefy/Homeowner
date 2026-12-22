@@ -4,25 +4,22 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/identity"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/clock"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 )
 
-// Handler serves the Day Plan, its Task actions and the Check-in.
+// Handler serves the Day Plan, and its Task actions.
 type Handler struct {
-	planner  *Planner
-	store    *Store
-	checkIns *checkin.Store
-	clock    clock.Clock
-	log      *slog.Logger
+	planner *Planner
+	store   *Store
+	clock   clock.Clock
+	log     *slog.Logger
 }
 
-// NewHandler returns a Handler that plans with planner and reads through store
-// and checkIns.
-func NewHandler(planner *Planner, store *Store, checkIns *checkin.Store, clk clock.Clock, log *slog.Logger) *Handler {
-	return &Handler{planner: planner, store: store, checkIns: checkIns, clock: clk, log: log}
+// NewHandler returns a Handler that plans with planner and reads through store.
+func NewHandler(planner *Planner, store *Store, clk clock.Clock, log *slog.Logger) *Handler {
+	return &Handler{planner: planner, store: store, clock: clk, log: log}
 }
 
 // dayPlanResponse is the Day Plan plus the Home's Allocation time, so the PWA

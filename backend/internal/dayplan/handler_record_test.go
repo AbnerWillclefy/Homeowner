@@ -255,17 +255,16 @@ func TestRecordCountsForEveryNamedResidentsStreakAndListsDoneToday(t *testing.T)
 	}
 }
 
-func TestRecordBySomeoneElseDoesNotBreakTheHoldersCommitment(t *testing.T) {
+func TestRecordBySomeoneElseDoesNotBreakTheHoldersStreak(t *testing.T) {
 	t.Parallel()
 	app, a, b := apitest.TwoResidents(t) // Monday 2 March, 07:00
 	app.Clock.Set(apitest.MondayAt(10))
 	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
 	held := apitest.MineOf(t, a)[0]
 	spare := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])[0]
-	apitest.MustAct(t, a, "accept", held["id"].(string))
 	// A did another Chore on Sunday: a day that grows.
 	apitest.ExpectStatus(t, record(a, spare["choreId"].(string), "2026-03-01", aID), http.StatusCreated)
-	// B did the Chore A promised, on Monday.
+	// B did the Chore A was proposed, on Monday.
 	apitest.ExpectStatus(t, record(b, held["choreId"].(string), "2026-03-02", bID), http.StatusCreated)
 
 	app.Clock.Set(apitest.MondayAt(10).AddDate(0, 0, 1)) // Monday is final

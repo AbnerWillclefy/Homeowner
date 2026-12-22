@@ -83,18 +83,16 @@ func dailyHome(t *testing.T, names ...string) (*apitest.App, *apitest.Client) {
 	return app, me
 }
 
-func TestTheStreakGrowsPausesAndBreaksOnTheFakeClock(t *testing.T) {
+func TestTheStreakGrowsAndPausesOnTheFakeClock(t *testing.T) {
 	t.Parallel()
 	app, me := dailyHome(t, "Dishes")
 
-	// Monday: accept and complete. Today grows, so it already counts.
+	// Monday: complete. Today grows, so it already counts.
 	allocateOn(app, t, 2)
 	if got := streakOf(t, me); got.current != 0 || got.date != "2026-03-02" {
 		t.Fatalf("before any Completion = %+v", got)
 	}
 	id := apitest.MineOf(t, me)[0]["id"].(string)
-	apitest.MustAct(t, me, "accept", id)
-	wantStreak(t, me, 0, false) // a Commitment still open adds nothing
 	apitest.MustAct(t, me, "complete", id)
 	wantStreak(t, me, 1, true)
 
@@ -104,25 +102,37 @@ func TestTheStreakGrowsPausesAndBreaksOnTheFakeClock(t *testing.T) {
 	allocateOn(app, t, 3) // a new Task is proposed and ignored
 	wantStreak(t, me, 1, false)
 
-	// Wednesday: a Drained Check-in pauses.
+	// Wednesday and Thursday: ignored, nothing breaks.
 	allocateOn(app, t, 4)
-	apitest.CheckIn(t, me, "drained")
-	wantStreak(t, me, 1, false)
-
-	// Thursday: a Commitment left undone. Today is not judged yet.
 	allocateOn(app, t, 5)
-	apitest.MustAct(t, me, "accept", apitest.MineOf(t, me)[0]["id"].(string))
-	wantStreak(t, me, 1, false)
 
-	// Friday: Thursday is final and broke.
+	// Friday: the Streak is still 1; the ignored days only paused.
 	app.Clock.Set(at(6, 9))
-	wantStreak(t, me, 0, false)
-	// Before the first fact: paused. Mon grew, Tue paused, Wed paused (Drained), Thu broke.
+	wantStreak(t, me, 1, false)
 	want := []string{"2026-02-28 paused", "2026-03-01 paused", "2026-03-02 grew", "2026-03-03 paused",
-		"2026-03-04 paused", "2026-03-05 broken", "2026-03-06 open"}
+		"2026-03-04 paused", "2026-03-05 paused", "2026-03-06 open"}
 	if got := streakOf(t, me); !slices.Equal(got.week, want) {
 		t.Fatalf("week = %v, want %v", got.week, want)
 	}
+}
+
+// A Commitment an old build wrote is ignored: the day it was left undone
+// does not break the Streak.
+func TestALegacyCommitmentRowNoLongerBreaksTheStreak(t *testing.T) {
+	t.Parallel()
+	app, me := dailyHome(t, "Dishes")
+	allocateOn(app, t, 2)
+	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
+	allocateOn(app, t, 3)
+	undone := apitest.MineOf(t, me)[0]["id"].(string)
+	if _, err := app.DB.Exec(t.Context(), `
+		INSERT INTO task_residents (task_id, resident_id, committed_on, committed_at) VALUES ($1, $2, '2026-03-03', $3)`,
+		undone, apitest.ResidentID(t, me), at(3, 8)); err != nil {
+		t.Fatal(err)
+	}
+	allocateOn(app, t, 4)
+	apitest.MustAct(t, me, "complete", apitest.MineOf(t, me)[0]["id"].(string))
+	wantStreak(t, me, 2, true)
 }
 
 func TestRefusingOrIgnoringNeverBreaksTheStreak(t *testing.T) {
@@ -188,8 +198,6 @@ func TestACompletionByEitherPartnerGrowsBothStreaks(t *testing.T) {
 	app, a, b := apitest.DuoHome(t, 4, 4)
 	app.Clock.Set(at(2, 9))
 	task := apitest.MineOf(t, a)[0]["id"].(string)
-	apitest.MustAct(t, a, "accept", task)
-	apitest.MustAct(t, b, "accept", task)
 	wantStreak(t, a, 0, false)
 	wantStreak(t, b, 0, false)
 
@@ -201,37 +209,6 @@ func TestACompletionByEitherPartnerGrowsBothStreaks(t *testing.T) {
 	wantStreak(t, b, 1, false)
 }
 
-func TestCompletingTheNextDayDoesNotRepairTheBreak(t *testing.T) {
-	t.Parallel()
-	app, me := dailyHome(t, "Dishes")
-	allocateOn(app, t, 2)
-	id := apitest.MineOf(t, me)[0]["id"].(string)
-	apitest.MustAct(t, me, "accept", id)
-
-	// Tuesday: Monday's Commitment is undone and final; the Task is done now.
-	allocateOn(app, t, 3)
-	wantStreak(t, me, 0, false)
-	apitest.MustAct(t, me, "complete", apitest.IDOf(t, apitest.MineOf(t, me), "Dishes"))
-	// Tuesday grew, Monday stays a break.
-	wantStreak(t, me, 1, true)
-	app.Clock.Set(at(4, 9))
-	wantStreak(t, me, 1, false)
-}
-
-func TestTodayKeepsCountingWhenAnotherCommitmentIsAdded(t *testing.T) {
-	t.Parallel()
-	app, me := dailyHome(t, "Dishes", "Mop")
-	allocateOn(app, t, 2)
-	mine := apitest.MineOf(t, me)
-	apitest.MustAct(t, me, "complete", apitest.IDOf(t, mine, "Dishes"))
-	wantStreak(t, me, 1, true)
-	apitest.MustAct(t, me, "accept", apitest.IDOf(t, mine, "Mop"))
-	// Another Commitment after growing: today still counts, nothing breaks.
-	wantStreak(t, me, 1, true)
-	app.Clock.Set(at(2, 23))
-	wantStreak(t, me, 1, true)
-}
-
 func TestAPartiallyFinishedDayKeepsTheStreak(t *testing.T) {
 	t.Parallel()
 	app, me := dailyHome(t, "Dishes", "Mop")
@@ -241,11 +218,9 @@ func TestAPartiallyFinishedDayKeepsTheStreak(t *testing.T) {
 	if len(mine) != 2 {
 		t.Fatalf("setup: %v", mine)
 	}
-	apitest.MustAct(t, me, "accept", apitest.IDOf(t, mine, "Dishes"))
-	apitest.MustAct(t, me, "accept", apitest.IDOf(t, mine, "Mop"))
 	wantStreak(t, me, 0, false)
 	apitest.MustAct(t, me, "complete", apitest.IDOf(t, mine, "Dishes"))
-	wantStreak(t, me, 1, true) // Mop is still Committed and open
+	wantStreak(t, me, 1, true) // Mop is still open
 
 	// Tuesday: Monday is final with Mop undone, and it grew.
 	app.Clock.Set(at(3, 9))

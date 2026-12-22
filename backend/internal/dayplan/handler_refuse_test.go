@@ -29,29 +29,6 @@ func TestRefuseReturnsTheTaskToThePoolAndChangesNothingElse(t *testing.T) {
 	if got := apitest.Count(t, app, `SELECT count(*) FROM day_plan_assignments`); got != 3 {
 		t.Fatalf("%d assignments, want 3", got)
 	}
-	// No penalty: nothing is recorded against the Resident.
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 0 {
-		t.Fatalf("%d commitments", got)
-	}
-}
-
-// An old PWA build may have accepted the Task: the Commitment no longer stops
-// a refusal.
-func TestRefuseWorksAfterAnAcceptFromAnOldBuild(t *testing.T) {
-	t.Parallel()
-	app, a, _ := apitest.TwoResidents(t)
-	mine := apitest.MineOf(t, a)
-	apitest.MustAct(t, a, "accept", mine[0]["id"].(string))
-	r := apitest.MustAct(t, a, "refuse", mine[0]["id"].(string))
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents WHERE task_id = $1`, mine[0]["id"].(string)); got != 0 {
-		t.Fatalf("Commitments left after the refusal = %d, want 0 (an undone one breaks the Streak)", got)
-	}
-	if got := len(apitest.TaskList(t, r.Body["mine"])); got != 1 {
-		t.Fatalf("mine = %d, want 1: %s", got, r.Raw)
-	}
-	if reasonOf(apitest.TaskList(t, r.Body["pool"]), mine[0]["choreName"].(string)) != "refused" {
-		t.Fatalf("pool = %s", r.Raw)
-	}
 }
 
 func TestRefuseIsRefusedForSomeoneElsesTask(t *testing.T) {
@@ -76,13 +53,16 @@ func TestARefusedTaskStaysRefusedThroughEveryReplan(t *testing.T) {
 		name string
 		do   func(t *testing.T, a, b *apitest.Client)
 	}{
-		{"the refuser's Check-in", func(t *testing.T, a, b *apitest.Client) { apitest.CheckIn(t, a, "energized") }},
 		{"right away", func(t *testing.T, a, b *apitest.Client) {
 			if r := planMe(t, a); r.Status != http.StatusOK {
 				t.Fatalf("POST /me = %d %s", r.Status, r.Raw)
 			}
 		}},
-		{"another Resident's Check-in", func(t *testing.T, a, b *apitest.Client) { apitest.CheckIn(t, b, "energized") }},
+		{"another Resident right away", func(t *testing.T, a, b *apitest.Client) {
+			if r := planMe(t, b); r.Status != http.StatusOK {
+				t.Fatalf("POST /me = %d %s", r.Status, r.Raw)
+			}
+		}},
 	}
 	for _, tc := range replans {
 		t.Run(tc.name, func(t *testing.T) {
@@ -130,7 +110,7 @@ func TestARefusedTaskMayBeAssignedAtTheNextAllocation(t *testing.T) {
 	app.Clock.Set(apitest.MondayAt(7))
 	app.RunAllocation(t)
 	apitest.MustAct(t, me, "refuse", apitest.MineOf(t, me)[0]["id"].(string))
-	apitest.CheckIn(t, me, "normal")
+	planMe(t, me)
 	if len(apitest.MineOf(t, me)) != 0 {
 		t.Fatalf("refused Task came back today: %s", apitest.DayPlan(t, me).Raw)
 	}
@@ -138,7 +118,7 @@ func TestARefusedTaskMayBeAssignedAtTheNextAllocation(t *testing.T) {
 	app.Clock.Set(apitest.MondayAt(7).AddDate(0, 0, 1))
 	app.RunAllocation(t)
 	mine := apitest.MineOf(t, me)
-	if len(mine) != 1 || mine[0]["committed"] != false {
+	if len(mine) != 1 {
 		t.Fatalf("tomorrow: %s", apitest.DayPlan(t, me).Raw)
 	}
 }

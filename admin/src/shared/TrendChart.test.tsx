@@ -11,9 +11,9 @@ describe("trendLabel", () => {
     expect(
       trendLabel("Activity per day", dates, [
         { label: "Runs", values: [1, 4, 2] },
-        { label: "Check-ins", values: [0, 0, 3] },
+        { label: "Completions", values: [0, 0, 3] },
       ]),
-    ).toBe("Activity per day, last 3 days. Runs: 7 in total, highest 4 on 2026-10-02. Check-ins: 3 in total, highest 3 on 2026-10-03.");
+    ).toBe("Activity per day, last 3 days. Runs: 7 in total, highest 4 on 2026-10-02. Completions: 3 in total, highest 3 on 2026-10-03.");
   });
 
   it("says none for a series of zeros, never a highest day", () => {

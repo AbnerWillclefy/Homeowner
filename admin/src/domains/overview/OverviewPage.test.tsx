@@ -15,7 +15,7 @@ const { render, container } = mount();
 function day(n: number, over: Partial<OverviewDay> = {}): OverviewDay {
   return {
     date: `2026-10-${String(n).padStart(2, "0")}`,
-    runs: 0, rejected: 0, checkins: 0, completions: 0, refuses: 0, takes: 0,
+    runs: 0, rejected: 0, completions: 0, refuses: 0, takes: 0,
     pushes: { delivered: 0, failed: 0, gone: 0, unknown: 0 },
     ...over,
   };
@@ -100,7 +100,7 @@ beforeEach(() => {
 
 describe("OverviewPage", () => {
   it("asks /admin/overview for the range, and shows totals, active counts, a trend chart and a row per day", async () => {
-    serve({ overview: overview(sevenDays((n) => ({ checkins: n === 2 ? 4 : n === 5 ? 2 : 0 }))) });
+    serve({ overview: overview(sevenDays((n) => ({ completions: n === 2 ? 4 : n === 5 ? 2 : 0 }))) });
     await render(page("/?range=7d"));
 
     expect(get).toHaveBeenCalledWith("/admin/overview", { params: { range: "7d" } });
@@ -110,7 +110,7 @@ describe("OverviewPage", () => {
     }
     expect(dayRows()).toHaveLength(7);
     expect(text).not.toContain("No activity in this range");
-    expect(chart().getAttribute("aria-label")).toContain("Check-ins: 6 in total, highest 4 on 2026-10-02.");
+    expect(chart().getAttribute("aria-label")).toContain("Completions: 6 in total, highest 4 on 2026-10-02.");
   });
 
   it("asks for 30 days from the URL and shows the glossary labels", async () => {
@@ -182,7 +182,7 @@ describe("OverviewPage", () => {
 
   it("renders only numbers and dates in the per-day table: no @ and no leaked field", async () => {
     const full = sevenDays((n) => ({
-      runs: n, rejected: n, checkins: n, completions: n, refuses: n, takes: n,
+      runs: n, rejected: n, completions: n, refuses: n, takes: n,
       pushes: { delivered: n, failed: n, gone: n, unknown: n },
     }));
     // Extra fields a buggy API might add must never reach the page, because the page reads only typed fields.

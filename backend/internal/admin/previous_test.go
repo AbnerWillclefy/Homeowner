@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"context"
+	"net/http"
 	"reflect"
 	"testing"
 	"time"
@@ -27,7 +28,7 @@ func TestOverviewPreviousCoversTheNDaysBeforeTheWindowAndNothingElse(t *testing.
 	t.Parallel()
 	app := apitest.Start(t)
 	a := apitest.HomeWithResident(t, app, "a@example.com")
-	apitest.ExtraResident(t, app, a, "b@example.com")
+	b := apitest.ExtraResident(t, app, a, "b@example.com")
 	ra, rb := residentOf(t, app, "a@example.com"), residentOf(t, app, "b@example.com")
 	atNoonOn4March(app)
 	// Four days around the boundaries: the day before the previous window,
@@ -36,9 +37,14 @@ func TestOverviewPreviousCoversTheNDaysBeforeTheWindowAndNothingElse(t *testing.
 		exec(t, app, `INSERT INTO allocation_runs (home_id, plan_date, allocator, outcome, created_at)
 			SELECT home_id, $1::text::date, 'baseline', 'planned', now() FROM residents WHERE id = $2`, date, ra)
 	}
-	for date, resident := range map[string]string{"2026-02-18": ra, "2026-02-19": ra, "2026-02-25": rb, "2026-02-26": rb} {
-		exec(t, app, `INSERT INTO checkins (resident_id, checkin_date, level, created_at, updated_at)
-			VALUES ($1, $2::text::date, 'normal', now(), now())`, resident, date)
+	for _, c := range []struct {
+		date   string
+		client *apitest.Client
+		id     string
+	}{{"2026-02-18", a, ra}, {"2026-02-19", a, ra}, {"2026-02-25", b, rb}, {"2026-02-26", b, rb}} {
+		chore := apitest.CreateChore(t, c.client, apitest.Chore("Chore "+c.date, 7, 2, "normal", []string{}))
+		r := c.client.Post("/home/chores/"+chore+"/completions", map[string]any{"on": c.date, "residentIds": []string{c.id}})
+		apitest.ExpectStatus(t, r, http.StatusCreated)
 	}
 
 	got := overview(t, app.SignInAsSuperAdmin("admin@example.com"), "7d")
@@ -47,8 +53,8 @@ func TestOverviewPreviousCoversTheNDaysBeforeTheWindowAndNothingElse(t *testing.
 	if p.From != "2026-02-19" || p.To != "2026-02-25" {
 		t.Fatalf("previous = %s..%s, want 2026-02-19..2026-02-25", p.From, p.To)
 	}
-	if p.Runs != 2 || p.Checkins != 2 {
-		t.Errorf("previous runs/checkins = %d/%d, want 2/2 (18 Feb and 26 Feb belong elsewhere)", p.Runs, p.Checkins)
+	if p.Runs != 2 || p.Completions != 2 {
+		t.Errorf("previous runs/completions = %d/%d, want 2/2 (18 Feb and 26 Feb belong elsewhere)", p.Runs, p.Completions)
 	}
 	if p.Active != (admin.Active{Homes: 1, Residents: 2}) {
 		t.Errorf("previous active = %+v, want 1 Home and 2 Residents", p.Active)
@@ -58,8 +64,8 @@ func TestOverviewPreviousCoversTheNDaysBeforeTheWindowAndNothingElse(t *testing.
 		if day.Date == "2026-02-26" {
 			want = 1
 		}
-		if day.Runs != want || day.Checkins != want {
-			t.Errorf("%s runs/checkins = %d/%d, want %d", day.Date, day.Runs, day.Checkins, want)
+		if day.Runs != want || day.Completions != want {
+			t.Errorf("%s runs/completions = %d/%d, want %d", day.Date, day.Runs, day.Completions, want)
 		}
 	}
 	if got.Active != (admin.Active{Homes: 1, Residents: 1}) {
@@ -76,7 +82,7 @@ func TestOverviewPreviousOfAnEmptyWindowIsZeroNotNull(t *testing.T) {
 	if !ok {
 		t.Fatalf("previous = %v in %s, want an object", res.Body["previous"], res.Raw)
 	}
-	for _, k := range []string{"runs", "rejected", "checkins", "completions", "refuses", "takes"} {
+	for _, k := range []string{"runs", "rejected", "completions", "refuses", "takes"} {
 		if v, ok := p[k].(float64); !ok || v != 0 {
 			t.Errorf("previous.%s = %v, want 0", k, p[k])
 		}

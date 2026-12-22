@@ -161,22 +161,6 @@ func TestResponsibilityDoesNotBindTakeOrCompleteFromThePool(t *testing.T) {
 	}
 }
 
-func TestACheckInByTheResponsibleResidentPicksUpTheWaitingTask(t *testing.T) {
-	t.Parallel()
-	app, a, b, _ := waitingFor(t)
-	app.Clock.Set(apitest.MondayAt(9))
-	apitest.SetBaseline(t, a, map[string]any{"monday": 5})
-
-	apitest.CheckIn(t, b, "normal") // someone else's Check-in leaves it waiting
-	if tk := poolEntry(t, b, "Owned"); tk["reason"] != "waiting_for_responsible" {
-		t.Fatalf("after B's Check-in: %v", tk)
-	}
-	apitest.CheckIn(t, a, "normal")
-	if !holds(t, a, "Owned") {
-		t.Fatalf("after A's Check-in: %s", apitest.DayPlan(t, a).Raw)
-	}
-}
-
 func TestGetMyTasksRightAwayHonoursResponsibility(t *testing.T) {
 	t.Parallel()
 	app, a, b, _ := waitingFor(t)

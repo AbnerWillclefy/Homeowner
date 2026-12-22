@@ -11,7 +11,6 @@ import { WorthHeadline } from "./WorthHeadline";
 const COLUMNS: DataColumn<OverviewDay>[] = [
   { key: "runs", label: "Runs", value: (d) => d.runs },
   { key: "rejected", label: "Rejected", value: (d) => d.rejected },
-  { key: "checkins", label: "Check-ins", value: (d) => d.checkins },
   { key: "completions", label: "Completions", value: (d) => d.completions },
   { key: "refuses", label: "Refuses (lower bound)", value: (d) => d.refuses },
   { key: "takes", label: "Takes", value: (d) => d.takes },
@@ -88,7 +87,7 @@ function Loaded({ overview, caption }: { overview: Overview; caption: string }) 
             <Tile label="Active Homes" value={active.homes} />
             <Tile label="Active Residents" value={active.residents} />
           </dl>
-          <p className="text-sm text-muted">Active means a Check-in, Commitment or Completion in the range.</p>
+          <p className="text-sm text-muted">Active means a Completion in the range.</p>
         </section>
       </div>
 
@@ -102,7 +101,6 @@ function Loaded({ overview, caption }: { overview: Overview; caption: string }) 
           dates={days.map((d) => d.date)}
           series={[
             { label: "Runs", values: days.map((d) => d.runs) },
-            { label: "Check-ins", values: days.map((d) => d.checkins) },
             { label: "Completions", values: days.map((d) => d.completions) },
           ]}
         />

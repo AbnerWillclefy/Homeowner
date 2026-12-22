@@ -14,7 +14,7 @@ const RULES = [
  * The body of the Streak Sheet: the flame tile with the current number, one line about today ("Hoje conta" when
  * today already grew it, the way to the next number when not, the empty line at 0), the last seven days when the
  * API gave them, and the three rules. Calm at every number (ADR 0003): a Streak of 0 is a quiet line, with no alarm
- * colour, alert or nudge; the only danger mark is a broken day in the strip, which is history. Presentational,
+ * colour, alert or nudge, and no day of the strip is ever marked as lost. Presentational,
  * so it renders to static markup in tests.
  */
 export function StreakDialog({ streak }: { streak: Streak }) {

@@ -12,18 +12,21 @@ export interface Streak {
 export interface StreakDay {
   /** A Home-local day, YYYY-MM-DD. */
   date: string;
-  state: "grew" | "paused" | "broken" | "open";
+  state: "grew" | "paused" | "open";
 }
 
-const DAY_STATES: readonly string[] = ["grew", "paused", "broken", "open"];
+const DAY_STATES: readonly string[] = ["grew", "paused", "open"];
+
+/** A stale cached response may still say "broken", which the API no longer sends: it reads as paused. */
+const asState = (state: string) => (state === "broken" ? "paused" : (state as StreakDay["state"]));
 
 /** Lenient: anything but exactly seven well-formed days is none, never a failed Streak. */
 function parseWeek(value: unknown): StreakDay[] | undefined {
   if (!Array.isArray(value) || value.length !== 7) return undefined;
   const ok = value.every(
-    (d) => typeof d === "object" && d !== null && typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && DAY_STATES.includes(d.state),
+    (d) => typeof d === "object" && d !== null && typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && DAY_STATES.includes(asState(d.state)),
   );
-  return ok ? value.map((d) => ({ date: d.date, state: d.state })) : undefined;
+  return ok ? value.map((d) => ({ date: d.date, state: asState(d.state) })) : undefined;
 }
 
 export type StreakResult =

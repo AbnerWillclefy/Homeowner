@@ -1,5 +1,4 @@
-// The Streak store reads a Resident's Streak from the history of Commitments,
-// Completions and Check-ins. Nothing is stored: the Streak is computed on read
+// The Streak store reads a Resident's Streak from the history of Completions. Nothing is stored: the Streak is computed on read
 // by the pure rule in streak.go, so there is nothing to backfill and no drift.
 // It disappears with the Resident (the history cascades).
 
@@ -25,29 +24,13 @@ func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
 // the Residents in $1 up to and including today ($2). Dates are the Home's
 // local dates already, so there is no timezone arithmetic here.
 //
-// undone: their Commitments of that date whose Task has no Completion dated on
-// or before that date (a Completion re-dated earlier still keeps its promise,
-// ADR 0018). completions: the Completions they are on, by completed_on.
-// drained: their Check-in of that date is Drained.
+// completions: the Completions they are on, by completed_on.
 const factsQuery = `
-SELECT resident_id::text, day, sum(completions)::int, sum(undone)::int, bool_or(drained)
-FROM (
-	SELECT tr.resident_id, tr.committed_on AS day, 0 AS completions,
-	       (k.id IS NULL)::int AS undone, false AS drained
-	FROM task_residents tr
-	LEFT JOIN completions k ON k.task_id = tr.task_id AND k.completed_on <= tr.committed_on
-	WHERE tr.resident_id = ANY($1::uuid[]) AND tr.committed_on <= $2
-	UNION ALL
-	SELECT cr.resident_id, k.completed_on, 1, 0, false
-	FROM completion_residents cr
-	JOIN completions k ON k.id = cr.completion_id
-	WHERE cr.resident_id = ANY($1::uuid[]) AND k.completed_on <= $2
-	UNION ALL
-	SELECT c.resident_id, c.checkin_date, 0, 0, true
-	FROM checkins c
-	WHERE c.resident_id = ANY($1::uuid[]) AND c.level = 'drained' AND c.checkin_date <= $2
-) facts
-GROUP BY resident_id, day`
+SELECT cr.resident_id::text, k.completed_on, count(*)::int
+FROM completion_residents cr
+JOIN completions k ON k.id = cr.completion_id
+WHERE cr.resident_id = ANY($1::uuid[]) AND k.completed_on <= $2
+GROUP BY cr.resident_id, k.completed_on`
 
 // Reading is a Resident's Streak on today and what they did today.
 type Reading struct {
@@ -77,7 +60,7 @@ func (s *Store) CurrentFor(ctx context.Context, residentIDs []string, today allo
 			on time.Time
 			d  Day
 		)
-		if err := rows.Scan(&id, &on, &d.Completions, &d.Undone, &d.Drained); err != nil {
+		if err := rows.Scan(&id, &on, &d.Completions); err != nil {
 			return nil, fmt.Errorf("streak: read history: %w", err)
 		}
 		d.Date = allocation.DateOf(on)

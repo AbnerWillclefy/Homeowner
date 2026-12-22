@@ -27,27 +27,24 @@ func allocate(app *apitest.App, t *testing.T) {
 	app.RunAllocation(t)
 }
 
-func TestTakeGivesAPoolTaskToTheCallerWithoutACommitment(t *testing.T) {
+func TestTakeGivesAPoolTaskToTheCaller(t *testing.T) {
 	t.Parallel()
-	app, a, _ := apitest.TwoResidents(t)
+	_, a, _ := apitest.TwoResidents(t)
 	pooled := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])[0]
 	name := pooled["choreName"].(string)
 
 	r := apitest.MustAct(t, a, "take", pooled["id"].(string))
 	mine := apitest.TaskList(t, r.Body["mine"])
-	if len(mine) != 3 || reasonOf(mine, name) != "taken" || committedOf(mine, name) != false {
+	if len(mine) != 3 || reasonOf(mine, name) != "taken" {
 		t.Fatalf("mine = %s", r.Raw)
 	}
 	if len(apitest.TaskList(t, r.Body["pool"])) != 0 {
 		t.Fatalf("still in the pool: %s", r.Raw)
 	}
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 0 {
-		t.Fatalf("%d commitments, want none", got)
-	}
 	// A re-plan keeps the taken row.
-	apitest.CheckIn(t, a, "normal")
+	planMe(t, a)
 	if got := reasonOf(apitest.MineOf(t, a), name); got != "taken" {
-		t.Fatalf("after a Check-in: %s", apitest.DayPlan(t, a).Raw)
+		t.Fatalf("after a re-plan: %s", apitest.DayPlan(t, a).Raw)
 	}
 }
 

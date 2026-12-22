@@ -339,18 +339,6 @@ func LeaveHome(c *Client) Response {
 	return c.Delete("/home/residents/me")
 }
 
-func CheckIn(t *testing.T, c *Client, level string, restrictions ...string) Response {
-	t.Helper()
-	if restrictions == nil {
-		restrictions = []string{}
-	}
-	r := c.Put("/home/check-in", map[string]any{"level": level, "restrictions": restrictions})
-	if r.Status != http.StatusOK {
-		t.Fatalf("PUT /home/check-in = %d %s", r.Status, r.Raw)
-	}
-	return r
-}
-
 // ResidentID is the caller's own Resident id, from the Residents list.
 func ResidentID(t *testing.T, c *Client) string {
 	t.Helper()

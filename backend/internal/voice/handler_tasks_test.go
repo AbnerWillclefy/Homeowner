@@ -71,21 +71,18 @@ func first(t *testing.T, r apitest.Response) map[string]any {
 
 func TestTaskToolsByRelationMatrix(t *testing.T) {
 	app, a, _, ids := planned(t)
-	apitest.MustAct(t, a, "accept", ids["Two"])
 	byTask := map[string]string{ // relation -> id
-		"proposed":  ids["One"],
-		"committed": ids["Two"],
-		"pool":      ids["Five"],
-		"pool2":     ids["Carry"],
-		"other":     ids["Other"],
+		"proposed": ids["One"],
+		"pool":     ids["Five"],
+		"pool2":    ids["Carry"],
+		"other":    ids["Other"],
 	}
 	// "" means dropped.
 	want := map[string]map[string]string{
-		"proposed":  {"commit_task": "", "refuse_task": "refuse"},
-		"committed": {"commit_task": "", "refuse_task": "refuse"}, // accepted by an old build
-		"pool":      {"commit_task": "take", "refuse_task": ""},
-		"pool2":     {"commit_task": "", "refuse_task": ""},
-		"other":     {"commit_task": "", "refuse_task": ""},
+		"proposed": {"commit_task": "", "refuse_task": "refuse"},
+		"pool":     {"commit_task": "take", "refuse_task": ""},
+		"pool2":    {"commit_task": "", "refuse_task": ""},
+		"other":    {"commit_task": "", "refuse_task": ""},
 	}
 	for rel, tools := range want {
 		for tool, verb := range tools {

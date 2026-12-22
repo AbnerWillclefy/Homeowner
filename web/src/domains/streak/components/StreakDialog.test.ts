@@ -20,7 +20,7 @@ function render(streak: Streak, locale: Locale): string {
 
 const WEEK: Streak["week"] = ["grew", "grew", "grew", "paused", "grew", "grew", "open"].map((state, i) => ({
   date: `2030-01-${String(9 + i).padStart(2, "0")}`,
-  state: state as "grew" | "paused" | "broken" | "open",
+  state: state as "grew" | "paused" | "open",
 }));
 
 const COPY = {
