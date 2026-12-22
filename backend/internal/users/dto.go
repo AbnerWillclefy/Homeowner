@@ -16,6 +16,8 @@ type MeResponse struct {
 	PhotoURL    *string `json:"photoUrl"`
 	// Finance is whether the User may use Finances (the allowlist).
 	Finance bool `json:"finance"`
+	// Nickname is the name in the global ranking, or null when opted out.
+	Nickname *string `json:"nickname"`
 }
 
 // NewMeResponse returns u as it goes on the wire. photoURL turns the stored
@@ -29,5 +31,6 @@ func NewMeResponse(u identity.User, photoURL func(*string) *string, finance bool
 		AvatarTone: AvatarTone(u.ID),
 		PhotoURL:   photoURL(u.PhotoKey),
 		Finance:    finance,
+		Nickname:   u.Nickname,
 	}
 }

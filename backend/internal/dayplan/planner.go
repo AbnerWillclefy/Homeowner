@@ -52,6 +52,9 @@ type Planner struct {
 	// insights writes the weekly insights; nil means the step is off.
 	insights      Insights
 	insightBudget time.Duration
+	// settler settles the days past the correction window into the rank ledger;
+	// nil means the step is off.
+	settler Settler
 	// nudgeTimeout is the one deadline for all the nudging of a tick.
 	nudgeTimeout time.Duration
 }
@@ -61,13 +64,16 @@ type Planner struct {
 // out is lost, by design.
 const defaultNudgeTimeout = 30 * time.Second
 
-// Nudger sends the push that hangs off the Allocation tick. It is an
+// Nudger sends the pushes that hang off the Allocation tick. It is an
 // interface so this package knows nothing of push or subscriptions. It logs
 // its own failures and never returns one: push is best effort and must not
 // touch Allocation.
 type Nudger interface {
 	// DayPlanReady tells the Residents of the Homes their Day Plan is ready.
 	DayPlanReady(ctx context.Context, homeIDs []string, now time.Time)
+	// WeeklyInsightReady tells the Residents whose weekly insight the tick just
+	// stored that it is ready. The tick only: a replan never calls it.
+	WeeklyInsightReady(ctx context.Context, written []insight.Stored, now time.Time)
 }
 
 // Option adjusts a Planner built by New.
@@ -95,9 +101,28 @@ type Insights interface {
 }
 
 // defaultInsightBudget bounds the insight calls of a whole tick. With the 15
-// second explanation budget, this one and the 30 second nudge deadline, the
-// worst tick is 60 seconds, inside the Allocation Lambda's 90 second timeout.
+// second explanation budget, this one, the 10 second settle budget and the 30
+// second nudge deadline, the worst tick is 70 seconds, inside the Allocation Lambda's 90 second timeout.
 const defaultInsightBudget = 15 * time.Second
+
+// Settler settles the rank ledger (#1165). It is an interface so this package
+// does not import ranks, which imports it.
+type Settler interface {
+	// Settle writes the days older than the correction window of every User
+	// with a Home, idempotently, and returns what failed.
+	Settle(ctx context.Context, now time.Time) error
+}
+
+// settleBudget bounds the settling of a tick. With the 15 second explanation
+// and insight budgets and the 30 second nudge deadline the worst tick is 70
+// seconds, inside the Allocation Lambda's 90 second timeout.
+const settleBudget = 10 * time.Second
+
+// WithSettler makes RunDue settle the rank ledger through s, after explaining
+// and before the insights. Without it the step is off.
+func WithSettler(s Settler) Option {
+	return func(p *Planner) { p.settler = s }
+}
 
 // WithInsights makes RunDue write the weekly insights through i after it has
 // explained the Day Plans and before the pushes, on a budget of its own for all
@@ -138,7 +163,7 @@ func WithLLM(c LLMConfig) Option {
 }
 
 // defaultExplainBudget bounds the explanation calls of a whole tick. With the
-// 15 second insight budget and the 30 second nudge deadline the worst tick is 60
+// 15 second insight budget, the 10 second settle budget and the 30 second nudge deadline the worst tick is 70
 // seconds, inside the Allocation Lambda's 90 second timeout.
 const defaultExplainBudget = 15 * time.Second
 
@@ -157,8 +182,8 @@ type Summary struct {
 }
 
 // RunDue plans every Home whose Allocation time has arrived and that has no
-// run for its local date, has the LLM explain the plans, writes the weekly
-// insights that are due (every Home, planned or not) and then sends the
+// run for its local date, has the LLM explain the plans, settles the rank
+// ledger, writes the weekly insights that are due (every Home, planned or not) and then sends the
 // pushes, each step after the one before. A failure for one Home is logged and does not stop
 // the others; the next tick tries it again. The error is only for not being
 // able to find the Homes at all.
@@ -185,9 +210,9 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 		}
 	}
 	p.explainHomes(ctx, planned, now)
-	// The insights stored are for the push that announces them (#1177).
-	_ = p.writeInsights(ctx, now)
-	p.nudgePlanned(ctx, planned, now)
+	p.settle(ctx, now)
+	written := p.writeInsights(ctx, now)
+	p.sendNudges(ctx, homeIDs(planned), written, now)
 	p.log.Info("allocation tick done", "due", sum.Due, "planned", sum.Planned,
 		"already_planned", sum.AlreadyPlanned, "rejected", sum.Rejected, "failed", sum.Failed)
 	return sum, nil
@@ -205,16 +230,15 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 // Weekly insights are not part of it: only the tick writes them, a replan must not.
 func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time) {
 	p.explainHomes(ctx, planned, now)
-	p.nudgePlanned(ctx, planned, now)
+	p.sendNudges(ctx, homeIDs(planned), nil, now)
 }
 
-// nudgePlanned sends the pushes that follow planning, for the Homes just planned.
-func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.Time) {
+func homeIDs(planned []HomeDay) []string {
 	ids := make([]string, len(planned))
 	for i, h := range planned {
 		ids[i] = h.ID
 	}
-	p.sendNudges(ctx, ids, now)
+	return ids
 }
 
 // ReplanHome discards the Home's Day Plan for its local date and plans it again
@@ -261,8 +285,9 @@ func (p *Planner) ReplanHome(ctx context.Context, homeID string, now time.Time) 
 }
 
 // sendNudges sends "Day Plan ready" for the Homes this tick planned (not for
-// ones already planned or rejected). A panic is logged and swallowed: nothing here may change the answer.
-func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Time) {
+// ones already planned or rejected), then "weekly insight ready" for the
+// insights written (none on a replan), under one deadline. A panic is logged and swallowed: nothing here may change the answer.
+func (p *Planner) sendNudges(ctx context.Context, planned []string, written []insight.Stored, now time.Time) {
 	if p.nudge == nil {
 		return
 	}
@@ -274,6 +299,9 @@ func (p *Planner) sendNudges(ctx context.Context, planned []string, now time.Tim
 	ctx, cancel := context.WithTimeout(ctx, p.nudgeTimeout)
 	defer cancel()
 	p.nudge.DayPlanReady(ctx, planned, now)
+	if len(written) > 0 {
+		p.nudge.WeeklyInsightReady(ctx, written, now)
+	}
 }
 
 // DueHomes returns the ids of the Homes whose local time at now is at or past

@@ -7,7 +7,7 @@ import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { choresKey } from "../../chores/api/queries";
 import { dayPlanKey } from "../../dayplan/api/queries";
 import { residentsKey, residentsQuery } from "../../residents/api/queries";
-import { streakKey } from "../../streak/api/queries";
+import { rankKey } from "../../ranks/api/queries";
 import { getVoiceAllowance, interpret, type InterpretResult, type PlainAction, type Turn, type VoiceAction } from "../api/api";
 import { applyPending, type SendResult } from "../logic/apply";
 import { canConfirm, toSend } from "../logic/candidates";
@@ -26,10 +26,10 @@ const TICK_MS = 250;
 const MAX_TRANSCRIPT = 500;
 
 /**
- * `unavailable` is voice off (503). `failed` is the AI failing or timing out, retried with the same words. `error` is
- * anything else worth a retry. `device` and `permission` come from the browser.
+ * `unavailable` is voice off (503). `failed` is the AI failing or timing out, and `offline` no connection; both resend
+ * the same words. `error` is anything else worth a retry. `device` and `permission` come from the browser.
  */
-export type VoiceMessage = "nothing" | "split" | "unavailable" | "error" | "failed" | "limit" | "device" | "permission";
+export type VoiceMessage = "nothing" | "split" | "unavailable" | "error" | "failed" | "limit" | "device" | "permission" | "offline";
 
 export type VoiceState =
   | { kind: "idle" }
@@ -50,7 +50,7 @@ const FAILED = {
   unavailable: "unavailable",
   failed: "failed",
   invalid: "error",
-  offline: "error",
+  offline: "offline",
   error: "error",
   "not-signed-in": "error",
 } as const satisfies Record<Exclude<InterpretResult["kind"], "ok">, VoiceMessage>;
@@ -102,7 +102,7 @@ export function useVoice() {
     },
     // Settled, not success: a half-applied queue still changed the screens, and a closed panel still invalidates.
     onSettled: () =>
-      Promise.all([choresKey, dayPlanKey, streakKey, residentsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+      Promise.all([choresKey, dayPlanKey, rankKey, residentsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 
   /** Must be called straight from the tap: Safari only lets `start()` run inside the gesture. */
@@ -137,7 +137,7 @@ export function useVoice() {
   async function interpretSpeech(listened: ReturnType<typeof listenOnce>, signal: AbortSignal, history: Conversation) {
     const speech = await listened;
     if (signal.aborted) return;
-    if (speech.kind === "error") return setState({ kind: "message", message: speechError(speech.code) });
+    if (speech.kind === "error") return setState({ kind: "message", message: speechError(speech.code, navigator.onLine) });
     const text = speech.kind === "transcript" ? speech.text.trim() : "";
     // Nothing heard or too long: no call, so no voice call is spent.
     if (!text || [...text].length > MAX_TRANSCRIPT) return setState({ kind: "message", message: "nothing" });

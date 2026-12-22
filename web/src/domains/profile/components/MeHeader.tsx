@@ -9,20 +9,23 @@ import { MeHeaderSkeleton, ROW } from "./MeHeaderSkeleton";
 import { MeLoadFailed } from "./MeLoadFailed";
 import { Avatar } from "../../residents/components/Avatar";
 import type { Me } from "../../auth/api/meApi";
+import type { Tier } from "../../ranks/api/api";
+import { TIER_KEY } from "../../ranks/logic/tierKey";
 
 /**
- * The person's own row: Avatar, name (the page's `h1`) and email, and a pencil, all one link to the edit screen.
+ * The person's own row: Avatar in its tier frame, name (the page's `h1`) and email, and a pencil, all one link to the edit screen.
  * The pencil is decoration: the link's name carries the name, the email and where it goes. The page's one
  * refresh indicator sits at the end of the row, out of the layout.
  */
-function Loaded({ me }: { me: Me }) {
+function Loaded({ me, tier }: { me: Me; tier: Tier | null }) {
   const { t } = useI18n();
   return (
     <div className="relative">
       <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} className={`${ROW} rounded-md text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
-        <Avatar size="lg" resident={me} />
+        <Avatar size="lg" resident={me} tier={tier} />
         <span className="flex min-w-0 flex-1 flex-col">
           <h1 className="page-title my-0 truncate">{me.name}</h1>
+          {tier && <span className="sr-only">{t("rank.emblem", { tier: t(TIER_KEY[tier]) })}</span>}
           <span className="body truncate text-text-muted">{me.email}</span>
         </span>
         {/* The name comes from the visible text plus this, so a label never drifts from what is shown (axe label-content-name-mismatch). */}
@@ -45,7 +48,7 @@ function Loaded({ me }: { me: Me }) {
  */
 export function MeHeader() {
   const { t } = useI18n();
-  const { me } = useShell();
+  const { me, rank } = useShell();
   const loading = me.state.kind === "loading";
   const showSkeleton = useReportFirstLoad(loading);
   useReportFetching(me.refreshing);
@@ -54,7 +57,7 @@ export function MeHeader() {
     <div>
       {me.state.kind !== "ready" && <h1 className="sr-only">{t("me.heading")}</h1>}
       {loading && <MeHeaderSkeleton showBars={showSkeleton} />}
-      {me.state.kind === "ready" && <Loaded me={me.state.me} />}
+      {me.state.kind === "ready" && <Loaded me={me.state.me} tier={rank.rank?.tier ?? null} />}
       {me.state.kind === "failed" && <MeLoadFailed className="items-start pb-4" />}
     </div>
   );

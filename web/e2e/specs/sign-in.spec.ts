@@ -2,9 +2,10 @@ import { test, expect } from "../fixtures";
 import { GOOD_PASSWORD, uniqueEmail } from "../mocks/users";
 import { storedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
+import { confirm } from "../pages/confirm";
 import { signIn } from "../pages/signIn";
 
-// Where sign-in lands: with onboarding stored as done and no Home, the shell shows "Create your Home". Today and
+// Where sign-in lands: with onboarding stored as done and no Home, the shell shows "You have no Home". Today and
 // onboarding need handlers that belong to other tickets, and this one needs only the core handlers.
 test.describe("with onboarding done and no Home", () => {
   test.use({ fakeState: { onboardingStored: "done" } });
@@ -18,7 +19,7 @@ test.describe("with onboarding done and no Home", () => {
     await signIn.expectVisible(page);
     await signIn.signIn(page, email, GOOD_PASSWORD);
 
-    await expect(page.getByRole("heading", { name: "Create your Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You have no Home", level: 1 })).toBeVisible();
     await expect(page).not.toHaveURL(/\/signin/);
 
     const session = await storedSession(page);
@@ -44,4 +45,22 @@ test.describe("with onboarding done and no Home", () => {
     expect(await storedSession(page)).toBeNull();
     expect(fakeApi.requests.filter((r) => r.path !== "/healthz")).toEqual([]);
   });
+});
+
+test("an unconfirmed email gets a new code, and Back from the code screen returns to sign-in with the email", async ({ page, baseURL, fakeCognito }, info) => {
+  const email = uniqueEmail(info);
+  fakeCognito.addUser({ email, password: GOOD_PASSWORD, confirmed: false });
+
+  await launchApp(page, baseURL!);
+  await signIn.signIn(page, email, GOOD_PASSWORD);
+
+  await confirm.expectFor(page, email);
+  expect(fakeCognito.requests).toEqual([
+    { action: "InitiateAuth", username: email, authFlow: "USER_PASSWORD_AUTH" },
+    { action: "ResendConfirmationCode", username: email },
+  ]);
+
+  await confirm.back(page);
+  await expect(page).toHaveURL(/\/signin$/);
+  await signIn.expectEmail(page, email);
 });

@@ -23,6 +23,9 @@ interface Session {
   choosing: boolean;
   recovered: RecoveredNotice | "no";
   setRecovered(recovered: RecoveredNotice | "no"): void;
+  /** The Home this session's Resident just left, for the line on the no-Home screen. Memory only: a reload shows no line. */
+  leftHome: { name: string } | null;
+  setLeftHome(left: { name: string } | null): void;
   /** State only: drops the pending Invite and notes what to show next. The Shell finishes the join. */
   recordJoin(outcome: JoinOutcome): void;
   closeRating(): void;
@@ -53,12 +56,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [after, setAfter] = useState<FlowNotice | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [recovered, setRecovered] = useState<RecoveredNotice | "no">("no");
+  const [leftHome, setLeftHome] = useState<{ name: string } | null>(null);
   const { clear: clearInvite } = invite;
 
   const recordJoin = useCallback(
     (outcome: JoinOutcome) => {
       clearInvite();
-      if (outcome === "joined") setJoined(true);
+      if (outcome === "joined") {
+        setJoined(true);
+        setLeftHome(null);
+      }
       setAfter(outcome === "joined" ? "rating" : "already-here");
     },
     [clearInvite],
@@ -74,8 +81,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Session>(
-    () => ({ onboarding, push, steps, after, choosing, recovered, setRecovered, recordJoin, closeRating, decide, onHomeFinished }),
-    [onboarding, push, steps, after, choosing, recovered, recordJoin, closeRating, decide, onHomeFinished],
+    () => ({ onboarding, push, steps, after, choosing, recovered, setRecovered, leftHome, setLeftHome, recordJoin, closeRating, decide, onHomeFinished }),
+    [onboarding, push, steps, after, choosing, recovered, leftHome, recordJoin, closeRating, decide, onHomeFinished],
   );
   return (
     <SessionContext.Provider value={value}>

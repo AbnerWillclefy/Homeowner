@@ -19,6 +19,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/finance"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/finchat"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/homes"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/invites"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/nfce"
@@ -30,8 +31,8 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/profile"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/residents"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/streak"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/users"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/vocab"
@@ -57,8 +58,8 @@ type Deps struct {
 	// Verifier checks the bearer token; nil means auth is not configured and
 	// routes that need a signed-in User answer 503.
 	Verifier auth.Verifier
-	// Allocator plans a Resident again when they check in after the Day Plan
-	// was made; nil means allocation.Baseline. It must be the Allocator the
+	// Allocator plans a Resident again when they ask for their Tasks right
+	// away; nil means allocation.Baseline. It must be the Allocator the
 	// scheduled job uses.
 	Allocator allocation.Allocator
 	// Voice is the model behind POST /home/voice/interpret; nil means voice is
@@ -141,10 +142,11 @@ func New(deps Deps) http.Handler {
 	task := tasks.NewHandler(tasks.NewStore(db), clk, log)
 	planner := dayplan.New(db, deps.Allocator, log)
 	dayPlan := dayplan.NewHandler(planner, dayplan.NewStore(db), clk, log)
-	prof := profile.NewHandler(profile.NewStore(db), log)
-	streakStore := streak.NewStore(db)
-	streaks := streak.NewHandler(streakStore, clk, log)
-	residentsH := residents.NewHandler(residents.NewStore(db), streakStore, planner, photoURL, clk, log)
+	prof := profile.NewHandler(profile.NewStore(db), clk, log)
+	rankStore := ranks.NewStore(db)
+	rankH := ranks.NewHandler(rankStore, clk, log)
+	insightsH := insight.NewHandler(db, clk, log)
+	residentsH := residents.NewHandler(residents.NewStore(db), rankStore, planner, photoURL, clk, log)
 	voiceH := voice.NewHandler(deps.Voice, voice.NewStore(db), deps.VoiceModel, clk, log)
 	pushes := push.NewHandler(push.NewStore(db), deps.Push, deps.VAPIDPublicKey, financeAllow.Allows, clk, log)
 	fin := finance.NewHandler(finance.NewStore(db), deps.FinanceKey, deps.Pluggy, deps.Environment, clk, log)
@@ -155,16 +157,21 @@ func New(deps Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /boot", user(s.boot(financeAllow, []bootRead{
-		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
+		{"/me", me.Me, gateUser, ""}, {"/me/onboarding", me.Onboarding, gateUser, ""}, {"/me/rank", rankH.Get, gateUser, ""}, {"/demands", vocab.ServeDemands, gateUser, ""},
 		{"/home", home.Get, gateResident, ""}, {"/home/day-plan", dayPlan.Get, gateResident, ""},
-		{"/home/streak", streaks.Get, gateResident, ""},
+		{"/home/insights/current", insightsH.Current, gateResident, ""},
 		{"/home/residents", residentsH.List, gateResident, ""},
 		{"/me/finance", fin.Status, gateFinance, ""}, {"/me/finance/bills", fin.ListBills, gateFinance, "month"},
 		{"/me/finance/commitments", fin.Commitments, gateFinance, "from"},
 		{"/me/finance/savings", fin.Savings, gateFinance, ""}, {"/me/finance/bill-suggestions", fin.BillSuggestions, gateFinance, ""},
 	})))
 	mux.HandleFunc("GET /me", user(me.Me))
+	mux.HandleFunc("GET /me/rank", user(rankH.Get))
+	mux.HandleFunc("POST /me/rank/seen", user(rankH.Seen))
 	mux.HandleFunc("PUT /me/name", user(me.SetName))
+	mux.HandleFunc("PUT /me/nickname", user(me.SetNickname))
+	mux.HandleFunc("DELETE /me/nickname", user(me.ClearNickname))
+	mux.HandleFunc("GET /ranking", user(rankH.Ranking))
 	mux.HandleFunc("POST /me/photo/uploads", photosH.RequireConfigured(user(photosH.Presign)))
 	mux.HandleFunc("PUT /me/photo", photosH.RequireConfigured(user(photosH.Confirm)))
 	mux.HandleFunc("DELETE /me/photo", photosH.RequireConfigured(user(photosH.Remove)))
@@ -175,6 +182,9 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /home/residents", resident(residentsH.List))
 	mux.HandleFunc("GET /home/residents/{id}", resident(residentsH.Get))
 	mux.HandleFunc("GET /home/completions", resident(residentsH.History))
+	mux.HandleFunc("GET /home/insights/current", resident(insightsH.Current))
+	mux.HandleFunc("GET /home/insights", resident(insightsH.History))
+	mux.HandleFunc("POST /home/insights/{weekStart}/dismiss", resident(insightsH.Dismiss))
 	mux.HandleFunc("PATCH /home/completions/{id}", resident(residentsH.MoveCompletion))
 	mux.HandleFunc("PUT /home", resident(home.Update))
 	mux.HandleFunc("DELETE /home/residents/me", resident(home.Leave))
@@ -201,13 +211,14 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("POST /home/tasks/{id}/refuse", resident(dayPlan.Refuse))
 	mux.HandleFunc("POST /home/tasks/{id}/take", resident(dayPlan.Take))
 	mux.HandleFunc("POST /home/tasks/{id}/complete", resident(dayPlan.Complete))
-	mux.HandleFunc("GET /home/streak", resident(streaks.Get))
 	mux.HandleFunc("GET /categories", user(vocab.ServeCategories))
 	mux.HandleFunc("GET /demands", user(vocab.ServeDemands))
 	mux.HandleFunc("GET /catalog", user(catalog.ServeEntries))
 	mux.HandleFunc("POST /catalog/proposals", user(catalog.ServeProposals))
 	mux.HandleFunc("GET /me/profile", user(prof.Get))
 	mux.HandleFunc("PUT /me/baseline", user(prof.SetBaseline))
+	mux.HandleFunc("PUT /me/away", resident(prof.SetAway))
+	mux.HandleFunc("DELETE /me/away", resident(prof.ClearAway))
 	mux.HandleFunc("PUT /me/preferences/{category}", user(prof.SetPreference))
 	mux.HandleFunc("PUT /me/restrictions/{demand}", user(prof.AddRestriction))
 	mux.HandleFunc("DELETE /me/restrictions/{demand}", user(prof.RemoveRestriction))

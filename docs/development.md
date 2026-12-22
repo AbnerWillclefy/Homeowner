@@ -170,6 +170,46 @@ ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's p
 blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
 `.github/scripts/stale-mentions.test.sh`.
 
+### Mutation check
+
+The `mutation` check changes the source lines a pull request changes, one small change (a mutant) at a time: `<` becomes `<=`, a
+condition becomes `true`, an object becomes `{}`. It then runs the tests that reach that line. A mutant no test fails on means the line is
+not really tested. Each one becomes a warning on its line, at most 10; the full list and the run times are in the run's summary.
+[gremlins](https://github.com/go-gremlins/gremlins) mutates `backend/`, [StrykerJS](https://stryker-mutator.io/) mutates `web/`, `revenue/` and
+`admin/`, and `.github/scripts/mutation-report.mjs` picks the lines and writes the report. Tests, generated Go, type declarations and the i18n
+catalogs are left out.
+
+For now it only warns. It fails when a run itself breaks, for example because the suite is red. It is not a required check, but the
+automatic merge waits for every check that is running, so a long run holds it back, and a broken one stops it.
+
+What it cannot see:
+
+- A pull request that changes only tests: there is no source line to mutate.
+- A removed Go statement, such as a bare `cache.Invalidate()`: gremlins has no mutator for it.
+- Strings in TypeScript. That mutator is off, because it would mutate every `className` and i18n key.
+- A TypeScript mutant that does not fit inside the changed lines, such as a long object with one changed property.
+- `shared/`, `bedrock/`, `infra/` and the scripts in `.github/scripts/`.
+
+When `main` moved after the last push and changed the same file, a warning can land a few lines off, since the check reads the merge commit.
+
+Some mutants cannot be caught, because the code does the same either way or only production reaches the line. They go in
+`.github/mutation-exempt.txt`, one row each: `<path or glob>[:<line>] <reason>`. A row with no reason fails the check.
+
+To run it locally, with your change committed:
+
+```sh
+# in backend/, with Postgres up; the first run maps every test and takes several minutes
+go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.9.2
+gremlins unleash --cross-package --test-selection --workers 2 --diff origin/main .
+
+# in web/, revenue/ or admin/
+npx stryker run --mutate "src/path/file.ts:10-20"
+```
+
+Stryker changes the files in place and puts them back when it ends. If it was killed, take them from `.stryker-tmp/` or `git restore` them.
+Do not run both tools at once: a test that fails for lack of a Postgres connection reads as a caught mutant. The report script's tests run
+with `node --test .github/scripts/mutation-report.test.mjs`.
+
 ### README screenshots
 
 The screenshots in `docs/screenshots/` come from the built app running against the

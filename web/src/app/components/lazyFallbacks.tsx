@@ -3,10 +3,10 @@ import { MeHeaderSkeleton } from "../../domains/profile/components/MeHeaderSkele
 import { ProfileSkeleton } from "../../domains/profile/components/ProfileSkeleton";
 import { ResidentPageSkeleton } from "../../domains/residents/components/ResidentPageSkeleton";
 import { useI18n } from "../../shared/i18n";
-import { SkeletonBar, SkeletonPill } from "../../shared/ui/Skeleton";
+import { SkeletonBar, SkeletonCard, SkeletonPill } from "../../shared/ui/Skeleton";
 import { SkeletonHeader } from "../../shared/ui/SkeletonHeader";
 import { BackLink } from "../../shared/ui/BackLink";
-import { HOME_PATH, ME_PATH } from "../logic/routes";
+import { HOME_PATH, ME_PATH, RANKING_PATH } from "../logic/routes";
 
 // What shows while a screen without a skeleton of its own loads. They live here, in the main bundle, so they are
 // there before the screen's chunk is.
@@ -46,6 +46,56 @@ export function MeEditFallback() {
         <SkeletonPill className="w-40" />
       </div>
       <SkeletonBar className="h-5 w-16" />
+      <SkeletonPill className="w-full" />
+    </div>
+  );
+}
+
+/** The weekly insights page: the Back link, the title and five rows' shape, as the page draws them while the first page loads. */
+export function InsightHistoryFallback() {
+  const { t } = useI18n();
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 pb-6">
+      <div>
+        <BackLink to={ME_PATH} label={t("me.edit.back")} />
+        <SkeletonHeader withLine={false} />
+      </div>
+      <SkeletonCard>
+        {Array.from({ length: 5 }, (_, row) => (
+          <SkeletonBar key={row} className="h-11 w-full" />
+        ))}
+      </SkeletonCard>
+    </div>
+  );
+}
+
+/** The ranking page: the Back link, the title and five rows' shape, as the page draws them while the first read loads. */
+export function RankingFallback() {
+  const { t } = useI18n();
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 pb-6">
+      <div>
+        <BackLink to={ME_PATH} label={t("me.edit.back")} />
+        <SkeletonHeader withLine={false} />
+      </div>
+      <SkeletonCard>
+        {Array.from({ length: 5 }, (_, row) => (
+          <SkeletonBar key={row} className="h-11 w-full" />
+        ))}
+      </SkeletonCard>
+    </div>
+  );
+}
+
+/** The nickname form: the Back link, the title and the field's shape. */
+export function NicknameFallback() {
+  const { t } = useI18n();
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-6 pb-8">
+      <div>
+        <BackLink to={RANKING_PATH} label={t("nickname.back")} />
+        <SkeletonHeader withLine={false} />
+      </div>
       <SkeletonPill className="w-full" />
     </div>
   );

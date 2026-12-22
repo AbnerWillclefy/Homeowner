@@ -6,7 +6,7 @@ import { seedSession } from "../mocks/session";
 import { visit } from "../pages/launch";
 
 // What this covers, in pt-BR: a housemate's page at /home/residents/:id under the Home tab. The header
-// (name, since line, Streak, last-7-days count in one card), the day groups (Today, Yesterday, then the weekday, from the Home's date and
+// (name, since line, tier, last-7-days count in one card), the day groups (Today, Yesterday, then the weekday, from the Home's date and
 // zone: 02:30Z is still the evening before in Sao Paulo), the oldest Completion first, the "with" line and no
 // actions, the empty state, not found, an error with Retry, the skeleton and its steady layout, a deep link and
 // reload that keep the Home tab highlighted, your own id going to Me, and Back returning to /home.
@@ -15,7 +15,8 @@ const LOCALES = [
   {
     locale: "pt-BR",
     back: "Seu lar",
-    streak: "dias de sequência",
+    tier: "nível",
+    tierName: "Platina",
     done7: "concluídas em 7 dias",
     since: "No lar desde setembro de 2029",
     private: "Energia, preferências e restrições de cada morador ficam privadas.",
@@ -42,13 +43,14 @@ const LOCALES = [
 
 const state = signedInResident();
 state.residents = [
-  { id: "resident-1", you: true, name: "resident", photoUrl: null, streak: 6 },
+  { id: "resident-1", you: true, name: "resident", photoUrl: null },
   {
     id: "resident-2",
     you: false,
     name: "Ana Souza",
     photoUrl: null,
-    streak: 11,
+   
+    tier: "platinum",
     joinedAt: "2029-09-10",
     completions: [
       // Out of order on purpose: the page shows the oldest of a day first, and 02:30Z is 23:30 the day before.
@@ -66,7 +68,7 @@ state.residents = [
     you: false,
     name: "Carla Lima",
     photoUrl: null,
-    streak: 2,
+   
     completions: [
       { id: "d1", choreName: "Water the plants", category: "outdoor", completedAt: "2030-01-15T12:00:00Z" },
       { id: "d2", choreName: "Mop the kitchen", category: "floors", completedAt: "2030-01-05T14:00:00Z" },
@@ -74,7 +76,7 @@ state.residents = [
       { id: "d4", choreName: "Old chore", category: "other", completedAt: "2029-12-16T14:00:00Z" },
     ],
   },
-  { id: "resident-4", you: false, name: "jrocha", photoUrl: null, streak: 0 },
+  { id: "resident-4", you: false, name: "jrocha", photoUrl: null },
 ];
 
 for (const l of LOCALES) {
@@ -86,15 +88,16 @@ for (const l of LOCALES) {
       await seedSession(page, { email: RESIDENT_EMAIL });
     });
 
-    test("shows the name, since line, Streak, the 7-day count and the days newest first with their headings", async ({ page }) => {
+    test("shows the name, since line, tier, the 7-day count and the days newest first with their headings", async ({ page }) => {
       await visit(page, "/home/residents/resident-2");
       await expect(page.getByRole("heading", { name: "Ana Souza", level: 1 })).toBeVisible();
-      await expect(page.getByText(l.streak, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.tier, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.tierName, { exact: true })).toBeVisible();
       await expect(page.getByText(l.done7, { exact: true })).toBeVisible();
       await expect(page.getByText(l.since, { exact: true })).toBeVisible();
       await expect(page.getByText(l.private, { exact: true })).toBeVisible();
-      // The Streak is 11 and five Completions fall in the last 7 days (the old one is out of the 30).
-      await expect(page.getByText("11", { exact: true })).toBeVisible();
+      // Five Completions fall in the last 7 days (the old one is out of the 30); never points.
+      await expect(page.getByText(/pontos/i)).toHaveCount(0);
       await expect(page.getByText("5", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: l.recent, level: 2 })).toBeVisible();
 
@@ -146,7 +149,7 @@ for (const l of LOCALES) {
     test("has no actions on a Completion and nothing private", async ({ page }) => {
       await visit(page, "/home/residents/resident-2");
       await expect(page.getByRole("heading", { name: "Ana Souza", level: 1 })).toBeVisible();
-      // A Completion is a record: no button on the page (Today's hero card, Streak and microphone are not here) and no link inside a card.
+      // A Completion is a record: no button on the page (Today's hero card and microphone are not here) and no link inside a card.
       await expect(page.getByRole("button")).toHaveCount(0);
       await expect(page.getByRole("listitem").filter({ hasText: " · " }).getByRole("link")).toHaveCount(0);
       // Nothing private about the other Resident is in the page.
@@ -154,14 +157,14 @@ for (const l of LOCALES) {
       expect(body.replace(l.private, "")).not.toMatch(/Energy|Energia|Baseline|Check-in|Preference|Preferência|Restriction|Restrição/);
     });
 
-    test("an empty week shows a neutral line, and the name and Streak still show", async ({ page }) => {
+    test("an empty week shows a neutral line, and the name and tier still show", async ({ page }) => {
       await visit(page, "/home/residents/resident-4");
       await expect(page.getByRole("heading", { name: "jrocha", level: 1 })).toBeVisible();
       await expect(page.getByText(l.empty)).toBeVisible();
       // Zero reads in the same voice as any number (pt-BR counts 0 as singular).
       await expect(page.getByText(/^concluídas? em 7 dias$/)).toBeVisible();
-      // The page's two zeros: the Streak button is Today's, not here.
-      await expect(page.getByText("0", { exact: true })).toHaveCount(2);
+      // The page's one zero is the 7-day count.
+      await expect(page.getByText("0", { exact: true })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 3 })).toHaveCount(0);
     });
 

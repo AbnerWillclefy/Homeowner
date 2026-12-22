@@ -18,7 +18,6 @@ function isToken(value: string | null | undefined): value is string {
 }
 
 /** The token in a location hash such as "#invite=abc", or null. */
-/** @internal used only by tests or e2e/ */
 export function inviteTokenFromHash(hash: string): string | null {
   if (!hash.startsWith(FRAGMENT_PREFIX)) return null;
   const token = hash.slice(FRAGMENT_PREFIX.length);
@@ -80,8 +79,8 @@ function browserDeps(): CaptureDeps {
 }
 
 /**
- * Run once at startup. A token in the address is stored and removed from the address bar; otherwise the
- * stored one (from an earlier launch) is returned. Returns null when there is no pending Invite.
+ * Run at startup, and again when a link changes the fragment of the running app. A token in the address is stored
+ * and removed from the address bar; otherwise the stored one (from an earlier launch) is returned. Returns null when there is no pending Invite.
  */
 export function captureInvite(deps: CaptureDeps = browserDeps()): string | null {
   const fromLink = inviteTokenFromHash(deps.hash);

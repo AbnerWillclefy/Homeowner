@@ -9,6 +9,11 @@ export const confirm = {
     await expect(page.getByText("We sent a 6-digit code to")).toContainText(email);
   },
 
+  /** The back arrow on the hero. */
+  async back(page: Page): Promise<void> {
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+  },
+
   /** Types the code and submits it. */
   async enterCode(page: Page, code: string): Promise<void> {
     await page.getByLabel("Code").fill(code);

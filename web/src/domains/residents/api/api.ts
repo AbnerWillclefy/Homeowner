@@ -1,4 +1,5 @@
 import { authedRequest, errorCode } from "../../auth/api/client";
+import { isTier, type Tier } from "../../ranks/api/api";
 
 /** One Resident of the signed-in User's Home, as `GET /home/residents` lists them. Never carries an email or a user id. */
 export interface Resident {
@@ -13,8 +14,8 @@ export interface Resident {
   initials: string;
   /** The pastel of the initials Avatar, as a Category id (kitchen, bathroom, ...). */
   avatarTone: string;
-  /** The current Streak, in days. */
-  streak: number;
+  /** Their Tier, never their Points. Null from an API that does not send it: no frame. */
+  tier: Tier | null;
   /** How many Tasks they completed today. */
   doneToday: number;
 }
@@ -32,7 +33,7 @@ const count = (value: unknown): number => (typeof value === "number" && Number.i
 /** A row the app cannot use is dropped, so one bad row never hides the others. A missing photoUrl is null. */
 function parseResident(row: unknown): Resident | null {
   if (typeof row !== "object" || row === null) return null;
-  const { id, you, name, photoUrl, initials, avatarTone, streak, doneToday } = row as Record<string, unknown>;
+  const { id, you, name, photoUrl, initials, avatarTone, doneToday, tier } = row as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || typeof you !== "boolean") return null;
   return {
     id,
@@ -41,7 +42,7 @@ function parseResident(row: unknown): Resident | null {
     photoUrl: typeof photoUrl === "string" && photoUrl !== "" ? photoUrl : null,
     initials: typeof initials === "string" ? initials : "",
     avatarTone: typeof avatarTone === "string" ? avatarTone : "",
-    streak: count(streak),
+    tier: isTier(tier) ? tier : null,
     doneToday: count(doneToday),
   };
 }
@@ -87,7 +88,7 @@ export interface ResidentDay {
   completions: ResidentCompletion[];
 }
 
-/** `GET /home/residents/{id}`: one Resident, their Streak, the day they joined and their last 30 days. */
+/** `GET /home/residents/{id}`: one Resident, the day they joined and their last 30 days. */
 export interface ResidentDetail {
   /** Today in the Home's time zone, YYYY-MM-DD: the day the headings are counted from. */
   date: string;
@@ -99,7 +100,8 @@ export interface ResidentDetail {
   photoUrl: string | null;
   initials: string;
   avatarTone: string;
-  streak: number;
+  /** Their Tier, never their Points. Null from an API that does not send it. */
+  tier: Tier | null;
   doneLast30Days: number;
   /** The Completions of the last 7 local days, the count the Resident page shows. */
   doneLast7Days: number;
@@ -156,10 +158,10 @@ function parseDay(value: unknown): ResidentDay | null {
 /** Strict: a page built on a half-understood answer would mislead, so anything off is an error with Retry. */
 function parseDetail(body: unknown): ResidentDetail | null {
   if (!isRecord(body)) return null;
-  const { date, joinedAt, id, you, name, photoUrl, initials, avatarTone, streak, doneLast30Days, doneLast7Days, days } = body;
+  const { date, joinedAt, id, you, name, photoUrl, initials, avatarTone, doneLast30Days, doneLast7Days, days, tier } = body;
   if (typeof date !== "string" || typeof id !== "string" || typeof name !== "string" || typeof you !== "boolean") return null;
   if (typeof joinedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(joinedAt)) return null;
-  if (!isCount(streak) || !isCount(doneLast30Days) || !isCount(doneLast7Days) || !Array.isArray(days)) return null;
+  if (!isCount(doneLast30Days) || !isCount(doneLast7Days) || !Array.isArray(days)) return null;
   const parsedDays = parseAll(days, parseDay);
   if (parsedDays === null) return null;
   return {
@@ -171,7 +173,7 @@ function parseDetail(body: unknown): ResidentDetail | null {
     photoUrl: typeof photoUrl === "string" && photoUrl !== "" ? photoUrl : null,
     initials: typeof initials === "string" ? initials : "",
     avatarTone: typeof avatarTone === "string" ? avatarTone : "",
-    streak,
+    tier: isTier(tier) ? tier : null,
     doneLast30Days,
     doneLast7Days,
     days: parsedDays,

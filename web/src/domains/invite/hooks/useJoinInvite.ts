@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
-import { acceptInvite, type DeadInvite } from "../api/api";
+import { acceptInvite, lookupInvite, type DeadInvite } from "../api/api";
 import { getHome, type FailureReason } from "../../home/api/api";
+import { isDeadInvite } from "../logic/deadInvite";
 import { createJoiner } from "../logic/joinSubmit";
 
 export type JoinState =
@@ -18,8 +20,9 @@ export type JoinState =
 export type JoinOutcome = "joined" | "already-here";
 
 /**
- * The signed-in side of an Invite. Asks for the person's Home first, so the leave warning is shown before
- * anything is sent; the API still has the last word and answers 409 if the person's situation changed.
+ * The signed-in side of an Invite. Asks for the person's Home and looks the Invite up first, so a dead one is never
+ * offered and the leave warning is shown before anything is sent. A failed lookup changes nothing: the join is still
+ * offered, and the API has the last word (409 if the person's situation changed, 404 or 410 if the Invite died).
  * `onFinished` is called once the Invite is spent or pointless, so the caller can forget it.
  */
 export function useJoinInvite(token: string, onFinished: (outcome: JoinOutcome) => void) {
@@ -29,20 +32,26 @@ export function useJoinInvite(token: string, onFinished: (outcome: JoinOutcome) 
   useEffect(() => {
     let cancelled = false;
     setState({ kind: "loading" });
-    void getHome().then((result) => {
+    void Promise.all([getHome(), lookupInvite(token)]).then(([result, found]) => {
       if (cancelled) return;
-      if (result.kind === "ok") setState({ kind: "warn" });
+      if (isDeadInvite(found)) setState({ kind: "dead", why: found.kind });
+      else if (result.kind === "ok") setState({ kind: "warn" });
       else if (result.kind === "none") setState({ kind: "ready" });
       else setState({ kind: "load-failed", reason: result.kind });
     });
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [token, attempt]);
 
+  const flush = useUndoFlush();
   // The guard lives in the joiner, so a second tap in the same tick is ignored, not only a disabled button.
   const stable = useStableHandlers({
-    accept: (confirmLeave: boolean) => acceptInvite(token, confirmLeave),
+    // A held undoable write belongs to the Home being left, so it goes first.
+    accept: async (confirmLeave: boolean) => {
+      await flush();
+      return acceptInvite(token, confirmLeave);
+    },
     onFinished,
   });
   const join = useMemo(() => createJoiner({ ...stable, onState: setState }), [stable]);

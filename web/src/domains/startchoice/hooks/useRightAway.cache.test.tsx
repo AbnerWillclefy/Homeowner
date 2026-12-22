@@ -12,7 +12,7 @@ vi.mock("../../dayplan/api/api", async (importOriginal) => ({
 }));
 
 const { dayPlanKey } = await import("../../dayplan/api/queries");
-const { streakKey } = await import("../../streak/api/queries");
+const { rankKey } = await import("../../ranks/api/queries");
 const { useRightAway } = await import("./useRightAway");
 
 const PLAN = dayPlan({ energy: 8 });
@@ -28,19 +28,19 @@ describe("useRightAway over the query cache", () => {
   const mount = () => {
     const client = createTestQueryClient();
     client.setQueryData(dayPlanKey, CACHED);
-    client.setQueryData(streakKey, 1);
+    client.setQueryData(rankKey, 1);
     rendered = renderWithQueryClient(createElement(Probe), client);
     return client;
   };
   beforeEach(() => planMyDay.mockReset());
   afterEach(() => rendered?.unmount());
 
-  it("writes the plan the call answered into the cache and marks the Streak stale", async () => {
+  it("writes the plan the call answered into the cache and marks the rank stale", async () => {
     planMyDay.mockResolvedValue({ kind: "ok", plan: PLAN });
     const client = mount();
     await act(async () => rightAway.start());
     expect(client.getQueryData(dayPlanKey)).toEqual(PLAN);
-    expect(client.getQueryState(streakKey)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(rankKey)?.isInvalidated).toBe(true);
     expect(rightAway.state).toEqual({ kind: "done", plan: PLAN });
   });
 
@@ -49,7 +49,7 @@ describe("useRightAway over the query cache", () => {
     const client = mount();
     await act(async () => rightAway.start());
     expect(client.getQueryData(dayPlanKey)).toEqual(CACHED);
-    expect(client.getQueryState(streakKey)?.isInvalidated).toBe(false);
+    expect(client.getQueryState(rankKey)?.isInvalidated).toBe(false);
     expect(rightAway.state).toEqual({ kind: "failed", reason: "offline" });
   });
 });

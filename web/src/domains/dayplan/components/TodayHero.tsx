@@ -1,5 +1,4 @@
 import { Card, ProgressBar } from "@homeowner/bedrock";
-import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import type { DayPlan } from "../api/api";
@@ -22,19 +21,18 @@ const LINE_KEYS = {
   "nothing-proposed": "today.hero.line.nothing",
   rescue: "today.hero.line.rescue",
   tasks: "today.hero.line.plan",
-  "all-done": "today.hero.line.plan",
+  "all-done": "today.hero.counted",
 } as const satisfies Record<DayView, MessageKey>;
 
 /**
  * The card under Today's header, once the Day Plan has answered. It asks nothing of the Resident: "N de M feitas"
  * and the progress bar on a day with Tasks, or what the day is when it has none (a rest day, nothing proposed,
  * the plan not made yet), and one line under it. A rescue day says it is one Task only. When everything of yours
- * is done and today counted toward the Streak, the line says so instead of repeating the plan. A Day Plan that
+ * is done, the line says the points already count instead of repeating the plan. A Day Plan that
  * could not be read, or that the checker refused with no Tasks, shows no card: the plan section says so, with Retry.
  */
 export function TodayHero({ plan }: { plan: DayPlan | null }) {
   const { t, locale } = useI18n();
-  const { streak } = useShell();
   if (!plan) return null;
 
   const view = dayView(plan);
@@ -43,7 +41,6 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
   const counted = view === "tasks" || view === "rescue" || view === "all-done";
   // A refused plan says so in the section below; the hero must not call it a rest or empty day.
   if (plan.rejected && !counted) return null;
-  const grew = view === "all-done" && streak.streak?.todayGrew === true;
   const figure = t(FIGURE_KEYS[view], { count: total, done, total, time });
 
   return (
@@ -60,7 +57,7 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
           </div>
         )}
         <span className="body text-text-muted">
-          {grew && streak.streak ? t("today.hero.streakGrew", { count: streak.streak.current }) : t(LINE_KEYS[view], { time })}
+          {t(LINE_KEYS[view], { time })}
         </span>
       </Card>
     </section>

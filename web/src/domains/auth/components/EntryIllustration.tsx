@@ -4,7 +4,7 @@ interface Props {
   /** A round badge on the house's corner: what this step is about (a mail for the code, a key for a new password). */
   badge?: LucideIcon;
   /** The way back, drawn on the hero's corner as the artboards do. */
-  back?: { label: string; onClick(): void };
+  back?: { label: string; onClick(): void; disabled?: boolean };
 }
 
 /**
@@ -65,8 +65,9 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
         <button
           type="button"
           onClick={back.onClick}
+          disabled={back.disabled}
           aria-label={back.label}
-          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ArrowLeft aria-hidden="true" size={20} />
         </button>

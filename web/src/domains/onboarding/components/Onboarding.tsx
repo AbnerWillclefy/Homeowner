@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { stepPath } from "../../../app/logic/routes";
 import { getOnboarding, type OnboardingPosition } from "../api/api";
 import type { OnboardingScreen } from "../logic/screens";
 import { useSession } from "../../../app/components/SessionProvider";
 import type { Home } from "../../home/api/api";
+import { homeJoined } from "../../home/api/queries";
 import { useHome, useHomeCreated } from "../../home/hooks/useHome";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import { SAVE_FAILURE_KEY } from "../../home/logic/failureMessages";
@@ -16,7 +18,7 @@ import { useProfile, type ProfileState } from "../../profile/hooks/useProfile";
 import { EnableReminders } from "../../push/components/EnableReminders";
 import { InstallCard } from "../../push/components/InstallCard";
 import { Button } from "@homeowner/bedrock";
-import { allBaselineDaysSet } from "../logic/baselineComplete";
+import { baselineMissingKey } from "../logic/baselineMissing";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { effectiveStep, progress } from "../logic/steps";
 import type { OnboardingProblem } from "../logic/onboardingState";
@@ -61,6 +63,12 @@ const ADVANCE_FAILED_KEY: Record<OnboardingProblem, MessageKey> = {
   "not-signed-in": "onboarding.advance.notSignedIn",
 };
 
+const JOIN_FAILED_KEY: Record<OnboardingProblem, MessageKey> = {
+  offline: "onboarding.home.join.offline",
+  error: "onboarding.home.join.error",
+  "not-signed-in": "onboarding.advance.notSignedIn",
+};
+
 type ProfileReady = Extract<ProfileState, { kind: "ready" }>;
 
 interface NextSpec {
@@ -88,7 +96,8 @@ export function Onboarding({ position, onPosition }: Props) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const setCreatedHome = useHomeCreated();
-  const { push, steps, onHomeFinished } = useSession();
+  const { push, steps, onHomeFinished, recordJoin } = useSession();
+  const queryClient = useQueryClient();
   const profile = useProfile();
   // The Home's recovered notice waits here until the walk ends.
   const pendingNotice = useRef<RecoveredNotice | null>(null);
@@ -101,8 +110,14 @@ export function Onboarding({ position, onPosition }: Props) {
   const homeForm = useOnboardHome({
     onSaved: (created) => void finishHome(created, null),
     onRecovered: (found) => void finishHome(found, "plain"),
+    // As the Shell's `finishJoin`: the session records it, then what was cached without this Home is read again.
+    onJoined: (outcome) => {
+      recordJoin(outcome);
+      void homeJoined(queryClient);
+    },
   });
-  const [baselineIncomplete, setBaselineIncomplete] = useState(false);
+  // Continue was tapped with days missing. Which days are is read from the Profile, so the message leaves by itself.
+  const [baselineRefused, setBaselineRefused] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const arrived = useRef(false);
@@ -111,7 +126,7 @@ export function Onboarding({ position, onPosition }: Props) {
   useEffect(() => {
     if (arrived.current) headingRef.current?.focus();
     arrived.current = true;
-    setBaselineIncomplete(false);
+    setBaselineRefused(false);
   }, [current]);
 
   if (current === "done") return null;
@@ -119,6 +134,7 @@ export function Onboarding({ position, onPosition }: Props) {
   const { step, total } = progress(steps, current);
   const saving = walk.advance.kind === "saving" || homeForm.pending;
   const ready = profile.state.kind === "ready";
+  const missingKey = profile.state.kind === "ready" ? baselineMissingKey(profile.state.profile.baseline) : null;
 
   const goNext = () => void walk.next();
 
@@ -142,26 +158,18 @@ export function Onboarding({ position, onPosition }: Props) {
   }
 
   function nextFromBaseline() {
-    if (profile.state.kind !== "ready" || !allBaselineDaysSet(profile.state.profile.baseline)) {
-      return setBaselineIncomplete(true);
-    }
-    setBaselineIncomplete(false);
+    if (missingKey !== null) return setBaselineRefused(true);
     void walk.next();
   }
 
   // A step that edits the Profile: its status line, its fields once loaded, and Next held back until ready.
-  function profileStep(
-    fields: (loaded: ProfileReady) => ReactNode,
-    onNext: () => void = goNext,
-    extra: ReactNode = null,
-  ): StepView {
+  function profileStep(fields: (loaded: ProfileReady) => ReactNode, onNext: () => void = goNext): StepView {
     return {
       body: (
         <>
           {profile.state.kind === "loading" && <p role="status" className="my-2">{t("profile.loading")}</p>}
           <ProfileStatus state={profile.state} retry={profile.retry} />
           {profile.state.kind === "ready" && fields(profile.state)}
-          {extra}
         </>
       ),
       next: { label: "onboarding.next", primary: true, disabled: !ready, onClick: onNext },
@@ -192,9 +200,10 @@ export function Onboarding({ position, onPosition }: Props) {
         skippable: true,
       };
     }
-    if (reminders.kind === "on") {
+    // Blocked: no button could turn them on, so Continue is the way out.
+    if (push.blocked || reminders.kind === "on") {
       return {
-        body: <p role="status" className="my-0">{t("reminders.on")}</p>,
+        body: <p role="status" className="my-0">{t(push.blocked ? "reminders.problem.denied" : "reminders.on")}</p>,
         next: { label: "onboarding.reminders.continue", primary: true, onClick: goNext },
         skippable: true,
       };
@@ -218,7 +227,6 @@ export function Onboarding({ position, onPosition }: Props) {
       profileStep(
         (loaded) => <BaselineStep baseline={loaded.profile.baseline} onPickAll={profile.setBaselineAll} onSaveDay={profile.setBaseline} />,
         nextFromBaseline,
-        baselineIncomplete && <p role="alert" className="my-0 text-danger">{t("onboarding.baseline.incomplete")}</p>,
       ),
 
     restrictions: () => ({
@@ -251,8 +259,9 @@ export function Onboarding({ position, onPosition }: Props) {
 
   const failed = walk.advance.kind === "failed" ? walk.advance : null;
   const homeFailed = current === "home" ? homeForm.failed : null;
+  const homeFailureKey = homeForm.mode === "join" ? JOIN_FAILED_KEY : SAVE_FAILURE_KEY;
   const failure = homeFailed
-    ? { message: t(SAVE_FAILURE_KEY[homeFailed]), onRetry: homeForm.submit }
+    ? { message: t(homeFailureKey[homeFailed]), onRetry: homeForm.submit }
     : failed
       ? { message: t(ADVANCE_FAILED_KEY[failed.problem]), onRetry: next?.onClick ?? goNext }
       : undefined;
@@ -277,7 +286,16 @@ export function Onboarding({ position, onPosition }: Props) {
       onSkip={skippable ? goNext : undefined}
       disabled={saving}
       failure={failure}
-      actions={foot ?? (next && <NextButton {...next} saving={saving} />)}
+      actions={
+        <>
+          {current === "baseline" && baselineRefused && missingKey !== null && (
+            <p role="alert" className="my-0 text-danger">
+              {t(missingKey)}
+            </p>
+          )}
+          {foot ?? (next && <NextButton {...next} saving={saving} />)}
+        </>
+      }
     >
       {body}
     </OnboardingLayout>

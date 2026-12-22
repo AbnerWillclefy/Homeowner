@@ -38,6 +38,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/pluggy/pluggytest"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/server"
 )
 
@@ -304,7 +305,7 @@ func (a *App) UseAllocator(al allocation.Allocator) {
 		a.alloc.inner = al
 		a.alloc.mu.Unlock()
 	}
-	var opts []dayplan.Option
+	opts := []dayplan.Option{dayplan.WithSettler(ranks.NewStore(a.DB))}
 	if a.nudger != nil {
 		opts = append(opts, dayplan.WithNudger(a.nudger))
 	}
@@ -345,7 +346,7 @@ func (a *App) UseInsighter(fake *llmalloc.FakeClient, budget time.Duration) {
 	if timeout == 0 {
 		timeout = 5 * time.Second
 	}
-	job := insight.New(a.DB, llmalloc.NewInsighter(fake), slog.New(slog.NewJSONHandler(a.Logs, nil)), timeout, config.DefaultLLMModel)
+	job := insight.New(a.DB, ranks.NewStore(a.DB), llmalloc.NewInsighter(fake), slog.New(slog.NewJSONHandler(a.Logs, nil)), timeout, config.DefaultLLMModel)
 	a.insights = dayplan.WithInsights(job, budget)
 	a.UseAllocator(a.alloc.get())
 }

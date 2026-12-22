@@ -23,8 +23,8 @@ function meStateOf(state: QueryViewState<Me>): MeState {
 
 /**
  * The signed-in User as `GET /me` last said, with the shown name and photo, read from the query cache that
- * `resolveSignedIn` already filled. Mounted in the Shell and shared through ShellContext: Today's greeting and
- * the Me header read it. It does not depend on a Home, so Me works without one.
+ * `resolveSignedIn` already filled. Mounted in the Shell and shared through ShellContext: the Me header and
+ * the name edit screen read it. It does not depend on a Home, so Me works without one.
  *
  * A saved name or photo is written by `saveMe` and `savePhoto` (api/cacheWrites), which also refresh the
  * Residents. `reload` asks again, after a failure; it shows `loading` meanwhile. A failed refresh keeps the User

@@ -11,8 +11,8 @@ import { visit } from "../pages/launch";
 
 const state = signedInResident();
 state.residents = [
-  { id: "resident-1", you: true, name: "resident", photoUrl: null, streak: 6 },
-  { id: "resident-2", you: false, name: "Ana Souza", photoUrl: null, streak: 11 },
+  { id: "resident-1", you: true, name: "resident", photoUrl: null },
+  { id: "resident-2", you: false, name: "Ana Souza", photoUrl: null },
 ];
 
 test.use({ fakeState: state });

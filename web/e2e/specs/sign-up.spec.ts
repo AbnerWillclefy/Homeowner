@@ -37,6 +37,13 @@ test("a new User signs up, confirms the email and is sent to sign in", async ({ 
   expect(await storedSession(page)).toBeNull();
 });
 
+test("Back from the code screen after sign-up returns to sign-up", async ({ page }, info) => {
+  await signUp.fill(page, { email: uniqueEmail(info), password: GOOD_PASSWORD });
+  await signUp.submitForm(page);
+  await confirm.back(page);
+  await expect(page).toHaveURL(/\/signup$/);
+});
+
 // The app only shows the policy; Cognito enforces it. This proves the app words a refused password, not that it
 // enforces the policy itself (the fake applies the build's policy).
 test("a password that breaks the policy shows the app's message", async ({ page }, info) => {

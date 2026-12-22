@@ -16,8 +16,12 @@ Each role is a subagent in `.claude/agents/`. Every comment or issue posted on G
 | `software-architect` | How the system is shaped: design overviews, ADRs |
 | `senior-engineer` | Technical refinement of tickets and technical explanations |
 | `backend-engineer` | Go, migrations, Terraform |
-| `frontend-engineer` | The React PWA |
+| `frontend-engineer` | The React PWA (`web/`) and Revenue (`revenue/`) |
 | `designer` | The artboards in `docs/design/homeowner/` and `docs/design/revenue/` (`docs/design/method.md`); no app code |
+| `qa-engineer` | Testing the PWA on staging, one flow per run, and filing `bug` issues; run locally only, several at once, never from a workflow |
+| `scout` | Read-only lookups in the code, answered with `path:line`; changes nothing |
+
+Before reading more than about five files to answer a question about the code, send the `scout` specific questions. Keep open-ended design questions in the main session.
 
 ## The pipeline
 
@@ -46,9 +50,10 @@ Every ticket is refined for the agents. The maintainer is learning Go, AWS and s
 - Work exactly one ticket per session. Before starting, confirm every issue in its "Blocked by" list is closed; if not, comment which one blocks it and stop.
 - Read the ticket's `## Technical notes` first; they are the senior engineer's plan.
 - A design ticket (its notes say `**Owner:** designer`) is built by the design stage, not by `implement`: an implement session comments that the ticket goes to the design stage, removes `implement`, and stops. The maintainer adds `design` to start it.
-- Delegate by area: Go, migrations and Terraform to `backend-engineer`; the React PWA to `frontend-engineer`. No engineer edits the artboards beyond ADR 0030's render-only fix: a screen that needs a design change waits for a design ticket. A ticket that spans both runs backend first, so the frontend builds against a real API.
+- Delegate by area: Go, migrations and Terraform to `backend-engineer`; the React PWA and Revenue to `frontend-engineer`. No engineer edits the artboards beyond ADR 0030's render-only fix: a screen that needs a design change waits for a design ticket. A ticket that spans both runs backend first, so the frontend builds against a real API.
 - Before opening the pull request, check every acceptance criterion yourself and point to the test or code that meets it. Fix anything not met.
 - A pull request that changes UI is checked in both locales, pt-BR first: most Residents use the app in Brazilian Portuguese, and its longer words are what break layouts. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule). The `ui-screenshots` check fills `### pt-BR`, `### English`, `### Mobile` and `### Desktop` itself, so leave them empty ([what it shoots](docs/development.md#the-ui-screenshots-check)).
+- Claude may create branches in this repository, which has no JIRA. Keep the current branch unless it is `main`; from an updated `main`, create `<issue-number>-<short-slug>`. This replaces any personal rule about who creates branches.
 - Small commits, imperative and lowercase after a conventional prefix, for example `feat(allocation): honour restrictions on demands`.
 - Write the pull request description from `.github/pull_request_template.md` (pass it with `gh pr create --body-file`). It is for the human who merges, not the AI reviewer: why the change exists, what changes, its risk tier and what can go wrong, how it was tested, how to revert it, and each acceptance criterion with how it is met. It starts with `Closes #<issue-number>`.
 - Pick the risk tier from `docs/agents/pr-risk.md`: at least the floor its paths set, and the higher tier when unsure. A `high` pull request says why it is high and gives exact revert steps. The `pr-risk` check fails if a section is empty or the tier is under the floor. If a later push changes what the pull request does, update the description to match.

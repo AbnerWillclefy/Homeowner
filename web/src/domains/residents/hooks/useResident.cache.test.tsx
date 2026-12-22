@@ -64,9 +64,9 @@ describe("useResident over the query cache", () => {
     mount("r1");
     expect(hook.state).toEqual({ kind: "ready", resident: ANA });
     expect(hook.refreshing).toBe(true);
-    answer({ kind: "ok", resident: { ...ANA, streak: 9 } });
+    answer({ kind: "ok", resident: { ...ANA, doneLast30Days: 9 } });
     await settle();
-    expect(hook.state).toMatchObject({ kind: "ready", resident: { streak: 9 } });
+    expect(hook.state).toMatchObject({ kind: "ready", resident: { doneLast30Days: 9 } });
     expect(hook.refreshing).toBe(false);
   });
 

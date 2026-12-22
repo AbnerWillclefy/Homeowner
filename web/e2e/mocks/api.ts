@@ -1,6 +1,8 @@
 import type { Chore } from "../../src/domains/chores/api/api";
 import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import type { Home } from "../../src/domains/home/api/api";
+import type { Insight, InsightEntry } from "../../src/domains/insight/api/api";
+import type { Rank, RankingRow } from "../../src/domains/ranks/api/api";
 import type { Resident } from "../../src/domains/residents/api/api";
 import type { Preference, Weekday } from "../../src/domains/profile/api/api";
 import type { ONBOARDING_STEPS } from "../../src/domains/onboarding/api/api";
@@ -14,7 +16,7 @@ type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const stepsMatchApp: Equal<typeof STEPS, typeof ONBOARDING_STEPS> = true;
 
 export interface FakeState {
-  user: { id: string; email: string; displayName?: string; photoUrl?: string };
+  user: { id: string; email: string; displayName?: string; photoUrl?: string; /** The name in the global ranking; absent means not in it. */ nickname?: string };
   /** The last step completed, not the step to show. Null when onboarding has not started. */
   onboardingStored: string | null;
   home: Home | null;
@@ -26,6 +28,8 @@ export interface FakeState {
     /** Only the non-neutral Preferences, like the API. */
     preferences: Record<string, Preference>;
     restrictions: string[];
+    /** The current or upcoming away period, as `GET /me/profile` shows it. */
+    away: { startsOn: string; endsOn: string } | null;
   };
   /** The Category and Demand ids the API lists (see the note in handlers/onboarding.ts). */
   categories: string[];
@@ -44,14 +48,20 @@ export interface FakeState {
   historyPageSize?: number;
   /** What the caller completed, for the default caller row used when `residents` is absent. */
   callerCompletions?: FakeCompletion[];
-  /** The current Streak `GET /home/streak` answers. Absent means 0. */
-  streak?: number;
-  /** Whether `GET /home/streak` says today already grew the Streak. Absent means false. */
-  streakTodayGrew?: boolean;
-  /** The seven days `GET /home/streak` answers as `week`. Absent means a week ending FAKE_TODAY, all paused but today. */
-  streakWeek?: { date: string; state: "grew" | "paused" | "open" }[];
+  /** The caller's Points and Tier `GET /me/rank` answers. Absent means a new Resident: Bronze, 0 points, 500 to Silver. `seenTier` absent is the tier, so no rank-up moment plays; below it, the moment plays and `POST /me/rank/seen` raises it. */
+  rank?: Omit<Rank, "seenTier"> & { seenTier?: Rank["seenTier"] };
+  /** What `GET /ranking` shows: the rows (the caller's own among them, `you`, when in the top 50) and the caller's row `me`. Absent means an empty ranking. */
+  ranking?: { rows: RankingRow[]; me: RankingRow | null };
+  /** Whether `GET /ranking` fails with a 500. Absent means false. */
+  rankingFailing?: boolean;
+  /** This week's insight `GET /home/insights/current` answers; `POST /home/insights/{weekStart}/dismiss` sets it back to null. Absent means none. */
+  currentInsight?: Insight | null;
   /** How many Invites `POST /home/invites` made so far: each answer carries the next number in its token. Absent means none. */
   invitesMade?: number;
+  /** The weekly insights `GET /home/insights` lists, newest first. Absent means none. */
+  insights?: InsightEntry[];
+  /** Whether `GET /home/insights` fails with a 500. Absent means false. */
+  insightsFailing?: boolean;
   /** The commands `GET /home/voice` says are left today. Absent means 20, the daily limit. */
   voiceRemaining?: number;
 }
@@ -65,6 +75,7 @@ export function initialState(): FakeState {
       baseline: { sunday: null, monday: null, tuesday: null, wednesday: null, thursday: null, friday: null, saturday: null },
       preferences: {},
       restrictions: [],
+      away: null,
     },
     categories: ["kitchen", "bathroom", "bedroom", "living_room", "laundry", "floors", "trash", "outdoor", "pets", "other"],
     demands: ["heavy_lifting", "bending", "heights", "strong_chemicals"],
@@ -98,7 +109,7 @@ export const shownName = ({ email, displayName }: { email: string; displayName?:
 
 /** A Resident the fake stores. The fake adds `initials` and `avatarTone` from the name, as the API does. */
 export type FakeResident = Pick<Resident, "id" | "you" | "name" | "photoUrl"> &
-  Partial<Pick<Resident, "streak" | "doneToday">> & {
+  Partial<Pick<Resident, "doneToday" | "tier">> & {
     /** What the Resident completed, as `GET /home/residents/{id}` groups it by the Home's local day. Absent means nothing. */
     completions?: FakeCompletion[];
     /** The Home-local date they joined, YYYY-MM-DD, as the detail's `joinedAt`. Absent means today (FAKE_TODAY). */
@@ -255,9 +266,9 @@ export function coreHandlers(api: FakeApi): void {
   api.on(
     "GET /me",
     signedIn((_, state) => {
-      const { id, email, displayName, photoUrl } = state.user;
+      const { id, email, displayName, photoUrl, nickname } = state.user;
       const name = shownName({ email, displayName });
-      return json(200, { id, email, displayName: displayName ?? null, name, photoUrl: photoUrl ?? null, ...avatarFor(name) });
+      return json(200, { id, email, displayName: displayName ?? null, name, photoUrl: photoUrl ?? null, nickname: nickname ?? null, ...avatarFor(name) });
     }),
   );
   // Mirrors NormalizeName in backend/internal/users/name.go for the cases a spec needs: trim, a blank name clears,
@@ -270,11 +281,11 @@ export function coreHandlers(api: FakeApi): void {
       if (Array.from(trimmed).length > 40) return json(400, { error: "too_long" });
       if (trimmed === "") delete state.user.displayName;
       else state.user.displayName = trimmed;
-      const { id, email, displayName, photoUrl } = state.user;
+      const { id, email, displayName, photoUrl, nickname } = state.user;
       const shown = shownName({ email, displayName });
       const mine = state.residents?.find((resident) => resident.you);
       if (mine) mine.name = shown;
-      return json(200, { id, email, displayName: displayName ?? null, name: shown, photoUrl: photoUrl ?? null, ...avatarFor(shown) });
+      return json(200, { id, email, displayName: displayName ?? null, name: shown, photoUrl: photoUrl ?? null, nickname: nickname ?? null, ...avatarFor(shown) });
     }),
   );
   api.on("GET /me/onboarding", signedIn((_, state) => json(200, { step: nextStep(state), joined: state.joined ?? false })));
@@ -296,7 +307,7 @@ export function coreHandlers(api: FakeApi): void {
 }
 
 /** The launch reads GET /boot answers, as backend/internal/server/boot.go keys them. */
-const BOOT_READS = ["/me", "/me/onboarding", "/demands", "/home", "/home/day-plan", "/home/streak", "/home/residents"];
+const BOOT_READS = ["/me", "/me/onboarding", "/me/rank", "/demands", "/home", "/home/day-plan", "/home/insights/current", "/home/residents"];
 
 /**
  * Each section is what the fake's own handler for that path answers, so the two cannot drift. A path no handler is

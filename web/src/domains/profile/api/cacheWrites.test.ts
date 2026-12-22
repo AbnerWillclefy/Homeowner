@@ -3,9 +3,11 @@ import { createTestQueryClient } from "../../../shared/query/testing";
 import { meKey } from "../../auth/api/queries";
 import type { Me } from "../../auth/api/meApi";
 import { residentKey, residentsKey } from "../../residents/api/queries";
-import { saveMe, savePhoto } from "./cacheWrites";
+import type { Profile } from "./api";
+import { saveAway, saveMe, savePhoto } from "./cacheWrites";
+import { profileKey } from "./queries";
 
-const OLD: Me = { id: "u1", email: "a@b.c", displayName: null, name: "Old", photoUrl: null, initials: "O", avatarTone: "kitchen" };
+const OLD: Me = { id: "u1", email: "a@b.c", displayName: null, name: "Old", photoUrl: null, initials: "O", avatarTone: "kitchen", nickname: null };
 const NEW: Me = { ...OLD, displayName: "New", name: "New", initials: "N" };
 
 function seeded() {
@@ -47,5 +49,24 @@ describe("savePhoto", () => {
     await savePhoto(client, null);
     expect((client.getQueryData(meKey) as Me).photoUrl).toBeNull();
     expect(client.getQueryState(residentsKey)?.isInvalidated).toBe(true);
+  });
+});
+
+describe("saveAway", () => {
+  const PROFILE = { baseline: {}, preferences: {}, restrictions: [], away: null } as unknown as Profile;
+
+  it("sets and clears away on the cached profile and keeps the rest", () => {
+    const client = seeded();
+    client.setQueryData(profileKey, PROFILE);
+    saveAway(client, { startsOn: "2026-12-02", endsOn: "2026-12-12" });
+    expect(client.getQueryData(profileKey)).toEqual({ ...PROFILE, away: { startsOn: "2026-12-02", endsOn: "2026-12-12" } });
+    saveAway(client, null);
+    expect(client.getQueryData(profileKey)).toEqual(PROFILE);
+  });
+
+  it("leaves an unread profile unread", () => {
+    const client = seeded();
+    saveAway(client, null);
+    expect(client.getQueryData(profileKey)).toBeUndefined();
   });
 });

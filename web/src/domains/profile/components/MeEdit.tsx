@@ -5,6 +5,7 @@ import { useShell } from "../../../app/components/ShellContext";
 import { ME_PATH } from "../../../app/logic/routes";
 import { useI18n } from "../../../shared/i18n";
 import { BackLink } from "../../../shared/ui/BackLink";
+import { usePhotoUpload } from "../hooks/usePhotoUpload";
 import { useNameForm } from "../hooks/useNameForm";
 import type { Me } from "../../auth/api/meApi";
 import { MeLoadFailed } from "./MeLoadFailed";
@@ -12,7 +13,8 @@ import { PhotoPicker } from "./PhotoPicker";
 
 function NameForm({ me }: { me: Me }) {
   const { t } = useI18n();
-  const form = useNameForm(me.displayName ?? "");
+  const photo = usePhotoUpload();
+  const form = useNameForm(me.displayName ?? "", photo.save);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -21,7 +23,7 @@ function NameForm({ me }: { me: Me }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6">
-      <PhotoPicker me={me} />
+      <PhotoPicker me={me} photo={{ ...photo, busy: photo.busy || form.saving }} />
       {/* No maxLength on purpose: a paste over the limit must show the message, not be cut silently. */}
       <Input
         label={t("me.edit.nameLabel")}
@@ -35,7 +37,7 @@ function NameForm({ me }: { me: Me }) {
         onChange={(event) => form.change(event.target.value)}
       />
       <div className="mt-auto">
-        <Button type="submit" size="lg" className="w-full" disabled={!form.canSave} loading={form.saving}>
+        <Button type="submit" size="lg" className="w-full" disabled={!form.canSave || (photo.busy && !form.saving)} loading={form.saving}>
           {t("me.edit.save")}
         </Button>
       </div>
@@ -45,7 +47,8 @@ function NameForm({ me }: { me: Me }) {
 
 /**
  * The edit screen under Me, "Nome e foto": a route, not a dialog. Back returns to Me (focus on the person's row)
- * and discards what was typed (there is no "unsaved changes" prompt). It edits the photo and the display name.
+ * and discards what was typed and any picked photo (there is no "unsaved changes" prompt). It edits the photo and
+ * the display name; its one Salvar sends a pending photo first, then the name.
  */
 export function MeEdit() {
   const { t } = useI18n();

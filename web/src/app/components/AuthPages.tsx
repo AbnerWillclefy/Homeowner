@@ -24,9 +24,10 @@ export function SignInPage() {
     <SignIn
       initialEmail={current.email}
       logIn={auth.logIn}
-      onNeedsConfirm={(email) => go(CONFIRM_PATH, { email })}
+      resend={auth.resend}
+      onNeedsConfirm={(email) => go(CONFIRM_PATH, { email, via: "sign-in" })}
       onNeedsSignUp={() => go(SIGN_UP_PATH)}
-      onForgotPassword={() => go(FORGOT_PASSWORD_PATH)}
+      onForgotPassword={(email) => go(FORGOT_PASSWORD_PATH, { email })}
     />
   );
 }
@@ -52,7 +53,7 @@ export function ConfirmPage() {
       resend={auth.resend}
       // After the account-created step's button: the screen itself says the e-mail is confirmed.
       onConfirmed={(email) => go(SIGN_IN_PATH, { email })}
-      onBack={() => go(SIGN_UP_PATH)}
+      onBack={() => (current.via === "sign-in" ? go(SIGN_IN_PATH, { email: current.email }) : go(SIGN_UP_PATH))}
     />
   );
 }
@@ -60,9 +61,10 @@ export function ConfirmPage() {
 export function ForgotPasswordPage() {
   const auth = useAppAuth();
   const toast = useToast();
-  const { go } = useAuthNav();
+  const { current, go } = useAuthNav();
   return (
     <ForgotPassword
+      initialEmail={current.email}
       request={auth.requestReset}
       reset={auth.confirmReset}
       onReset={(email) => {
@@ -70,7 +72,7 @@ export function ForgotPasswordPage() {
         toast.show({ messageKey: "signIn.passwordChangedNotice", tone: "success" });
         go(SIGN_IN_PATH, { email });
       }}
-      onBack={() => go(SIGN_IN_PATH)}
+      onBack={(email) => go(SIGN_IN_PATH, { email })}
     />
   );
 }

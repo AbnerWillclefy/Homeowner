@@ -34,13 +34,21 @@ describe("the artboard mapping", () => {
 
   it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
     const withViews = screens.filter((s) => s.views);
-    expect(withViews.map((s) => s.name)).toEqual(["Main", "TaskSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "Me"]);
-    for (const s of withViews.filter((v) => v.name !== "Me")) {
+    expect(withViews.map((s) => s.name)).toEqual(["Main", "TodayInsight", "TaskSheet", "TierSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "Me", "MeInsights", "Ranking", "NicknameEdit", "NoHome", "RankUp"]);
+    for (const s of withViews.filter((v) => !["Me", "RankUp"].includes(v.name))) {
       const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
       const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];
-      expect(Object.keys(s.views!).length).toBeGreaterThan(0);
-      for (const view of Object.keys(s.views!)) expect(declared, `${s.name}: ${view}`).toContain(view);
+      const byView = Object.entries(s.views!).filter(([, v]) => !v.props);
+      expect(byView.length, s.name).toBeGreaterThan(0);
+      for (const [view] of byView) expect(declared, `${s.name}: ${view}`).toContain(view);
     }
+  });
+
+  it("shoots Main's tier chip in each state by the artboard's chip prop", () => {
+    const source = readFileSync(new URL("Main.dc.html", ARTBOARD_DIR), "utf8");
+    const chip = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).chip.options as string[];
+    const views = Object.values((SCREENS["Main"] as Screen).views!).flatMap((v) => (v.props ? [v.props] : []));
+    expect(views.sort()).toEqual(chip.filter((c) => c !== "normal").map((c) => `chip=${c}`).sort());
   });
 
   it("shoots Me a second time with the artboard's voiceConfirm prop on", () => {
@@ -76,10 +84,11 @@ describe("the artboard mapping", () => {
 
 describe("changedArtboards", () => {
   it("selects the screens of each changed domain", () => {
-    const picked = changedArtboards(["web/src/domains/streak/components/StreakButton.tsx"]);
-    expect(picked).toContain("StreakSheet");
+    const picked = changedArtboards(["web/src/domains/ranks/components/RankButton.tsx"]);
+    expect(picked).toContain("TierSheet");
+    expect(picked).toContain("Main");
     expect(picked).not.toContain("Chores");
-    expect(changedArtboards(["web/src/domains/chores/api/api.ts", "web/src/domains/streak/x.ts"])).toEqual(expect.arrayContaining(["Chores", "ChoreSheet", "StreakSheet"]));
+    expect(changedArtboards(["web/src/domains/chores/api/api.ts", "web/src/domains/ranks/x.ts"])).toEqual(expect.arrayContaining(["Chores", "ChoreSheet", "TierSheet"]));
   });
 
   it("shoots the four tabs for an app frame change alone", () => {

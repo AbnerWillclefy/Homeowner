@@ -3,11 +3,13 @@ package insight
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 )
 
@@ -17,19 +19,26 @@ type Writer interface {
 	Write(ctx context.Context, facts any) (llmalloc.InsightAnswer, *llmalloc.Usage, error)
 }
 
+// RankReader reads a User's week in ranks. *ranks.Store is one; it is an
+// interface because ranks imports dayplan, which imports this package.
+type RankReader interface {
+	Week(ctx context.Context, userID string, start, end allocation.Date, now time.Time) (earned int, from, to string, ok bool, err error)
+}
+
 // Job is the weekly insight step of the Allocation job (dayplan.Insights).
 type Job struct {
 	store       store
+	ranks       RankReader
 	writer      Writer
 	log         *slog.Logger
 	callTimeout time.Duration
 	model       string
 }
 
-// New returns a Job. callTimeout bounds one model call; model is the configured
+// New returns a Job; ranks may be nil (no ranks in the facts). callTimeout bounds one model call; model is the configured
 // model id, recorded on an event whose call reported no usage.
-func New(db *pgxpool.Pool, w Writer, log *slog.Logger, callTimeout time.Duration, model string) *Job {
-	return &Job{store: store{db}, writer: w, log: log, callTimeout: callTimeout, model: model}
+func New(db *pgxpool.Pool, ranks RankReader, w Writer, log *slog.Logger, callTimeout time.Duration, model string) *Job {
+	return &Job{store: store{db}, ranks: ranks, writer: w, log: log, callTimeout: callTimeout, model: model}
 }
 
 // The outcomes of llm_call_events.outcome this step records.
@@ -77,6 +86,10 @@ func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Tim
 			j.log.Warn("insight not written", "home", d.homeID, "fallback_reason", "insight_budget_spent")
 			return stored
 		}
+		if err := j.addRanks(ctx, d, now, &facts); err != nil {
+			j.log.Error("insight not written", "home", d.homeID, "fallback_reason", "insight_db_error", "error", err.Error())
+			continue
+		}
 		claimed, err := j.store.claim(ctx, d, now)
 		if err != nil {
 			j.log.Error("insight not written", "home", d.homeID, "fallback_reason", "insight_db_error", "error", err.Error())
@@ -90,6 +103,22 @@ func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Tim
 		}
 	}
 	return stored
+}
+
+// addRanks adds the Resident's own ranks to facts, when there is a reader and
+// they have history. Only a Resident about to be claimed needs the read.
+func (j *Job) addRanks(ctx context.Context, d due, now time.Time, f *Facts) error {
+	if j.ranks == nil {
+		return nil
+	}
+	earned, from, to, ok, err := j.ranks.Week(ctx, d.userID, d.week, d.week+6, now)
+	if err != nil {
+		return fmt.Errorf("insight: read ranks: %w", err)
+	}
+	if ok {
+		f.Reader.Ranks = &Ranks{PointsEarned: earned, TierStart: from, TierEnd: to}
+	}
+	return nil
 }
 
 // ask makes the one call for a claimed Resident, keeps a valid answer and

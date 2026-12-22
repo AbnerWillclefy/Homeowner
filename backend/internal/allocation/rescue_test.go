@@ -78,6 +78,9 @@ func TestPlanRescue(t *testing.T) {
 		{"restricted for all: the daily reason stays",
 			state(rs(resident("a", 5).cannotDoChore(choreOf("t"))), task("t", 3, overdueBy(11))),
 			nil, []PoolEntry{pool("t", ReasonRestrictedForAll)}},
+		{"the better later day is away: the rescue is today",
+			state(rs(resident("a", 0).onDays(map[int]int{6: 4, 1: 5}).awayOn(2)), task("t", 5, overdueBy(11)), task("small", 2)),
+			[]Assignment{give("t", "a", ReasonRescueDay)}, []PoolEntry{pool("small", ReasonNoEnergyLeft)}},
 		{"responsible Resident without Energy: the daily reason stays",
 			state(rs(resident("a", 5), resident("b", 0)), task("t", 3, overdueBy(11), responsible("b"))),
 			nil, []PoolEntry{pool("t", ReasonWaitingForResponsible)}},
@@ -113,6 +116,12 @@ func TestRescueDay(t *testing.T) {
 		{"the Resident who ranks first: a Like beats Energy", state(rs(
 			resident("a", 2), resident("b", 5).likes("t"))), task("t", 3, overdueBy(11)), day(0), []string{"b"}, true},
 		{"no one eligible", state(rs(resident("a", 5).cannotDoChore(choreOf("t")))), task("t", 3, overdueBy(11)), 0, nil, false},
+		{"the best day is away: the next best day", state(rs(resident("a", 0).onDays(map[int]int{6: 2, 1: 5, 3: 4}).awayOn(2))), task("t", 3, overdueBy(11)), day(4), []string{"a"}, true},
+		{"every day of the 7 is away: no rescue day", state(rs(resident("a", 5).awayOn(0, 1, 2, 3, 4, 5, 6))), task("t", 3, overdueBy(11)), 0, nil, false},
+		{"17 days: the first day is away", state(rs(resident("a", 3).awayOn(0))), task("t", 3, overdueBy(17)), day(1), []string{"a"}, true},
+		{"a pair skips a day either partner is away", state(rs(
+			resident("a", 0).onDays(map[int]int{6: 5, 1: 3}), resident("b", 0).onDays(map[int]int{6: 5, 1: 3}).awayOn(0))),
+			task("t", 3, overdueBy(11), people(2)), day(2), []string{"a", "b"}, true},
 	}
 	if len(cases) == 0 {
 		t.Fatal("no cases")

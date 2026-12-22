@@ -83,6 +83,11 @@
   --chore-pets-soft: #342b2b;
   --chore-other: #8d9b94;
   --chore-other-soft: #292f2d;
+  --tier-bronze: #d9915f;
+  --tier-silver: #bcc6cd;
+  --tier-gold: #e6b53c;
+  --tier-platinum: #7fd3e8;
+  --tier-diamond: #b79df7;
   --shadow-card: none;
   --shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.56);
   color-scheme: dark;
@@ -166,6 +171,11 @@
   --chore-pets-soft: #f4e3e4;
   --chore-other: #6b7a73;
   --chore-other-soft: #e9ebea;
+  --tier-bronze: #a35a26;
+  --tier-silver: #5f6e7a;
+  --tier-gold: #8a6400;
+  --tier-platinum: #12768e;
+  --tier-diamond: #6a47cc;
   --shadow-card: 0 1px 2px rgba(18, 23, 21, 0.06);
   --shadow-overlay: 0 16px 48px rgba(18, 23, 21, 0.16);
   color-scheme: light;
@@ -328,6 +338,11 @@
   --color-chore-pets-soft: var(--chore-pets-soft);
   --color-chore-other: var(--chore-other);
   --color-chore-other-soft: var(--chore-other-soft);
+  --color-tier-bronze: var(--tier-bronze);
+  --color-tier-silver: var(--tier-silver);
+  --color-tier-gold: var(--tier-gold);
+  --color-tier-platinum: var(--tier-platinum);
+  --color-tier-diamond: var(--tier-diamond);
 
   --spacing: var(--space-4);
   --spacing-control-sm: var(--control-sm);

@@ -1,4 +1,6 @@
 import { Avatar as BedrockAvatar } from "@homeowner/bedrock";
+import { TierFrame } from "@homeowner/bedrock/home";
+import type { Tier } from "../../ranks/api/api";
 import { avatarTone, type AvatarSource } from "../logic/avatarView";
 import type { ChoreTone } from "../../chores/logic/choreCategory";
 
@@ -9,6 +11,8 @@ interface Props {
   resident: AvatarSource | null;
   /** `sm` sits at the end of a compact row, `md` in a list row; `lg` leads a screen about one person. */
   size?: Size;
+  /** Their Tier: a ring and the emblem on the corner. Absent or null: the plain face. */
+  tier?: Tier | null;
 }
 
 // Whole class strings, so Tailwind finds them. The soft fill and the full tone as ink, as the Chore tiles.
@@ -29,9 +33,20 @@ const TONES: Record<ChoreTone, { fill: string; ink: string }> = {
  * A Resident's face, over Bedrock's `Avatar`: their photo, or else the initials on the Category colour the server
  * chose (`avatarTone`), so the same person always gets the same colours on every screen. It is decorative: the name
  * is always written next to it. Bedrock falls back to the initials when the photo fails to load, and to a neutral
- * person icon with no Resident or no initials.
+ * person icon with no Resident or no initials. With a `tier` it sits in Bedrock's `TierFrame`.
  */
-export function Avatar({ resident, size = "md" }: Props) {
+export function Avatar({ resident, size = "md", tier }: Props) {
+  const face = <Face resident={resident} size={size} />;
+  return tier ? (
+    <TierFrame tier={tier} size={size}>
+      {face}
+    </TierFrame>
+  ) : (
+    face
+  );
+}
+
+function Face({ resident, size }: { resident: AvatarSource | null; size: Size }) {
   if (resident === null) return <BedrockAvatar size={size} />;
   const tone = TONES[avatarTone(resident)];
   return <BedrockAvatar size={size} src={resident.photoUrl} initials={resident.initials} fillClass={tone.fill} inkClass={tone.ink} />;

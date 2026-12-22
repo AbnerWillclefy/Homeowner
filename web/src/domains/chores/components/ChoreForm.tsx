@@ -168,10 +168,19 @@ export function ChoreForm({
 
   const heading = t(mode === "edit" ? "chores.form.edit.heading" : "chores.form.create.heading");
   const formId = `${idPrefix}-form`;
-  const submit = (
-    <BedrockButton type="submit" form={formId} size="lg" loading={saving} className="w-full">
-      {t(mode === "edit" ? "chores.form.submit.save" : "chores.form.submit.create")}
-    </BedrockButton>
+  const problem = status.kind === "failed" ? SAVE_FAILURE_KEY[status.reason] : status.kind === "invalid" || refusal ? "chores.form.invalid.summary" : null;
+  // Beside the button that was tapped, so it is on screen wherever the form is scrolled.
+  const footer = (
+    <>
+      {problem && (
+        <p role="alert" className="body m-0 text-danger">
+          {t(problem)}
+        </p>
+      )}
+      <BedrockButton type="submit" form={formId} size="lg" loading={saving} className="w-full">
+        {t(mode === "edit" ? "chores.form.submit.save" : "chores.form.submit.create")}
+      </BedrockButton>
+    </>
   );
   // A dropdown, never the phone Sheet: this menu already sits in a Sheet.
   const tools = onDelete && (
@@ -190,7 +199,7 @@ export function ChoreForm({
       saving={saving}
       onCancel={onCancel}
       tools={tools}
-      footer={submit}
+      footer={footer}
     >
       <form id={formId} onSubmit={form.submit} noValidate aria-busy={saving}>
         <fieldset disabled={saving} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
@@ -374,17 +383,6 @@ export function ChoreForm({
             </div>
             )}
           </details>
-
-          {status.kind === "invalid" && (
-            <p role="alert" className="my-2 text-danger">
-              {t("chores.form.invalid.summary")}
-            </p>
-          )}
-          {status.kind === "failed" && (
-            <p role="alert" className="my-2 text-danger">
-              {t(SAVE_FAILURE_KEY[status.reason])}
-            </p>
-          )}
 
         </fieldset>
       </form>

@@ -30,7 +30,7 @@ const ROW = {
   photoUrl: "https://cdn.test/u1.jpg",
   initials: "A",
   avatarTone: "kitchen",
-  streak: 3,
+  tier: "gold",
   doneToday: 2,
 };
 const body = (residents: unknown[]) => ({ date: "2026-10-19", residents });
@@ -55,14 +55,20 @@ describe("getResidents", () => {
     expect(result.kind === "ok" && result.residents.map((r) => r.photoUrl)).toEqual([null, null, null, null]);
   });
 
-  it("reads a missing or odd Streak and count as 0, and a missing avatar as empty", async () => {
-    const { streak: _s, doneToday: _d, initials: _i, avatarTone: _t, ...bare } = ROW;
-    stubFetch(Response.json(body([bare, { ...ROW, id: "r2", streak: -1, doneToday: "2" }])));
+  it("reads a missing or odd count as 0, and a missing avatar as empty", async () => {
+    const { doneToday: _d, initials: _i, avatarTone: _t, ...bare } = ROW;
+    stubFetch(Response.json(body([bare, { ...ROW, id: "r2", doneToday: "2" }])));
     const result = await getResidents();
-    expect(result.kind === "ok" && result.residents.map((r) => [r.streak, r.doneToday, r.initials, r.avatarTone])).toEqual([
-      [0, 0, "", ""],
-      [0, 0, "A", "kitchen"],
+    expect(result.kind === "ok" && result.residents.map((r) => [r.doneToday, r.initials, r.avatarTone])).toEqual([
+      [0, "", ""],
+      [0, "A", "kitchen"],
     ]);
+  });
+
+  it("reads the tier of each row, and a missing or unknown one as none", async () => {
+    stubFetch(Response.json(body([ROW, { ...ROW, id: "r2", tier: "mythic" }, { ...ROW, id: "r3", tier: undefined }])));
+    const result = await getResidents();
+    expect(result.kind === "ok" && result.residents.map((r) => r.tier)).toEqual(["gold", null, null]);
   });
 
   it("leaves out checkedInToday, which an older API still sends", async () => {
@@ -138,7 +144,7 @@ const DETAIL = {
   photoUrl: null,
   initials: "A",
   avatarTone: "mint",
-  streak: 11,
+  tier: "platinum",
   doneLast30Days: 2,
   doneLast7Days: 1,
   days: [{ date: "2026-10-19", completions: [COMPLETION, { ...COMPLETION, id: "c2", with: [] }] }],
@@ -160,7 +166,7 @@ describe("getResident", () => {
         photoUrl: null,
         initials: "A",
         avatarTone: "mint",
-        streak: 11,
+        tier: "platinum",
         doneLast30Days: 2,
         doneLast7Days: 1,
         days: [
@@ -174,6 +180,13 @@ describe("getResident", () => {
         ],
       },
     });
+  });
+
+  it("reads the tier, and a missing or unknown one as none", async () => {
+    stubFetch(Response.json({ ...DETAIL, tier: "mythic" }));
+    expect(await getResident("r1")).toMatchObject({ resident: { tier: null } });
+    stubFetch(Response.json({ ...DETAIL, tier: undefined }));
+    expect(await getResident("r1")).toMatchObject({ resident: { tier: null } });
   });
 
   it("encodes the id into the path", async () => {
@@ -205,7 +218,6 @@ describe("getResident", () => {
     ["a partner without a name", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, with: [{ id: "r2" }] }] }] }],
     ["completedAt is not a date", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, completedAt: "later" }] }] }],
     ["a Completion without a Chore name", { ...DETAIL, days: [{ date: "2026-10-19", completions: [{ ...COMPLETION, choreName: 3 }] }] }],
-    ["a negative Streak", { ...DETAIL, streak: -1 }],
     ["a fractional count", { ...DETAIL, doneLast30Days: 1.5 }],
     ["a missing doneLast30Days", { ...DETAIL, doneLast30Days: undefined }],
     ["a missing doneLast7Days", { ...DETAIL, doneLast7Days: undefined }],

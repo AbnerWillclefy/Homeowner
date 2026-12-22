@@ -1,5 +1,5 @@
 import { test, expect } from "../fixtures";
-import type { FakeApi } from "../mocks/api";
+import { json, type FakeApi } from "../mocks/api";
 import { catalogHandlers } from "../mocks/handlers/catalog";
 import { homeHandlers } from "../mocks/handlers/home";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
@@ -15,7 +15,7 @@ import { shell } from "../pages/shell";
 import { tabs } from "../pages/tabs";
 
 // What this covers (ADR 0016): launching on Today with a stored session asks the API once, `GET /boot`, for the
-// Day Plan, Streak, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
+// Day Plan, rank, weekly insight, Residents, Demands, onboarding, Me and Home reads together, and the hooks take their
 // answers from it. A boot that fails, or a section that fails, falls back to that read's own endpoint. Other paths
 // start none of it, and a person still in onboarding sees no error from the reads that answer "none".
 
@@ -27,7 +27,7 @@ const PROFILE: WalkInput = {
   home: { name: "Nosso lar", allocationTime: "07:30" },
 };
 
-const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/home/streak", "/home/residents", "/demands"];
+const TODAY_READS = ["/me/onboarding", "/home/day-plan", "/me/rank", "/home/insights/current", "/home/residents", "/demands"];
 
 const ALL_READS = ["/me", "/home", ...TODAY_READS];
 
@@ -55,6 +55,8 @@ test.describe("signed in with a Home", () => {
 
     expect(count(fakeApi, "/boot")).toBe(1);
     for (const path of ALL_READS) expect(count(fakeApi, path), path).toBe(0);
+    // The day has Tasks and no start choice is due, so the Chores are not asked for (#1242).
+    expect(count(fakeApi, "/home/chores")).toBe(0);
   });
 
   test("a boot that fails sends each read to its own endpoint, once", async ({ page, baseURL, fakeApi }) => {
@@ -66,12 +68,12 @@ test.describe("signed in with a Home", () => {
   });
 
   test("a section that fails is asked for on its own, and only that one", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.override("GET /home/streak", { status: 500, body: { error: "internal error" } }, { once: true });
+    fakeApi.override("GET /me/rank", { status: 500, body: { error: "internal error" } }, { once: true });
     await launchApp(page, baseURL!);
 
     await expect(tabs.today.mine(page)).toBeVisible();
-    await expect.poll(() => count(fakeApi, "/home/streak")).toBe(1);
-    for (const path of ALL_READS.filter((p) => p !== "/home/streak")) expect(count(fakeApi, path), path).toBe(0);
+    await expect.poll(() => count(fakeApi, "/me/rank")).toBe(1);
+    for (const path of ALL_READS.filter((p) => p !== "/me/rank")) expect(count(fakeApi, path), path).toBe(0);
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
   });
 
@@ -93,10 +95,10 @@ test.describe("signed in with a Home", () => {
 
     await expect(tabs.chores.heading(page)).toBeVisible();
     await expect(tabs.chores.chore(page, "Wash the dishes")).toBeVisible();
-    // The Shell reads the Residents and the Streak on every tab once the Home answers (Today's tools need them), but
-    // the launch wave is Today's only (ADR 0016): the Streak is asked once, not twice, and the Day Plan, which only
+    // The Shell reads the Residents once the Home answers and the rank at once, on every tab (Today's tools need them), but
+    // the launch wave is Today's only (ADR 0016): the rank is asked once, not twice, and the Day Plan, which only
     // Today shows, is not asked at all.
-    await expect.poll(() => count(fakeApi, "/home/streak"), { message: "/home/streak" }).toBe(1);
+    await expect.poll(() => count(fakeApi, "/me/rank"), { message: "/me/rank" }).toBe(1);
     expect(count(fakeApi, "/home/day-plan")).toBe(0);
   });
 });
@@ -110,6 +112,8 @@ test.describe("still in onboarding", () => {
     fakeApi.use(catalogHandlers);
     fakeApi.use(todayHandlers);
     fakeApi.use(residentsHandlers);
+    // The Home has Chores, so the start choice is offered at the end of the walk (#1242).
+    fakeApi.on("GET /home/chores", () => json(200, { chores: signedInResident().chores }));
     await seedSession(page, { email: RESIDENT_EMAIL });
   });
 
@@ -134,9 +138,9 @@ test.describe("still in onboarding", () => {
 
     // The cached "none" answers did not outlive the new Home: the boot's sections were used up, so Today read them
     // from their own endpoints and shows them.
-    for (const path of ["/home/day-plan", "/home/streak"]) {
-      expect(count(fakeApi, path), path).toBe(1);
-    }
+    expect(count(fakeApi, "/home/day-plan")).toBe(1);
+    // The rank belongs to the User, not the Home, so the boot's answer still holds and is served without a request.
+    expect(count(fakeApi, "/me/rank")).toBe(0);
     await expect(tabs.today.mine(page)).toBeVisible();
     // The page keeps an empty alert region; none of them says anything.
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);

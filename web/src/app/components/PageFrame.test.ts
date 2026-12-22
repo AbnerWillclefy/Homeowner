@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./HealthBanner", () => ({ HealthBanner: () => null }));
+vi.mock("./HealthBanner", () => ({ HealthBanner: () => createElement("aside", null, "health banner") }));
 const { PageFrame } = await import("./PageFrame");
 
 const frame = (top?: ReactNode) =>
@@ -30,6 +30,13 @@ describe("PageFrame", () => {
     expect(markup).not.toContain("mb-6");
     expect(markup).toContain("tab-page");
     expect(markup).not.toMatch(/class="page /);
+  });
+
+  it("shows the health banner by default, and none with banner={false}", () => {
+    const render = (banner?: boolean) =>
+      renderToStaticMarkup(createElement(PageFrame, { banner, children: createElement("h2", null, "x") }));
+    expect(render()).toContain("health banner");
+    expect(render(false)).not.toContain("health banner");
   });
 
   it("puts the given top in the logo's place, so there is still one h1", () => {

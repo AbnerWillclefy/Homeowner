@@ -340,16 +340,114 @@ func TestCreatingAnInviteNeedsAHome(t *testing.T) {
 	}
 }
 
-func TestAHomeCannotHoldMoreThanTenOpenInvites(t *testing.T) {
+func TestTheEleventhOpenInviteRetiresTheOldest(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)
 	a := apitest.HomeWithResident(t, app, "a@example.com")
-	for range 10 {
-		apitest.CreateInvite(t, a)
+	tokens := openTen(t, app, a)
+	eleventh := a.Post("/home/invites", nil)
+	apitest.ExpectStatus(t, eleventh, http.StatusCreated)
+	apitest.ExpectStatus(t, app.Get("/invites/"+tokens[0]), http.StatusNotFound)
+	apitest.ExpectStatus(t, app.Get("/invites/"+tokens[1]), http.StatusOK)
+	if n := apitest.Count(t, app, `SELECT count(*) FROM invites WHERE used_at IS NULL`); n != 10 {
+		t.Errorf("open invites = %d, want 10", n)
 	}
-	apitest.ExpectStatus(t, a.Post("/home/invites", nil), http.StatusTooManyRequests)
+}
+
+func TestTheCapRetiresAnOpenInviteNotAnExpiredOne(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	expired := apitest.CreateInvite(t, a)
+	app.Clock.Advance(8 * 24 * time.Hour)
+	tokens := openTen(t, app, a)
+	apitest.ExpectStatus(t, a.Post("/home/invites", nil), http.StatusCreated)
+	apitest.ExpectStatus(t, app.Get("/invites/"+tokens[0]), http.StatusNotFound)
+	apitest.ExpectStatus(t, app.Get("/invites/"+expired), http.StatusGone)
+	if n := apitest.Count(t, app, `SELECT count(*) FROM invites WHERE used_at IS NULL`); n != 11 {
+		t.Errorf("unused rows = %d, want 11: the expired one plus 10 open", n)
+	}
+}
+
+func TestRenewingAtTheCapRetiresNothingElse(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	tokens := openTen(t, app, a)
+	apitest.ExpectStatus(t, a.Post("/home/invites", map[string]any{"replaces": tokens[9]}), http.StatusCreated)
+	apitest.ExpectStatus(t, app.Get("/invites/"+tokens[0]), http.StatusOK)
+}
+
+// openTen makes ten Invites a minute apart, so "oldest" is defined.
+func openTen(t *testing.T, app *apitest.App, a *apitest.Client) []string {
+	t.Helper()
+	var tokens []string
+	for range 10 {
+		tokens = append(tokens, apitest.CreateInvite(t, a))
+		app.Clock.Advance(time.Minute)
+	}
+	return tokens
+}
+
+func TestRenewingRevokesTheReplacedInvite(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	old := apitest.CreateInvite(t, a)
+	renewed := a.Post("/home/invites", map[string]any{"replaces": old})
+	apitest.ExpectStatus(t, renewed, http.StatusCreated)
+	apitest.ExpectStatus(t, app.Get("/invites/"+old), http.StatusNotFound)
+	apitest.ExpectStatus(t, app.Get("/invites/"+renewed.Body["token"].(string)), http.StatusOK)
+}
+
+func TestRenewingCannotRevokeAnotherHomesInvite(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	other := apitest.HomeWithResident(t, app, "x@example.com")
+	theirs := apitest.CreateInvite(t, other)
+	apitest.ExpectStatus(t, a.Post("/home/invites", map[string]any{"replaces": theirs}), http.StatusCreated)
+	apitest.ExpectStatus(t, app.Get("/invites/"+theirs), http.StatusOK)
+}
+
+func TestRenewingNeverDeletesAUsedInvite(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	used := apitest.CreateInvite(t, a)
+	apitest.ExpectStatus(t, apitest.AcceptInvite(app.SignInAs("b@example.com"), used, nil), http.StatusOK)
+	apitest.ExpectStatus(t, a.Post("/home/invites", map[string]any{"replaces": used}), http.StatusCreated)
+	if r := app.Get("/invites/" + used); r.Status != http.StatusGone || r.Body["error"] != "used" {
+		t.Errorf("lookup = %d %s, want 410 used", r.Status, r.Raw)
+	}
+	if n := apitest.Count(t, app, `SELECT count(*) FROM invites WHERE used_at IS NOT NULL`); n != 1 {
+		t.Errorf("used invites = %d, want 1", n)
+	}
+}
+
+func TestTheCreateBodyIsStrictButOptional(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	expired := apitest.CreateInvite(t, a)
 	app.Clock.Advance(7 * 24 * time.Hour)
-	apitest.CreateInvite(t, a)
+	cases := []struct {
+		name string
+		body any
+		want int
+	}{
+		{"no body", nil, http.StatusCreated},
+		{"malformed token", map[string]any{"replaces": "nope"}, http.StatusCreated},
+		{"unknown token", map[string]any{"replaces": strings.Repeat("A", 43)}, http.StatusCreated},
+		{"expired token", map[string]any{"replaces": expired}, http.StatusCreated},
+		{"unknown key", map[string]any{"other": "x"}, http.StatusBadRequest},
+		{"wrong type", map[string]any{"replaces": 1}, http.StatusBadRequest},
+	}
+	for _, c := range cases {
+		if r := a.Post("/home/invites", c.body); r.Status != c.want {
+			t.Errorf("%s: status %d %s, want %d", c.name, r.Status, r.Raw, c.want)
+		}
+	}
 }
 
 func TestAnInviteOutlivesItsCreatorLeavingTheHome(t *testing.T) {

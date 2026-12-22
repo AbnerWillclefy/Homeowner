@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { fieldErrors } from "../mocks/api";
 import { catalogHandlers } from "../mocks/handlers/catalog";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
-import { deleteFromMenu } from "../pages/choreSheet";
+import { chooseCategory, deleteFromMenu } from "../pages/choreSheet";
 import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
@@ -206,3 +207,160 @@ test.describe("pt-BR on a phone", () => {
     await expect(page.getByRole("dialog").getByLabel("Nome")).toHaveValue(name);
   });
 });
+
+// An empty Category is not a failed search. "pets" has the longest pt-BR Category name and no Chore in the sample Home.
+for (const l of [
+  {
+    locale: "pt-BR",
+    filter: "Filtrar por categoria",
+    chip: "Animais de estimação",
+    empty: "Nenhum afazer em Animais de estimação ainda",
+    add: "Adicionar afazer",
+    create: "Novo afazer",
+    search: "Buscar afazer",
+    none: "Nenhum afazer encontrado",
+    clear: "Limpar filtros",
+    name: "Nome",
+    category: "Categoria",
+    placeholder: "Escolha uma categoria",
+  },
+  {
+    locale: "en-US",
+    filter: "Filter by Category",
+    chip: "Pets",
+    empty: "No Chores in Pets yet",
+    add: "Add a Chore",
+    create: "New Chore",
+    search: "Search Chores",
+    none: "No Chores found",
+    clear: "Clear filters",
+    name: "Name",
+    category: "Category",
+    placeholder: "Choose a Category",
+  },
+] as const) {
+  test.describe(`an empty Category, ${l.locale} at 320px`, () => {
+    test.use({ locale: l.locale, viewport: { width: 320, height: 568 } });
+
+    test("says so and offers to add a Chore with that Category chosen", async ({ page }) => {
+      const chip = page.getByRole("group", { name: l.filter }).getByRole("button", { name: l.chip });
+      await chip.click();
+      await expect(page.getByText(l.empty, { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: l.clear })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+      // The empty state's button has the same name as "+".
+      const plus = page.locator("#chores-add").getByRole("button", { name: l.add });
+      const add = page.getByRole("button", { name: l.add, exact: true }).and(page.locator("button:not(#chores-add button)"));
+      const sheet = page.getByRole("dialog");
+      await add.click();
+      await expect(sheet.getByRole("combobox", { name: l.category })).toHaveText(l.chip);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await expect(add).toBeFocused();
+
+      await add.click();
+      await sheet.getByLabel(l.name).fill("Feed the cat");
+      await sheet.locator('button[type="submit"]').click();
+      await expect(sheet).toHaveCount(0);
+      await expect(tabs.chores.chore(page, "Feed the cat")).toBeVisible();
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await expect(plus).toBeFocused();
+    });
+
+    test("a search with no match still offers to clear, and + opens with no Category", async ({ page }) => {
+      const chip = page.getByRole("group", { name: l.filter }).getByRole("button", { name: l.chip });
+      const search = page.getByRole("searchbox", { name: l.search });
+      await chip.click();
+      await search.fill("  ");
+      await expect(page.getByText(l.empty, { exact: true })).toBeVisible();
+
+      await search.fill("zzz");
+      await expect(page.getByText(l.none, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.empty, { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: l.clear }).click();
+      await search.fill("zzz");
+      await expect(page.getByText(l.none, { exact: true })).toBeVisible();
+      await search.fill("");
+
+      await chip.click();
+      await page.locator("#chores-add").getByRole("button", { name: l.add }).click();
+      await page.getByRole("button", { name: l.create }).or(page.getByRole("menuitem", { name: l.create })).click();
+      await expect(page.getByRole("dialog").getByRole("combobox", { name: l.category })).toHaveText(l.placeholder);
+    });
+  });
+}
+
+// A save that did not go through says so above the Save button, wherever the form is scrolled.
+for (const l of [
+  {
+    locale: "pt-BR",
+    add: "Adicionar afazer",
+    create: "Novo afazer",
+    name: "Nome",
+    category: "Categoria",
+    save: "Salvar",
+    offline: /^O afazer não foi salvo porque o Homeowner não consegue falar com o serviço\./,
+    summary: "Alguns dados precisam de ajuste. Confira os campos marcados.",
+    responsible: "Responsável",
+    restricted: "Bruna Souza tem restrição neste afazer. Escolha outro morador ou Ninguém.",
+    weekdays: "Um dos dias não é válido. Desmarque-o e tente de novo.",
+  },
+  {
+    locale: "en-US",
+    add: "Add a Chore",
+    create: "New Chore",
+    name: "Name",
+    category: "Category",
+    save: "Save",
+    offline: /^The Chore was not saved because Homeowner cannot reach the service\./,
+    summary: "Some details need fixing. Check the marked fields.",
+    responsible: "Responsible",
+    restricted: "Bruna Souza has a Restriction on this Chore. Pick someone else, or Nobody.",
+    weekdays: "One of the days is not valid. Untick it and try again.",
+  },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a save that fails, ${l.locale} at ${viewport.width}px`, () => {
+      test.use({ locale: l.locale, viewport });
+
+      test("a create with no connection says so on screen and keeps what was typed", async ({ page }) => {
+        await page.route(/\/home\/chores$/, (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback()));
+        await page.getByRole("button", { name: l.add, exact: true }).click();
+        await page.getByRole("button", { name: l.create }).click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByLabel(l.name).fill("Dust");
+        await chooseCategory(page, 0, l.category);
+        await sheet.locator('button[type="submit"]').click();
+        await expect(sheet.getByRole("alert")).toHaveText(l.offline);
+        await expect(sheet.getByRole("alert")).toBeInViewport({ ratio: 1 });
+        await expect(sheet.locator('button[type="submit"]')).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByLabel(l.name)).toHaveValue("Dust");
+      });
+
+      test("an edit with a refused weekday shows the summary on screen and the error at the field", async ({ page, fakeApi }) => {
+        fakeApi.override("PUT /home/chores/{id}", fieldErrors({ allowedWeekdays: "invalid" }));
+        await tabs.chores.row(page, "Wash the dishes").click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByRole("button", { name: l.save, exact: true }).click();
+        const summary = sheet.getByText(l.summary, { exact: true });
+        await expect(summary).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByText(l.weekdays, { exact: true })).toBeVisible();
+      });
+
+      test("an edit with a refused Responsible shows the summary on screen and the error at the field", async ({ page, fakeApi }) => {
+        fakeApi.state.restrictions = { "resident-2:chore-1": { restrictedBy: [], restrictedByChore: true } };
+        await tabs.chores.row(page, "Wash the dishes").click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByRole("combobox", { name: l.responsible }).click();
+        await page.getByRole("option", { name: "Bruna Souza" }).click();
+        await sheet.getByRole("button", { name: l.save, exact: true }).click();
+        await expect(sheet.getByText(l.summary, { exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByText(l.restricted, { exact: true })).toBeVisible();
+      });
+    });
+  }
+}

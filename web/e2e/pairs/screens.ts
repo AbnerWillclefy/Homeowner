@@ -10,15 +10,36 @@ export type Data =
   | "before" // the Allocation has not run yet today
   | "done" // every Task of the plan is done
   | "no-chores" // a Home with no Chores
+  | "insights-empty" // a Resident with no weekly insight yet
+  | "insights-error" // GET /home/insights fails
+  | "insights-loading" // GET /home/insights is held, and the shot is taken before it is released
   | "no-history" // a Home that completed nothing yet
   | "two-people" // Lavar a louça takes two people and was done by Ana and Abner today
   | "other-task" // Ana holds Lavar a louça, and Bia is the third Resident of the Home (TaskSheet's "other" views)
   | "other-task-two" // Lavar a louça takes two people and Ana and Bia hold it
   | "loading" // GET /boot fails and the day-plan read is held, and the shot is taken before it is released
   | "offline" // the network goes away and a refocus reads the plan again, which fails
+  | "insight" // Today with this week's insight (TodayInsight's full-length pt-BR and English texts)
+  | "insight-offline" // the same, with the network gone
   | "signed-out" // no session
   | "onboarding" // signed in, no Home yet
+  | "no-home" // onboarding done and the Resident has no Home (NoHome's `later` view)
+  | "left-home" // a Resident of "Apartamento 42, Rua das Flores" who is about to leave it
+  | "left-home-unnamed" // the same for a Home made before names
   | "invite" // signed in, with an Invite link to open
+  | "rank-protected" // the tier is protected until a date (Main's `protected` chip, TierSheet's `protected` view)
+  | "rank-start" // no points yet: Bronze
+  | "rank-up" // Platina reached from Ouro: the rank-up moment plays on Today
+  | "rank-up-skipped" // Platina reached from Prata
+  | "rank-max" // Diamante, no next tier
+  | "ranking-top" // Ranking.dc.html's default: the Resident is 7th, inside the top 50
+  | "ranking-outside" // 312th, outside the top 50: the own row apart
+  | "ranking-ties" // tied positions
+  | "ranking-alone" // the only Resident in the ranking
+  | "ranking-longest" // a 20-character nickname, a 6-digit total, a 4-digit position
+  | "ranking-notin" // not in the ranking: the invitation
+  | "ranking-loading" // GET /ranking is held, and the shot is taken before it is released
+  | "ranking-error" // GET /ranking fails
   | "signed-out-invite"; // no session, with an Invite link to open
 
 /** What is done on the loaded screen before the shot. Each name has an opener in openers.ts. */
@@ -30,7 +51,10 @@ export const STATES = [
   "other-picker-blocked", // "Quem fez?" of a two-person Task with one of the two unchecked, so Salvar waits
   "other-done", // "Quem fez?" saved: the Task's step with the recorded banner
   "other-error", // "Quem fez?" saved and refused as already recorded: the Task's step with the alert
-  "streak", // the Streak Sheet
+  "insight-dismissing", // the insight's dismiss tapped and not answered yet
+  "insight-failed", // the insight's dismiss tapped and refused
+  "tier-sheet", // the Sheet the Today chip opens
+  "rank-up", // the rank-up moment, over Today
   "voice", // the voice Sheet, listening
   "voice-interpreting", // what was said is the bubble, and the answer has not come
   "voice-running", // three actions with the countdown running
@@ -55,6 +79,11 @@ export const STATES = [
   "start-choice", // the start choice, after joining through an Invite
   "invite-rating", // the rating page, after joining through an Invite
   "leave", // the Leave Home confirm
+  "left", // Sair do lar confirmed: the no-Home screen with the create fields as the artboard fills them
+  "left-join", // the same with "Tenho um convite" chosen
+  "left-busy", // the same with Continue sent and not answered
+  "left-error", // the same with Continue sent and refused
+  "no-home-filled", // the no-Home screen of a later sign-in, with the name filled
   "invite-sheet", // the Sheet of the Invite row on Home
   "home-settings", // the Sheet of the Home settings row on Home
   "home-history", // the Histórico Sheet, from its row on Home
@@ -63,6 +92,15 @@ export const STATES = [
   "edit-completion", // the Corrigir conclusão Sheet of a one-person entry, opened from the Histórico
   "edit-completion-pair", // the same for a two-person entry, with one of the two unchecked and the wrong-count error
   "history-toast", // the Histórico after saving a correction, with the Desfazer Toast
+  "go-offline", // the network goes away, so the screen says it is offline
+  "ranking-left", // Sair do ranking from the nickname form: back on the ranking, with the Toast
+  "nickname-optin", // the opt-in form with LavaTudo typed
+  "nickname-short", // the opt-in form with two characters typed
+  "nickname-long", // the opt-in form with 22 characters typed
+  "nickname-chars", // the opt-in form with a control character sent and refused
+  "nickname-taken", // the opt-in form with a nickname in use sent and refused
+  "nickname-offline", // the opt-in form with LavaTudo typed and no connection
+  "nickname-saving", // the opt-in form with LavaTudo sent and not answered
   "confirm-email", // the Confirm screen, which needs the e-mail from the sign-up step
   "confirm-done", // Account created: sign up through the form, then confirm the code
   "forgot-code", // the second step of Forgot password, a new password half typed against the rules
@@ -71,7 +109,11 @@ export const STATES = [
   "me-restrictions", // the Restrictions Sheet
   "me-appearance", // the Appearance and language Sheet
   "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
+  "me-insight-read", // the first week of Resumos da semana, read in its Sheet
   "me-account", // the Account Sheet, with Sign out
+  "me-away-upcoming", // Away saved with a start after today
+  "me-away-current", // Away saved starting today
+  "me-away-editing", // the Away editor, opened from "Marcar ausência"
   "catalog-questions-offline", // the questions' "Sugerir afazeres" pressed with no connection
   "catalog-questions-error", // the questions' "Sugerir afazeres" pressed and the service failing
   "catalog-questions-invalid", // the questions' "Sugerir afazeres" pressed and two answers refused
@@ -120,13 +162,16 @@ const none = (reason: string): NoScreen => ({ none: reason });
 const onboard = (step: string, domains: string[], stored?: string, userAgent?: string): Screen =>
   at(`/welcome/${step}`, ["onboarding", ...domains], { data: "onboarding", stored, userAgent });
 const IPHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
-const TODAY = ["dayplan"];
+const TODAY = ["dayplan", "ranks"];
 
 /** One entry per file of docs/design/homeowner/, by artboard name. screens.test.ts fails when a file has none. */
 export const SCREENS: Record<string, Entry> = {
   // Hoje
-  Main: at("/", [...TODAY, "streak", "voice"], {
+  Main: at("/", [...TODAY, "voice"], {
     views: {
+      "chip-protected": { data: "rank-protected", props: "chip=protected" },
+      "chip-start": { data: "rank-start", props: "chip=start" },
+      "chip-max": { data: "rank-max", props: "chip=max" },
       taken: { state: "take" },
       rescue: { data: "rescue" },
       rest: { data: "rest" },
@@ -137,7 +182,17 @@ export const SCREENS: Record<string, Entry> = {
   TodayDone: at("/", TODAY, { data: "done" }),
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
-  TodayInsight: none("Not built yet: #1179."),
+  // The card; `none` is Today with no insight (the default data has none), which the artboard also draws for a failed read.
+  TodayInsight: at("/", ["insight", "home", ...TODAY], {
+    data: "insight",
+    views: {
+      none: { data: "default" },
+      loading: { data: "loading" },
+      dismissing: { data: "insight", state: "insight-dismissing" },
+      failed: { data: "insight", state: "insight-failed" },
+      offline: { data: "insight-offline" },
+    },
+  }),
   TaskSheet: at("/", TODAY, {
     state: "task",
     // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
@@ -151,7 +206,14 @@ export const SCREENS: Record<string, Entry> = {
       "other-error": { data: "other-task", state: "other-error" },
     },
   }),
-  StreakSheet: at("/", ["streak"], { state: "streak" }),
+  TierSheet: at("/", ["ranks"], {
+    state: "tier-sheet",
+    views: {
+      protected: { data: "rank-protected", state: "tier-sheet" },
+      start: { data: "rank-start", state: "tier-sheet" },
+      max: { data: "rank-max", state: "tier-sheet" },
+    },
+  }),
   // The voice Sheet opens listening; the artboard defaults to its running view, which is the timer's (#1098).
   VoiceSheet: at("/", ["voice"], {
     state: "voice",
@@ -204,8 +266,8 @@ export const SCREENS: Record<string, Entry> = {
     },
   }),
   // Lar
-  Home: at("/home", ["home", "residents"]),
-  Resident: at("/home/residents/resident-2", ["residents"]),
+  Home: at("/home", ["home", "residents", "ranks"]),
+  Resident: at("/home/residents/resident-2", ["residents", "ranks"]),
   InviteSheet: at("/home", ["home", "invite"], { state: "invite-sheet" }),
   HomeSettings: at("/home", ["home"], { state: "home-settings" }),
   LeaveDialog: at("/home", ["home"], { state: "leave" }),
@@ -218,11 +280,51 @@ export const SCREENS: Record<string, Entry> = {
   HistoryToast: at("/home", ["residents", "home"], { state: "history-toast" }),
   // Eu
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
-  Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
-  MeInsights: none("Not built yet: #1180."),
+  Me: at("/me", ["profile", "settings", "residents", "push", "insight", "ranks"], {
+    views: {
+      "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" },
+      "away-upcoming": { state: "me-away-upcoming", props: "away=upcoming" },
+      "away-current": { state: "me-away-current", props: "away=current" },
+      "away-editing": { state: "me-away-editing", props: "away=editing" },
+    },
+  }),
+  MeInsights: at("/me/insights", ["insight"], {
+    views: {
+      read: { state: "me-insight-read" },
+      empty: { data: "insights-empty" },
+      error: { data: "insights-error" },
+      loading: { data: "insights-loading" },
+    },
+  }),
   NameEdit: at("/me/edit", ["profile"]),
-  Ranking: none("built by #1167"),
-  NicknameEdit: none("built by #1167"),
+  // Me's default data is the Resident at 312th (Me.dc.html); the ranking's own default is 7th.
+  Ranking: at("/ranking", ["ranks"], {
+    data: "ranking-top",
+    views: {
+      outside: { data: "ranking-outside" },
+      ties: { data: "ranking-ties" },
+      alone: { data: "ranking-alone" },
+      longest: { data: "ranking-longest" },
+      notin: { data: "ranking-notin" },
+      left: { data: "ranking-top", state: "ranking-left" },
+      loading: { data: "ranking-loading" },
+      error: { data: "ranking-error" },
+      offline: { data: "ranking-outside", state: "go-offline" },
+    },
+  }),
+  NicknameEdit: at("/ranking/nickname", ["ranks"], {
+    data: "ranking-notin",
+    state: "nickname-optin",
+    views: {
+      rename: { data: "ranking-top" },
+      short: { data: "ranking-notin", state: "nickname-short" },
+      long: { data: "ranking-notin", state: "nickname-long" },
+      chars: { data: "ranking-notin", state: "nickname-chars" },
+      taken: { data: "ranking-notin", state: "nickname-taken" },
+      offline: { data: "ranking-notin", state: "nickname-offline" },
+      saving: { data: "ranking-notin", state: "nickname-saving" },
+    },
+  }),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
@@ -242,17 +344,27 @@ export const SCREENS: Record<string, Entry> = {
   OnboardReminders: onboard("finish", ["push"], "preferences", IPHONE_SAFARI),
   // The signed-out visitor with an Invite link is sent to /invite.
   InviteSignedOut: at("/#invite=abc123", ["invite"], { data: "signed-out-invite" }),
+  NoHome: at("/home", ["home", "onboarding"], {
+    data: "left-home",
+    state: "left",
+    views: {
+      "left-unnamed": { data: "left-home-unnamed", state: "left" },
+      later: { data: "no-home", state: "no-home-filled" },
+      join: { data: "left-home", state: "left-join" },
+      busy: { data: "left-home", state: "left-busy" },
+      error: { data: "left-home", state: "left-error" },
+    },
+  }),
   JoinInvite: none("Not built yet: #1143."),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
-  Tiers: none("A component sheet (emblems, frame, chip), not a screen: built by #1168."),
-  TierEmblem: none("A part: built by #1168."),
-  TierFrame: none("A part: built by #1168."),
-  TierChip: none("A part: built by #1168."),
-  TierSheet: none("built by #1168"),
-  RankUp: none("built by #1170"),
+  Tiers: none("A component sheet (emblems, frame, chip), not a screen: Bedrock's showcase draws them (#1168)."),
+  TierEmblem: none("A part: the tier chip, the Sheet, the frames and the housemate's page draw it."),
+  TierFrame: none("A part: Me, Home and Resident draw it."),
+  TierChip: none("A part: Main draws it in each state."),
+  RankUp: at("/", ["ranks"], { data: "rank-up", state: "rank-up", views: { skipped: { data: "rank-up-skipped", state: "rank-up", props: "skipped=true" } } }),
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 

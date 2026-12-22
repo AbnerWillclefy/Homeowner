@@ -8,7 +8,7 @@ import { preparePhoto } from "../logic/browserImage";
 
 /**
  * idle -> preparing -> previewing -> saving -> done (back to idle with the new photo) or failed.
- * The prepared blob lives in `previewing`, `saving` and `failed`, so Retry starts again from "ask" without
+ * The prepared blob lives in `previewing`, `saving` and `failed`, so saving again starts from "ask" without
  * choosing again: a presigned URL lasts five minutes, so a new one is always asked for, never reused.
  */
 type PhotoState =
@@ -33,7 +33,9 @@ function previewOf(state: PhotoState): { blob: Blob; previewUrl: string } | null
 }
 
 /**
- * The photo area of the edit screen. Nothing is sent before Save. Save asks for an upload, puts the photo in
+ * The photo area of the edit screen. Nothing is sent before the screen's Salvar, which calls `save` before it sends
+ * the name. `save` answers true when no photo is left pending (nothing was picked, or it is now confirmed) and false
+ * when a step failed or a save is already in flight. It asks for an upload, puts the photo in
  * storage and confirms it; the current photo changes only when the confirm answers 200, so a failure at any step
  * leaves `me` as it was. On success the `me` cache gets the new URL via `savePhoto` (the Me header and Today change
  * with no reload) and the Residents are marked stale. Preview URLs are revoked when they are replaced and on
@@ -76,9 +78,12 @@ export function usePhotoUpload() {
 
   const save = useSubmitOnce(async () => {
     const prepared = previewOf(state);
-    if (prepared === null) return;
+    if (prepared === null) return true;
     const { blob, previewUrl } = prepared;
-    const fail = (kind: Failed["kind"]) => setState({ kind: "failed", blob, previewUrl, problem: PROBLEM_KEY[kind] });
+    const fail = (kind: Failed["kind"]) => {
+      setState({ kind: "failed", blob, previewUrl, problem: PROBLEM_KEY[kind] });
+      return false;
+    };
 
     setState({ kind: "saving", blob, previewUrl });
     const asked = await requestUpload(blob.type, blob.size);
@@ -93,6 +98,7 @@ export function usePhotoUpload() {
     const { photoUrl } = confirmed;
     await savePhoto(queryClient, photoUrl);
     setState({ kind: "idle" });
+    return true;
   });
 
   const remove = useSubmitOnce(async () => {
@@ -109,16 +115,14 @@ export function usePhotoUpload() {
     /** The photo being previewed or saved, or null. */
     preview: url === null ? null : { previewUrl: url },
     preparing: state.kind === "preparing",
-    saving: state.kind === "saving",
-    /** A save failed: the preview stays and the button says Retry. */
-    failed: state.kind === "failed",
     /** The one message to show: why a save failed, or why a choice or a removal did not work. */
     message: state.kind === "failed" ? state.problem : problem,
     choose(file: File) {
       void choose(file);
     },
-    save() {
-      void save.run();
+    /** Sends the pending photo; true when none is left pending. A call during one in flight is false. */
+    async save() {
+      return (await save.run()) === true;
     },
     remove() {
       void remove.run();

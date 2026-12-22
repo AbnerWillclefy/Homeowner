@@ -1,4 +1,5 @@
 import { Check, Circle, CircleCheck, CircleX, Clock, Info, Mic, Pencil, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import type { RefObject } from "react";
 import { Banner, Button, List, ProgressBar, Sheet, Skeleton } from "@homeowner/bedrock";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { useOnline } from "../../../shared/useOnline";
@@ -20,16 +21,19 @@ const MESSAGE: Record<VoiceMessage, MessageKey> = {
   limit: "voice.limit",
   device: "voice.device",
   permission: "voice.permission",
+  offline: "voice.offline",
 };
 // The banner's second line: what happened to the Home, or what to do about it.
 const NOTE: Partial<Record<VoiceMessage, MessageKey>> = {
   failed: "voice.failed.note",
   permission: "voice.permission.note",
+  offline: "voice.offline.note",
 };
 // Speaking again cannot fix these: voice is off, used up, missing on this device, or retried with the same words.
+// `offline` is not here: it resends words that were heard, and offers speaking again only when none were.
 const NO_AGAIN: VoiceMessage[] = ["unavailable", "limit", "device", "failed"];
 // What the Resident said stays on screen beside these, because they are about those very words.
-const ABOUT_WORDS: VoiceMessage[] = ["failed", "error"];
+const ABOUT_WORDS: VoiceMessage[] = ["failed", "error", "offline"];
 
 // What each proposal does, as the icon in its row's tile; the words beside it always say the same.
 const REASON = { setting: "voice.reason.setting", chore: "voice.reason.chore", partial: "voice.reason.partial" } as const satisfies Record<Exclude<Gate, "pick">, MessageKey>;
@@ -55,7 +59,7 @@ const PICK =
  * many commands are left today once it knows; a failed read says nothing rather than "0". Only the frame and layout
  * are here: the states and the words come from `useVoice` and `logic/`.
  */
-export function VoicePanel({ voice }: { voice: Voice }) {
+export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocusRef: RefObject<HTMLElement | null> }) {
   const { t, locale } = useI18n();
   const online = useOnline();
   const { state, remaining, actions, who, residents } = voice;
@@ -116,6 +120,9 @@ export function VoicePanel({ voice }: { voice: Voice }) {
   );
   const confirmLabel = t(timer.kind === "running" ? "voice.now" : "voice.confirm", { count });
   const showWords = voice.heard !== "" && (state.kind === "working" || state.kind === "review" || state.kind === "applying" || state.kind === "results" || (state.kind === "message" && ABOUT_WORDS.includes(state.message)));
+
+  // Decided on `heard`: the hook's last transcript can be an earlier command's.
+  const resend = state.kind === "message" && (state.message === "failed" || state.message === "offline") && voice.heard !== "";
 
   // A refused microphone was never heard, so there is nothing to say "again".
   const denied = state.kind === "message" && state.message === "permission";
@@ -186,12 +193,12 @@ export function VoicePanel({ voice }: { voice: Voice }) {
       </>
     ) : state.kind === "message" ? (
       <>
-        {state.message === "failed" && (
-          <Button size="lg" onClick={voice.retry}>
+        {resend && (
+          <Button size="lg" onClick={voice.retry} disabled={!online}>
             {t("voice.retry")}
           </Button>
         )}
-        {!NO_AGAIN.includes(state.message) && again("primary")}
+        {!resend && !NO_AGAIN.includes(state.message) && again("primary")}
         {state.message === "limit" && (
           <Button size="lg" variant="secondary" onClick={voice.close}>
             {t("voice.close")}
@@ -204,6 +211,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
     <Sheet
       open
       onOpenChange={(open) => !open && voice.close()}
+      returnFocusRef={returnFocusRef}
       title={t("voice.mic")}
       subtitle={remaining === null ? undefined : t("voice.left", { count: remaining })}
       closeLabel={t("voice.close")}

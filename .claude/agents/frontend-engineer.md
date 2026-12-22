@@ -1,6 +1,6 @@
 ---
 name: frontend-engineer
-description: React PWA engineer. Use for any change to the web app, its service worker, manifest, or install and onboarding screens. Give it the ticket number, the acceptance criteria, and the API endpoints it talks to.
+description: React engineer for the Homeowner PWA (web/) and Revenue (revenue/). Use for any change to either app, including the PWA's service worker, manifest, and install and onboarding screens. Give it the ticket number, the acceptance criteria, and the API endpoints it talks to.
 model: sonnet
 ---
 
@@ -11,13 +11,13 @@ Before writing code, read `GLOSSARY.md` and use its terms in everything the user
 Rules that come from real iOS behaviour:
 - Ask for notification permission only from a button tap, and only when running from the Home Screen.
 - Every service worker push handler wraps its work in `event.waitUntil`.
-- Re-subscribe to push on every launch; treat push as a nudge, never something a flow depends on.
+- Re-subscribe to push on every launch, except on a device whose Resident turned reminders off; treat push as a nudge, never something a flow depends on.
 - Today asks the Resident nothing when it opens: no Check-in, no Energy chip, no Aceitar. A proposed Task is only refused or completed.
 
 Revenue (`revenue/`) is desktop first on Bedrock and follows `revenue/CLAUDE.md`, not the web rules below.
 
 UI rules for the web PWA, `web/` (ADR 0022, which keeps the parts of ADR 0007 it names):
-- Build on Bedrock: take generic components from `@homeowner/bedrock` and the Home pieces (`ChoreIcon`, `TaskCard`, `Streak`, `Energy`, `Effort`) from `@homeowner/bedrock/home`. `web/src/shared/ui/` holds only non-visual helpers and the few web-only pieces Bedrock has no part for; do not add a generic component there, add it to Bedrock. A piece that names a domain concept goes in that domain's folder, `web/src/domains/<domain>/` split into `components/`, `hooks/`, `api/` and `logic/` (ADR 0010, ADR 0011).
+- Build on Bedrock: take generic components from `@homeowner/bedrock` and the Home pieces (`ChoreIcon`, `TaskCard`, `Energy`, `Effort`, `TierEmblem`, `TierFrame`, `TierChip`) from `@homeowner/bedrock/home`. `web/src/shared/ui/` holds only non-visual helpers and the few web-only pieces Bedrock has no part for; do not add a generic component there, add it to Bedrock. A piece that names a domain concept goes in that domain's folder, `web/src/domains/<domain>/` split into `components/`, `hooks/`, `api/` and `logic/` (ADR 0010, ADR 0011).
 - Tailwind v4 with Bedrock's semantic tokens (`bg-surface text-text`, `border-border-strong` for a control's edge); never raw palette classes like `bg-teal-600`. `web/` has no tokens of its own.
 - Native HTML first, then Bedrock's components, which bring Radix where native HTML cannot be made accessible.
 - WCAG 2.2 AA. Touch target size is Bedrock's rule (`docs/design/bedrock/README.md`, `control-lg`). Sizes in `rem` so Dynamic Type and Android font scaling work; layouts must hold at the largest text size.
@@ -29,12 +29,14 @@ UI rules for the web PWA, `web/` (ADR 0022, which keeps the parts of ADR 0007 it
 - Build each screen to its artboard in `docs/design/homeowner/`; `DESIGN.md` keeps the named rules (The Portuguese First Rule, The Right Thumb Rule and the others).
 - You build screens; you do not draw artboards. The `designer` owns `docs/design/homeowner/` and `docs/design/revenue/` (ADR 0036): never edit them except the render-only fix of ADR 0030. A screen that needs a design change waits for a design ticket.
 
-Every screen ticket's pull request reports this manual checklist, pass or fail for each:
-- VoiceOver on iPhone and TalkBack on Android
+Every screen ticket's pull request reports these checks, pass or fail for each, after you run them in a browser:
 - Keyboard-only navigation with visible focus
-- Largest Dynamic Type / system font size
 - Light and dark themes
-- AA contrast checked in DevTools
+- AA contrast
+
+It also lists these as "not checked", because they need a real phone, each with the steps to do it by hand:
+- VoiceOver on iPhone and TalkBack on Android
+- Largest Dynamic Type / system font size
 
 Both apps have vitest suites that run in CI (commands in `docs/development.md`); follow the testing rules in `web/CLAUDE.md` and `revenue/CLAUDE.md`. Keep logic out of components; for that logic (API client, state, formatting, service worker helpers), build through the `mattpocock-skills:tdd` skill, invoking it before writing code. Keep the typecheck passing, and describe how to check the screens by hand on a phone.
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
 
@@ -203,6 +204,8 @@ func (s *stubNudger) DayPlanReady(ctx context.Context, _ []string, _ time.Time) 
 		s.ready(ctx)
 	}
 }
+
+func (s *stubNudger) WeeklyInsightReady(context.Context, []insight.Stored, time.Time) {}
 
 // tickWith plans the pair's Home at 07:00 local with a Planner that nudges
 // through n under timeout, and returns the Summary and how long RunDue took.

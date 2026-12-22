@@ -47,10 +47,27 @@ async function join(page: Page): Promise<void> {
   await page.getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
 }
 
+/** The create fields as NoHome.dc.html fills them: the name typed. */
+const fillName = (page: Page) => page.getByRole("textbox", { name: ptBR["home.name.label"] }).fill("Nosso lar");
+
+/** Sair deste lar, confirmed: the no-Home screen with its line, as the artboard's create view is filled. */
+async function leftHome(page: Page): Promise<void> {
+  await button(page, new RegExp(`^${ptBR["home.leave.open"]}`)).click();
+  await dialog(page).getByRole("button", { name: ptBR["home.leave.confirm"], exact: true }).click();
+  await page.getByRole("heading", { name: ptBR["noHome.heading"] }).waitFor();
+  await fillName(page);
+}
+
 /** A row of Me: the button named by its title (a second line can follow), which opens its Sheet. */
 const row = (title: string) => async (page: Page) => {
   await page.getByRole("button", { name: new RegExp(`^${title}\\b`) }).click();
   await opened(page);
+};
+
+/** The nickname field with this typed, and the pointer away so no hover shows. */
+const typed = (value: string) => async (page: Page) => {
+  await page.getByRole("textbox", { name: ptBR["nickname.field"] }).fill(value);
+  await page.mouse.move(0, 0);
 };
 
 /** The Histórico Sheet from its row on Home, once its first entries (or its empty state) are in. */
@@ -203,6 +220,9 @@ async function review(page: Page): Promise<void> {
   await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
   await button(page, ptBR["catalog.questions.submit"]).click();
   await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
+  // The fake Home already has 3 of the 7, which start unchecked: checked again, as the artboard draws all 7 on.
+  const unchecked = page.getByRole("checkbox", { checked: false });
+  while ((await unchecked.count()) > 0) await unchecked.first().check();
 }
 
 /** "Adicionar N afazeres", pressed. */
@@ -227,6 +247,17 @@ const choreWrites = (page: Page, respond: (count: number) => { status: number; b
 };
 
 const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "out_of_range" } } };
+
+function awayThrough(from: string, to: string): (page: Page) => Promise<void> {
+  return async (page) => {
+    await button(page, ptBR["away.mark"]).click();
+    await page.getByLabel(ptBR["away.from"], { exact: true }).fill(from);
+    await page.getByLabel(ptBR["away.to"], { exact: true }).fill(to);
+    await button(page, ptBR["away.save"]).click();
+    await button(page, ptBR["away.changeEnd"]).or(button(page, ptBR["away.change"])).waitFor();
+    await page.mouse.move(0, 0);
+  };
+}
 
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   // "Pegar" of the pool's first row, then the Task shows among yours.
@@ -265,8 +296,23 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await openWhoDidIt(page);
     await saveWhoDidIt(page);
   },
-  streak: async (page) => {
-    await button(page, /^Sequência: /).click();
+  // The dismiss is never answered, so the card stays in its busy state.
+  "insight-dismissing": async (page) => {
+    await page.route("**/home/insights/*/dismiss", () => {});
+    await page.getByRole("button", { name: /^Dispensar o resumo da semana/ }).click();
+    await page.getByRole("status", { name: ptBR["insight.dismissing"] }).waitFor();
+  },
+  "insight-failed": async (page) => {
+    await page.route("**/home/insights/*/dismiss", (route) => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "internal" }) }));
+    await page.getByRole("button", { name: /^Dispensar o resumo da semana/ }).click();
+    await page.getByRole("alert").filter({ hasText: ptBR["insight.failed"] }).waitFor();
+  },
+  "tier-sheet": async (page) => {
+    await button(page, /^Nível /).click();
+    await opened(page);
+  },
+  // The moment opens by itself on launch: the opener only waits for it to settle.
+  "rank-up": async (page) => {
     await opened(page);
   },
   voice: async (page) => {
@@ -366,13 +412,43 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await button(page, new RegExp(`^${ptBR["home.leave.open"]}`)).click();
     await opened(page);
   },
+  left: leftHome,
+  "left-join": async (page) => {
+    await leftHome(page);
+    await page.getByRole("radio", { name: new RegExp(`^${ptBR["onboarding.home.join"]}`) }).check({ force: true });
+  },
+  // The create never answers, so Continue stays on "Criando…".
+  "left-busy": async (page) => {
+    await page.route(/\/home$/, (route) => (route.request().method() === "POST" ? undefined : route.fallback()));
+    await leftHome(page);
+    await button(page, ptBR["onboarding.next"]).click();
+    await button(page, ptBR["noHome.creating"]).waitFor();
+  },
+  "left-error": async (page) => {
+    await page.route(/\/home$/, (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "internal error" }) }) : route.fallback()));
+    await leftHome(page);
+    await button(page, ptBR["onboarding.next"]).click();
+    await button(page, ptBR["onboarding.retry"]).waitFor();
+  },
+  "no-home-filled": fillName,
   "me-baseline": row(ptBR["profile.baseline.heading"]),
   "me-preferences": row(ptBR["profile.preferences.heading"]),
   "me-restrictions": row(ptBR["profile.restrictions.heading"]),
   "me-appearance": row(ptBR["settings.appearanceLanguage.label"]),
+  "me-insight-read": async (page) => {
+    await page.getByRole("button", { name: /^17 a 23 de nov\./ }).click();
+    await opened(page);
+  },
   "me-account": row(ptBR["me.account.title"]),
   "me-voice-confirm": async (page) => {
     await page.getByRole("switch", { name: ptBR["settings.voiceConfirm.label"] }).click();
+    await page.mouse.move(0, 0);
+  },
+  // The fake Home's today is 2030-01-15 (see the "Quem fez saiu do lar" Completion in data.ts).
+  "me-away-upcoming": awayThrough("2030-01-20", "2030-01-30"),
+  "me-away-current": awayThrough("2030-01-15", "2030-01-25"),
+  "me-away-editing": async (page) => {
+    await button(page, ptBR["away.mark"]).click();
     await page.mouse.move(0, 0);
   },
   "invite-sheet": async (page) => {
@@ -417,6 +493,42 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await button(page, ptBR["completion.edit.save"]).click();
     await page.locator('[data-slot="toast"]').getByText(ptBR["completion.edit.undo.title"]).waitFor();
     await opened(page);
+  },
+  "go-offline": async (page) => {
+    await page.context().setOffline(true);
+    await page.getByText(/^Sem conexão/).waitFor();
+  },
+  // Opts out from the form, which returns to the ranking and says so in a Toast.
+  "ranking-left": async (page) => {
+    await page.getByRole("link", { name: ptBR["ranking.manage"] }).click();
+    await button(page, ptBR["nickname.leave"]).click();
+    await page.getByRole("heading", { name: ptBR["ranking.invite.title"] }).waitFor();
+    await page.locator('[data-slot="toast"]').getByText(ptBR["ranking.left"]).waitFor();
+  },
+  "nickname-optin": typed("LavaTudo"),
+  "nickname-short": typed("Ab"),
+  "nickname-long": typed("NomeDeVinteLetras_0123"),
+  "nickname-chars": async (page) => {
+    await typed("Abner\u0007")(page);
+    await button(page, ptBR["nickname.join"]).click();
+    await page.getByRole("alert").getByText(ptBR["nickname.error.invalid"]).waitFor();
+  },
+  "nickname-taken": async (page) => {
+    await typed("Marina")(page);
+    await button(page, ptBR["nickname.join"]).click();
+    await page.getByRole("alert").getByText(ptBR["nickname.error.taken"]).waitFor();
+  },
+  "nickname-offline": async (page) => {
+    await typed("LavaTudo")(page);
+    await page.context().setOffline(true);
+    await page.getByRole("status").getByText(ptBR["nickname.offline"]).waitFor();
+  },
+  // The write never answers, so the form stays on "Salvando…".
+  "nickname-saving": async (page) => {
+    await page.route("**/me/nickname", () => {});
+    await typed("LavaTudo")(page);
+    await button(page, ptBR["nickname.join"]).click();
+    await button(page, ptBR["nickname.saving"]).waitFor();
   },
   // The e-mail travels in the router's history state from the sign-up step; set it as the router would.
   // The artboard is step 2 mid-typing: the code in, a password meeting some rules on the checklist, no error yet.

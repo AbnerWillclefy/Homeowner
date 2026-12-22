@@ -12,6 +12,7 @@ import { UndoProvider } from "./shared/undo/UndoProvider";
 import { ThemeProvider } from "./shared/theme";
 import { QueryClientProvider, type FetchQueryOptions } from "@tanstack/react-query";
 import { createQueryClient } from "./shared/query/queryClient";
+import { refetchOfflineReadsOnReconnect } from "./shared/query/reconnect";
 import { getBoot } from "./app/api/bootApi";
 import { boot } from "./app/logic/boot";
 import { launchReads } from "./app/logic/launchReads";
@@ -24,6 +25,8 @@ window.addEventListener("vite:preloadError", (event) => chunkRecovery.onPreloadE
 
 // Module level, so StrictMode's double mount does not create two caches.
 const queryClient = createQueryClient();
+// Not inside createQueryClient: each test's client would leave a listener on the global onlineManager.
+refetchOfflineReadsOnReconnect(queryClient);
 
 // Start Today's reads now, together, instead of one screen at a time as each answer lets the next one mount
 // (ADR 0016). prefetchQuery never throws: a failure is stored on the query and the screen's own hook shows it.
@@ -43,8 +46,8 @@ createRoot(document.getElementById("root")!).render(
     <EnvironmentBadge environment={import.meta.env.VITE_ENVIRONMENT} />
     <ThemeProvider>
       <I18nProvider>
-        {/* Before the router: capturing the Invite strips its #invite= fragment, and the router reads the
-            location on its first render. */}
+        {/* Before the router: at launch, capturing the Invite strips its #invite= fragment, and the router reads
+            the location on its first render. */}
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <PendingInviteProvider>

@@ -16,6 +16,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/config"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/db"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/ranks"
 )
 
 func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayplan.Planner, func(), error) {
@@ -24,7 +25,7 @@ func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayp
 		return nil, nil, err
 	}
 	// Push is off without VAPID keys: the tick then only plans, as before.
-	var opts []dayplan.Option
+	opts := []dayplan.Option{dayplan.WithSettler(ranks.NewStore(pool))}
 	if cfg.VAPIDEnabled() {
 		sender := push.NewWebPushSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
 		opts = append(opts, dayplan.WithNudger(nudge.New(pool, sender, log)))
@@ -45,7 +46,7 @@ func newPlanner(ctx context.Context, cfg config.Config, log *slog.Logger) (*dayp
 		// The same switch turns the weekly insight on (ADR 0041): with it off the
 		// step is never installed.
 		opts = append(opts, dayplan.WithInsights(
-			insight.New(pool, llmalloc.NewInsighter(client), log, cfg.LLMTimeout, cfg.LLMModel), 0))
+			insight.New(pool, ranks.NewStore(pool), llmalloc.NewInsighter(client), log, cfg.LLMTimeout, cfg.LLMModel), 0))
 		log.Info("llm explainer on", "model", cfg.LLMModel, "daily_cap_per_home", cfg.LLMDailyCapPerHome)
 	} else {
 		log.Info("llm explainer off: the template is the only explanation")

@@ -8,6 +8,7 @@ import {
   type ConfirmAction,
 } from "../logic/authSubmit";
 import type { CognitoFailure, CognitoResult } from "../api/cognito";
+import { useFieldCheck } from "../hooks/useFieldCheck";
 import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { FormError } from "../../../shared/ui/FormError";
@@ -25,7 +26,7 @@ interface Props {
   resend(email: string): Promise<CognitoResult>;
   /** The "Começar" button of the account-created step: on to sign-in with this e-mail filled in. */
   onConfirmed(email: string): void;
-  /** The back button on the hero: the way to a different e-mail. */
+  /** The back button on the hero: the way back to the screen that opened this one (sign-up, or sign-in with the same e-mail). */
   onBack(): void;
 }
 
@@ -42,6 +43,7 @@ export function Confirm({
   const busy = running !== null;
   // State holds the failure and a flag, never their words, so a language switch re-words them.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  const fields = useFieldCheck();
   const toast = useToast();
   // The code was accepted: the step turns into "Conta criada!", and its button does what confirming used to.
   const [done, setDone] = useState(false);
@@ -71,6 +73,7 @@ export function Confirm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(event.currentTarget)) return setProblem(null);
     void form.submit(
       email,
       String(new FormData(event.currentTarget).get("code") ?? "").trim(),
@@ -133,12 +136,12 @@ export function Confirm({
         </>
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-6">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-6">
         <CodeField
           label={t("confirm.codeLabel")}
           name="code"
           required
-          error={fieldMessage(t, problem, "code", config.passwordPolicy)}
+          error={fields.error("code") ?? fieldMessage(t, problem, "code", config.passwordPolicy)}
         />
         <div className="flex flex-col gap-2">
           <div className="flex flex-col">

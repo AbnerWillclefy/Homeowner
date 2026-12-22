@@ -48,7 +48,7 @@ type Stored struct {
 }
 
 // Facts is exactly what the model is given about one reader's week: no ids, no
-// emails and nothing of another Home. The reader's Energy and Restrictions are
+// emails and nothing of another Home. The reader's Energy, Restrictions and Ranks are
 // the reader's own; housemates appear by name with counts and Effort only.
 // Whoever builds it sets every slice non-nil so each marshals as [] not null.
 type Facts struct {
@@ -78,6 +78,17 @@ type Reader struct {
 	Taken      int `json:"taken"`
 	Done       int `json:"done"`
 	EffortDone int `json:"effortDone"`
+	// Ranks is the reader's own points earned and tiers (#1182); nil, so absent,
+	// when they have no ranks history. A housemate never has one.
+	Ranks *Ranks `json:"ranks,omitempty"`
+}
+
+// Ranks is the reader's week in points: what the days added (gains only, never
+// a loss) and the tier at the end of the day before the week and at its end.
+type Ranks struct {
+	PointsEarned int    `json:"pointsEarned"`
+	TierStart    string `json:"tierStart"`
+	TierEnd      string `json:"tierEnd"`
 }
 
 // DayEnergy is the reader's Energy on one date.

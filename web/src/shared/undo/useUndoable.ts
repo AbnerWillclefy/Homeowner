@@ -11,11 +11,17 @@ function useUndo(): Undo {
 
 /** A change undone by writing the old value back (settings, Preferences, a Completion's time). */
 export interface UndoableChange {
-  /** Names the control, so only a repeat on the same control is ignored. */
+  /** Names the control: while its request is in flight, a repeat is ignored, or with `latestWins` waits for it. */
   key: string;
+  /**
+   * A repeat while in flight is applied at once and sent after it, replacing one already waiting: one Toast for the
+   * run, whose Desfazer goes back to the value before it. Needs an `apply` that sets the value and a `revert` that
+   * can undo a run.
+   */
+  latestWins?: boolean;
   titleKey: MessageKey;
   titleParams?: Record<string, string | number>;
-  /** Said when either write fails. */
+  /** Said when either write fails, unless a `latestWins` change waits behind it and is sent next. */
   failedKey: MessageKey;
   /** True when the screen already shows why the send failed (a field error), so no Toast repeats it. Read after the send. */
   failedQuietly?: boolean;
@@ -35,65 +41,92 @@ export function useUndoOverlay<T>(scope: string, data: T): T {
   return pending.filter((write) => write.scope === scope).reduce((acc, write) => write.apply(acc) as T, data);
 }
 
+async function settle(write: () => Promise<{ kind: string }>): Promise<boolean> {
+  try {
+    return (await write()).kind === "ok";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The two undoable kinds (ADR 0029). `undoable` shows the write as done and holds the request until its toast
  * closes, another undoable starts, the Resident leaves the tab or hides the page. `undoableChange` sends at
- * once, and Desfazer sends the old value.
+ * once, and Desfazer sends the old value until the Resident leaves the screen.
  */
 export function useUndoable() {
-  const { start, another } = useUndo();
+  const { start, change: startChange } = useUndo();
   const toast = useToast();
   const inFlight = useRef(new Set<string>());
 
+  // Per `latestWins` key, the change waiting for the request in flight (`last`), and the first that waited: its
+  // `revert` is the value they were drawn over, while `last`'s may be one that was never sent.
+  // shortcut: closing the page while a change waits loses it, for at most the length of one request.
+  const waiting = useRef(new Map<string, { first: UndoableChange; last: UndoableChange }>());
+
   const undoableChange = useCallback(
-    async (change: UndoableChange) => {
-      if (inFlight.current.has(change.key)) return;
-      inFlight.current.add(change.key);
-      const fail = () => toast.show({ messageKey: change.failedKey, tone: "error" });
-      const settle = async (write: () => Promise<{ kind: string }>) => {
+    async (first: UndoableChange) => {
+      const { key } = first;
+      let showSaved: ReturnType<typeof startChange>;
+      const fail = (change: UndoableChange) => toast.show({ messageKey: change.failedKey, tone: "error" });
+      const takeWaiting = () => {
+        const next = waiting.current.get(key);
+        waiting.current.delete(key);
+        return next;
+      };
+      /** Sends `change`, then what waited behind it. `origin` holds the value before the run: what Desfazer goes back to. */
+      const run = async (change: UndoableChange, origin: UndoableChange): Promise<void> => {
         try {
-          return (await write()).kind === "ok";
-        } catch {
-          return false;
+          let last = change;
+          // Shows what the server holds.
+          let showAccepted = origin.revert;
+          let ok: boolean;
+          for (;;) {
+            ok = await settle(last.send);
+            if (ok) showAccepted = last.apply;
+            const next = takeWaiting();
+            if (!next) break;
+            last = next.last;
+          }
+          if (!ok) {
+            showAccepted();
+            return last.failedQuietly ? undefined : void fail(last);
+          }
+          showSaved({
+            messageKey: last.titleKey,
+            params: last.titleParams,
+            tone: "success",
+            action: { labelKey: "undo.action", altTextKey: "undo.altText", onClick: () => void undo(origin) },
+          });
+        } finally {
+          inFlight.current.delete(key);
         }
       };
-      try {
-        // It takes the one toast, so a held write is sent first.
-        another();
-        change.apply();
-        if (!(await settle(change.send))) {
-          change.revert();
-          return change.failedQuietly ? undefined : fail();
-        }
-        // A write held while the send was in flight would lose its toast to this one, so it is sent first.
-        another();
-        toast.show({
-          messageKey: change.titleKey,
-          params: change.titleParams,
-          tone: "success",
-          action: {
-            labelKey: "undo.action",
-            altTextKey: "undo.altText",
-            onClick: () => {
-              void (async () => {
-                if (inFlight.current.has(change.key)) return;
-                inFlight.current.add(change.key);
-                try {
-                  // A failed write back leaves the new value, which is what the server still has.
-                  if (await settle(change.sendRevert)) change.revert();
-                  else fail();
-                } finally {
-                  inFlight.current.delete(change.key);
-                }
-              })();
-            },
-          },
-        });
-      } finally {
-        inFlight.current.delete(change.key);
+      const undo = async (origin: UndoableChange) => {
+        if (inFlight.current.has(key)) return;
+        inFlight.current.add(key);
+        const ok = await settle(origin.sendRevert);
+        const next = takeWaiting();
+        // A tap made meanwhile is already on screen. A failed write back leaves the server at the value it was drawn over.
+        if (next) return run(next.last, ok ? origin : next.first);
+        inFlight.current.delete(key);
+        if (ok) origin.revert();
+        else fail(origin);
+      };
+
+      if (inFlight.current.has(key)) {
+        if (!first.latestWins) return;
+        first.apply();
+        waiting.current.set(key, { first: waiting.current.get(key)?.first ?? first, last: first });
+        return;
       }
+      inFlight.current.add(key);
+      // It takes the one toast, so a held write is sent first.
+      showSaved = startChange();
+      first.apply();
+      await run(first, first);
     },
-    [another, toast],
+    [startChange, toast],
   );
 
   return useMemo(() => ({ undoable: (write: UndoableWrite) => start(write), undoableChange }), [start, undoableChange]);

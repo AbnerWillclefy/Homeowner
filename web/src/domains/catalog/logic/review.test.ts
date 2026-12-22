@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Proposal } from "../api/api";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
-import { afterQuestions, checkedItems, itemsFromProposals, previewOf, splitSaveErrors, toWire } from "./review";
+import { afterQuestions, checkedItems, itemsFromProposals, previewOf, toWire } from "./review";
 
 const english: Translate = (key) => String(enUS[key]);
 
@@ -33,7 +33,7 @@ describe("itemsFromProposals", () => {
     ]);
   });
 
-  it("checks every item at first", () => {
+  it("checks every item at first when the Home has none of them", () => {
     const items = itemsFromProposals(PROPOSALS, english);
     expect(items).toHaveLength(3);
     expect(items.every((item) => item.checked)).toBe(true);
@@ -43,6 +43,18 @@ describe("itemsFromProposals", () => {
     const items = itemsFromProposals(PROPOSALS, english);
     expect(new Set(items.map((item) => item.key)).size).toBe(3);
     expect(items[2]!.form).toMatchObject({ intervalDays: "7", allowedWeekdays: [2, 5], buildsUp: true, category: "bathroom" });
+  });
+});
+
+describe("itemsFromProposals with existing Chores", () => {
+  const have = { id: "c1", name: "put out the trash ", responsibleResidentId: null, ...FIELDS, category: "bathroom" };
+  it("leaves unchecked and marks a proposal the Home has (same name and Category)", () => {
+    const items = itemsFromProposals(PROPOSALS, english, [have]);
+    expect(items.map((i) => [i.existing, i.checked])).toEqual([[false, true], [false, true], [true, false]]);
+  });
+  it("does not match the same name in another Category", () => {
+    const items = itemsFromProposals(PROPOSALS, english, [{ ...have, category: "kitchen" }]);
+    expect(items.every((i) => i.checked && !i.existing)).toBe(true);
   });
 });
 
@@ -91,34 +103,5 @@ describe("toWire", () => {
 
   it("is empty for no items", () => {
     expect(toWire([])).toEqual([]);
-  });
-});
-
-describe("splitSaveErrors", () => {
-  const items = itemsFromProposals(PROPOSALS, english);
-
-  it("maps an indexed key to the item at that position and its own field", () => {
-    const result = splitSaveErrors({ "chores.2.baseEffort": "out_of_range", "chores.0.name": "required" }, items);
-    expect(result.byItem).toEqual({ [items[2]!.key]: { baseEffort: "out_of_range" }, [items[0]!.key]: { name: "required" } });
-    expect(result.settings).toEqual({});
-  });
-
-  it("maps by position after an item was left out, so the key names the right Chore", () => {
-    const remaining = items.slice(1);
-    const result = splitSaveErrors({ "chores.0.name": "too_long" }, remaining);
-    expect(result.byItem).toEqual({ [items[1]!.key]: { name: "too_long" } });
-  });
-
-  it("keeps the Home's own fields apart from the Chores'", () => {
-    const result = splitSaveErrors({ timezone: "unknown", "chores.1.category": "unknown" }, items);
-    expect(result.settings).toEqual({ timezone: "unknown" });
-    expect(result.byItem).toEqual({ [items[1]!.key]: { category: "unknown" } });
-  });
-
-  it("flags too many Chores, and ignores an index that matches no item", () => {
-    expect(splitSaveErrors({ chores: "too_many" }, items).tooMany).toBe(true);
-    const stray = splitSaveErrors({ "chores.9.name": "required" }, items);
-    expect(stray.byItem).toEqual({});
-    expect(stray.tooMany).toBe(false);
   });
 });

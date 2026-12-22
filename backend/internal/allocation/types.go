@@ -35,7 +35,10 @@
 // is left in the pool with ReasonInvalidEffort.
 package allocation
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // Date is a calendar date as a count of days since 1970-01-01, in the Home's
 // zone. Using days keeps the package free of any clock.
@@ -101,10 +104,22 @@ type Resident struct {
 	// Resident; this is deliberate, because a zero Date is 1970-01-01. Read by
 	// key only.
 	LastDone map[string]Date
+	// Away are the days within the rescue window (today excluded) on which the
+	// Resident is away: RescueDay never places a rescue Task on one. A Resident
+	// away today is not in the State at all.
+	Away []Date
 }
 
 // EnergyOn is the Resident's Energy on the day, never negative.
 func (r Resident) EnergyOn(d Date) int { return max(r.WeekEnergy[d.Weekday()], 0) }
+
+// rescueEnergy is EnergyOn, but 0 on an away day, so no rescue day lands there.
+func (r Resident) rescueEnergy(d Date) int {
+	if slices.Contains(r.Away, d) {
+		return 0
+	}
+	return r.EnergyOn(d)
+}
 
 // Category is the Chore category (such as "kitchen"), as stored on the Chore.
 type Category string

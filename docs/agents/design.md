@@ -28,13 +28,13 @@ flowchart TD
     F --> PR([Maintainer approves the medium pull request])
 ```
 
-- **directions**: the designer draws 2 or 3 directions, renders them with `design-directions.mjs`, checks them against the method, and writes a comment with the images, a link to each reference, its recommendation and the question "which reference is closest?". It has no tool to push, comment, edit the issue or open a pull request; a fixed step posts the comment, and fails unless it has 2 or 3 rendered images.
+- **directions**: the designer draws 2 or 3 directions, renders them with `design-directions.mjs`, checks them against the method, and writes a comment with the images, a link to each reference, its recommendation, the question "which reference is closest?" and how to approve one (`aprovado <letter>`). It has no tool to push, comment, edit the issue or open a pull request; a fixed step posts the comment, and fails unless it has 2 or 3 rendered images.
 - **revise**: the same, steered by every maintainer comment since the designer's last `**Designer:**` comment, and by the images in them.
 - **final**: the designer draws every state as declared props, updates the folder's `README.md`, opens the pull request (risk `medium`, so the maintainer approves it), comments on each ticket this one blocks with the decided direction and what it replaces in their technical notes, and removes `design`. This run can push, so it cannot fetch web pages.
 
 ## The `aprovado` rule
 
-A maintainer comment that is just `aprovado` (any case, optionally followed by `.` or `!`) ends the round and starts the final run. Anything longer, such as "aprovado, mas troque o ícone", is a revision: free text always steers. Only new comments count, so an edited comment starts nothing: write a new one.
+A maintainer comment that is just `aprovado` (any case, optionally followed by `.` or `!`) ends the round and starts the final run. `aprovado B` (A, B or C) also names the approved direction of the last directions comment, and the final run draws that one; a bare `aprovado` leaves the designer to read the choice from the thread, usually its own recommendation. Anything longer, such as "aprovado B, mas troque o ícone", is a revision: free text always steers. Only new comments count, so an edited comment starts nothing: write a new one.
 
 Two comments in quick succession may be answered by one run: design runs on the same issue queue one at a time, in a group of their own, and a revise run reads every maintainer comment since its last one.
 

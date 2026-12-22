@@ -17,12 +17,12 @@ test.describe("seeded session", () => {
     await seedSession(page);
     await launchApp(page, baseURL!);
 
-    // Level 2 is the form heading; the app title above it is the only level 1.
-    await expect(page.getByRole("heading", { name: "Create your Home", level: 1 })).toBeVisible();
+    // The no-Home screen has the one h1.
+    await expect(page.getByRole("heading", { name: "You have no Home", level: 1 })).toBeVisible();
     expect(fakeApi.requests.some((r) => r.path === "/boot" && r.authorization?.startsWith("Bearer "))).toBe(true);
 
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Create your Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You have no Home", level: 1 })).toBeVisible();
   });
 });
 

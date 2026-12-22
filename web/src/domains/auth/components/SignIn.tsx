@@ -5,7 +5,8 @@ import { config } from "../../../shared/config";
 import { useI18n } from "../../../shared/i18n";
 import { FormError } from "../../../shared/ui/FormError";
 import { useStableHandlers } from "../../../shared/ui/useStableHandlers";
-import type { CognitoFailure, SignInResult } from "../api/cognito";
+import type { CognitoFailure, CognitoResult, SignInResult } from "../api/cognito";
+import { useFieldCheck } from "../hooks/useFieldCheck";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createSignInSubmitter } from "../logic/authSubmit";
 import { EntryFoot } from "./EntryFoot";
@@ -18,10 +19,13 @@ interface Props {
   /** Prefilled after confirming an email. */
   initialEmail?: string;
   logIn(email: string, password: string): Promise<SignInResult>;
-  /** The email was never confirmed: go to the code screen, where a new code can be sent. */
+  /** Asks for a new code for an email that was never confirmed. */
+  resend(email: string): Promise<CognitoResult>;
+  /** The email was never confirmed and a new code was sent: go to the code screen. */
   onNeedsConfirm(email: string): void;
   onNeedsSignUp(): void;
-  onForgotPassword(): void;
+  /** With the email typed so far, so the next screen starts filled. */
+  onForgotPassword(email: string): void;
 }
 
 const FORM = "signin";
@@ -29,6 +33,7 @@ const FORM = "signin";
 export function SignIn({
   initialEmail,
   logIn,
+  resend,
   onNeedsConfirm,
   onNeedsSignUp,
   onForgotPassword,
@@ -37,9 +42,10 @@ export function SignIn({
   const [busy, setBusy] = useState(false);
   // The failure, not its words, so a language switch re-words it.
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
+  const fields = useFieldCheck();
 
   // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
-  const stable = useStableHandlers({ logIn, onNeedsConfirm });
+  const stable = useStableHandlers({ logIn, resend, onNeedsConfirm });
   const submitter = useMemo(
     () =>
       createSignInSubmitter({
@@ -52,6 +58,7 @@ export function SignIn({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(event.currentTarget)) return setProblem(null);
     const form = new FormData(event.currentTarget);
     void submitter(
       String(form.get("email") ?? "").trim(),
@@ -76,7 +83,7 @@ export function SignIn({
         </>
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-6">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-6">
         <div className="flex flex-col gap-4">
           <Input
             label={t("signIn.emailLabel")}
@@ -89,7 +96,7 @@ export function SignIn({
             defaultValue={initialEmail}
             required
             icon={Mail}
-            error={fieldMessage(t, problem, "email", config.passwordPolicy)}
+            error={fields.error("email") ?? fieldMessage(t, problem, "email", config.passwordPolicy)}
           />
           <PasswordField
             label={t("signIn.passwordLabel")}
@@ -97,7 +104,7 @@ export function SignIn({
               // A plain button: Bedrock's ghost sm is 48px tall on a phone and would stretch the label row (the design draws a 12px link).
               <button
                 type="button"
-                onClick={onForgotPassword}
+                onClick={(event) => onForgotPassword(String(new FormData(event.currentTarget.form!).get("email") ?? "").trim())}
                 className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {t("signIn.forgotPassword")}
@@ -106,7 +113,7 @@ export function SignIn({
             name="password"
             autoComplete="current-password"
             required
-            error={fieldMessage(t, problem, "password", config.passwordPolicy)}
+            error={fields.error("password") ?? fieldMessage(t, problem, "password", config.passwordPolicy)}
           />
         </div>
         <div className="flex flex-col">

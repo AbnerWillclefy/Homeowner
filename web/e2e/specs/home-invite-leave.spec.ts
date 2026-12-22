@@ -8,7 +8,9 @@ import { visit } from "../pages/launch";
 
 // What this covers, in both locales: the Afazeres row of the Lar list (its count, and the link to Chores); the Invite
 // Sheet (an Invite made when it opens, "Vale até" and "Usos", the link in a read-only field, the same Invite when it
-// is opened again, a new one from "Criar um link novo", a Home at its limit of open Invites); and the Leave Dialog (its
+// is opened again, a new one from "Criar um link novo" that names the old token, says the old link no longer works and
+// goes back to its first label when the Sheet closes, and the share button that says the link was copied or shared, with
+// no Toast over it); and the Leave Dialog (its
 // text names the one other Resident, a failure shows inside it and it stays open for another try).
 
 const LOCALES = [
@@ -22,8 +24,14 @@ const LOCALES = [
     uses: "Usos",
     usesValue: "1 pessoa",
     link: "Link do convite",
+    share: "Compartilhar link do convite",
+    copied: "Link copiado",
+    copiedStatus: "O link do convite foi copiado. Cole em uma mensagem para enviar.",
+    shared: "Link compartilhado",
+    sharedStatus: "Seu convite está pronto e foi passado ao app que você escolheu.",
+    shareFailed: "Não foi possível compartilhar nem copiar o link do convite. Tente de novo.",
     renew: "Criar um link novo",
-    tooMany: "Seu lar já tem o máximo de convites abertos.",
+    renewed: "Novo link criado. O anterior não vale mais.",
     leave: "Sair deste lar",
     leaveConfirm: "Sair do lar",
     cancel: "Cancelar",
@@ -41,8 +49,14 @@ const LOCALES = [
     uses: "Uses",
     usesValue: "1 person",
     link: "Invite link",
+    share: "Share an Invite link",
+    copied: "Link copied",
+    copiedStatus: "Your Invite link is copied. Paste it into a message to send it.",
+    shared: "Link shared",
+    sharedStatus: "Your Invite is ready and was handed to the app you chose.",
+    shareFailed: "The Invite link could not be shared or copied. Try again.",
     renew: "Create a new link",
-    tooMany: "Your Home already has the most open Invites allowed.",
+    renewed: "New link created. The old one no longer works.",
     leave: "Leave this Home",
     leaveConfirm: "Leave Home",
     cancel: "Cancel",
@@ -53,6 +67,22 @@ const LOCALES = [
 ] as const;
 
 const posts = (requests: { method: string; path: string }[]) => requests.filter((r) => r.method === "POST" && r.path === "/home/invites").length;
+/** Replaces the browser's share sheet and clipboard; `share: false` is a browser with no share sheet. */
+const stubSharing = (page: Page, { share }: { share: boolean }) =>
+  page.addInitScript((hasShare) => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: hasShare ? async () => {} : undefined });
+    const w = window as unknown as { refuseCopy?: boolean; copies: number };
+    w.copies = 0;
+    const clipboard = {
+      writeText: async () => {
+        w.copies++;
+        // Long enough to see the button between two copies.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        if (w.refuseCopy) throw new Error("refused");
+      },
+    };
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+  }, share);
 const open = async (page: Page, name: string) => {
   await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
   return page.getByRole("dialog").or(page.getByRole("alertdialog"));
@@ -105,14 +135,86 @@ for (const l of LOCALES) {
       expect(posts(fakeApi.requests)).toBe(2);
     });
 
-    test("a Home at its limit shows the reason in the Sheet with no link and no Retry", async ({ page, fakeApi }) => {
-      fakeApi.override("POST /home/invites", json(429, { error: "too many open invites" }));
+    test("renewing says the old link no longer works, sends the old token, and the label resets when the Sheet closes", async ({ page, fakeApi }) => {
+      await visit(page, "/home");
+      let sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-1$/);
+      const renew = sheet.getByRole("button", { name: l.renew });
+      await renew.click();
+
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-2$/);
+      await expect(sheet.getByRole("button", { name: l.renewed })).toBeVisible();
+      await expect(sheet.getByRole("status")).toHaveText(l.renewed);
+      const posted = fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/invites");
+      expect(posted).toHaveLength(2);
+      expect(posted[1]!.body).toEqual({ replaces: "k7Q2-1" });
+
+      await page.keyboard.press("Escape");
+      sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("button", { name: l.renew })).toBeVisible();
+      await expect(sheet.getByRole("button", { name: l.renewed })).toHaveCount(0);
+    });
+
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      test(`at ${viewport.width}px a copy is said by the share button, with no Toast over the Sheet`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await stubSharing(page, { share: false });
+        await visit(page, "/home");
+        let sheet = await open(page, l.invite);
+        await sheet.getByRole("button", { name: l.share, exact: true }).click();
+        const copied = sheet.getByRole("button", { name: l.copied, exact: true });
+        await expect(copied).toBeInViewport({ ratio: 1 });
+        await expect(sheet.getByRole("status")).toHaveText(l.copiedStatus);
+        await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
+        // Still live: a second tap copies again, and the message goes and comes back, so it is announced again.
+        await copied.click();
+        await expect(sheet.getByRole("status")).toHaveText("");
+        await expect(sheet.getByRole("status")).toHaveText(l.copiedStatus);
+        await expect(copied).toBeEnabled();
+        expect(await page.evaluate(() => (window as unknown as { copies: number }).copies)).toBe(2);
+
+        await sheet.getByRole("button", { name: l.renew, exact: true }).click();
+        await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
+        await expect(sheet.getByRole("status")).toHaveText(l.renewed);
+
+        // Sharing the new link does not announce the renewal a second time.
+        await sheet.getByRole("button", { name: l.share, exact: true }).click();
+        await expect(sheet.getByRole("status")).toHaveText("");
+        await expect(copied).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        sheet = await open(page, l.invite);
+        await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
+      });
+    }
+
+    test("the phone's share sheet is said by the share button too, and a cancel or a failure later takes that back", async ({ page }) => {
+      await stubSharing(page, { share: true });
       await visit(page, "/home");
       const sheet = await open(page, l.invite);
-      await expect(sheet.getByRole("alert")).toContainText(l.tooMany);
-      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveCount(0);
-      await expect(sheet.getByRole("button", { name: l.renew })).toBeDisabled();
-      await expect(sheet.getByRole("alert").getByRole("button")).toHaveCount(0);
+      await sheet.getByRole("button", { name: l.share, exact: true }).click();
+      await expect(sheet.getByRole("button", { name: l.shared, exact: true })).toBeVisible();
+      await expect(sheet.getByRole("status")).toHaveText(l.sharedStatus);
+      await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
+
+      // Closing the phone's share sheet says nothing.
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, "share", { configurable: true, value: () => Promise.reject(new DOMException("", "AbortError")) }),
+      );
+      await sheet.getByRole("button", { name: l.shared, exact: true }).click();
+      await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeEnabled();
+      await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
+
+      await page.evaluate(() => {
+        (window as unknown as { refuseCopy: boolean }).refuseCopy = true;
+        Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+      });
+      await sheet.getByRole("button", { name: l.share, exact: true }).click();
+      await expect(page.locator('[data-slot="toast"]')).toContainText(l.shareFailed);
+      await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
     });
 
     test("Leave names the one other Resident, and a failure shows inside the Dialog, which stays open", async ({ page, fakeApi }) => {

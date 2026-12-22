@@ -104,14 +104,14 @@ export interface CostHeadline {
 
 export interface AiHeadline {
   calls: CountHeadline;
-  /** Explainer, voice, receipt and chat, over all attempts. Neutral: no badge. */
+  /** Explainer, voice, receipt, chat and insight, over all attempts. Neutral: no badge. */
   failure: RateHeadline;
   cost: { explainer: CostHeadline };
 }
 
-/** The five key numbers of the AI usage page, from the daily rows and the optional `previous` block. */
+/** The AI usage page's key numbers but month to date, from the daily rows and the optional `previous` block. */
 export function aiHeadline(usage: AiUsage): AiHeadline {
-  const forService = (service: "explainer" | "voice" | "receipt" | "chat") => {
+  const forService = (service: "explainer" | "voice" | "receipt" | "chat" | "insight") => {
     const days = usage.days.map((d) => d.services[service]);
     const previous = usage.previous?.services[service];
     return {
@@ -124,10 +124,11 @@ export function aiHeadline(usage: AiUsage): AiHeadline {
   const voice = forService("voice");
   const receipt = forService("receipt");
   const chat = forService("chat");
+  const insight = forService("insight");
 
-  const perDay = explainer.perDay.map((a, i) => sum(sum(sum(a, voice.perDay[i]!), receipt.perDay[i]!), chat.perDay[i]!));
-  const total = sum(sum(sum(explainer.total, voice.total), receipt.total), chat.total);
-  const prev = explainer.prev && voice.prev && receipt.prev && chat.prev && sum(sum(sum(explainer.prev, voice.prev), receipt.prev), chat.prev);
+  const perDay = explainer.perDay.map((a, i) => sum(sum(sum(sum(a, voice.perDay[i]!), receipt.perDay[i]!), chat.perDay[i]!), insight.perDay[i]!));
+  const total = sum(sum(sum(sum(explainer.total, voice.total), receipt.total), chat.total), insight.total);
+  const prev = explainer.prev && voice.prev && receipt.prev && chat.prev && insight.prev && sum(sum(sum(sum(explainer.prev, voice.prev), receipt.prev), chat.prev), insight.prev);
 
   const failureSeries = perDay.map((f) => percentOf(f.failures, f.attempts));
   const pct = (n: number) => `${n}%`;

@@ -24,18 +24,20 @@
 <button class="hm-check" role="checkbox" aria-checked="{{d.checked}}" onClick="{{d.toggle}}"><span class="hm-box {{d.box}}"><i class="ri ri-sm ri-check" aria-hidden="true"></i></span><span class="hm-fill">{{d.name}}</span></button>
 </sc-for>
 </div>
-<div class="hm-foot"><a class="br-btn br-btn--primary br-btn--lg br-btn--block" href="OnboardPreferences.dc.html">{{cta}}</a></div>
+<div class="hm-foot"><a class="br-btn br-btn--primary br-btn--lg br-btn--block" href="OnboardPreferences.dc.html">{{cta}}</a>
+<div class="hm-stack" style="gap: 4px"><span class="hm-caption" style="text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Conectado como ana@exemplo.com</span><button class="br-btn br-btn--ghost br-btn--lg br-btn--block" disabled="{{saving}}"><i class="ri ri-log-out" aria-hidden="true"></i>Entrar com outra conta</button></div>
+</div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"saving":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { on: [] }; }
 renderVals() {
 const s = this.state;
 const D = [['heavy_lifting', 'Carregar peso'], ['bending', 'Abaixar-se'], ['heights', 'Altura'], ['strong_chemicals', 'Produtos químicos fortes']];
 return {
-theme: this.props.theme ?? 'dark',
+theme: this.props.theme ?? 'dark', saving: this.props.saving === true || this.props.saving === 'true',
 demands: D.map(([id, name]) => { const on = s.on.includes(id); return { name, checked: on ? 'true' : 'false', box: on ? 'hm-box--on' : '', toggle: () => this.setState({ on: on ? s.on.filter((x) => x !== id) : [...s.on, id] }) }; }),
 cta: s.on.length ? 'Continuar' : 'Nenhuma, continuar'
 };

@@ -1,5 +1,5 @@
 // Package residents serves the Residents of a Home: who lives there, with the
-// Streak and what each did today (see GLOSSARY.md).
+// rank and what each did today (see GLOSSARY.md).
 package residents
 
 import (
@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/identity"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -180,6 +181,32 @@ func (s *Store) Roster(ctx context.Context, homeID, callerResidentID string) ([]
 		}
 		m.Name = identity.ShownName(displayName, email)
 		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// DoneTodayFor counts, for each Resident in ids, the Completions dated today
+// (their Home's local date) they are on, in one query. A two-person Completion
+// counts for both; a Resident with none has no entry.
+func (s *Store) DoneTodayFor(ctx context.Context, ids []string, today allocation.Date) (map[string]int, error) {
+	rows, err := s.db.Query(ctx, `
+SELECT cr.resident_id::text, count(*)::int
+FROM completion_residents cr
+JOIN completions k ON k.id = cr.completion_id
+WHERE cr.resident_id = ANY($1::uuid[]) AND k.completed_on = $2
+GROUP BY cr.resident_id`, ids, today.Time())
+	if err != nil {
+		return nil, fmt.Errorf("residents: read done today: %w", err)
+	}
+	defer rows.Close()
+	out := make(map[string]int, len(ids))
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("residents: read done today: %w", err)
+		}
+		out[id] = n
 	}
 	return out, rows.Err()
 }

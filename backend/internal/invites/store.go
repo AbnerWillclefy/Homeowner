@@ -25,9 +25,11 @@ type Store struct {
 func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
 
 // Create makes an Invite to homeID for residentID and returns the token, which
-// exists nowhere else and is shown once, and when it expires. It returns
-// ErrTooManyOpen when the Home already has MaxOpenPerHome open Invites.
-func (s *Store) Create(ctx context.Context, homeID, residentID string, now time.Time) (string, time.Time, error) {
+// exists nowhere else and is shown once, and when it expires. It first deletes
+// the unused Invite replaces names, if it is this Home's (anything else is
+// nothing to revoke, never an error), then deletes the Home's oldest open
+// Invite when MaxOpenPerHome are open, so a Home is never locked out.
+func (s *Store) Create(ctx context.Context, homeID, residentID, replaces string, now time.Time) (string, time.Time, error) {
 	token, hash, err := newToken()
 	if err != nil {
 		return "", time.Time{}, err
@@ -45,6 +47,14 @@ func (s *Store) Create(ctx context.Context, homeID, residentID string, now time.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM homes WHERE id = $1 FOR NO KEY UPDATE`, homeID); err != nil {
 		return "", time.Time{}, fmt.Errorf("lock home: %w", err)
 	}
+	// No extra lock against Accept: its claim and these deletes both test
+	// used_at IS NULL, so whichever commits first wins and the other skips the row.
+	if hash, ok := hashToken(replaces); ok {
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM invites WHERE token_hash = $1 AND home_id = $2 AND used_at IS NULL`, hash, homeID); err != nil {
+			return "", time.Time{}, fmt.Errorf("revoke replaced invite: %w", err)
+		}
+	}
 	var open int
 	err = tx.QueryRow(ctx, `
 		SELECT count(*) FROM invites
@@ -53,7 +63,14 @@ func (s *Store) Create(ctx context.Context, homeID, residentID string, now time.
 		return "", time.Time{}, fmt.Errorf("count open invites: %w", err)
 	}
 	if open >= MaxOpenPerHome {
-		return "", time.Time{}, ErrTooManyOpen
+		_, err = tx.Exec(ctx, `
+			DELETE FROM invites WHERE used_at IS NULL AND id = (
+				SELECT id FROM invites
+				WHERE home_id = $1 AND used_at IS NULL AND expires_at > $2
+				ORDER BY created_at, id LIMIT 1)`, homeID, now)
+		if err != nil {
+			return "", time.Time{}, fmt.Errorf("retire oldest invite: %w", err)
+		}
 	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO invites (home_id, token_hash, created_by, created_at, expires_at)

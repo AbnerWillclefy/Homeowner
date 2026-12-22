@@ -7,8 +7,8 @@ import { useTodayLoaded } from "./useTodayLoaded";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const settled: TodayReads = { dayPlan: { kind: "ready" } };
-const loading: TodayReads = { dayPlan: { kind: "loading" } };
+const settled: TodayReads = { dayPlan: { kind: "ready" }, insight: { kind: "ready" }, chores: { kind: "ready" } };
+const loading: TodayReads = { dayPlan: { kind: "loading" }, insight: { kind: "ready" }, chores: { kind: "ready" } };
 
 describe("useTodayLoaded", () => {
   const cleanups: Array<() => void> = [];

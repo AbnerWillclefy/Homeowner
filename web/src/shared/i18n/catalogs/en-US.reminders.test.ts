@@ -7,7 +7,7 @@ const today: Record<string, string> = {
   "reminders.on": "Reminders are on for this device.",
   "reminders.enable": "Enable reminders",
   "reminders.problem.denied":
-    "Notifications are blocked for Homeowner. Allow them in your phone's Settings, under Notifications.",
+    "Notifications are blocked for Homeowner. Allow them in your device's Settings, under Notifications.",
   "reminders.problem.dismissed": "You closed the permission question. Tap the button to try again.",
   "reminders.problem.notConfigured": "Reminders are not set up on the service yet. Try again later.",
   "reminders.problem.notSignedIn": "You are not signed in any more. Sign in again, then turn on reminders.",

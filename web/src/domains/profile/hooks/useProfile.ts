@@ -69,9 +69,9 @@ export function useProfile() {
   /**
    * Shows the change at once, sends it, and on failure puts back only the field it touched, so a second change
    * made meanwhile is kept. A saved change says so in a toast with Desfazer, which sends the previous value of
-   * that one control (`undoableChange`, ADR 0029). Guarded per control `key`: a repeat on the same control while
-   * its request is in flight is ignored. The writes answer 204 with no body, so there is no server answer to
-   * store: the change stays in the cache when saved and is reverted when not.
+   * that one control (`undoableChange`, ADR 0029). One request at a time per control `key`: a repeat on the same
+   * control while its request is in flight is ignored, or with `latestWins` (Preferences) sent after it. The writes
+   * answer 204 with no body, so there is no server answer to store: the change stays in the cache when saved and is reverted when not.
    */
   const change = useCallback(
     (
@@ -80,6 +80,7 @@ export function useProfile() {
       apply: (p: Profile) => Profile,
       revert: (p: Profile) => Profile,
       write: (forward: boolean) => Promise<WriteResult>,
+      latestWins?: boolean,
     ) => {
       let problem: ProfileProblem = "error";
       const send = (forward: boolean) => async () => {
@@ -89,6 +90,7 @@ export function useProfile() {
       };
       return undoableChange({
         key,
+        latestWins,
         titleKey,
         get failedKey() {
           return SAVE_FAILED_KEY[problem];
@@ -155,6 +157,7 @@ export function useProfile() {
         (p) => withPreference(p, category, preference),
         (p) => withPreference(p, category, before),
         (forward) => putPreference(category, forward ? preference : before),
+        true,
       );
     },
     [readyProfile, change],

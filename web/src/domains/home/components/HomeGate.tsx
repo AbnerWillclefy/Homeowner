@@ -7,14 +7,14 @@ import { useInvite } from "../../invite/components/PendingInviteProvider";
 import { Button } from "../../../shared/ui/Button";
 import { useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { ReservedSkeleton } from "../../../shared/ui/ReservedSkeleton";
-import { CreateHome } from "./CreateHome";
+import { NoHome } from "./NoHome";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
 import { homeView } from "../logic/homeView";
 
 /**
  * What every Home-dependent tab (Today, Chores, Home) shows until the person has a Home: the tab's `skeleton`
  * (after 300ms; the page's status announces the wait), the failure
- * with Retry, or the create form. With a Home it renders the tab's content. While an Invite is pending a missing
+ * with Retry, or the no-Home screen. With a Home it renders the tab's content. While an Invite is pending a missing
  * Home reads as loading, because joining is how this person gets one.
  */
 export function HomeGate({
@@ -32,7 +32,7 @@ export function HomeGate({
 }) {
   const { t } = useI18n();
   const { home } = useShell();
-  const { setRecovered } = useSession();
+  const { setRecovered, leftHome, setLeftHome } = useSession();
   const invite = useInvite();
   const { state, refreshing, reload, setCreatedHome } = home;
   const view = homeView(state, invite.token !== null);
@@ -64,10 +64,15 @@ export function HomeGate({
 
     case "create":
       return (
-        <CreateHome
-          onSaved={(saved: Home) => void setCreatedHome(saved)}
-          onRecovered={(found: Home, choresDropped: boolean) => {
-            setRecovered(choresDropped ? "chores-dropped" : "plain");
+        <NoHome
+          left={leftHome}
+          onSaved={(saved: Home) => {
+            setLeftHome(null);
+            void setCreatedHome(saved);
+          }}
+          onRecovered={(found: Home) => {
+            setRecovered("plain");
+            setLeftHome(null);
             void setCreatedHome(found);
           }}
         />

@@ -3,6 +3,7 @@ package profile
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -10,7 +11,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/identity"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/clock"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/httpx"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/vocab"
 )
@@ -23,15 +26,16 @@ const maxProfileBody = 4 * 1024
 var weekdayNames = [...]string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
 
 // Handler serves the /me/profile, /me/baseline, /me/preferences and
-// /me/restrictions routes.
+// /me/restrictions and /me/away routes.
 type Handler struct {
 	store *Store
+	clock clock.Clock
 	log   *slog.Logger
 }
 
 // NewHandler returns a Handler over store.
-func NewHandler(store *Store, log *slog.Logger) *Handler {
-	return &Handler{store: store, log: log}
+func NewHandler(store *Store, clk clock.Clock, log *slog.Logger) *Handler {
+	return &Handler{store: store, clock: clk, log: log}
 }
 
 // Get answers GET /me/profile.
@@ -56,11 +60,63 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 			restrictions = append(restrictions, d)
 		}
 	}
+	// away is the current or upcoming away period, or null; past ones are never shown.
+	var away any
+	period, err := h.store.Away(r.Context(), identity.CurrentUser(r.Context()).ID, h.clock.Now())
+	if err != nil {
+		httpx.InternalError(w, h.log, "load away", err)
+		return
+	}
+	if period != nil {
+		away = map[string]string{"startsOn": dateText(period.StartsOn), "endsOn": dateText(period.EndsOn)}
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"baseline":     baseline,
 		"preferences":  p.Preferences,
 		"restrictions": restrictions,
+		"away":         away,
 	})
+}
+
+func dateText(d allocation.Date) string { return d.Time().Format(time.DateOnly) }
+
+// SetAway answers PUT /me/away: it makes the body's Home-local dates the
+// User's current or upcoming away period. 409 when it ends before it starts or
+// starts in the past (a running period may keep its start to change its end).
+func (h *Handler) SetAway(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		StartsOn string `json:"startsOn"`
+		EndsOn   string `json:"endsOn"`
+	}
+	if !httpx.DecodeBody(w, r, &body, maxProfileBody, true) {
+		return
+	}
+	from, errFrom := time.Parse(time.DateOnly, body.StartsOn)
+	to, errTo := time.Parse(time.DateOnly, body.EndsOn)
+	if errFrom != nil || errTo != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "startsOn and endsOn must be dates as YYYY-MM-DD")
+		return
+	}
+	err := h.store.SetAway(r.Context(), identity.CurrentUser(r.Context()).ID, Period{allocation.DateOf(from), allocation.DateOf(to)}, h.clock.Now())
+	switch {
+	case errors.Is(err, ErrAwayEndBeforeStart):
+		httpx.WriteError(w, http.StatusConflict, "away_end_before_start")
+	case errors.Is(err, ErrAwayStartInPast):
+		httpx.WriteError(w, http.StatusConflict, "away_start_in_past")
+	case err != nil:
+		httpx.InternalError(w, h.log, "set away", err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// ClearAway answers DELETE /me/away; with no period it is a no-op.
+func (h *Handler) ClearAway(w http.ResponseWriter, r *http.Request) {
+	if err := h.store.ClearAway(r.Context(), identity.CurrentUser(r.Context()).ID, h.clock.Now()); err != nil {
+		httpx.InternalError(w, h.log, "clear away", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // SetBaseline sets or clears the Baseline of the weekdays in the body and

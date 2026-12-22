@@ -11,7 +11,7 @@ import { ResidentHeader } from "./ResidentHeader";
 import { ResidentPageSkeleton } from "./ResidentPageSkeleton";
 
 /**
- * A housemate's page: their name, photo and when they joined, current Streak, the Tasks done in the last 7 days and their
+ * A housemate's page: their name, photo and when they joined, the Tasks done in the last 7 days and their
  * Completions by day (the last 30), newest day first, with no actions, and a note that the rest of their data is private. Your own id goes to Me. Not found is a calm message, not
  * a redirect, so a stale link cannot loop; a failed load is an inline message with Retry. The back link is the
  * route's, outside this component, so it is there in every state.

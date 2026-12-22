@@ -43,6 +43,17 @@ for (const locale of ["en-US", "pt-BR"] as const) {
       await expect(password).toHaveAttribute("type", "password");
     });
 
+    test("sign-in: an empty form is answered on its fields in the app's language, with no request", async ({ page, baseURL, fakeCognito }) => {
+      await launchApp(page, baseURL!);
+      await button(page, "signIn.submit").click();
+      const email = page.getByLabel(t("signIn.emailLabel"));
+      await expect(page.getByText(t("auth.empty.email"), { exact: true })).toBeVisible();
+      await expect(page.getByText(t("auth.empty.password"), { exact: true })).toBeVisible();
+      await expect(email).toHaveAttribute("aria-invalid", "true");
+      await expect(email).toBeFocused();
+      expect(fakeCognito.requests).toEqual([]);
+    });
+
     test("sign-in: the forgot-password link is in the password label's row and opens Forgot password", async ({ page, baseURL, fakeCognito: _ }) => {
       await launchApp(page, baseURL!);
       const field = page.locator("[data-slot=field]").filter({ has: page.getByLabel(t("signIn.passwordLabel"), { exact: true }) });

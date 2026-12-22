@@ -19,6 +19,9 @@ type loaded struct {
 	state allocation.State
 	// energy is each Resident's Energy for the day, by Resident id.
 	energy map[string]int
+	// away are the Residents away today. They are not in state (they get no Day
+	// Plan), but they may still take from the pool, so the referee needs them.
+	away []allocation.Resident
 }
 
 // loadState reads the Home's open Tasks (overdue ones too: nothing is tied to a
@@ -26,7 +29,9 @@ type loaded struct {
 // (learned from the last 4 weeks of Completions, never from a Check-in), their
 // lasting Restrictions, their effective Preferences (non-neutral only), the
 // Date of their last Completion of each Chore and the Home's Completions per
-// Category.
+// Category. A Resident away today (profile.OpenAway) is left out of the State
+// and kept in loaded.away; the others carry the days of their away period within
+// the next week, which the rescue day skips.
 func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Date) (loaded, error) {
 	out := loaded{state: allocation.State{Today: today}, energy: map[string]int{}}
 
@@ -43,6 +48,10 @@ func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Da
 		userIDs[i] = r.userID
 	}
 	profiles, err := profile.LoadMany(ctx, q, userIDs)
+	if err != nil {
+		return loaded{}, err
+	}
+	away, err := profile.OpenAway(ctx, q, userIDs, today)
 	if err != nil {
 		return loaded{}, err
 	}
@@ -87,6 +96,17 @@ func loadState(ctx context.Context, q pgx.Tx, homeID string, today allocation.Da
 		w := today.Weekday()
 		if baseline[w] != nil {
 			res.WeekEnergy[w] = max(res.WeekEnergy[w], min(allocation.Floor(res, out.state), *baseline[w]))
+		}
+		if period, ok := away[r.userID]; ok {
+			if period.Covers(today) {
+				out.away = append(out.away, res)
+				continue
+			}
+			for d := today + 1; d < today+7; d++ {
+				if period.Covers(d) {
+					res.Away = append(res.Away, d)
+				}
+			}
 		}
 		out.state.Residents = append(out.state.Residents, res)
 		out.energy[r.id] = res.EnergyOn(today)

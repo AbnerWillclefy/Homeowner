@@ -6,7 +6,7 @@ import { HomeSettingsRow } from "../../../domains/home/components/HomeSettingsRo
 import { HomeSkeleton } from "../../../domains/home/components/HomeSkeleton";
 import { LeaveHome } from "../../../domains/home/components/LeaveHome";
 import { formatAllocationTime } from "../../../domains/home/logic/allocationTimes";
-import { zoneCity } from "../../../domains/home/logic/homeSubtitle";
+import { cityOfZone } from "../../../domains/home/logic/timezones";
 import { InviteShare } from "../../../domains/invite/components/InviteShare";
 import { HistoryRow } from "../../../domains/residents/components/HistoryRow";
 import { ResidentsCard } from "../../../domains/residents/components/ResidentsCard";
@@ -19,7 +19,7 @@ import { useShell } from "../ShellContext";
 
 /** Home: its name and plan time, its Residents with the Invite, the Home's settings and Chores as Rows, and Leave last. */
 export function HomePage() {
-  const { recovered, setRecovered } = useSession();
+  const { recovered, setRecovered, setLeftHome } = useSession();
   const { home, residents } = useShell();
   const { t, locale } = useI18n();
   return (
@@ -30,12 +30,12 @@ export function HomePage() {
             <TabHeader
               // A Home made before names has "": the stand-in is the catalog's.
               title={current.name || t("home.settings.heading")}
-              subtitle={t("home.subtitle", { time: formatAllocationTime(current.allocationTime, locale), city: zoneCity(current.timezone) })}
+              subtitle={t("home.subtitle", { time: formatAllocationTime(current.allocationTime, locale), city: cityOfZone(current.timezone) })}
             />
             <TabBody>
               {recovered !== "no" && (
                 <p role="status" className="my-0">
-                  {t(recovered === "chores-dropped" ? "home.create.recovered.chores" : "home.create.recovered")}
+                  {t("home.create.recovered")}
                 </p>
               )}
               <ResidentsCard>
@@ -60,6 +60,7 @@ export function HomePage() {
                 housemates={residents.state.kind === "ready" ? residents.state.residents.filter((resident) => !resident.you) : null}
                 onLeft={() => {
                   setRecovered("no");
+                  setLeftHome({ name: current.name });
                   void home.clearHome();
                 }}
               />

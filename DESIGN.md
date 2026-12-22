@@ -12,7 +12,7 @@ This file points to where the PWA's design lives and keeps the rules other files
 
 **The Portuguese First Rule.** Most Residents read the app in Brazilian Portuguese, which runs about a third longer than English. Every screen is designed and checked in pt-BR as well as en-US, at the largest text size. Where two pt-BR wordings are equally clear, pick the shorter one ("5 de 5 planejados", not "5 de 5 planejados para você"). A row that holds text and an action lets the action drop to its own end-aligned line rather than squeeze the text. Never size a button, chip or row around the English label.
 
-**The Calm at Every Number Rule.** A Streak of 0, an empty plan or a Drained day uses the same neutral colours as a good day. There is no alarm colour, exclamation mark or countdown for rest.
+**The Calm at Every Number Rule.** 0 Points, an empty plan or a rest day uses the same neutral colours as a good day. There is no alarm colour, exclamation mark or countdown for rest.
 
 **The Right Thumb Rule.** The action you most want pressed is at the bottom-right or full width. The left side is for an action that should take a moment of thought, such as Refuse or Leave Home. In a dialog the confirming action is bottom-right or full width, and Cancel sits to its left or above it; a short dialog stacks its two actions full width, the confirming one at the bottom.
 

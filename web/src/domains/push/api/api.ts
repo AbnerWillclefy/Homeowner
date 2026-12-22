@@ -42,3 +42,12 @@ export async function saveSubscription(sub: SubscriptionJSON, userAgent: string)
     return { kind: "error" };
   }
 }
+
+/** Best effort: the browser has already unsubscribed, so a registration left behind receives nothing and there is nothing to show. */
+export async function deleteSubscription(endpoint: string): Promise<void> {
+  try {
+    await authedRequest({ url: "/push/subscription", method: "DELETE", data: { endpoint } });
+  } catch {
+    // Nothing to retry: see above.
+  }
+}

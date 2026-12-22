@@ -17,8 +17,8 @@ import (
 
 // due is a Resident owed an insight for the week starting week.
 type due struct {
-	residentID, homeID string
-	week               allocation.Date
+	residentID, homeID, userID string
+	week                       allocation.Date
 }
 
 // store is the insight's database edge.
@@ -35,7 +35,7 @@ func (s store) dueResidents(ctx context.Context, homes []Home) ([]due, error) {
 		ids[i], weeks[i] = h.ID, start.Time()
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT r.id::text, r.home_id::text, h.week_start
+		SELECT r.id::text, r.home_id::text, r.user_id::text, h.week_start
 		FROM unnest($1::uuid[], $2::date[]) AS h(home_id, week_start)
 		JOIN residents r ON r.home_id = h.home_id
 		WHERE NOT EXISTS (SELECT 1 FROM weekly_insights w WHERE w.resident_id = r.id AND w.week_start = h.week_start)
@@ -45,7 +45,7 @@ func (s store) dueResidents(ctx context.Context, homes []Home) ([]due, error) {
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (d due, err error) {
 		var w time.Time
-		if err := r.Scan(&d.residentID, &d.homeID, &w); err != nil {
+		if err := r.Scan(&d.residentID, &d.homeID, &d.userID, &w); err != nil {
 			return d, err
 		}
 		d.week = allocation.DateOf(w)

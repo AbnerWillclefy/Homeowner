@@ -22,6 +22,13 @@ export const SAVE_FAILURE_KEY: Record<FailureReason, MessageKey> = {
   "not-signed-in": "home.notSignedIn",
 };
 
+/** Shown on the no-Home screen when creating the Home fails: one line, as NoHome.dc.html draws it. */
+export const CREATE_FAILURE_KEY: Record<FailureReason, MessageKey> = {
+  offline: "noHome.failed.offline",
+  error: "noHome.failed.error",
+  "not-signed-in": "home.notSignedIn",
+};
+
 /** Said in a toast when a setting that was sent at once is refused or never arrives; the old value is back on screen. */
 export const SETTINGS_FAILURE_KEY: Record<FailureReason, MessageKey> = {
   offline: "home.settings.offline",

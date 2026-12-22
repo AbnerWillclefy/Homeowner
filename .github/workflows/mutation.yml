@@ -1,0 +1,134 @@
+name: mutation
+
+# Mutation-tests the source lines a pull request changes and warns about each mutant no test catches
+# (docs/development.md, "Mutation check"). It never fails for a mutant, only when a run itself breaks.
+# Not a required check, but merge-by-risk.sh waits for every check that is running, so it wakes the merge too.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # The checkout is the merge commit, so its first parent is main as merged
+  BASE: HEAD^1
+
+jobs:
+  mutation-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.targets.outputs.backend }}
+      ts: ${{ steps.targets.outputs.ts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: targets
+        run: node .github/scripts/mutation-report.mjs --base "$BASE" --targets >> "$GITHUB_OUTPUT"
+
+  mutation-backend:
+    needs: mutation-changes
+    if: needs.mutation-changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      # Not a service container, which cannot take the flag: a test that fails for lack of a connection
+      # reads as a caught mutant, and the mutants run in parallel.
+      - name: Start Postgres
+        run: |
+          docker run -d --name postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16 -c max_connections=500
+          timeout 60 sh -c 'until docker exec postgres pg_isready -h localhost -U postgres; do sleep 1; done'
+      - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.9.2
+      # Our tests sit at the HTTP seam, so a mutant's tests can be in any package. Mapping which test runs which line
+      # takes minutes once; running every test for every mutant took minutes each.
+      - name: Mutate the changed Go lines
+        run: |
+          gremlins unleash --cross-package --test-selection --workers 2 --diff "$BASE" -o gremlins.json . \
+            || { echo "backend: the mutation run broke, most often because the test suite fails." >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          echo "backend: mutation run took ${SECONDS}s." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation-backend
+          path: backend/gremlins.json
+          if-no-files-found: error
+
+  mutation-ts:
+    needs: mutation-changes
+    if: needs.mutation-changes.outputs.ts != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.mutation-changes.outputs.ts) }}
+    name: mutation-${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP: ${{ matrix.app }}
+      MUTATE: ${{ matrix.mutate }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.app == 'admin' && 'admin/package-lock.json' || 'package-lock.json' }}
+      # admin has its own lock file; web and revenue are workspaces of the root
+      - run: npm ci
+        working-directory: ${{ matrix.app == 'admin' && 'admin' || '.' }}
+      - name: Mutate the changed lines
+        working-directory: ${{ matrix.app }}
+        run: |
+          npx stryker run --mutate "$MUTATE" \
+            || { echo "$APP: the mutation run broke, most often because the test suite fails." >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          echo "$APP: mutation run took ${SECONDS}s." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation-${{ matrix.app }}
+          path: ${{ matrix.app }}/reports/mutation/mutation.json
+          if-no-files-found: error
+
+  mutation:
+    needs: [mutation-changes, mutation-backend, mutation-ts]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-*
+          path: mutation-reports
+      - name: Report the mutants no test caught
+        run: |
+          reports=()
+          for file in mutation-reports/mutation-*/*.json; do
+            [ -e "$file" ] || continue
+            app=$(basename "$(dirname "$file")")
+            reports+=("${app#mutation-}=$file")
+          done
+          node .github/scripts/mutation-report.mjs --base "$BASE" --exempt .github/mutation-exempt.txt "${reports[@]}"
+      # A broken run has no report, and must not read as "no mutant left"
+      - name: Fail when a run broke
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "::error::A mutation run broke, so its app was not checked. See its job."
+          exit 1

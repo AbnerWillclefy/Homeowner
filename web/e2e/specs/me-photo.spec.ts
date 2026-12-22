@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { hold } from "../mocks/hold";
 import { json, type FakeState, type RecordedRequest } from "../mocks/api";
 import { NEW_PHOTO_URL } from "../mocks/handlers/photos";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
@@ -10,8 +11,10 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
 // What this covers, in pt-BR: choosing a photo shows a square preview at the Me and list sizes and sends
-// nothing; Choose another replaces it; Save runs ask, put, confirm and the Me header changes and the Residents list reloads with no page reload; a refused
-// put shows a retry that asks again; a 503 says photos are off; Remove returns to initials; an EXIF-rotated photo
+// nothing and offers no second save button; Choose another replaces it; the screen's one Salvar runs ask, put,
+// confirm and then the name, and the Me header changes and the Residents list reloads with no page reload; a failed
+// photo step keeps the name unsent and Salvar again asks again; a failed name write after a confirmed photo sends only
+// the name next time; a 503 says photos are off; Remove returns to initials; an EXIF-rotated photo
 // previews upright; a file that is not an image keeps the current photo.
 
 const FIXTURES = path.join(process.cwd(), "e2e", "fixtures");
@@ -26,8 +29,8 @@ const LOCALES = [
     edit: "Editar nome e foto",
     choose: "Escolher foto",
     another: "Escolher outra",
-    save: "Salvar foto",
-    retry: "Tentar de novo",
+    save: "Salvar",
+    savePhoto: "Salvar foto",
     remove: "Remover foto",
     caption: "Assim ela vai ficar",
     unreadable: "Não foi possível ler este arquivo. Escolha uma foto JPEG, PNG ou WebP.",
@@ -119,6 +122,7 @@ for (const l of LOCALES) {
         expect(largeBox.width).toBeGreaterThan(smallBox.width);
 
         await expect(page.getByText(l.another, { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: l.savePhoto })).toHaveCount(0);
         await expect(page.getByRole("button", { name: l.save, exact: true })).toBeEnabled();
         expect(fakeApi.requests.length).toBe(before);
         expect(storage.puts).toHaveLength(0);
@@ -155,7 +159,27 @@ for (const l of LOCALES) {
         expect(isBlue(await pixelAt(previews(page).first(), 0.5, 0.9))).toBe(true);
       });
 
-      test("Save asks, puts and confirms in order, without the token going to storage, and the photo shows everywhere without a reload", async ({
+      /** The photo and name writes, in the order they were sent. */
+      const writes = (requests: RecordedRequest[]) =>
+        requests.filter((r) => r.path.startsWith("/me/photo") || r.path === "/me/name").map((r) => `${r.method} ${r.path}`);
+      const save = (page: Page) => page.getByRole("button", { name: l.save, exact: true });
+
+      test("Salvar with a picked photo and a new name saves the photo, then the name, and returns to Me", async ({ page, baseURL, fakeApi }) => {
+        await openEdit(page, baseURL);
+        await fileInput(page).setInputFiles(LANDSCAPE);
+        await expect(previews(page)).toHaveCount(2);
+        await page.getByLabel("Nome").fill("Abner Novo");
+        await save(page).click();
+
+        await expect(page).toHaveURL(/\/me$/);
+        await expect(newPhotos(page).first()).toBeVisible();
+        await expect(page.getByText("Abner Novo").first()).toBeVisible();
+        const calls = writes(fakeApi.requests);
+        expect(calls).toEqual(["POST /me/photo/uploads", "PUT /me/photo", "PUT /me/name"]);
+        expect(storage.puts).toHaveLength(1);
+      });
+
+      test("Salvar asks, puts and confirms in order, without the token going to storage, and the photo shows everywhere without a reload", async ({
         page,
         baseURL,
         fakeApi,
@@ -165,11 +189,9 @@ for (const l of LOCALES) {
         const residentsBefore = fakeApi.requests.filter((r) => r.method === "GET" && r.path === "/home/residents").length;
         await fileInput(page).setInputFiles(LANDSCAPE);
         await expect(previews(page)).toHaveCount(2);
-        await page.getByRole("button", { name: l.save, exact: true }).click();
+        await save(page).click();
 
-        // The new photo replaces the preview on the edit screen, with a Remove button now offered.
-        await expect(page.getByRole("button", { name: l.remove })).toBeVisible();
-        await expect(page.getByText(l.caption)).toHaveCount(0);
+        await expect(page).toHaveURL(/\/me$/);
         await expect(newPhotos(page).first()).toBeVisible();
 
         const calls = photoRequests(fakeApi.requests).map((r) => `${r.method} ${r.path}`);
@@ -191,57 +213,87 @@ for (const l of LOCALES) {
         expect(put.authorization).toBeNull();
         expect(put.headers).not.toHaveProperty("authorization");
 
-        await page.getByRole("main").getByRole("link", { name: /^(Me|Eu)$/ }).click();
-        await expect(newPhotos(page).first()).toBeVisible();
         // The Residents list behind Today and the Home screen was asked for again, so it holds the new photo.
         expect(fakeApi.requests.filter((r) => r.method === "GET" && r.path === "/home/residents").length).toBeGreaterThan(residentsBefore);
         expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
       });
 
-      test("a refused put shows a retry message, keeps the old avatar, and Retry asks again and succeeds", async ({ page, baseURL, fakeApi }) => {
+      test("a refused put keeps the name unsent and the preview, and Salvar again asks again and succeeds", async ({ page, baseURL, fakeApi }) => {
         storage.failNext(403);
         await openEdit(page, baseURL);
         await fileInput(page).setInputFiles(LANDSCAPE);
-        await page.getByRole("button", { name: l.save, exact: true }).click();
+        await save(page).click();
 
         await expect(page.getByRole("alert").filter({ hasText: l.saveFailed })).toBeVisible();
-        // The screen is not half-saved: still previewing, nothing confirmed, the current photo unchanged.
-        expect(photoRequests(fakeApi.requests).map((r) => r.method)).toEqual(["POST"]);
+        // The screen is not half-saved: still previewing, nothing confirmed, the name not sent.
+        expect(writes(fakeApi.requests)).toEqual(["POST /me/photo/uploads"]);
         expect(fakeApi.state.user.photoUrl).toBeUndefined();
+        await expect(page).toHaveURL(/\/me\/edit$/);
         await expect(page.getByRole("button", { name: l.remove })).toHaveCount(0);
         await expect(page.getByText(l.caption)).toBeVisible();
 
-        await page.getByRole("button", { name: l.retry, exact: true }).click();
-        await expect(page.getByRole("button", { name: l.remove })).toBeVisible();
-        await expect(page.getByRole("alert").filter({ hasText: l.saveFailed })).toHaveCount(0);
-        // Retry started again from ask: a second upload was requested, never the old one reused.
-        expect(photoRequests(fakeApi.requests).map((r) => `${r.method} ${r.path}`)).toEqual([
+        await save(page).click();
+        await expect(page).toHaveURL(/\/me$/);
+        await expect(newPhotos(page).first()).toBeVisible();
+        // The second Salvar started again from ask: a second upload was requested, never the old one reused.
+        expect(writes(fakeApi.requests)).toEqual([
           "POST /me/photo/uploads",
           "POST /me/photo/uploads",
           "PUT /me/photo",
+          "PUT /me/name",
         ]);
         expect(storage.puts).toHaveLength(2);
       });
 
-      test("a 503 on ask says photos are not available and nothing is put", async ({ page, baseURL, fakeApi }) => {
+      test("a 503 on ask says photos are not available, puts nothing and sends no name", async ({ page, baseURL, fakeApi }) => {
         fakeApi.override("POST /me/photo/uploads", json(503, { error: "photos not configured" }));
         await openEdit(page, baseURL);
         await fileInput(page).setInputFiles(LANDSCAPE);
-        await page.getByRole("button", { name: l.save, exact: true }).click();
+        await save(page).click();
         await expect(page.getByRole("alert").filter({ hasText: l.off })).toBeVisible();
         expect(storage.puts).toHaveLength(0);
-        await expect(page.getByRole("button", { name: l.retry, exact: true })).toBeEnabled();
+        expect(writes(fakeApi.requests)).toEqual(["POST /me/photo/uploads"]);
+        await expect(page).toHaveURL(/\/me\/edit$/);
+        await expect(save(page)).toBeEnabled();
       });
 
-      test("a failed confirm leaves the photo unchanged and can be retried", async ({ page, baseURL, fakeApi }) => {
+      test("a failed confirm leaves the photo unchanged, sends no name, and Salvar again succeeds", async ({ page, baseURL, fakeApi }) => {
         fakeApi.override("PUT /me/photo", json(500, { error: "internal error" }), { once: true });
         await openEdit(page, baseURL);
         await fileInput(page).setInputFiles(LANDSCAPE);
-        await page.getByRole("button", { name: l.save, exact: true }).click();
+        await save(page).click();
         await expect(page.getByRole("alert").filter({ hasText: l.saveFailed })).toBeVisible();
         expect(fakeApi.state.user.photoUrl).toBeUndefined();
-        await page.getByRole("button", { name: l.retry, exact: true }).click();
+        expect(writes(fakeApi.requests)).not.toContain("PUT /me/name");
+        await expect(page).toHaveURL(/\/me\/edit$/);
+        await save(page).click();
+        await expect(page).toHaveURL(/\/me$/);
+        await expect(newPhotos(page).first()).toBeVisible();
+      });
+
+      test("a confirmed photo with a failed name write stays on the screen, and Salvar again sends only the name", async ({ page, baseURL, fakeApi }) => {
+        fakeApi.override("PUT /me/name", json(500, { error: "internal error" }), { once: true });
+        await openEdit(page, baseURL);
+        await fileInput(page).setInputFiles(LANDSCAPE);
+        await save(page).click();
+
         await expect(page.getByRole("button", { name: l.remove })).toBeVisible();
+        await expect(page.getByText(l.caption)).toHaveCount(0);
+        await expect(page).toHaveURL(/\/me\/edit$/);
+        expect(writes(fakeApi.requests)).toEqual(["POST /me/photo/uploads", "PUT /me/photo", "PUT /me/name"]);
+
+        await save(page).click();
+        await expect(page).toHaveURL(/\/me$/);
+        expect(writes(fakeApi.requests)).toEqual(["POST /me/photo/uploads", "PUT /me/photo", "PUT /me/name", "PUT /me/name"]);
+      });
+
+      test("while the name is saving the photo can not be changed, so a picked photo is never dropped", async ({ page, baseURL }) => {
+        await openEdit(page, baseURL);
+        const name = hold(page, /\/me\/name$/);
+        await save(page).click();
+        await expect(fileInput(page)).toBeDisabled();
+        name.release();
+        await expect(page).toHaveURL(/\/me$/);
       });
 
       test("a file that is not an image shows a message and sends nothing", async ({ page, baseURL, fakeApi }) => {

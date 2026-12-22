@@ -28,7 +28,7 @@ test.describe("forgot password", () => {
     await signIn.expectEmail(page, email);
 
     await signIn.signIn(page, email, NEW_PASSWORD);
-    await expect(page.getByRole("heading", { name: "Create your Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You have no Home", level: 1 })).toBeVisible();
     expect(fakeCognito.requests.map((r) => r.action)).toEqual(["ForgotPassword", "ConfirmForgotPassword", "InitiateAuth"]);
   });
 
@@ -47,7 +47,7 @@ test.describe("forgot password", () => {
     expect(await storedSession(page)).toBeNull();
   });
 
-  test("an expired code points at Start again", async ({ page, baseURL, fakeCognito }, info) => {
+  test("an expired code shows the shared message and Send another code is there", async ({ page, baseURL, fakeCognito }, info) => {
     const email = uniqueEmail(info);
     fakeCognito.addUser({ email, password: GOOD_PASSWORD, confirmed: true });
 
@@ -56,7 +56,40 @@ test.describe("forgot password", () => {
     await forgotPassword.requestCode(page, email);
     await forgotPassword.reset(page, EXPIRED_CODE, NEW_PASSWORD);
 
-    await signIn.expectError(page, "That code has expired. Choose Start again to get a new one.");
+    await signIn.expectError(page, "That code has expired. Request a new code and use the latest email.");
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await expect(page.getByRole("button", { name: "Send another code", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start again" })).toHaveCount(0);
+  });
+
+  test("the email typed on sign-in is prefilled, and Send another code asks for a second code", async ({ page, baseURL, fakeCognito }, info) => {
+    const email = uniqueEmail(info);
+    fakeCognito.addUser({ email, password: GOOD_PASSWORD, confirmed: true });
+
+    await launchApp(page, baseURL!);
+    await signIn.email(page).fill(email);
+    await signIn.openForgotPassword(page);
+    await expect(page.getByLabel("Email")).toHaveValue(email);
+
+    await forgotPassword.requestCode(page, email);
+    await forgotPassword.expectCodeStepFor(page, email);
+    await page.getByRole("button", { name: "Send another code", exact: true }).click();
+    await expect(page.getByText("A new code is on its way. Use the latest email.", { exact: true })).toBeVisible();
+    expect(fakeCognito.requests.map((r) => r.action)).toEqual(["ForgotPassword", "ForgotPassword"]);
+  });
+
+  test("back from the code step shows step 1 with the email kept", async ({ page, baseURL, fakeCognito }, info) => {
+    const email = uniqueEmail(info);
+    fakeCognito.addUser({ email, password: GOOD_PASSWORD, confirmed: true });
+
+    await launchApp(page, baseURL!);
+    await signIn.openForgotPassword(page);
+    await forgotPassword.requestCode(page, email);
+    await forgotPassword.expectCodeStepFor(page, email);
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+
+    await expect(forgotPassword.heading(page)).toBeVisible();
+    await expect(page.getByLabel("Email")).toHaveValue(email);
     await expect(page).toHaveURL(/\/forgot-password$/);
   });
 

@@ -9,6 +9,7 @@ const base: Input = {
   inviteToken: null,
   after: null,
   choosing: false,
+  noChores: false,
 };
 const withState = (changes: Partial<Input>): Input => ({ ...base, ...changes });
 
@@ -33,6 +34,14 @@ describe("dialogToShow", () => {
 
   it("shows the start choice alone", () => {
     expect(dialogToShow(withState({ choosing: true }))).toBe("start-choice");
+  });
+
+  it("holds the start choice back while the Home has no Chores", () => {
+    expect(dialogToShow(withState({ choosing: true, noChores: true }))).toBeNull();
+  });
+
+  it("holds the start choice back while the Chores are being read, so it never flashes", () => {
+    expect(dialogToShow(withState({ choosing: true, noChores: null }))).toBeNull();
   });
 
   it("shows no dialog after a join: the rating is a page, which the Shell draws instead of the tabs", () => {

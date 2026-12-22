@@ -39,8 +39,8 @@ func TestBootSectionsEqualTheirOwnEndpoints(t *testing.T) {
 	app.RunAllocation(t)
 
 	b := getBoot(t, c, "?month=2026-03")
-	keys := []string{"/me", "/me/onboarding", "/demands", "/home", "/home/day-plan",
-		"/home/streak", "/home/residents", "/me/finance", "/me/finance/bills?month=2026-03",
+	keys := []string{"/me", "/me/onboarding", "/me/rank", "/demands", "/home", "/home/day-plan",
+		"/home/residents", "/home/insights/current", "/me/finance", "/me/finance/bills?month=2026-03",
 		"/me/finance/commitments?from=2026-03", "/me/finance/savings", "/me/finance/bill-suggestions"}
 	if len(b.Sections) != len(keys) {
 		t.Errorf("got %d sections, want %d", len(b.Sections), len(keys))
@@ -57,7 +57,7 @@ func TestBootGates(t *testing.T) {
 	t.Parallel()
 	financeKeys := []string{"/me/finance", "/me/finance/bills?month=2026-03", "/me/finance/commitments?from=2026-03",
 		"/me/finance/savings", "/me/finance/bill-suggestions"}
-	residentKeys := []string{"/home", "/home/day-plan", "/home/streak", "/home/residents"}
+	residentKeys := []string{"/home", "/home/day-plan", "/home/residents", "/home/insights/current"}
 	tests := []struct {
 		name    string
 		opts    []apitest.Option
@@ -82,7 +82,7 @@ func TestBootGates(t *testing.T) {
 				"/me/finance/bills?month=nope": 400, "/me/finance/commitments?from=nope": 400, "/me/finance": 200}},
 		{name: "no home", opts: []apitest.Option{apitest.WithFinance(apitest.FinanceTestKey(), "ana@example.com")},
 			query: "?month=2026-03", status: map[string]int{"/me": 200, "/me/onboarding": 200, "/demands": 200,
-				"/home": 404, "/home/day-plan": 404, "/home/streak": 404, "/home/residents": 404},
+				"/home": 404, "/home/day-plan": 404, "/home/residents": 404, "/home/insights/current": 404},
 			errBody: map[string]string{"/home": `{"error":"no home"}`}},
 	}
 	for _, tt := range tests {

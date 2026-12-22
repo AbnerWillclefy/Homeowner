@@ -1,5 +1,6 @@
-// Package nudge sends the push the Allocation job owns: "Day Plan ready" when
-// the Home has just been planned. Push is
+// Package nudge sends the pushes the Allocation job owns: "Day Plan ready" when
+// the Home has just been planned and "weekly insight ready" when the tick has
+// stored a Resident's weekly insight. Push is
 // a best-effort nudge (ADR 0005): every failure here is logged and swallowed,
 // and nothing in this package can fail or delay an Allocation. The caller runs
 // it after planning (dayplan.Planner.RunDue).
@@ -20,6 +21,7 @@ import (
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/dayplan"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/push"
 )
 
@@ -74,13 +76,60 @@ func (n *Nudger) DayPlanReady(ctx context.Context, homeIDs []string, now time.Ti
 	}, now)
 }
 
+// WeeklyInsightReady tells each Resident whose weekly insight was just stored
+// that it is ready. The ledger date is the Monday the insight is read on, the day
+// the push goes out: one per insight, and the day the admin overview counts it. The payload carries no insight text.
+func (n *Nudger) WeeklyInsightReady(ctx context.Context, written []insight.Stored, now time.Time) {
+	if len(written) == 0 {
+		return
+	}
+	ids := make([]string, len(written))
+	weeks := make(map[string]allocation.Date, len(written))
+	for i, w := range written {
+		ids[i] = w.ResidentID
+		weeks[w.ResidentID] = w.WeekStart
+	}
+	// Residents who left since are not in the result.
+	rows, err := n.db.Query(ctx, `SELECT id, home_id, user_id FROM residents WHERE id = ANY($1::uuid[]) ORDER BY created_at, id`, ids)
+	if err != nil {
+		n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
+		return
+	}
+	defer rows.Close()
+	var targets []target
+	for rows.Next() {
+		var t target
+		if err := rows.Scan(&t.residentID, &t.homeID, &t.userID); err != nil {
+			n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
+			return
+		}
+		t.date = weeks[t.residentID] + 7
+		targets = append(targets, t)
+	}
+	if err := rows.Err(); err != nil {
+		n.log.Error("weekly insight ready: find residents failed", "error", err.Error())
+		return
+	}
+	rows.Close()
+	n.deliver(ctx, targets, push.KindWeeklyInsight, push.Payload{
+		Title: "Your weekly insight is ready",
+		Body:  "See how your week went.",
+		URL:   "/",
+		Kind:  push.KindWeeklyInsight,
+	}, now)
+}
+
 // residents lists the Residents of the Homes, each with the Home's local date
-// at now. A Home with an unknown timezone is logged and skipped.
+// at now, leaving out those away on that date. A Home with an unknown timezone
+// is logged and skipped.
 func (n *Nudger) residents(ctx context.Context, homeIDs []string, now time.Time) ([]target, error) {
 	rows, err := n.db.Query(ctx, `
 		SELECT r.id, r.home_id, r.user_id, h.timezone
 		FROM residents r JOIN homes h ON h.id = r.home_id
-		WHERE r.home_id = ANY($1::uuid[]) ORDER BY r.created_at, r.id`, homeIDs)
+		WHERE r.home_id = ANY($1::uuid[])
+		  AND NOT EXISTS (SELECT 1 FROM user_away_periods a WHERE a.user_id = r.user_id
+		                  AND ($2::timestamptz AT TIME ZONE h.timezone)::date BETWEEN a.starts_on AND a.ends_on)
+		ORDER BY r.created_at, r.id`, homeIDs, now)
 	if err != nil {
 		return nil, err
 	}

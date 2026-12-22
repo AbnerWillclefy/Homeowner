@@ -4,7 +4,7 @@ import { BOOT_WINDOW_MS, createBoot, type BootSections } from "./boot";
 const SECTIONS: BootSections = {
   "/home": { status: 200, body: { id: "h1" } },
   "/home/day-plan?day=2030-01": { status: 200, body: [] },
-  "/home/streak": { status: 503, body: { error: "down" } },
+  "/home/residents/r1": { status: 503, body: { error: "down" } },
   "/demands": { status: 404, body: { error: "no home" } },
 };
 
@@ -50,7 +50,7 @@ describe("boot.take", () => {
 
   it("falls through for a 5xx section and a section that is absent", async () => {
     const { boot } = setup();
-    expect(await boot.take({ url: "/home/streak" })).toBeNull();
+    expect(await boot.take({ url: "/home/residents/r1" })).toBeNull();
     expect(await boot.take({ url: "/home/residents" })).toBeNull();
   });
 

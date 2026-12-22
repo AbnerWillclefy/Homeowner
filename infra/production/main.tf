@@ -209,8 +209,8 @@ module "allocation_job" {
       # readiness, since "/" is not served by the job.
       AWS_LWA_READINESS_CHECK_PATH = "/healthz"
     },
-    # The same VAPID settings as the API (#25): the tick sends the Check-in
-    # reminder and "Day Plan ready" pushes. Without the public key the job only
+    # The same VAPID settings as the API (#25): the tick sends the "Day Plan
+    # ready" push. Without the public key the job only
     # plans. The module's SSM read policy already covers the private key.
     var.vapid_public_key == "" ? {} : {
       VAPID_PUBLIC_KEY            = var.vapid_public_key

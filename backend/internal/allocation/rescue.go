@@ -30,7 +30,8 @@ func InRescueQueue(t Task, today Date) bool { return int(today-t.WindowEnd) > re
 // Plan. The window is today and the 6 days after, on the Chore's allowed
 // weekdays and where every chosen Resident has Energy. The day is the one with
 // the highest Energy (for a pair, the highest smaller Energy), ties to the
-// earliest; a Task overdue by 17 days or more takes the first such day. ok is
+// earliest; a day on which a chosen Resident is away (Resident.Away) is
+// never picked; a Task overdue by 17 days or more takes the first such day. ok is
 // false when no Resident has such a day.
 func RescueDay(t Task, s State) (day Date, residents []string, ok bool) {
 	var days []Date
@@ -44,9 +45,9 @@ func RescueDay(t Task, s State) (day Date, residents []string, ok bool) {
 	pick := func(rs ...Resident) (Date, bool) {
 		best, found, bestE := Date(0), false, 0
 		for _, d := range days {
-			e := rs[0].EnergyOn(d)
+			e := rs[0].rescueEnergy(d)
 			for _, r := range rs[1:] {
-				e = min(e, r.EnergyOn(d))
+				e = min(e, r.rescueEnergy(d))
 			}
 			if e >= 1 && (!found || (!guard && e > bestE)) {
 				best, found, bestE = d, true, e
@@ -64,7 +65,7 @@ func RescueDay(t Task, s State) (day Date, residents []string, ok bool) {
 			continue
 		}
 		for _, d := range days {
-			bestOf[r.ID] = max(bestOf[r.ID], r.EnergyOn(d))
+			bestOf[r.ID] = max(bestOf[r.ID], r.rescueEnergy(d))
 		}
 		if bestOf[r.ID] >= 1 {
 			ranked = append(ranked, r)

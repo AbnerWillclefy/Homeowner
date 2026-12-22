@@ -11,7 +11,7 @@ import { tabs } from "../pages/tabs";
 // artboard's own: Low on Friday and Sunday, "Altura"); focus back on the row when the Sheet closes; every change sent
 // at once with Desfazer in a toast that writes the old value back (a Baseline day, a Restriction, Appearance,
 // Language); the toast on a lasting Restriction that says its Responsibilities do not come back; the Restrictions
-// Sheet's "{count} Chores need this" captions; the icon-only Preference choice keeping its names; and the Lembretes
+// Sheet's "{count} Chores need this" captions; the icon-only Preference choice keeping its names; a Baseline day's levels fitting at 320px; the last row clear of the Toast, which closes with the tab; and the Lembretes
 // row. Labels are per locale because rows are found by role and name.
 
 const LOCALES = [
@@ -42,6 +42,7 @@ const LOCALES = [
     twoRestrictions: "2 restrições",
     saved: "Salvo.",
     undo: "Desfazer",
+    close: "Fechar",
     added: "Restrição adicionada. As responsabilidades removidas não voltam.",
     dark: "Escuro",
     otherLanguage: "English",
@@ -75,6 +76,7 @@ const LOCALES = [
     twoRestrictions: "2 restrictions",
     saved: "Saved.",
     undo: "Undo",
+    close: "Close",
     added: "Restriction added. Responsibilities it removed do not come back.",
     dark: "Dark",
     otherLanguage: "Português",
@@ -154,6 +156,14 @@ for (const l of LOCALES) {
       await expect(tabs.me.row(page, l.restrictions)).toBeFocused();
     });
 
+    test("at 320px a Baseline day's three levels fit in their control", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await tabs.me.open(page, l.baseline);
+      const monday = tabs.me.day(page, l.monday);
+      await expect(monday.getByRole("radio")).toHaveCount(3);
+      expect(await monday.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
     test("a Baseline day is sent at once and Desfazer sends the old value back for that day only", async ({ page, fakeApi }) => {
       await tabs.me.open(page, l.baseline);
       const monday = tabs.me.day(page, l.monday);
@@ -166,6 +176,33 @@ for (const l of LOCALES) {
       await expect(monday.getByRole("radio", { name: l.normal, exact: true })).toBeChecked();
       expect(requests(fakeApi, "PUT", "/me/baseline").map((r) => r.body)).toEqual([{ monday: 4 }, { monday: 8 }]);
     });
+
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      test(`at ${viewport.width}px the last row scrolls clear of the Toast and opens, and the Toast stays on Me`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await tabs.me.open(page, l.appearance);
+        await page.getByRole("radio", { name: l.dark, exact: true }).click();
+        // Escape would close the Toast, the topmost layer, and not the Sheet.
+        await page.getByRole("dialog").getByRole("button", { name: l.close, exact: true }).click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        const toast = page.locator('[data-slot="toast"]');
+        await expect(toast).toBeVisible();
+
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const account = tabs.me.row(page, l.rows[5]);
+        const row = (await account.boundingBox())!;
+        expect(row.y + row.height).toBeLessThanOrEqual((await toast.boundingBox())!.y);
+        await account.click();
+        await expect(tabs.me.sheet(page, l.rows[5])).toBeVisible();
+        await page.getByRole("dialog").getByRole("button", { name: l.close, exact: true }).click();
+
+        await page.getByRole("navigation").getByRole("link").first().click();
+        await expect(toast).toHaveCount(0);
+      });
+    }
 
     test("a Restriction is sent at once, saved with Desfazer, and Desfazer removes it", async ({ page, fakeApi }) => {
       await tabs.me.open(page, l.restrictions);

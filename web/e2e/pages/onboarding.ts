@@ -159,11 +159,10 @@ export const onboarding = {
     await expect(dialog).toBeHidden();
   },
 
-  /** The finish screen (reminders; install first on iOS in a tab): skipped, and waits for the walk to end (the start choice shows over Today). */
+  /** The finish screen (reminders; install first on iOS in a tab): skipped. Over Today the start choice shows only in a Home with Chores. */
   async completeReminders(page: Page, place: Place = CREATOR): Promise<void> {
     await onboarding.expectOnStep(page, "A reminder in the morning?", place.finish, place.total);
     await onboarding.skipReminders(page);
-    await expect(onboarding.startChoiceDialog(page)).toBeVisible();
   },
 
   async completeBaseline(page: Page, week: Record<Day, Level>, place: Place = CREATOR): Promise<void> {
