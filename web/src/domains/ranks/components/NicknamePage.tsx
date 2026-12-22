@@ -2,11 +2,11 @@ import { Banner, Button, Input, List, Row, SectionHeading } from "@homeowner/bed
 import { TierEmblem } from "@homeowner/bedrock/home";
 import { Eye, Lock } from "lucide-react";
 import type { FormEvent } from "react";
-import { Link } from "react-router";
 import { useShell } from "../../../app/components/ShellContext";
 import { RANKING_NICKNAME_LINK_ID } from "../../../app/logic/meRows";
 import { RANKING_PATH } from "../../../app/logic/routes";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
+import { UpLink } from "../../../shared/navigation/GoUp";
 import { BackLink } from "../../../shared/ui/BackLink";
 import { MeLoadFailed } from "../../profile/components/MeLoadFailed";
 import { useMe } from "../../profile/hooks/useMe";
@@ -119,9 +119,9 @@ function NicknameForm({ current, rank }: { current: string | null; rank: Rank | 
           </Button>
         ) : (
           <Button asChild variant="ghost" size="lg" className="w-full">
-            <Link to={RANKING_PATH} state={{ focusId: RANKING_NICKNAME_LINK_ID }}>
+            <UpLink to={RANKING_PATH} focusId={RANKING_NICKNAME_LINK_ID}>
               {t("nickname.notNow")}
-            </Link>
+            </UpLink>
           </Button>
         )}
       </div>

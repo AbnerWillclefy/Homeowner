@@ -1,11 +1,11 @@
 import { ChevronLeft } from "lucide-react";
-import { Link } from "react-router";
+import { UpLink } from "../navigation/GoUp";
 
 const CLASS =
   "body -ms-1 inline-flex h-12 items-center gap-1 pe-2 font-medium text-text-muted outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 type Props = { label: string } & (
-  /** `focusId` is the id of the element on that screen that opened this one; the screen puts focus there when it arrives (see `useFocusFromState`). */
+  /** A screen one level up, reached without pushing history (`UpLink`). `focusId` is the id of the element on it that opened this one; it puts focus there when it arrives (see `useFocusFromState`). */
   | { to: string; focusId?: string; onBack?: never }
   /** A step back within the page: a button with the same look. */
   | { onBack(): void; to?: never; focusId?: never }
@@ -26,9 +26,9 @@ export function BackLink({ label, ...target }: Props) {
           {content}
         </button>
       ) : (
-        <Link to={target.to} state={target.focusId === undefined ? undefined : { focusId: target.focusId }} className={CLASS}>
+        <UpLink to={target.to} focusId={target.focusId} className={CLASS}>
           {content}
-        </Link>
+        </UpLink>
       )}
     </div>
   );

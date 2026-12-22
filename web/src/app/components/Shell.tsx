@@ -9,6 +9,7 @@ import { useResidents } from "../../domains/residents/hooks/useResidents";
 import { RankUpHost } from "../../domains/ranks/components/RankUpHost";
 import { useRank } from "../../domains/ranks/hooks/useRank";
 import { useI18n } from "../../shared/i18n";
+import { VisitedEntries } from "../../shared/navigation/GoUp";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
 import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
 import { StartChoice } from "../../domains/startchoice/components/StartChoice";
@@ -70,41 +71,43 @@ export function Shell() {
   });
 
   return (
-    <ShellContext.Provider value={{ home, residents, me, rank }}>
-      {session.after === "rating" ? (
-        <RatingPage />
-      ) : (
-        <div className="flex min-h-dvh flex-col">
-          <PageFrame className="flex-1" top={null}>
-            <div ref={content}>
-              <Outlet />
-            </div>
-          </PageFrame>
-          {/* Editar nome and the Catalog are sub-pages that draw no tab bar (their artboards), nor is the no-Home screen (NoHome.dc.html): its "Eu" is the way to Me. */}
-          {hasTabBar(pathname) && !(noHome && isHomeGated(pathname)) && (
-            <div className="sticky bottom-0 z-(--z-sticky) mx-auto w-full max-w-[32rem]">
-              <BottomBar
-                label={t("nav.label")}
-                items={NAV_ITEMS.map(({ path, labelKey, icon }) => ({
-                  href: path,
-                  label: t(labelKey),
-                  icon,
-                  current: isCurrent(path, pathname),
-                }))}
-                // A tap on the current tab replaces the entry, so Back does not land on the same page twice.
-                onNavigate={(href) => void navigate(href, { replace: href === pathname })}
-              />
-            </div>
-          )}
-        </div>
-      )}
-      {dialog === "join" && invite.token !== null && (
-        <LazyDialog>
-          <JoinInvite key={invite.token} token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
-        </LazyDialog>
-      )}
-      <RankUpHost rank={rank.rank} onToday={pathname === TODAY_PATH && session.after !== "rating" && dialog === null} />
-      {dialog === "start-choice" && <StartChoice onDecided={session.decide} />}
-    </ShellContext.Provider>
+    <VisitedEntries>
+      <ShellContext.Provider value={{ home, residents, me, rank }}>
+        {session.after === "rating" ? (
+          <RatingPage />
+        ) : (
+          <div className="flex min-h-dvh flex-col">
+            <PageFrame className="flex-1" top={null}>
+              <div ref={content}>
+                <Outlet />
+              </div>
+            </PageFrame>
+            {/* Editar nome and the Catalog are sub-pages that draw no tab bar (their artboards), nor is the no-Home screen (NoHome.dc.html): its "Eu" is the way to Me. */}
+            {hasTabBar(pathname) && !(noHome && isHomeGated(pathname)) && (
+              <div className="sticky bottom-0 z-(--z-sticky) mx-auto w-full max-w-[32rem]">
+                <BottomBar
+                  label={t("nav.label")}
+                  items={NAV_ITEMS.map(({ path, labelKey, icon }) => ({
+                    href: path,
+                    label: t(labelKey),
+                    icon,
+                    current: isCurrent(path, pathname),
+                  }))}
+                  // A tap on the current tab replaces the entry, so Back does not land on the same page twice.
+                  onNavigate={(href) => void navigate(href, { replace: href === pathname })}
+                />
+              </div>
+            )}
+          </div>
+        )}
+        {dialog === "join" && invite.token !== null && (
+          <LazyDialog>
+            <JoinInvite key={invite.token} token={invite.token} onDismiss={invite.clear} onFinished={finishJoin} />
+          </LazyDialog>
+        )}
+        <RankUpHost rank={rank.rank} onToday={pathname === TODAY_PATH && session.after !== "rating" && dialog === null} />
+        {dialog === "start-choice" && <StartChoice onDecided={session.decide} />}
+      </ShellContext.Provider>
+    </VisitedEntries>
   );
 }

@@ -1,10 +1,11 @@
 import { Banner, Button, Dialog } from "@homeowner/bedrock";
 import { Check, WifiOff } from "lucide-react";
 import { useEffect, useRef, type FormEvent } from "react";
-import { Link, Navigate, useLocation } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { CHORES_PATH } from "../../../app/logic/routes";
 import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
+import { UpLink } from "../../../shared/navigation/GoUp";
 import { BackLink } from "../../../shared/ui/BackLink";
 import { useOnline } from "../../../shared/useOnline";
 import { useChores } from "../../chores/hooks/useChores";
@@ -106,9 +107,9 @@ function CatalogSteps() {
               {t("catalog.questions.submit")}
             </Button>
             <Button asChild variant="ghost" size="lg" className="w-full">
-              <Link to={CHORES_PATH} state={focusId === undefined ? undefined : { focusId }}>
+              <UpLink {...toChores}>
                 {t("catalog.questions.skip")}
-              </Link>
+              </UpLink>
             </Button>
           </div>
         </form>
@@ -165,10 +166,10 @@ function CatalogSteps() {
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 pt-4 pb-8">
         {save.kind === "saved" ? (
           <Button asChild variant="success" size="lg" className="w-full">
-            <Link ref={savedRef} to={CHORES_PATH} state={focusId === undefined ? undefined : { focusId }}>
+            <UpLink ref={savedRef} {...toChores}>
               <Check className="size-4" aria-hidden="true" />
               {t("catalog.saved.view", { count: save.count })}
-            </Link>
+            </UpLink>
           </Button>
         ) : (
           <Button size="lg" className="w-full" loading={saving} disabled={kept.length === 0 || !online} onClick={() => void flow.submit()}>

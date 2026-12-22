@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { RANKING_NICKNAME_LINK_ID } from "../../../app/logic/meRows";
 import { RANKING_PATH } from "../../../app/logic/routes";
 import type { MessageKey } from "../../../shared/i18n";
+import { useGoUp } from "../../../shared/navigation/GoUp";
 import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
 import { useToast } from "../../../shared/ui/useToast";
 import { useOnline } from "../../../shared/useOnline";
@@ -24,9 +24,6 @@ const PROBLEM_KEY: Record<Exclude<PutNicknameResult["kind"], "ok">, MessageKey> 
 
 const LENGTH_KEY = { short: "nickname.error.short", long: "nickname.error.long" } as const;
 
-/** Where the screen returns: focus goes to the one way into this form, which exists in both states of the ranking. */
-const BACK = { state: { focusId: RANKING_NICKNAME_LINK_ID } };
-
 /**
  * The state of the nickname field, for joining and for renaming. The typed value is never reset by a failure. The
  * length is checked on every keystroke only to word the count and to disable Save; what the API answers (taken, a
@@ -36,7 +33,7 @@ const BACK = { state: { focusId: RANKING_NICKNAME_LINK_ID } };
  */
 export function useNicknameForm(current: string | null) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const goUp = useGoUp();
   const toast = useToast();
   const online = useOnline();
   const [value, setValue] = useState(current ?? "");
@@ -55,7 +52,7 @@ export function useNicknameForm(current: string | null) {
     const result = await putNickname(value.trim());
     if (result.kind === "ok") {
       await saveNickname(queryClient, result.nickname);
-      void navigate(RANKING_PATH, BACK);
+      goUp(RANKING_PATH, RANKING_NICKNAME_LINK_ID);
       return;
     }
     setProblem(PROBLEM_KEY[result.kind]);
@@ -68,7 +65,7 @@ export function useNicknameForm(current: string | null) {
     if (result.kind === "ok") {
       await clearNickname(queryClient);
       toast.show({ tone: "success", messageKey: "ranking.left" });
-      void navigate(RANKING_PATH, BACK);
+      goUp(RANKING_PATH, RANKING_NICKNAME_LINK_ID);
       return;
     }
     setLeaveFailed(true);
