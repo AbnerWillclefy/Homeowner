@@ -418,7 +418,7 @@ export const ptBR: Messages = {
   "chores.form.submit.save": "Salvar",
   "chores.form.saved": "O afazer foi salvo.",
   "chores.form.invalid.summary":
-    "Alguns dados precisam de ajuste. Confira os campos abaixo.",
+    "Alguns dados precisam de ajuste. Confira os campos marcados.",
   "chores.form.save.offline":
     "O afazer não foi salvo porque o Homeowner não consegue falar com o serviço. O que você digitou continua aqui; confira a sua conexão e tente de novo.",
   "chores.form.save.error":
