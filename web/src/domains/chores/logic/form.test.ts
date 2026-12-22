@@ -103,6 +103,10 @@ describe("emptyForm", () => {
       buildsUp: false,
     });
   });
+
+  it("starts with the Category it is given", () => {
+    expect(emptyForm("pets").category).toBe("pets");
+  });
 });
 
 describe("named levels on the wire", () => {

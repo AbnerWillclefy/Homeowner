@@ -18,6 +18,9 @@ const LOCALES = [
     join: "Sair do meu lar e entrar neste",
     stay: "Ficar no meu lar",
     dead: "Este convite já foi usado.",
+    expired: "Este convite expirou.",
+    unknown: "Este link de convite não é válido.",
+    joinNew: "Entrar neste lar",
     refuse: "Recusar Wash the dishes",
     close: "Fechar",
   },
@@ -27,6 +30,9 @@ const LOCALES = [
     join: "Leave my Home and join this one",
     stay: "Stay in my Home",
     dead: "This Invite was already used.",
+    expired: "This Invite has expired.",
+    unknown: "This Invite link is not valid.",
+    joinNew: "Join this Home",
     refuse: "Refuse Wash the dishes",
     close: "Close",
   },
@@ -72,6 +78,33 @@ for (const l of LOCALES) {
       await openLink(page, "#invite=fresh2");
       await expect(prompt(page).getByRole("button", { name: l.join })).toBeVisible();
       await expect(page.getByText(l.dead)).toHaveCount(0);
+    });
+
+    for (const [name, status, body, text] of [
+      ["a used", 410, { error: "used" }, l.dead],
+      ["an expired", 410, { error: "expired" }, l.expired],
+      ["an unknown", 404, { error: "not found" }, l.unknown],
+    ] as const) {
+      for (const lives of [true, false]) {
+        test(`${name} link is explained and never offered, ${lives ? "with" : "without"} a Home`, async ({ page, fakeApi }) => {
+          fakeApi.override("GET /invites/{token}", json(status, body));
+          if (!lives) fakeApi.state.home = null;
+          await openLink(page, "#invite=dead1");
+          const dialog = page.getByRole("dialog");
+          await expect(dialog.getByRole("alert")).toContainText(text);
+          await expect(dialog.getByRole("button", { name: l.join, exact: true })).toHaveCount(0);
+          await expect(dialog.getByRole("button", { name: l.joinNew, exact: true })).toHaveCount(0);
+          expect(fakeApi.requests.filter((r) => r.path === "/invites/dead1/accept")).toEqual([]);
+        });
+      }
+    }
+
+    test("a link that could not be checked can still be tried", async ({ page, fakeApi }) => {
+      fakeApi.override("GET /invites/{token}", json(500, { error: "internal error" }));
+      fakeApi.on("POST /invites/abc123/accept", () => json(500, { error: "internal error" }));
+      await openLink(page, "#invite=abc123");
+      await prompt(page).getByRole("button", { name: l.join }).click();
+      await expect.poll(() => fakeApi.requests.filter((r) => r.path === "/invites/abc123/accept")).toHaveLength(1);
     });
 
     test("a fragment that is no Invite leaves the open prompt as it was", async ({ page, fakeApi }) => {

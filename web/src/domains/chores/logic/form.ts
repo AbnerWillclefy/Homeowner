@@ -31,11 +31,11 @@ export function daysFromStepper(days: number): string {
   return days === 0 ? "" : String(days);
 }
 
-/** The form for a new Chore: nothing chosen that the Resident has not decided. */
-export function emptyForm(): ChoreFormState {
+/** The form for a new Chore: nothing chosen that the Resident has not decided, the Category included unless they asked from its chip. */
+export function emptyForm(category = ""): ChoreFormState {
   return {
     name: "",
-    category: "",
+    category,
     demands: [],
     baseEffort: 2,
     importance: "normal",

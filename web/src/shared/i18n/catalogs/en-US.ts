@@ -351,6 +351,7 @@ export const enUS = {
     "Each Chore becomes Tasks in the day's plan, shared by each Resident's energy. Answer 3 questions and we suggest a list for you to review.",
   "chores.empty.suggest": "Suggest Chores",
   "chores.empty.scratch": "Start from scratch",
+  "chores.emptyCategory.title": "No Chores in {category} yet",
   "chores.noResults.title": "No Chores found",
   "chores.noResults.message": "Try another name or another Category.",
   "chores.noResults.clear": "Clear filters",
@@ -1092,6 +1093,9 @@ export const enUS = {
   "onboarding.home.link.placeholder": "Paste the link here",
   "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",
   "onboarding.home.link.invalid": "This is not an Invite link.",
+  "onboarding.home.join.offline":
+    "Could not reach the service, so you have not joined. Your link is still here; check your connection and try again.",
+  "onboarding.home.join.error": "Something went wrong and you have not joined. Your link is still here; try again in a moment.",
   "onboarding.baseline.subtitle":
     "On an ordinary day. The plan proposes up to that.",
   "onboarding.baseline.choice": "Baseline",

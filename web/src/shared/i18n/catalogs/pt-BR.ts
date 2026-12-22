@@ -354,6 +354,7 @@ export const ptBR: Messages = {
     "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Responda 3 perguntas e sugerimos uma lista para você revisar.",
   "chores.empty.suggest": "Sugerir afazeres",
   "chores.empty.scratch": "Criar um do zero",
+  "chores.emptyCategory.title": "Nenhum afazer em {category} ainda",
   "chores.noResults.title": "Nenhum afazer encontrado",
   "chores.noResults.message": "Tente outro nome ou outra categoria.",
   "chores.noResults.clear": "Limpar filtros",
@@ -1099,6 +1100,9 @@ export const ptBR: Messages = {
   "onboarding.home.link.placeholder": "Cole o link aqui",
   "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",
   "onboarding.home.link.invalid": "Este link não é um convite.",
+  "onboarding.home.join.offline":
+    "Sem conexão, então você ainda não entrou. O link continua aqui; verifique a internet e tente de novo.",
+  "onboarding.home.join.error": "Algo deu errado e você ainda não entrou. O link continua aqui; tente de novo em instantes.",
   "onboarding.baseline.subtitle": "Num dia comum. O plano propõe até isso.",
   "onboarding.baseline.choice": "Energia base",
   "onboarding.baseline.hint.low": "Poucas tarefas leves",

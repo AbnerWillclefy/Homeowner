@@ -50,7 +50,7 @@ export function OnboardHomeFields({ form }: { form: ReturnType<typeof useOnboard
             value={form.link}
             placeholder={t("onboarding.home.link.placeholder")}
             hint={t("onboarding.home.link.hint")}
-            error={form.linkInvalid ? t("onboarding.home.link.invalid") : undefined}
+            error={form.linkError ? t(form.linkError) : undefined}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
