@@ -1,11 +1,9 @@
 import { changeDelta, rateDelta, type DeltaResult } from "../../shared/delta";
 import { formatMicros, formatPercent } from "../../shared/format";
-import { refereeStatus, type Status } from "../../shared/thresholds";
 import type { AiUsage, ServiceDay } from "./api";
 
 /**
- * The calls the model was asked: every outcome except the two skips. The same rule as `/admin/flow`'s `llmAsked`, so
- * the pages agree.
+ * The calls the model was asked: every outcome except the two skips.
  */
 export function callsOf(s: ServiceDay): number {
   const o = s.outcomes;
@@ -106,16 +104,14 @@ export interface CostHeadline {
 
 export interface AiHeadline {
   calls: CountHeadline;
-  /** Allocator, explainer, voice, receipt and chat, over all attempts. Neutral: no badge. */
+  /** Explainer, voice, receipt and chat, over all attempts. Neutral: no badge. */
   failure: RateHeadline;
-  /** Allocator only, over its calls. */
-  referee: RateHeadline & { status: Status };
-  cost: { allocator: CostHeadline; explainer: CostHeadline };
+  cost: { explainer: CostHeadline };
 }
 
 /** The five key numbers of the AI usage page, from the daily rows and the optional `previous` block. */
 export function aiHeadline(usage: AiUsage): AiHeadline {
-  const forService = (service: "allocator" | "explainer" | "voice" | "receipt" | "chat") => {
+  const forService = (service: "explainer" | "voice" | "receipt" | "chat") => {
     const days = usage.days.map((d) => d.services[service]);
     const previous = usage.previous?.services[service];
     return {
@@ -124,18 +120,16 @@ export function aiHeadline(usage: AiUsage): AiHeadline {
       prev: previous && figures([previous]),
     };
   };
-  const allocator = forService("allocator");
   const explainer = forService("explainer");
   const voice = forService("voice");
   const receipt = forService("receipt");
   const chat = forService("chat");
 
-  const perDay = allocator.perDay.map((a, i) => sum(sum(sum(sum(a, explainer.perDay[i]!), voice.perDay[i]!), receipt.perDay[i]!), chat.perDay[i]!));
-  const total = sum(sum(sum(sum(allocator.total, explainer.total), voice.total), receipt.total), chat.total);
-  const prev = allocator.prev && explainer.prev && voice.prev && receipt.prev && chat.prev && sum(sum(sum(sum(allocator.prev, explainer.prev), voice.prev), receipt.prev), chat.prev);
+  const perDay = explainer.perDay.map((a, i) => sum(sum(sum(a, voice.perDay[i]!), receipt.perDay[i]!), chat.perDay[i]!));
+  const total = sum(sum(sum(explainer.total, voice.total), receipt.total), chat.total);
+  const prev = explainer.prev && voice.prev && receipt.prev && chat.prev && sum(sum(sum(explainer.prev, voice.prev), receipt.prev), chat.prev);
 
   const failureSeries = perDay.map((f) => percentOf(f.failures, f.attempts));
-  const refereeSeries = allocator.perDay.map((f) => percentOf(f.rejected, f.calls));
   const pct = (n: number) => `${n}%`;
 
   const callSeries = perDay.map((f) => f.calls);
@@ -154,20 +148,7 @@ export function aiHeadline(usage: AiUsage): AiHeadline {
       label: describeSeries("Failure share", failureSeries, pct, "no attempts"),
       delta: rateDelta({ part: total.failures, whole: total.attempts }, prev && { part: prev.failures, whole: prev.attempts }),
     },
-    referee: {
-      part: allocator.total.rejected,
-      whole: allocator.total.calls,
-      value: formatPercent(allocator.total.rejected, allocator.total.calls),
-      series: refereeSeries,
-      label: describeSeries("Referee rejection rate", refereeSeries, pct, "no allocator calls"),
-      delta: rateDelta(
-        { part: allocator.total.rejected, whole: allocator.total.calls },
-        allocator.prev && { part: allocator.prev.rejected, whole: allocator.prev.calls },
-      ),
-      status: refereeStatus(allocator.total.rejected, allocator.total.calls),
-    },
     cost: {
-      allocator: costHeadline("allocator", allocator.perDay, allocator.total, allocator.prev),
       explainer: costHeadline("explainer", explainer.perDay, explainer.total, explainer.prev),
     },
   };

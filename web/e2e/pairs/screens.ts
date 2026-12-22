@@ -3,8 +3,11 @@
 
 /** The world a screen is shot in: the fake state it starts from and what is done around the first load. */
 export type Data =
-  | "default" // a Resident with a planned day, checked in
-  | "unchecked" // today has no Check-in yet
+  | "default" // a Resident with a planned day
+  | "rescue" // one long-overdue Task alone (Main's rescue view), and a pool Task that waits for a better day
+  | "rest" // Energy 0: nothing proposed, a rest day
+  | "empty" // Energy above 0 and nothing proposed
+  | "before" // the Allocation has not run yet today
   | "done" // every Task of the plan is done
   | "no-chores" // a Home with no Chores
   | "no-history" // a Home that completed nothing yet
@@ -20,8 +23,7 @@ export type Data =
 
 /** What is done on the loaded screen before the shot. Each name has an opener in openers.ts. */
 export const STATES = [
-  "check-in", // the Check-in Sheet (it opens by itself on an unchecked day)
-  "check-in-later", // the Check-in Sheet closed with its ✕, so the hero asks the question
+  "take", // the first Pool row's Pegar tapped, so the Task is yours
   "task", // the Sheet of the first Task card
   "other-menu", // the Sheet of Ana's open Task in "Dos outros", with its ⋯ menu open
   "other-picker", // the same Sheet's "Quem fez?" step, as it opens
@@ -123,16 +125,24 @@ const TODAY = ["dayplan"];
 /** One entry per file of docs/design/homeowner/, by artboard name. screens.test.ts fails when a file has none. */
 export const SCREENS: Record<string, Entry> = {
   // Hoje
-  Main: at("/", [...TODAY, "streak", "voice"]),
-  TodayCheckIn: at("/", ["checkin", ...TODAY], { data: "unchecked", state: "check-in-later" }),
+  Main: at("/", [...TODAY, "streak", "voice"], {
+    views: {
+      taken: { state: "take" },
+      rescue: { data: "rescue" },
+      rest: { data: "rest" },
+      empty: { data: "empty" },
+      before: { data: "before" },
+    },
+  }),
   TodayDone: at("/", TODAY, { data: "done" }),
   TodayLoading: at("/", TODAY, { data: "loading" }),
   TodayOffline: at("/", TODAY, { data: "offline" }),
-  CheckIn: at("/", ["checkin"], { data: "unchecked", state: "check-in" }),
+  TodayInsight: none("Not built yet: #1179."),
   TaskSheet: at("/", TODAY, {
     state: "task",
     // Another Resident's Task: the menu, then each step of "Registrar conclusão" (the holder is Ana, the Home's third Resident Bia).
     views: {
+      rescue: { data: "rescue", state: "task" },
       other: { data: "other-task", state: "other-menu" },
       "other-picker": { data: "other-task", state: "other-picker" },
       "other-picker-two": { data: "other-task-two", state: "other-picker" },
@@ -209,7 +219,10 @@ export const SCREENS: Record<string, Entry> = {
   // Eu
   // The artboard's `voiceConfirm` prop is not a view: the second pair is the same screen with the switch on.
   Me: at("/me", ["profile", "settings", "residents", "push"], { views: { "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" } } }),
+  MeInsights: none("Not built yet: #1180."),
   NameEdit: at("/me/edit", ["profile"]),
+  Ranking: none("built by #1167"),
+  NicknameEdit: none("built by #1167"),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
   PreferencesSheet: at("/me", ["profile"], { state: "me-preferences" }),
   RestrictionsSheet: at("/me", ["profile"], { state: "me-restrictions" }),
@@ -234,6 +247,12 @@ export const SCREENS: Record<string, Entry> = {
   // Partes
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
+  Tiers: none("A component sheet (emblems, frame, chip), not a screen: built by #1168."),
+  TierEmblem: none("A part: built by #1168."),
+  TierFrame: none("A part: built by #1168."),
+  TierChip: none("A part: built by #1168."),
+  TierSheet: none("built by #1168"),
+  RankUp: none("built by #1170"),
   EntryFlow: none("A part: every Entrada artboard renders it at one step."),
 };
 

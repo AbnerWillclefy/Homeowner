@@ -24,7 +24,6 @@ var taskActionErrors = []struct {
 	{ErrTaskNotFound, http.StatusNotFound, "task not found"},
 	{ErrNoPlanToday, http.StatusConflict, "no_plan_today"},
 	{ErrNotProposed, http.StatusConflict, "not_proposed"},
-	{ErrAlreadyCommitted, http.StatusConflict, "already_committed"},
 	{ErrNotInPool, http.StatusConflict, "not_in_pool"},
 	{ErrNotYours, http.StatusConflict, "not_yours"},
 	{ErrAlreadyDone, http.StatusConflict, "already_done"},

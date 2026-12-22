@@ -9,7 +9,6 @@ describe("pairsHome", () => {
     expect(state.user).toMatchObject({ displayName: "Abner", email: "abner@exemplo.com" });
     expect(state.residents?.find((r) => r.you)).toMatchObject({ name: "Abner", streak: 6, doneToday: 1 });
     expect(state.residents?.find((r) => r.name === "Ana")).toMatchObject({ streak: 11, doneToday: 2 });
-    expect(state.checkIn).toMatchObject({ checkedIn: true, level: "low" });
     expect(state.streakTodayGrew).toBe(false);
   });
 
@@ -20,7 +19,6 @@ describe("pairsHome", () => {
     expect(state.streakWeek?.map((d) => d.date)[0]).toBe("2030-01-09");
     expect(state.voiceRemaining).toBe(4);
     expect(state.dayPlan?.others[0]?.done.map((d) => [d.choreName, d.completedAt])).toEqual([["Aspirar a sala", "2030-01-15T11:40:00Z"], ["Limpar o fogão", "2030-01-15T12:15:00Z"]]);
-    expect(state.residents?.find((r) => r.name === "Ana")?.checkedInToday).toBe(true);
   });
 
   it("gives the Responsible Chores their Residents and the Demands their ids", () => {
@@ -44,6 +42,16 @@ describe("pairsHome", () => {
     expect(state.dayPlan?.mine).toEqual([]);
     expect([state.streak, state.streakTodayGrew]).toEqual([7, true]);
     expect(state.streakWeek?.map((d) => d.state)).toEqual(["grew", "grew", "grew", "paused", "grew", "grew", "grew"]);
+  });
+
+  it("shapes the days of Main's views: a rescue Task alone, an empty list on rest and empty, no plan before the run", () => {
+    const rescue = pairsHome("rescue").dayPlan!;
+    expect(rescue.mine.map((t) => [t.choreName, t.reason, t.windowEnd])).toEqual([["Limpar a geladeira", "rescue_day", "2030-01-03"]]);
+    expect(rescue.pool.map((t) => [t.choreName, t.reason])).toContainEqual(["Descongelar o freezer", "awaiting_rescue"]);
+    for (const data of ["rest", "empty"] as const) expect(pairsHome(data).dayPlan?.mine, data).toEqual([]);
+    expect(pairsHome("rest").dayPlan?.energy).toBe(0);
+    expect(pairsHome("empty").dayPlan?.energy).toBeGreaterThan(0);
+    expect(pairsHome("before").dayPlan).toMatchObject({ planned: false, mine: [], pool: [] });
   });
 
   it("keeps the default household for `loading` and `offline`", () => {

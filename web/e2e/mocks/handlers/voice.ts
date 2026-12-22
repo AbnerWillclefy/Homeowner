@@ -19,7 +19,7 @@ const create = (name: string) => ({
   request: { method: "POST", path: "/home/chores", body: chore(name) },
 });
 
-const task = (id: string, name: string, kind = "accept", openedOn?: string) => ({
+const task = (id: string, name: string, kind = "take", openedOn?: string) => ({
   kind,
   taskId: id,
   choreName: name,
@@ -43,7 +43,7 @@ const DAY_BEFORE = "2030-01-13";
 /**
  * `POST /home/voice/interpret`, answering by the words of the transcript: "nothing" is nothing understood, "many" is
  * too many, "unavailable" is 503, "limit" is 429, "slow" is 504, "laundry" is one action with two candidates, "three"
- * is three Task accepts, "last" is the last command of the day (`remaining: 0`) and "few" leaves 2; "yesterday" records
+ * is three Task refusals, "last" is the last command of the day (`remaining: 0`) and "few" leaves 2; "yesterday" records
  * the dishes the day before today, and "day before" the day before that; "add" answers the last earlier turn's actions
  * as the request sent them (so the Resident's removals show) plus one new Chore; "who" records the dishes with the
  * person still to pick between the two Residents; "recorded" is the dishes to record and the trash already recorded;
@@ -61,7 +61,7 @@ export function voiceHandlers(api: FakeApi): void {
       if (transcript.includes("limit")) return json(429, { error: "voice_daily_limit" });
       if (transcript.includes("slow")) return json(504, { error: "timeout" });
       if (transcript.includes("laundry")) {
-        const candidates = [task("task-a", "Laundry", "accept", TODAY), task("task-b", "Laundry", "take", DAY_BEFORE)];
+        const candidates = [task("task-a", "Laundry", "refuse", TODAY), task("task-b", "Laundry", "take", DAY_BEFORE)];
         return json(200, { status: "ok", actions: [{ candidates }], remaining: 9 });
       }
       if (transcript.includes("three")) {

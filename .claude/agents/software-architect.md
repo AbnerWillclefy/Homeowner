@@ -10,7 +10,7 @@ Read before designing: `GLOSSARY.md` and `docs/architecture/`, then only the ADR
 
 The system's shape, which you protect:
 - Go backend with one codebase and two entry points: the API (an HTTP server on Lambda, Docker locally) and the scheduled Allocator job.
-- Allocation is a pure, deep module behind `plan` and `check`; the LLM allocator sits behind a deterministic referee (ADR 0004).
+- Allocation is a pure, deep module behind `plan` and `check`; the baseline is the only allocator and a deterministic referee checks every plan (ADR 0004, ADR 0040).
 - Two test seams only: the API, and the Allocation module. Prefer existing seams; a new one needs a reason.
 - React PWA; push is a best-effort nudge (ADR 0005).
 - Postgres on Neon via `pgx`, Terraform on AWS serverless, under $20 a month, nothing that bills while idle (ADR 0002).

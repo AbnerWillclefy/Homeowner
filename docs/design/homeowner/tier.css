@@ -1,0 +1,42 @@
+/* The tier emblem, its photo frame, the Today chip and the rank-up moment (#1161). Drawn here until Bedrock builds them (#1168, #1170):
+   the colours are local values, to become --tier-bronze to --tier-diamond tokens. Every colour is at least 4.5:1 on the surfaces of its theme. */
+:root, .hm-phone, [data-theme="dark"] .hm-phone { --tier-bronze: #d9915f; --tier-silver: #bcc6cd; --tier-gold: #e6b53c; --tier-platinum: #7fd3e8; --tier-diamond: #b79df7; }
+.hm-phone[data-theme="light"] { --tier-bronze: #a35a26; --tier-silver: #5f6e7a; --tier-gold: #8a6400; --tier-platinum: #12768e; --tier-diamond: #6a47cc; }
+.te { display: block; flex: none; }
+
+/* Today chip: the tier name, then the distance to the next one. Two lines inside the 40px of the header's tools. */
+.tc { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 8px; border-radius: var(--radius-full); background: var(--surface); border: 1px solid var(--border); color: var(--text); cursor: pointer; flex: none; }
+.tc__text { display: flex; flex-direction: column; min-width: 0; }
+.tc__name { font: 600 14px/16px var(--font-sans); }
+.tc__sub { display: inline-flex; align-items: center; gap: 4px; font: 500 12px/16px var(--font-sans); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Photo frame: a tier-coloured ring around the photo, and the emblem as a badge on its corner. Decorative: the tier is read from the row. */
+.tf { position: relative; display: inline-grid; flex: none; padding: 2px; border-radius: var(--radius-full); border: 2px solid var(--tier-gold); }
+.tf__badge { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--bg); padding: 2px; }
+.tf--sm .tf__badge, .tf--md .tf__badge { right: -8px; bottom: -8px; }
+.tf__photo { background: linear-gradient(135deg, #c9a27e, #6f4e37); color: #fff; }
+
+/* Rank-up moment: the new tier's emblem on a halo, with the tier's layers of motion. All of it plays once and none loops; under reduced motion only the final image shows. */
+.ru { position: relative; width: 224px; height: 224px; display: grid; place-items: center; flex: none; }
+.ru > * { position: absolute; }
+.ru__halo { inset: 0; border-radius: var(--radius-full); background: radial-gradient(circle, color-mix(in srgb, var(--tier) 30%, transparent), transparent 68%); }
+.ru__layer { inset: 0; width: 224px; height: 224px; overflow: visible; }
+.ru__emblem { display: grid; place-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .ru__emblem { animation: ru-pop .7s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .ru__draw { stroke-dasharray: 1; animation: ru-draw 1s ease-out both; }
+  .ru__halo { animation: ru-breathe 2.4s ease-in-out 2 both; }
+  .ru__orbit { transform-origin: 112px 112px; animation: ru-orbit 4s ease-in-out 1 both; }
+  .ru__rays { transform-origin: 112px 112px; animation: ru-rays 1.2s ease-out .4s both; }
+  .ru__spark { transform-box: fill-box; transform-origin: center; animation: ru-spark 1.6s ease-in-out both; }
+}
+@keyframes ru-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ru-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ru-breathe { 50% { transform: scale(1.08); opacity: .7; } }
+@keyframes ru-orbit { to { transform: rotate(360deg); } }
+@keyframes ru-rays { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ru-spark { 0%, 100% { transform: scale(0); } 50% { transform: scale(1); } }
+.ru-ladder { display: flex; justify-content: space-between; width: 100%; }
+.ru-ladder__step { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; font: 500 12px/16px var(--font-sans); color: var(--text-muted); }
+.ru-ladder__step--on { color: var(--text); font-weight: 600; }
+.ru-ladder__step:not(.ru-ladder__step--on) .te { opacity: .4; }

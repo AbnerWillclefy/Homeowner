@@ -119,10 +119,6 @@ type View struct {
 	RunID string `json:"runId,omitempty"`
 	// Allocator names who made the plan; empty before the day is planned.
 	Allocator string `json:"allocator"`
-	// FallbackReason is why the baseline planned instead of the LLM allocator,
-	// one of the fallbackReason ids; absent when there was no fallback and
-	// before the day is planned.
-	FallbackReason string `json:"fallbackReason,omitempty"`
 	// Energy is the caller's Energy the plan was made with; null before the
 	// plan, and 0 when they have no Baseline for the weekday.
 	Energy *int `json:"energy"`
@@ -216,7 +212,7 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 		}
 		return v, nil
 	}
-	v.RunID, v.Allocator, v.FallbackReason = run.id, run.allocator, run.fallbackReason
+	v.RunID, v.Allocator = run.id, run.allocator
 	v.Planned, v.Rejected = run.outcome == string(Planned), run.outcome == string(Rejected)
 
 	rs := run.reasons
@@ -268,7 +264,7 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 		return View{}, err
 	}
 	if v.Planned {
-		if v.Explanation, err = s.explanationFor(ctx, run, residentID, allocation.DateOf(date), open); err != nil {
+		if v.Explanation, err = s.explanationFor(ctx, run, residentID, open); err != nil {
 			return View{}, err
 		}
 	}
@@ -292,9 +288,9 @@ type assignment struct {
 // dayRun is a Home's stored run for a date: who made it, what came of it, the
 // reasons it recorded and the assignments.
 type dayRun struct {
-	id, allocator, outcome, fallbackReason string
-	reasons                                reasons
-	assigned                               []assignment
+	id, allocator, outcome string
+	reasons                reasons
+	assigned               []assignment
 }
 
 // readRun reads the Home's run for the date, or reports that there is none.
@@ -304,8 +300,8 @@ func readRun(ctx context.Context, q reader, homeID string, date time.Time) (dayR
 		raw []byte
 	)
 	err := q.QueryRow(ctx, `
-		SELECT id, allocator, outcome, COALESCE(fallback_reason, ''), reasons FROM allocation_runs WHERE home_id = $1 AND plan_date = $2`,
-		homeID, date).Scan(&run.id, &run.allocator, &run.outcome, &run.fallbackReason, &raw)
+		SELECT id, allocator, outcome, reasons FROM allocation_runs WHERE home_id = $1 AND plan_date = $2`,
+		homeID, date).Scan(&run.id, &run.allocator, &run.outcome, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return dayRun{}, false, nil
 	}

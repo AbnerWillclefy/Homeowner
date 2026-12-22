@@ -117,27 +117,16 @@ test.describe("320px", () => {
 test.describe("320px, hero card", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  // The old top bar's one-row check, moved to where the Energy now is: the card holds its question and its chip inside the screen.
-  for (const [name, checkIn] of [
-    ["asking the question", { date: "2030-01-15", checkedIn: false, level: null, restrictions: [] }],
-    ["with the Energizado chip", { date: "2030-01-15", checkedIn: true, level: "energized", restrictions: [] }],
-  ] as const) {
-    test(`${name}: nothing scrolls sideways`, async ({ page, baseURL, fakeApi }) => {
-      fakeApi.state.checkIn = { ...checkIn, restrictions: [] };
-      await launchApp(page, baseURL!);
-      const hero = page.getByRole("region", { name: "Seu dia" });
-      // An unchecked day opens the dialog by itself; Not now leaves the card asking.
-      if (!checkIn.checkedIn) {
-        await expect(page.getByRole("dialog")).toBeVisible();
-        await page.keyboard.press("Escape");
-      }
-      await expect(hero).toBeVisible();
-      const box = (await hero.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(320);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    });
-  }
+  // The card holds its figure and its line inside the screen.
+  test("nothing scrolls sideways", async ({ page, baseURL }) => {
+    await launchApp(page, baseURL!);
+    const hero = page.getByRole("region", { name: "Seu dia" });
+    await expect(hero).toBeVisible();
+    const box = (await hero.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 });
 
 test.describe("with no Home", () => {

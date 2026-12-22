@@ -15,7 +15,7 @@ import (
 
 func facts() []explain.ResidentFacts {
 	return []explain.ResidentFacts{
-		{ResidentID: "r1", Facts: explain.Facts{Energy: 5, Checkin: explain.CheckinNormal, Pool: []string{"no_energy_left", "no_energy_left"},
+		{ResidentID: "r1", Facts: explain.Facts{Energy: 5, Pool: []string{"no_energy_left", "no_energy_left"},
 			Tasks: []explain.Task{{Reason: "liked", Category: "kitchen", Effort: 2, Importance: "essential", People: 1}}}},
 		{ResidentID: "r2", Facts: explain.Facts{Energy: 0, Tasks: []explain.Task{}, Pool: []string{}}},
 	}
@@ -219,7 +219,7 @@ func TestTheExplanationPromptHoldsOnlyIDsNumbersAndVocabulary(t *testing.T) {
 	}
 	keys := map[string]bool{}
 	collectKeys(input, keys)
-	want := []string{"category", "checkin", "effort", "energy", "facts", "importance", "people", "pool", "reason", "resident_id", "residents", "tasks"}
+	want := []string{"category", "effort", "energy", "facts", "importance", "people", "pool", "reason", "resident_id", "residents", "tasks"}
 	if got := slices.Sorted(maps.Keys(keys)); !slices.Equal(got, want) {
 		t.Fatalf("prompt keys = %v\nwant          %v", got, want)
 	}
@@ -264,11 +264,25 @@ func TestTheExplanationSystemPromptIsFactsOnly(t *testing.T) {
 	}
 	sys := fake.LastRequest().System
 	for _, want := range []string{
-		"second person", "only", "Brazilian Portuguese", "headline", "checkin", "drained",
+		"second person", "only", "Brazilian Portuguese", "headline", "rescue_day", "awaiting_rescue", "energy 0",
 		"do not mention other Residents", "120", "280", "whole day",
 	} {
 		if !strings.Contains(sys, want) {
 			t.Errorf("system prompt lacks %q", want)
+		}
+	}
+}
+
+func collectKeys(v any, into map[string]bool) {
+	switch v := v.(type) {
+	case map[string]any:
+		for k, child := range v {
+			into[k] = true
+			collectKeys(child, into)
+		}
+	case []any:
+		for _, child := range v {
+			collectKeys(child, into)
 		}
 	}
 }

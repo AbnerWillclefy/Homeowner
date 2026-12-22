@@ -27,7 +27,7 @@ func allocate(app *apitest.App, t *testing.T) {
 	app.RunAllocation(t)
 }
 
-func TestTakeCommitsAPoolTaskToTheCaller(t *testing.T) {
+func TestTakeGivesAPoolTaskToTheCallerWithoutACommitment(t *testing.T) {
 	t.Parallel()
 	app, a, _ := apitest.TwoResidents(t)
 	pooled := apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"])[0]
@@ -35,18 +35,18 @@ func TestTakeCommitsAPoolTaskToTheCaller(t *testing.T) {
 
 	r := apitest.MustAct(t, a, "take", pooled["id"].(string))
 	mine := apitest.TaskList(t, r.Body["mine"])
-	if len(mine) != 3 || committedOf(mine, name) != true || reasonOf(mine, name) != "taken" {
+	if len(mine) != 3 || reasonOf(mine, name) != "taken" || committedOf(mine, name) != false {
 		t.Fatalf("mine = %s", r.Raw)
 	}
 	if len(apitest.TaskList(t, r.Body["pool"])) != 0 {
 		t.Fatalf("still in the pool: %s", r.Raw)
 	}
-	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents WHERE task_id = $1 AND committed_on = '2026-03-02'`, pooled["id"]); got != 1 {
-		t.Fatalf("%d commitments, want 1", got)
+	if got := apitest.Count(t, app, `SELECT count(*) FROM task_residents`); got != 0 {
+		t.Fatalf("%d commitments, want none", got)
 	}
-	// A re-plan keeps it, as any Committed Task.
+	// A re-plan keeps the taken row.
 	apitest.CheckIn(t, a, "normal")
-	if got := committedOf(apitest.MineOf(t, a), name); got != true {
+	if got := reasonOf(apitest.MineOf(t, a), name); got != "taken" {
 		t.Fatalf("after a Check-in: %s", apitest.DayPlan(t, a).Raw)
 	}
 }
@@ -57,7 +57,7 @@ func TestTakeWorksOnARefusedTask(t *testing.T) {
 	refused := apitest.MineOf(t, a)[0]
 	apitest.MustAct(t, a, "refuse", refused["id"].(string))
 	r := apitest.MustAct(t, b, "take", refused["id"].(string))
-	if committedOf(apitest.TaskList(t, r.Body["mine"]), refused["choreName"].(string)) != true {
+	if reasonOf(apitest.TaskList(t, r.Body["mine"]), refused["choreName"].(string)) != "taken" {
 		t.Fatalf("B did not get it: %s", r.Raw)
 	}
 	if reasonOf(apitest.TaskList(t, apitest.DayPlan(t, a).Body["pool"]), refused["choreName"].(string)) != "missing" {
@@ -108,13 +108,6 @@ func TestTakeNeverBreaksARestriction(t *testing.T) {
 		app, me := planned(t, 10)
 		id := apitest.CreateChore(t, me, apitest.Chore("Cook", 7, 2, "normal", []string{}))
 		apitest.ExpectStatus(t, me.Put("/home/chores/"+id+"/restriction", nil), http.StatusNoContent)
-		allocate(app, t)
-		wantConflict(t, apitest.Act(me, "take", apitest.Pool(t, me)[0]["id"].(string)), "restricted")
-	})
-	t.Run("day restriction from the check-in", func(t *testing.T) {
-		t.Parallel()
-		app, me := planned(t, 10, apitest.Chore("Move sofa", 7, 2, "normal", []string{"heavy_lifting"}))
-		apitest.CheckIn(t, me, "normal", "heavy_lifting")
 		allocate(app, t)
 		wantConflict(t, apitest.Act(me, "take", apitest.Pool(t, me)[0]["id"].(string)), "restricted")
 	})

@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/checkin"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/explain"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
@@ -53,8 +52,8 @@ func explanationOf(source string, s explain.Summary) *Explanation {
 // and the fingerprint of the Energy and assignments they come from. Tasks are
 // the Resident's assignments as stored (completed ones too); the pool is every
 // open Task nobody holds, with its recorded reason.
-func (r dayRun) factsFor(residentID, level string, open []tasks.Open) (explain.Facts, string) {
-	f := explain.Facts{Energy: r.reasons.Energy[residentID], Tasks: []explain.Task{}, Pool: []string{}, Checkin: level}
+func (r dayRun) factsFor(residentID string, open []tasks.Open) (explain.Facts, string) {
+	f := explain.Facts{Energy: r.reasons.Energy[residentID], Tasks: []explain.Task{}, Pool: []string{}}
 	var pairs []explain.Pair
 	held := map[string]bool{}
 	for _, a := range r.assigned {
@@ -78,25 +77,19 @@ func (r dayRun) factsFor(residentID, level string, open []tasks.Open) (explain.F
 		}
 		f.Pool = append(f.Pool, reason)
 	}
-	return f, explain.Fingerprint(f.Energy, level, pairs)
+	return f, explain.Fingerprint(f.Energy, pairs)
 }
 
 // explanationFor is the Resident's explanation of a planned run: the stored
 // LLM summary when it still matches their plan, otherwise the template. The
 // template is computed here, from the live reasons, so a plan always has one.
 //
-// The stored summary is used only when the row exists, its fingerprint (which
-// holds the Check-in level) matches, it has a headline (a row from before the
-// headline columns has none and reads as absent), and the day is not a day of
-// rest: a Drained Resident always reads the rest summary.
-func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID string, date allocation.Date, open []tasks.Open) (*Explanation, error) {
-	cis, err := checkin.LoadMany(ctx, s.db, []string{residentID}, date)
-	if err != nil {
-		return nil, err
-	}
-	// A Resident without a Check-in is absent from the map; its zero Level is "",
-	// which the facts read as no Check-in.
-	facts, fingerprint := run.factsFor(residentID, string(cis[residentID].Level), open)
+// The stored summary is used only when the row exists, its fingerprint matches,
+// it has a headline (a row from before the headline columns has none and reads
+// as absent), and the day is not a day of rest: Energy 0 always reads the rest
+// summary.
+func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID string, open []tasks.Open) (*Explanation, error) {
+	facts, fingerprint := run.factsFor(residentID, open)
 	template := explanationOf(sourceTemplate, explain.Template(facts))
 	if explain.SituationOf(facts) == explain.SituationRest {
 		return template, nil
@@ -106,7 +99,7 @@ func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID strin
 		stored string
 	)
 	// A row from before the headline columns has a NULL headline and reads as absent.
-	err = s.db.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		SELECT headline_en, headline_pt, text_en, text_pt, fingerprint
 		FROM day_plan_explanations
 		WHERE run_id = $1 AND resident_id = $2 AND headline_en IS NOT NULL AND headline_pt IS NOT NULL`,
@@ -157,9 +150,18 @@ type explainSkip struct {
 	err       error
 }
 
-// explainReason is the id logged for a failed LLM call, derived from the
-// allocator's fallback reason so both read the same: "explain_llm_timeout".
-func explainReason(r fallbackReason) string { return "explain_" + string(r) }
+// callFailure is why an explainer call failed; its value is what the log shows
+// after "explain_".
+type callFailure string
+
+const (
+	failError   callFailure = "llm_error"
+	failTimeout callFailure = "llm_timeout"
+	failInvalid callFailure = "llm_invalid_response"
+)
+
+// explainReason is the id logged for a failed LLM call: "explain_llm_timeout".
+func explainReason(r callFailure) string { return "explain_" + string(r) }
 
 // explainDBError is the id logged when the database fails around the call.
 const explainDBError = "explain_db_error"
@@ -206,13 +208,9 @@ func (p *Planner) loadExplainInput(ctx context.Context, h HomeDay) (explainInput
 		return explainInput{}, err
 	}
 	ids := slices.Sorted(maps.Keys(run.reasons.Energy))
-	levels, err := checkin.LoadMany(ctx, p.db, ids, allocation.DateOf(h.Date.Time()))
-	if err != nil {
-		return explainInput{}, err
-	}
 	in := explainInput{run: run, fingerprints: map[string]string{}}
 	for _, id := range ids {
-		facts, fp := run.factsFor(id, string(levels[id].Level), open)
+		facts, fp := run.factsFor(id, open)
 		if len(facts.Tasks) == 0 || explain.SituationOf(facts) == explain.SituationRest {
 			continue
 		}
@@ -258,24 +256,23 @@ func (p *Planner) callExplainer(ctx context.Context, deadline time.Time, h HomeD
 	kept := len(texts)
 	if kept == 0 {
 		p.recordExplainerEvent(ctx, h, in, now, eventInvalidResponse, a, 0)
-		return &explainSkip{reason: explainReason(fallbackInvalid), residents: n}
+		return &explainSkip{reason: explainReason(failInvalid), residents: n}
 	}
 	p.recordExplainerEvent(ctx, h, in, now, eventAccepted, a, kept)
 	if missing := n - kept; missing > 0 {
-		return &explainSkip{reason: explainReason(fallbackInvalid), residents: missing}
+		return &explainSkip{reason: explainReason(failInvalid), residents: missing}
 	}
 	return nil
 }
 
 // recordExplainerEvent records the explainer's attempt for the Home. accepted
 // is how many texts were kept; it is recorded only when a call was made, that
-// is when a.latency is set. Best effort, like the allocator's: see
-// recordLLMEvent.
+// is when a.latency is set. Best effort: see recordLLMEvent.
 func (p *Planner) recordExplainerEvent(ctx context.Context, h HomeDay, in explainInput, now time.Time, outcome eventOutcome, a attempt, accepted int) {
 	runID, sent := in.run.id, len(in.ask)
 	e := event{
 		service: explainerEventService, home: h.ID, date: allocation.DateOf(h.Date.Time()), now: now,
-		run: &runID, outcome: outcome, kinds: []string{}, latency: a.latency, usage: a.usage,
+		run: &runID, outcome: outcome, latency: a.latency, usage: a.usage,
 		itemsSent: &sent,
 	}
 	if a.latency != nil {
@@ -284,16 +281,16 @@ func (p *Planner) recordExplainerEvent(ctx context.Context, h HomeDay, in explai
 	p.recordLLMEvent(ctx, e)
 }
 
-// llmFailure maps a failed LLM call to the fallback reason it is recorded as.
+// llmFailure maps a failed LLM call to the failure it is recorded as.
 // ctx is the one the call ran under, bounded by the explain budget.
-func llmFailure(ctx context.Context, err error) fallbackReason {
+func llmFailure(ctx context.Context, err error) callFailure {
 	switch {
 	case ctx.Err() != nil, errors.Is(err, context.DeadlineExceeded):
-		return fallbackTimeout
+		return failTimeout
 	case errors.Is(err, llmalloc.ErrInvalidResponse):
-		return fallbackInvalid
+		return failInvalid
 	}
-	return fallbackError
+	return failError
 }
 
 // storeExplanations inserts the texts in one transaction. A row already there

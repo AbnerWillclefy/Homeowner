@@ -10,7 +10,7 @@ import { launchApp } from "../pages/launch";
 import { shell } from "../pages/shell";
 
 // What this covers: the Streak as a flame button in the page header's Streak slot. It opens a Sheet (the number, the
-// week strip of seven badges and the four rules) and
+// week strip of seven badges and the three rules) and
 // focus comes back to it on close (Close button and Escape), a Streak of 0 looks like any other number, a held
 // Streak does not hold Today (the flame arrives in its reserved slot), a Streak that could not be read leaves no button, a failed
 // refresh keeps the number, and the bar holds at 320px with three digits. No Streak card
@@ -27,8 +27,7 @@ const LOCALES = [
     empty: "Conclua uma tarefa para começar uma",
     rules: [
       "Concluir uma tarefa no dia aumenta a sequência.",
-      "Um dia sem tarefas assumidas, ou esgotado, pausa a sequência.",
-      "Assumir tarefas e não concluir nenhuma quebra a sequência.",
+      "Um dia sem tarefas, ou de descanso, pausa a sequência.",
       "Recusar ou ignorar uma tarefa proposta nunca quebra a sequência.",
     ],
   },
@@ -78,7 +77,7 @@ for (const l of LOCALES) {
       await expect(dialog.and(page.locator(":focus-within"))).toHaveCount(1);
       await expect(dialog.getByText(l.todayCounts, { exact: true })).toBeVisible();
       for (const rule of l.rules) await expect(dialog.getByText(rule, { exact: true })).toBeVisible();
-      await expect(dialog.getByRole("listitem")).toHaveCount(4);
+      await expect(dialog.getByRole("listitem")).toHaveCount(3);
 
       // The ✕ is first, "Fechar" at the foot is last: both close it.
       await expect(dialog.getByRole("button", { name: l.close, exact: true })).toHaveCount(2);

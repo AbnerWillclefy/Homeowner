@@ -88,7 +88,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
               </T.Close>
             )}
           </header>
-          {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} py-2`}>{children}</div>}
+          {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} pt-2 ${footer ? "pb-2" : "pb-6"}`}>{children}</div>}
           {footer && <footer className={`flex flex-col gap-2 ${inset} ${children ? "pt-2" : "pt-4"} pb-8 tablet:pb-6`}>{footer}</footer>}
         </T.Content>
       </T.Portal>

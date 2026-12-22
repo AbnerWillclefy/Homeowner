@@ -1,5 +1,4 @@
 import { meQuery } from "../../domains/auth/api/queries";
-import { checkInQuery } from "../../domains/checkin/api/queries";
 import { dayPlanQuery } from "../../domains/dayplan/api/queries";
 import { homeQuery } from "../../domains/home/api/queries";
 import { onboardingQuery } from "../../domains/onboarding/api/queries";
@@ -14,7 +13,6 @@ const TODAY_READS = [
   onboardingQuery,
   homeQuery,
   dayPlanQuery,
-  checkInQuery,
   streakQuery,
   residentsQuery,
   demandsQuery,

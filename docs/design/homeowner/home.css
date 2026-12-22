@@ -206,3 +206,14 @@
 .vs-reason { display: flex; gap: 8px; align-items: flex-start; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
 .vs-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+
+/* Ranking: a row is position, nickname over tier, points; the own row has a left bar and the word "Você" */
+.rk-row { cursor: default; box-shadow: inset 4px 0 0 transparent; }
+.rk-row--you { box-shadow: inset 4px 0 0 var(--brand); background: var(--brand-soft); }
+.rk-pos { min-width: 32px; text-align: center; font: 600 16px/24px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.rk-row--top { min-height: 80px; }
+.rk-row--top .rk-pos { font-size: 24px; line-height: 32px; color: var(--text); }
+.rk-row--top .hm-item__title { font-size: 16px; line-height: 24px; }
+.rk-pts { font: 600 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; text-align: right; }
+.rk-tier { display: inline-flex; align-items: center; gap: 4px; }
+.rk-gap { padding: 8px 16px; text-align: center; color: var(--text-muted); font: 400 12px/16px var(--font-sans); border-top: 1px solid var(--border); }

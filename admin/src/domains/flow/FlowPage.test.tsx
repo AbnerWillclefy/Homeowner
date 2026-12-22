@@ -16,10 +16,6 @@ const { render, container } = mount();
 const IDS: [string, string?][] = [
   ["homesDue"],
   ["runs", "homesDue"],
-  ["llmAsked", "runs"],
-  ["llmSkipped", "runs"],
-  ["llmAccepted", "llmAsked"],
-  ["llmFallback", "llmAsked"],
   ["rejectedRuns", "runs"],
   ["explanationsLlm"],
   ["explanationsTemplate"],
@@ -60,21 +56,21 @@ beforeEach(() => {
 
 describe("FlowPage", () => {
   it("asks /admin/flow for the range and shows every step in order with its count and rate", async () => {
-    get.mockResolvedValue({ status: 200, data: flow({ homesDue: 100, runs: 80, llmAsked: 60, llmAccepted: 54, llmFallback: 6, pushesDelivered: 20 }) });
+    get.mockResolvedValue({ status: 200, data: flow({ homesDue: 100, runs: 80, rejectedRuns: 8, pushesDelivered: 20 }) });
     await render(page("/flow?range=30d"));
     expect(get).toHaveBeenCalledWith("/admin/flow", { params: { range: "30d" } });
-    expect(items()).toHaveLength(13);
+    expect(items()).toHaveLength(9);
     const labels = items().map((li) => li.querySelector("h2")!.textContent!);
     expect(labels[0]).toContain("Homes due (Homes that existed that day)");
-    expect(labels[6]).toContain("Rejected runs (baseline refused by the referee)");
-    expect(labels[9]).toContain("Pushes delivered (Day Plan ready, accepted by push service)");
+    expect(labels[2]).toContain("Rejected runs (refused by the referee)");
+    expect(labels[5]).toContain("Pushes delivered (Day Plan ready, accepted by push service)");
     expect(items()[1].textContent).toContain("80");
     expect(items()[1].textContent).toContain("80% of Homes due");
-    expect(items()[5].textContent).toContain("6 fell back (10%)");
+    expect(items()[2].textContent).toContain("8 rejected (10%)");
   });
 
   it("marks the failing step with text and a named icon, and no other step", async () => {
-    get.mockResolvedValue({ status: 200, data: flow({ homesDue: 10, runs: 10, llmAsked: 5, llmAccepted: 5, pushesDelivered: 4, pushesFailed: 6 }) });
+    get.mockResolvedValue({ status: 200, data: flow({ homesDue: 10, runs: 10, pushesDelivered: 4, pushesFailed: 6 }) });
     await render(page());
     const flagged = items().filter((li) => li.textContent!.includes("Weakest step"));
     expect(flagged).toHaveLength(1);
@@ -89,7 +85,7 @@ describe("FlowPage", () => {
     get.mockResolvedValue({ status: 200, data: flow({ homesDue: 10, runs: 5 }) });
     await render(page());
     const bars = container().querySelectorAll("[data-bar]");
-    expect(bars).toHaveLength(13);
+    expect(bars).toHaveLength(9);
     for (const bar of bars) expect(bar.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(container().querySelectorAll<HTMLElement>("[data-bar]")[1].style.width).toBe("50%");
   });

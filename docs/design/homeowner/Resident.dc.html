@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ds/bedrock/tokens.css">
 <link rel="stylesheet" href="ds/bedrock/components/bundle.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
 </head>
 <body>
 <x-dc>
@@ -18,11 +19,11 @@
 <div class="hm-bar"><a class="hm-back" href="Home.dc.html"><i class="ri ri-chevron-left" aria-hidden="true"></i>Nosso lar</a></div>
 <div class="hm-scroll">
 <div class="hm-row" style="gap: 16px; padding: 8px 0">
-<span class="br-avatar br-avatar--lg">AS</span>
+<dc-import name="TierFrame" tier="{{tier}}" size="lg" text="AS"></dc-import>
 <div class="hm-stack" style="gap: 0"><h1 class="hm-title">Ana</h1><span class="hm-muted">Moradora desde setembro</span></div>
 </div>
 <div class="br-card br-card--compact" style="flex-direction: row; gap: 0; padding: 0">
-<div class="hm-stack hm-fill" style="gap: 0; padding: 16px"><span class="hm-row hm-hero__value" style="font-size: 24px; line-height: 32px"><i class="ri ri-lg ri-flame" aria-hidden="true" style="color: var(--warning)"></i>11</span><span class="hm-caption">dias de sequência</span></div>
+<div class="hm-stack hm-fill" style="gap: 0; padding: 16px"><span class="hm-row hm-hero__value" style="font-size: 24px; line-height: 32px"><dc-import name="TierEmblem" tier="{{tier}}" size="24" decor="true"></dc-import>{{tierName}}</span><span class="hm-caption">nível</span></div>
 <div class="hm-stack hm-fill" style="gap: 0; padding: 16px; border-left: 1px solid var(--border)"><span class="hm-hero__value" style="font-size: 24px; line-height: 32px">14</span><span class="hm-caption">concluídas em 7 dias</span></div>
 </div>
 <h2 class="hm-section" style="padding-top: 8px">Concluídas recentemente</h2>
@@ -46,9 +47,10 @@
 <dc-import name="BottomBar" active="home" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"platinum"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+// The tier only, never points (product decision 5 on #1158).
+renderVals() { const t = this.props.tier ?? 'platinum'; return { theme: this.props.theme ?? 'dark', tier: t, tierName: { bronze: 'Bronze', silver: 'Prata', gold: 'Ouro', platinum: 'Platina', diamond: 'Diamante' }[t] }; }
 }
 </script>
 </body>

@@ -22,6 +22,13 @@ export function dueWhen(windowEnd: string, today: string): "past" | "today" | "l
   return windowEnd < today ? "past" : "later";
 }
 
+/** How many days a Task's last day lies before the plan's day (0 when it is today or later). Both are "YYYY-MM-DD", so no zone shifts them. */
+export function daysLate(windowEnd: string, today: string): number {
+  const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+  const days = Math.round((at(today) - at(windowEnd)) / 86_400_000);
+  return Number.isNaN(days) ? 0 : Math.max(0, days);
+}
+
 /** "YYYY-MM-DD" as the title line of a day, for example "Terça-feira, 25 de novembro". It is a calendar date, so no zone shifts it. */
 export function formatDayTitle(day: string, locale: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);

@@ -10,10 +10,6 @@ function steps(over: Record<string, number> = {}): FlowStep[] {
   return [
     step("homesDue", n("homesDue", 100)),
     step("runs", n("runs", 80), "homesDue"),
-    step("llmAsked", n("llmAsked", 60), "runs"),
-    step("llmSkipped", n("llmSkipped", 0), "runs"),
-    step("llmAccepted", n("llmAccepted", 60), "llmAsked"),
-    step("llmFallback", n("llmFallback", 0), "llmAsked"),
     step("rejectedRuns", n("rejectedRuns", 0), "runs"),
     step("explanationsLlm", n("explanationsLlm", 30)),
     step("explanationsTemplate", n("explanationsTemplate", 10)),
@@ -24,7 +20,7 @@ function steps(over: Record<string, number> = {}): FlowStep[] {
   ];
 }
 
-const ZEROS = { homesDue: 0, runs: 0, llmAsked: 0, llmAccepted: 0, explanationsLlm: 0, explanationsTemplate: 0, pushesDelivered: 0 };
+const ZEROS = { homesDue: 0, runs: 0, explanationsLlm: 0, explanationsTemplate: 0, pushesDelivered: 0 };
 
 type Rows = ReturnType<typeof buildFunnel>;
 const row = (rows: Rows, id: string) => rows.find((r) => r.id === id)!;
@@ -36,7 +32,6 @@ describe("buildFunnel", () => {
     expect(rows.map((r) => r.id)).toEqual(steps().map((s) => s.id));
     expect(row(rows, "runs").rate).toBe(0.8);
     expect(row(rows, "runs").rateText).toBe("80% of Homes due (20% not planned)");
-    expect(row(rows, "llmAccepted").rateText).toBe("100% of LLM asked");
     expect(row(rows, "homesDue").rateText).toBe("");
   });
 
@@ -48,7 +43,7 @@ describe("buildFunnel", () => {
   });
 
   it("flags the step with the highest failure or drop rate", () => {
-    const rows = buildFunnel(steps({ pushesDelivered: 4, pushesFailed: 6, llmFallback: 3 }));
+    const rows = buildFunnel(steps({ pushesDelivered: 4, pushesFailed: 6, rejectedRuns: 3 }));
     expect(weakest(rows)).toEqual(["pushesFailed"]);
   });
 

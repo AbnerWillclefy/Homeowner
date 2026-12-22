@@ -1,5 +1,5 @@
 import { createChore, updateChore } from "../../chores/api/api";
-import { acceptTask, recordCompletion, refuseTask, takeTask } from "../../dayplan/api/api";
+import { recordCompletion, refuseTask, takeTask } from "../../dayplan/api/api";
 import type { VoiceAction } from "../api/api";
 import type { SendResult } from "./apply";
 import { openSlots } from "./candidates";
@@ -8,7 +8,7 @@ import { openSlots } from "./candidates";
 const toResult = (r: { kind: string; code?: string }): SendResult =>
   r.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: r.code ? `${r.kind}:${r.code}` : r.kind };
 
-const TASK_CALLS = { accept: acceptTask, take: takeTask, refuse: refuseTask };
+const TASK_CALLS = { take: takeTask, refuse: refuseTask };
 
 /**
  * Sends one action through the existing typed API function for its kind. A server-supplied `path` is never used:

@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Acting, TaskAction } from "../logic/actions";
 import {
-  acceptAll as acceptAllCall,
-  acceptTask,
   completeTask,
   getDayPlan,
   refuseTask,
@@ -27,7 +25,7 @@ import { useUndoable, useUndoFlush, useUndoOverlay } from "../../../shared/undo/
 /** The overlay scope of the Day Plan: its held and sending writes (ADR 0029). */
 const SCOPE = "dayplan";
 
-/** The two Task actions that are held for Desfazer; accept and take are sent at once, with nothing to undo. */
+/** The two Task actions that are held for Desfazer; take is sent at once, with nothing to undo. */
 type HeldAction = Extract<TaskAction, "refuse" | "done">;
 const isHeld = (action: TaskAction): action is HeldAction => action === "refuse" || action === "done";
 
@@ -46,21 +44,10 @@ export interface ActionNotice {
 
 /** Calls the API for an action on a Task. */
 const CALLS: Record<TaskAction, (id: string) => Promise<ActionResult>> = {
-  accept: acceptTask,
   refuse: refuseTask,
   take: takeTask,
   done: completeTask,
 };
-
-/** The API call for the action in flight: the one source of what runs, so it cannot drift from what is shown. */
-function callFor(running: NonNullable<Acting>): Promise<ActionResult> {
-  switch (running.action) {
-    case "acceptAll":
-      return acceptAllCall();
-    default:
-      return CALLS[running.action](running.taskId);
-  }
-}
 
 /**
  * What an action's answer does to the screen: the plan to show (absent when the one on screen is still valid)
@@ -84,14 +71,12 @@ export function outcome(
  * runs behind it (`refreshing`); only a first load or a Retry shows the loading state, and a failed refetch keeps
  * the plan on screen with no alert.
  *
- * `run` and `acceptAll` perform an action (accept, refuse, take, complete; accept everything) and show the
- * plan the server answers with, which is written straight into the cache, so an action sends no new read of the
+ * `run` performs an action (refuse, take, complete) and shows the plan the server answers with, which is written straight into the cache, so an action sends no new read of the
  * plan. Refuse and Done are the exception (ADR 0029): they show as done at once through an overlay on the cached
  * plan and are sent when their Desfazer toast closes; the cache keeps the server's plan, so a refetch cannot undo
  * them and Desfazer is dropping the overlay. One action runs at a time for
  * the whole section (a held write is not running, so it disables nothing); `acting` says which (the Task and the
- * action, or Accept all), so every button is disabled
- * and only the pressed one shows its spinner. After a 409 the screen was stale, so the plan is read once more,
+ * action), so every button is disabled and only the pressed one shows its spinner. After a 409 the screen was stale, so the plan is read once more,
  * in place, and a message says what happened. `changed` counts the actions that changed the plan, for moving
  * focus.
  */
@@ -131,9 +116,9 @@ export function useDayPlan() {
     setActing(running);
     setNotice(null);
     try {
-      // The server must see a held Recusar or Concluir first: Aceitar todas would commit it, and Pegar would find it not in the pool.
+      // The server must see a held Recusar or Concluir first: Pegar would find the Task not in the pool.
       await flushHeld();
-      const result = await callFor(running);
+      const result = await CALLS[running.action](running.taskId);
       // The screen was stale: take the server's current plan, in place so the lists and focus stay.
       const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
       if (!mounted.current) return;
@@ -184,7 +169,6 @@ export function useDayPlan() {
       isHeld(action) ? hold(action, task) : void act({ taskId: task.id, action }),
     [act, hold],
   );
-  const acceptAll = useCallback(() => void act({ taskId: null, action: "acceptAll" }), [act]);
 
-  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acceptAll, acting, notice, changed };
+  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acting, notice, changed };
 }

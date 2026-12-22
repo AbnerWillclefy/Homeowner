@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Emblema de nível</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<svg class="te" width="{{size}}" height="{{size}}" viewBox="0 0 100 100" role="{{role}}" aria-label="{{label}}" aria-hidden="{{hidden}}" focusable="false">
+<polygon points="{{outer}}" style="fill: var(--tier-{{tier}}); stroke: var(--tier-{{tier}}); stroke-width: 8; stroke-linejoin: round"></polygon>
+<sc-if value="{{flat}}" hint-placeholder-val="{{ true }}">
+<polygon points="{{inner}}" fill="none" style="stroke: var(--surface); stroke-opacity: .4; stroke-width: 3; stroke-linejoin: round"></polygon>
+</sc-if>
+<sc-if value="{{shaded}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{facets}}" as="f" hint-placeholder-count="6"><polygon points="{{f.pts}}" fill="{{f.ink}}" fill-opacity="{{f.alpha}}"></polygon></sc-for>
+<ellipse cx="38" cy="34" rx="9" ry="5" transform="rotate(-35 38 34)" fill="#fff" fill-opacity="{{shine}}"></ellipse>
+</sc-if>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"gold"},"size":{"editor":"enum","options":["16","24","40","56","144"],"default":"40"},"shaded":{"editor":"boolean","default":false},"decor":{"editor":"boolean","default":false},"$preview":{"width":144,"height":144}}'>
+// A regular polygon: the corner count is the tier (3 to 7), so the order reads without colour. No numerals inside, ever.
+// `shaded` is the rank-up moment's cut stone: one facet per corner, each lit from the top left; `amp` is how strongly, so Bronze is a dull stone and Diamante the brightest.
+const TIERS = { bronze: { n: 3, name: 'Bronze', amp: 0.14, shine: 0.1 }, silver: { n: 4, name: 'Prata', amp: 0.22, shine: 0.2 }, gold: { n: 5, name: 'Ouro', amp: 0.28, shine: 0.3 }, platinum: { n: 6, name: 'Platina', amp: 0.34, shine: 0.4 }, diamond: { n: 7, name: 'Diamante', amp: 0.42, shine: 0.55 } };
+const on = (v) => v === true || v === 'true';
+class Component extends DCLogic {
+renderVals() {
+const t = TIERS[this.props.tier ?? 'gold'];
+const r = (k) => k * 44 * (t.n === 3 ? 1.05 : 1) * 0.92;
+const start = t.n === 4 ? -135 : -90;
+const corner = (i, k) => { const a = ((start + (360 / t.n) * i) * Math.PI) / 180; return [50 + r(k) * Math.cos(a), 50 + r(k) * Math.sin(a)]; };
+const pts = (k) => Array.from({ length: t.n }, (_, i) => corner(i, k).map((v) => v.toFixed(1)).join(',')).join(' ');
+const shaded = on(this.props.shaded);
+const facets = Array.from({ length: t.n }, (_, i) => {
+const mid = ((start + (360 / t.n) * (i + 0.5)) * Math.PI) / 180;
+const lit = Math.cos(mid - (-135 * Math.PI) / 180); // 1 facing the light at the top left, -1 facing away
+return { pts: ['50,50', corner(i, 1).map((v) => v.toFixed(1)).join(','), corner(i + 1, 1).map((v) => v.toFixed(1)).join(',')].join(' '), ink: lit >= 0 ? '#ffffff' : '#000000', alpha: (Math.abs(lit) * t.amp).toFixed(2) };
+});
+const decor = on(this.props.decor);
+return { tier: this.props.tier ?? 'gold', size: this.props.size ?? '40', outer: pts(1), inner: pts(0.58), flat: !shaded, shaded, facets, shine: t.shine, role: decor ? null : 'img', label: decor ? null : 'Nível ' + t.name, hidden: decor ? 'true' : null };
+}
+}
+</script>
+</body>
+</html>

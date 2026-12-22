@@ -2,7 +2,7 @@ import { useState } from "react";
 import { todayLoaded, type TodayReads } from "../logic/todayLoaded";
 
 /**
- * Whether Today has swapped in from its skeleton: true from the first render in which every read has answered
+ * Whether Today has swapped in from its skeleton: true from the first render in which the read has answered
  * (data or failure, see `todayLoaded`), and it stays true. A Retry after a failure makes that one section load
  * again, and the section shows its own skeleton in place rather than bringing the whole page back.
  */

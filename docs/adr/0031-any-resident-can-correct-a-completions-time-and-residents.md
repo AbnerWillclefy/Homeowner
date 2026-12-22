@@ -1,5 +1,7 @@
 # Any Resident of the Home can correct a Completion's time and Residents
 
+> Amended by [ADR 0038](0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md): ranks replace the Streak, so a corrected Completion can move another Resident's Points for 30 days.
+
 Amends [ADR 0018](0018-a-resident-can-re-date-a-completion-up-to-30-days-back.md). [ADR 0025](0025-responsibility-binds-allocation-not-residents.md)'s "Take, Complete or Swap" goes stale with Swap's removal.
 
 ## Context

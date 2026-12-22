@@ -12,30 +12,30 @@ Chore apps track what needs doing. That is rarely the hard part. The hard part i
 
 Homeowner takes that negotiation off the table:
 
-- **Advise, never command.** The app proposes a plan. Only a Task a Resident explicitly commits to counts as a promise.
-- **Rest is never punished.** A Drained day gets no Tasks and simply pauses your Streak. Only a broken commitment breaks it.
+- **Advise, never command.** The app proposes a plan. What the plan proposes can be refused at no cost.
+- **Rest is never punished.** A rest day gets no Tasks and simply pauses your Streak, and refusing or ignoring a Task never breaks it.
 - **Never past the limit.** No plan puts a Resident over their Energy or gives them work they told the app they cannot do (bending, heavy lifting, heights, strong chemicals).
 - **Explain every decision** in plain language, so the plan feels fair instead of bossy.
 - **Fair over time.** Preferences are honoured where possible, essential work still comes first, and the load evens out across the week.
 
-The daily plan is drafted by an LLM (Claude Haiku), but a deterministic referee written in Go checks every proposal against the rules and falls back to a rule-based planner whenever the model is slow, wrong or switched off ([ADR 0004](docs/adr/0004-ai-allocates-behind-a-deterministic-referee.md)). A second call writes the plain-language explanation of each Day Plan. The model only sees opaque ids and numbers, never names or health-related details, and every call is recorded with its cost for the admin dashboard.
+The daily plan is made by a deterministic baseline planner written in Go, and a referee checks every plan against the rules ([ADR 0004](docs/adr/0004-ai-allocates-behind-a-deterministic-referee.md), [ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)). An LLM (Claude Haiku), when switched on, writes the plain-language explanation of each Day Plan. The model only sees opaque ids and numbers, never names or health-related details, and every call is recorded with its cost for the admin dashboard.
 
-The domain language (Home, Resident, Chore, Task, Energy, Check-in, Day Plan, Streak and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
+The domain language (Home, Resident, Chore, Task, Energy, Day Plan, Streak and friends) is defined in [GLOSSARY.md](GLOSSARY.md), and the product's principles in [PRODUCT.md](PRODUCT.md).
 
 ## Screenshots
 
 Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR first.
 
-| Today | Check-in | Chores | Home | Me |
-|---|---|---|---|---|
-| <img src="docs/screenshots/today-pt-BR.png" width="160" alt="Today: the Resident's Energy and their Tasks for the day"> | <img src="docs/screenshots/checkin-pt-BR.png" width="160" alt="Check-in: choose today's Energy and any one-day Restrictions"> | <img src="docs/screenshots/chores-pt-BR.png" width="160" alt="Chores: the Home's Chores grouped by Category"> | <img src="docs/screenshots/home-pt-BR.png" width="160" alt="Home: Residents, invite and Home settings"> | <img src="docs/screenshots/me-pt-BR.png" width="160" alt="Me: Baseline, Preferences and Restrictions"> |
+| Today | Chores | Home | Me |
+|---|---|---|---|
+| <img src="docs/screenshots/today-pt-BR.png" width="160" alt="Today: the plan for the day and the Resident's Tasks"> | <img src="docs/screenshots/chores-pt-BR.png" width="160" alt="Chores: the Home's Chores grouped by Category"> | <img src="docs/screenshots/home-pt-BR.png" width="160" alt="Home: Residents, invite and Home settings"> | <img src="docs/screenshots/me-pt-BR.png" width="160" alt="Me: Baseline, Preferences and Restrictions"> |
 
 <details>
 <summary>The same screens in English</summary>
 
-| Today | Check-in | Chores | Home | Me |
-|---|---|---|---|---|
-| <img src="docs/screenshots/today-en.png" width="160" alt="Today"> | <img src="docs/screenshots/checkin-en.png" width="160" alt="Check-in"> | <img src="docs/screenshots/chores-en.png" width="160" alt="Chores"> | <img src="docs/screenshots/home-en.png" width="160" alt="Home"> | <img src="docs/screenshots/me-en.png" width="160" alt="Me"> |
+| Today | Chores | Home | Me |
+|---|---|---|---|
+| <img src="docs/screenshots/today-en.png" width="160" alt="Today"> | <img src="docs/screenshots/chores-en.png" width="160" alt="Chores"> | <img src="docs/screenshots/home-en.png" width="160" alt="Home"> | <img src="docs/screenshots/me-en.png" width="160" alt="Me"> |
 
 </details>
 
@@ -43,10 +43,9 @@ Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR firs
 
 ## A day in Homeowner
 
-1. **Check in.** Open the app and pick Drained, Low, Normal or Energized, plus anything you cannot do today. Your weekly Baseline is adjusted for the day.
-2. **Get your Day Plan.** At the Home's Allocation time the plan is made for everyone, and a push notification nudges you. You can also ask to be planned right away.
-3. **Commit.** Accept or refuse your Tasks, or take one nobody could fit. Accepted Tasks are your promise for the day.
-4. **Mark it done.** Finishing what you committed to keeps your Streak going. Whatever nobody could take rolls over, most urgent first.
+1. **Get your Day Plan.** At the Home's Allocation time the plan is made for everyone, sized to what each Resident usually gets done, and a push notification nudges you. You can also ask to be planned right away.
+2. **Refuse or take.** Refuse a Task you cannot do, or take one nobody could fit. Nothing needs accepting: what is proposed is yours until you refuse it.
+3. **Mark it done.** Finishing a Task keeps your Streak going. Whatever nobody could take rolls over, most urgent first; a Task that waits too long comes alone on a rescue day, and you still decide.
 
 ## How it is built
 
@@ -54,7 +53,7 @@ Most Residents use the app in Brazilian Portuguese, so it is designed pt-BR firs
 |---|---|
 | `web/` | React 19 PWA (Vite, TypeScript, Tailwind v4, Radix, TanStack Query), light and dark themes, offline-capable |
 | `admin/` | The maintainer's desktop dashboard (React): usage, LLM cost and reliability, and the daily planning funnel, one per environment |
-| `backend/` | Go API and the scheduled Allocation job, Postgres with goose migrations, the Anthropic Go SDK for the LLM allocator |
+| `backend/` | Go API and the scheduled Allocation job, Postgres with goose migrations, the Anthropic Go SDK for the LLM explainer |
 | `infra/` | Terraform for AWS: Lambda behind API Gateway, EventBridge, S3 and CloudFront, Cognito, SSM for secrets, plus a Neon Postgres branch per environment |
 
 Staging deploys on every merge to `main`; production deploys when `main` is promoted to the `production` branch. The whole thing is designed to run for under $20 a month ([ADR 0002](docs/adr/0002-mirror-the-work-stack.md)).

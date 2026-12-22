@@ -3,7 +3,7 @@ import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
 import type { Resident } from "../../residents/api/api";
-import { assignmentReasonLabel, poolReasonLabel, waitingForText } from "./reasons";
+import { assignmentReasonLabel, poolReasonLabel, taskReasonText, waitingForText } from "./reasons";
 
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
 const ANA = { id: "r1", you: false, name: "Ana" } as Resident;
@@ -32,6 +32,7 @@ describe("poolReasonLabel", () => {
       "added_after_plan",
       "refused",
       "waiting_for_responsible",
+      "awaiting_rescue",
     ]) {
       expect(poolReasonLabel(id)).toEqual({ key: `dayplan.pool.reason.${id}` });
     }
@@ -46,7 +47,7 @@ describe("poolReasonLabel", () => {
 
 describe("assignmentReasonLabel", () => {
   it("points at a catalog key for each reason id the API sends", () => {
-    for (const id of ["deadline_today", "importance", "lateness", "fits_energy", "taken", "liked", "spared_dislike", "turn_taking", "swapped"]) {
+    for (const id of ["deadline_today", "importance", "lateness", "fits_energy", "taken", "liked", "spared_dislike", "turn_taking", "rescue_day", "swapped"]) {
       expect(assignmentReasonLabel(id)).toEqual({ key: `dayplan.assigned.reason.${id}` });
     }
   });
@@ -54,5 +55,18 @@ describe("assignmentReasonLabel", () => {
   it("falls back like the pool does", () => {
     expect(assignmentReasonLabel(undefined)).toBeNull();
     expect(assignmentReasonLabel("other")).toEqual({ text: "other" });
+  });
+});
+
+describe("the rescue reasons", () => {
+  const text = (locale: "pt-BR" | "en-US", role: "mine" | "pool", reason: string) =>
+    taskReasonText((key, params) => translate(locale, key, params), { reason }, role, undefined);
+
+  it.each([
+    ["mine", "rescue_day", "Hoje ela vem sozinha. Você decide.", "Today it comes alone. You decide."],
+    ["pool", "awaiting_rescue", "Aguarda dia melhor", "Waits for a better day"],
+  ] as const)("says %s %s in words in both languages, never the raw id", (role, reason, pt, en) => {
+    expect(text("pt-BR", role, reason)).toBe(pt);
+    expect(text("en-US", role, reason)).toBe(en);
   });
 });

@@ -15,6 +15,7 @@ const POOL_REASON_KEYS = {
   added_after_plan: "dayplan.pool.reason.added_after_plan",
   refused: "dayplan.pool.reason.refused",
   waiting_for_responsible: "dayplan.pool.reason.waiting_for_responsible",
+  awaiting_rescue: "dayplan.pool.reason.awaiting_rescue",
 } as const satisfies Record<string, MessageKey>;
 
 const ASSIGNMENT_REASON_KEYS = {
@@ -26,6 +27,7 @@ const ASSIGNMENT_REASON_KEYS = {
   liked: "dayplan.assigned.reason.liked",
   spared_dislike: "dayplan.assigned.reason.spared_dislike",
   turn_taking: "dayplan.assigned.reason.turn_taking",
+  rescue_day: "dayplan.assigned.reason.rescue_day",
   // Gone as a feature, but an old assignment row may still say it: without the key the card would print the raw id.
   swapped: "dayplan.assigned.reason.swapped",
 } as const satisfies Record<string, MessageKey>;
@@ -43,6 +45,12 @@ export const poolReasonLabel = (id: string | undefined): Label | null => reasonL
 /** @internal used only by tests or e2e/ */
 export const assignmentReasonLabel = (id: string | undefined): Label | null =>
   reasonLabel(ASSIGNMENT_REASON_KEYS, id);
+
+/** The reason id the Allocation gives the one Task of a rescue day. */
+export const RESCUE_DAY = "rescue_day";
+
+/** The pool reason id of a long-overdue Task that waits for its rescue day, which the API does not give. */
+export const AWAITING_RESCUE = "awaiting_rescue";
 
 /** The pool reason id for a Task its responsible Resident has not yet been given. Its words carry a name. */
 const WAITING_FOR_RESPONSIBLE = "waiting_for_responsible";

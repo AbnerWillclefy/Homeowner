@@ -86,15 +86,11 @@ func TestATaskWaitsWhenTheResponsibleResidentCannotDoIt(t *testing.T) {
 		"no Baseline that day": func(t *testing.T, _ *apitest.App, a *apitest.Client) {
 			apitest.SetBaseline(t, a, map[string]any{"monday": 0, "tuesday": 5})
 		},
-		"drained": func(t *testing.T, _ *apitest.App, a *apitest.Client) { apitest.CheckIn(t, a, "drained") },
-		"a one-day restriction": func(t *testing.T, _ *apitest.App, a *apitest.Client) {
-			apitest.CheckIn(t, a, "normal", "heavy_lifting")
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			app, a, b, _ := responsibleHome(t, 5, 5, 5)
-			ownedChore(t, a, apitest.Chore("Owned", 7, 2, "normal", []string{"heavy_lifting"}), a)
+			ownedChore(t, a, apitest.Chore("Owned", 7, 2, "normal", []string{}), a)
 			setup(t, app, a)
 			allocate(app, t)
 			if tk := poolEntry(t, b, "Owned"); tk["reason"] != "waiting_for_responsible" {

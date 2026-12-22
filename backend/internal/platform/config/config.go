@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// The LLM allocator's defaults, exported so cmd/evals tests what production runs.
+// The LLM defaults, exported so tests use what production runs.
 const (
 	DefaultLLMModel   = "claude-haiku-5-5"
 	DefaultLLMTimeout = 15 * time.Second
@@ -42,9 +42,10 @@ type Config struct {
 	// public identifiers, not secrets.
 	CognitoIssuer   string
 	CognitoClientID string
-	// LLMAllocatorEnabled lets the daily Allocation ask the LLM allocator first
-	// (ADR 0004). Off by default; on, it needs AnthropicAPIKey.
-	LLMAllocatorEnabled bool
+	// LLMExplainerEnabled (LLM_EXPLAINER_ENABLED) lets the daily Allocation have
+	// the LLM write the explanations of the Day Plans it made; the baseline
+	// plans either way. Off by default; on, it needs AnthropicAPIKey.
+	LLMExplainerEnabled bool
 	// VoiceEnabled (VOICE_ENABLED) turns on POST /home/voice/interpret; it
 	// needs AnthropicAPIKey.
 	VoiceEnabled    bool
@@ -209,19 +210,19 @@ func Load(getenv func(string) string) (Config, error) {
 	return c, nil
 }
 
-// loadLLM reads the LLM allocator settings into c. Errors name the variable,
+// loadLLM reads the LLM settings into c. Errors name the variable,
 // never the key.
 func loadLLM(getenv func(string) string, c *Config) error {
-	if v := getenv("LLM_ALLOCATOR_ENABLED"); v != "" {
+	if v := getenv("LLM_EXPLAINER_ENABLED"); v != "" {
 		b, err := strconv.ParseBool(v)
 		if err != nil {
-			return fmt.Errorf("LLM_ALLOCATOR_ENABLED: %w", err)
+			return fmt.Errorf("LLM_EXPLAINER_ENABLED: %w", err)
 		}
-		c.LLMAllocatorEnabled = b
+		c.LLMExplainerEnabled = b
 	}
 	c.AnthropicAPIKey = getenv("ANTHROPIC_API_KEY")
-	if c.LLMAllocatorEnabled && c.AnthropicAPIKey == "" {
-		return errors.New("ANTHROPIC_API_KEY is required when LLM_ALLOCATOR_ENABLED is true")
+	if c.LLMExplainerEnabled && c.AnthropicAPIKey == "" {
+		return errors.New("ANTHROPIC_API_KEY is required when LLM_EXPLAINER_ENABLED is true")
 	}
 	if v := getenv("VOICE_ENABLED"); v != "" {
 		b, err := strconv.ParseBool(v)

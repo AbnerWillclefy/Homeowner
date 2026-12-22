@@ -15,14 +15,12 @@ import (
 )
 
 // exHome is A and B, each with Energy 4 on Monday and five Effort-2 Chores, at
-// 07:00 with the clock set to the Allocation time. Both fakes are plugged in:
-// the allocator fake always fails, so the baseline plans (and still takes its
-// slot of the cap), and the explainer fake is the one the tests script.
+// 07:00 with the clock set to the Allocation time. The explainer fake is the
+// one the tests script.
 type exHome struct {
 	app    *apitest.App
 	a, b   *apitest.Client
 	ra, rb string // Resident ids
-	alloc  *llmalloc.FakeClient
 	expl   *llmalloc.FakeClient
 }
 
@@ -38,10 +36,9 @@ func newExHome(t *testing.T, opts ...apitest.Option) exHome {
 		apitest.CreateChore(t, a, apitest.Chore(n, 7, 2, "normal", []string{}))
 	}
 	app.Clock.Set(apitest.MondayAt(7))
-	h := exHome{app: app, a: a, b: b, alloc: llmalloc.NewFakeClient(), expl: llmalloc.NewFakeClient()}
-	h.alloc.Fail(errors.New("503 overloaded"))
+	h := exHome{app: app, a: a, b: b, expl: llmalloc.NewFakeClient()}
 	h.ra, h.rb = residentID(t, app, "a@example.com"), residentID(t, app, "b@example.com")
-	app.UseLLM(llmalloc.New(h.alloc), 3, time.Second)
+	app.UseLLM(3, time.Second)
 	app.UseExplainer(llmalloc.NewExplainer(h.expl), 0)
 	return h
 }
@@ -99,14 +96,10 @@ func explanationOf(t *testing.T, c *apitest.Client) (source, en, pt string, ok b
 
 // factsOf rebuilds the caller's Facts from their Day Plan view, to compute
 // the template the same facts must give.
-// checkin is the level the caller checked in with, if they did.
-func factsOf(t *testing.T, c *apitest.Client, checkin ...string) explain.Facts {
+func factsOf(t *testing.T, c *apitest.Client) explain.Facts {
 	t.Helper()
 	body := apitest.DayPlan(t, c).Body
 	f := explain.Facts{Energy: int(body["energy"].(float64)), Tasks: []explain.Task{}, Pool: []string{}}
-	if len(checkin) > 0 {
-		f.Checkin = checkin[0]
-	}
 	for _, tk := range apitest.TaskList(t, body["mine"]) {
 		f.Tasks = append(f.Tasks, explain.Task{Reason: tk["reason"].(string), Effort: int(tk["currentEffort"].(float64)), People: int(tk["people"].(float64))})
 	}
@@ -121,10 +114,10 @@ func llmCalls(t *testing.T, app *apitest.App) int {
 	return apitest.Count(t, app, `SELECT coalesce(sum(calls), 0) FROM llm_calls`)
 }
 
-func wantTemplate(t *testing.T, c *apitest.Client, who string, checkin ...string) {
+func wantTemplate(t *testing.T, c *apitest.Client, who string) {
 	t.Helper()
 	source, got, ok := summaryOf(t, c)
-	want := explain.Template(factsOf(t, c, checkin...))
+	want := explain.Template(factsOf(t, c))
 	if !ok || source != "template" || got != want {
 		t.Fatalf("%s: explanation = %q %+v, want the template %+v", who, source, got, want)
 	}
@@ -156,6 +149,9 @@ func TestADrainedResidentAndAHomeWithNothingAssignableStillGetOne(t *testing.T) 
 		if !ok || source != "template" || !strings.Contains(en, "Rest is the plan") || !strings.Contains(pt, "descansar") {
 			t.Errorf("%s: explanation = %q %q %q %v", who, source, en, pt, ok)
 		}
+		if _, s, _ := summaryOf(t, c); !strings.Contains(s.Detail.EnUS, "Energy 0") || !strings.Contains(s.Detail.PtBR, "energia 0") {
+			t.Errorf("%s: detail = %+v, want a rest day told as Energy 0", who, s.Detail)
+		}
 	}
 
 	app := apitest.Start(t)
@@ -168,25 +164,16 @@ func TestADrainedResidentAndAHomeWithNothingAssignableStillGetOne(t *testing.T) 
 	}
 }
 
-func TestADrainedCheckInGivesTheRestSummary(t *testing.T) {
+// A Check-in is not an input of the explanation any more: the same plan reads
+// the same before and after it.
+func TestACheckInDoesNotChangeTheExplanation(t *testing.T) {
 	t.Parallel()
 	_, a, _ := apitest.TwoResidents(t)
+	_, before, _ := summaryOf(t, a)
 	apitest.CheckIn(t, a, "drained")
-	wantTemplate(t, a, "a", "drained")
-	_, en, pt, _ := explanationOf(t, a)
-	if !strings.HasPrefix(en, "Rest is the plan today.") || !strings.HasPrefix(pt, "Hoje o plano é descansar.") {
-		t.Fatalf("got %q / %q", en, pt)
-	}
-}
-
-func TestALowCheckInGivesTheLighterDayHeadline(t *testing.T) {
-	t.Parallel()
-	_, a, _ := apitest.TwoResidents(t)
-	apitest.CheckIn(t, a, "low")
-	wantTemplate(t, a, "a", "low")
-	_, en, pt, _ := explanationOf(t, a)
-	if !strings.HasPrefix(en, "A lighter day, with Low Energy.") || !strings.HasPrefix(pt, "Dia mais leve, com energia baixa.") {
-		t.Fatalf("got %q / %q", en, pt)
+	wantTemplate(t, a, "a")
+	if _, after, _ := summaryOf(t, a); after != before {
+		t.Fatalf("after a Drained Check-in %+v, want %+v", after, before)
 	}
 }
 
@@ -251,8 +238,8 @@ func TestTheLLMTextIsUsedAndEachResidentSeesOnlyTheirOwn(t *testing.T) {
 	if !strings.Contains(user, h.ra) || !strings.Contains(user, h.rb) {
 		t.Errorf("the request lacks the Resident ids: %s", user)
 	}
-	if got := llmCalls(t, h.app); got != 2 {
-		t.Errorf("llm_calls = %d, want 2 (allocator and explanation)", got)
+	if got := llmCalls(t, h.app); got != 1 {
+		t.Errorf("llm_calls = %d, want 1 (the explanation)", got)
 	}
 }
 
@@ -266,7 +253,7 @@ func TestAnLLMFailureGivesTheTemplate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			h := newExHome(t)
-			h.app.UseLLM(llmalloc.New(h.alloc), 3, 50*time.Millisecond)
+			h.app.UseLLM(3, 50*time.Millisecond)
 			set(h.expl)
 
 			if sum := h.app.RunAllocation(t); sum.Planned != 1 {
@@ -277,7 +264,7 @@ func TestAnLLMFailureGivesTheTemplate(t *testing.T) {
 			if r := theRun(t, h.app); r.outcome != "planned" || len(r.assignments) != 4 {
 				t.Errorf("the plan was affected: %+v", r)
 			}
-			if h.expl.Calls() != 1 || llmCalls(t, h.app) != 2 {
+			if h.expl.Calls() != 1 || llmCalls(t, h.app) != 1 {
 				t.Errorf("explainer calls = %d, llm_calls = %d: a failed call must still count", h.expl.Calls(), llmCalls(t, h.app))
 			}
 		})
@@ -298,8 +285,8 @@ func TestAnInvalidWholeAnswerGivesTheTemplateForEveryone(t *testing.T) {
 			h.app.RunAllocation(t)
 			wantTemplate(t, h.a, "a")
 			wantTemplate(t, h.b, "b")
-			if llmCalls(t, h.app) != 2 {
-				t.Errorf("llm_calls = %d, want 2", llmCalls(t, h.app))
+			if llmCalls(t, h.app) != 1 {
+				t.Errorf("llm_calls = %d, want 1", llmCalls(t, h.app))
 			}
 		})
 	}
@@ -410,19 +397,19 @@ func TestALegacyRowWithoutAHeadlineGivesTheTemplate(t *testing.T) {
 	wantTemplate(t, h.b, "b")
 }
 
-// A Drained Resident gets the rest summary whatever the source: they are not
-// even asked about before the run...
-func TestADrainedResidentIsNotAskedAboutAndGetsTheRestSummary(t *testing.T) {
+// A Resident with Energy 0 gets the rest summary whatever the source: they are
+// not even asked about before the run.
+func TestAResidentWithEnergyZeroIsNotAskedAboutAndGetsTheRestSummary(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
-	apitest.CheckIn(t, h.a, "drained")
+	apitest.SetBaseline(t, h.a, map[string]any{"monday": 0})
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 	h.app.RunAllocation(t)
 
 	if user := h.expl.LastRequest().User; strings.Contains(user, h.ra) || !strings.Contains(user, h.rb) {
 		t.Errorf("the request must hold only b: %s", user)
 	}
-	wantTemplate(t, h.a, "a", "drained")
+	wantTemplate(t, h.a, "a")
 	if _, en, _, _ := explanationOf(t, h.a); !strings.HasPrefix(en, "Rest is the plan") {
 		t.Errorf("headline = %q", en)
 	}
@@ -431,32 +418,18 @@ func TestADrainedResidentIsNotAskedAboutAndGetsTheRestSummary(t *testing.T) {
 	}
 }
 
-// ... and a Drained Check-in after the text was written hides it.
-func TestADrainedCheckInAfterTheLLMTextShowsTheRestSummary(t *testing.T) {
+// A Check-in after the text was written keeps it: no Check-in level is part of
+// the fingerprint.
+func TestACheckInKeepsTheLLMText(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 	h.app.RunAllocation(t)
-	if source, _, _ := summaryOf(t, h.a); source != "llm" {
-		t.Fatalf("before the check-in a has %q", source)
-	}
-	apitest.CheckIn(t, h.a, "drained")
-	wantTemplate(t, h.a, "a", "drained")
-	if n := apitest.Count(t, h.app, `SELECT count(*) FROM day_plan_explanations WHERE resident_id = '`+h.ra+`'`); n != 1 {
-		t.Errorf("the stored row was expected to stay, found %d", n)
-	}
-}
-
-// A Normal Check-in keeps the Energy and the wording, so the stored text
-// stays. Energized raises the Energy, which can change the wording.
-func TestANormalCheckInKeepsTheLLMText(t *testing.T) {
-	t.Parallel()
-	h := newExHome(t)
-	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
-	h.app.RunAllocation(t)
-	apitest.CheckIn(t, h.a, "normal")
-	if source, _, _ := summaryOf(t, h.a); source != "llm" {
-		t.Errorf("after a normal check-in a has %q, want llm", source)
+	for _, level := range []string{"drained", "low", "energized"} {
+		apitest.CheckIn(t, h.a, level)
+		if source, _, _ := summaryOf(t, h.a); source != "llm" {
+			t.Errorf("after a %s check-in a has %q, want llm", level, source)
+		}
 	}
 }
 
@@ -485,27 +458,7 @@ func TestABadEntryGivesTheTemplateForThatResidentOnly(t *testing.T) {
 }
 
 // AC 3: explanation calls respect the per-Home cap.
-func TestTheCapLeavesTheLastSlotToTheAllocator(t *testing.T) {
-	t.Parallel()
-	h := newExHome(t)
-	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
-	if _, err := h.app.DB.Exec(context.Background(), `INSERT INTO llm_calls (home_id, call_date, calls) VALUES ($1, '2026-03-02', 2)`,
-		homeIDOf(t, h.a)); err != nil {
-		t.Fatal(err)
-	}
-
-	h.app.RunAllocation(t)
-	if h.alloc.Calls() != 1 || h.expl.Calls() != 0 {
-		t.Fatalf("allocator calls = %d, explainer calls = %d, want 1 and 0", h.alloc.Calls(), h.expl.Calls())
-	}
-	wantTemplate(t, h.a, "a")
-	wantTemplate(t, h.b, "b")
-	if got := llmCalls(t, h.app); got != 3 {
-		t.Errorf("llm_calls = %d, want the cap of 3", got)
-	}
-}
-
-func TestAtTheCapNeitherAskedAndBothFallBack(t *testing.T) {
+func TestAtTheCapTheExplainerIsNotAskedAndTheTemplateStays(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
@@ -515,27 +468,27 @@ func TestAtTheCapNeitherAskedAndBothFallBack(t *testing.T) {
 	}
 
 	h.app.RunAllocation(t)
-	if h.alloc.Calls() != 0 || h.expl.Calls() != 0 {
-		t.Fatalf("allocator calls = %d, explainer calls = %d, want none", h.alloc.Calls(), h.expl.Calls())
+	if h.expl.Calls() != 0 {
+		t.Fatalf("explainer calls = %d, want none", h.expl.Calls())
 	}
 	wantTemplate(t, h.a, "a")
-	if r := theRun(t, h.app); r.fallback == nil || *r.fallback != "llm_daily_cap_reached" {
-		t.Errorf("run = %+v", r)
+	if r := theRun(t, h.app); r.fallback != nil || r.allocator != "baseline" || r.outcome != "planned" {
+		t.Errorf("run = %+v, want the baseline plan untouched by the cap", r)
 	}
 }
 
-func TestTheHappyPathUsesTwoSlotsAndASecondTickMakesNoCalls(t *testing.T) {
+func TestTheHappyPathUsesOneSlotAndASecondTickMakesNoCalls(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)
 	h.expl.Answer(say(item(h.ra, "Alpha text."), item(h.rb, "Bravo text.")))
 
 	h.app.RunAllocation(t)
-	if got := llmCalls(t, h.app); got != 2 {
-		t.Fatalf("llm_calls = %d, want 2 of the cap of 3", got)
+	if got := llmCalls(t, h.app); got != 1 {
+		t.Fatalf("llm_calls = %d, want 1 of the cap of 3", got)
 	}
 	h.app.RunAllocation(t)
-	if h.alloc.Calls() != 1 || h.expl.Calls() != 1 || llmCalls(t, h.app) != 2 {
-		t.Fatalf("a second tick made calls: allocator %d, explainer %d, llm_calls %d", h.alloc.Calls(), h.expl.Calls(), llmCalls(t, h.app))
+	if h.expl.Calls() != 1 || llmCalls(t, h.app) != 1 {
+		t.Fatalf("a second tick made calls: explainer %d, llm_calls %d", h.expl.Calls(), llmCalls(t, h.app))
 	}
 }
 
@@ -544,7 +497,6 @@ func TestTheHappyPathUsesTwoSlotsAndASecondTickMakesNoCalls(t *testing.T) {
 func TestTextGoesStaleWhenTheCallersPlanChanges(t *testing.T) {
 	t.Parallel()
 	changes := map[string]func(t *testing.T, h exHome){
-		"check-in": func(t *testing.T, h exHome) { apitest.CheckIn(t, h.a, "energized") },
 		"refuse": func(t *testing.T, h exHome) {
 			apitest.MustAct(t, h.a, "refuse", apitest.MineOf(t, h.a)[0]["id"].(string))
 		},
@@ -610,8 +562,8 @@ func TestASpentExplainBudgetSkipsTheCallAndStillNudges(t *testing.T) {
 	if h.expl.Calls() != 0 {
 		t.Errorf("explainer calls = %d, want the call skipped", h.expl.Calls())
 	}
-	if got := llmCalls(t, h.app); got != 1 {
-		t.Errorf("llm_calls = %d, want only the allocator's slot", got)
+	if got := llmCalls(t, h.app); got != 0 {
+		t.Errorf("llm_calls = %d, want 0: a spent budget reserves no slot", got)
 	}
 	wantTemplate(t, h.a, "a")
 	wantTemplate(t, h.b, "b")
@@ -626,8 +578,8 @@ func TestNothingToExplainSpendsNoCall(t *testing.T) {
 	app := apitest.Start(t)
 	c := apitest.HomeWithResident(t, app, "a@example.com") // no Chores: no Task for anyone
 	apitest.SetBaseline(t, c, map[string]any{"monday": 4})
-	alloc, expl := llmalloc.NewFakeClient(), llmalloc.NewFakeClient()
-	app.UseLLM(llmalloc.New(alloc), 3, time.Second)
+	expl := llmalloc.NewFakeClient()
+	app.UseLLM(3, time.Second)
 	app.UseExplainer(llmalloc.NewExplainer(expl), 0)
 	app.Clock.Set(apitest.MondayAt(7))
 

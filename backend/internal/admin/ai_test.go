@@ -5,13 +5,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/admin"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/platform/apitest"
 )
@@ -30,37 +28,7 @@ func aiAt(t *testing.T, c *apitest.Client, rng string) admin.AIResponse {
 	return out
 }
 
-// proposer is a dayplan.Proposer whose answer a test scripts, so a run can be
-// accepted, refused by the referee or time out without building a plan by hand.
-type proposer func(allocation.State) (llmalloc.Proposal, error)
-
-func (proposer) Name() string { return "llm" }
-
-func (p proposer) Propose(_ context.Context, st allocation.State) (llmalloc.Proposal, error) {
-	return p(st)
-}
-
 var haiku = llmalloc.Usage{Model: "claude-haiku-5-5", InputTokens: 1000, OutputTokens: 200}
-
-// goodPlan proposes what the baseline would, which the referee accepts.
-func goodPlan(st allocation.State) (llmalloc.Proposal, error) {
-	res, err := allocation.Baseline{}.Plan(st)
-	u := haiku
-	return llmalloc.Proposal{Result: res, Usage: &u, Called: true}, err
-}
-
-// everythingToOne gives every Task to the first Resident, which the referee
-// refuses for exceeding their Energy.
-func everythingToOne(st allocation.State) (llmalloc.Proposal, error) {
-	res, err := overEnergy{}.Plan(st)
-	u := haiku
-	return llmalloc.Proposal{Result: res, Usage: &u, Called: true}, err
-}
-
-// timesOut is a call that ran out of time and reported no usage.
-func timesOut(allocation.State) (llmalloc.Proposal, error) {
-	return llmalloc.Proposal{Called: true}, context.DeadlineExceeded
-}
 
 func explainerAnswer(items ...string) string {
 	return `{"explanations": [` + strings.Join(items, ",") + `]}`
@@ -86,12 +54,11 @@ func residentOf(t *testing.T, app *apitest.App, email string) string {
 }
 
 // llmWeek plans one Home of two Residents on 2, 3 and 4 March 2026 through the
-// real Allocation job, with the LLM allocator and explainer faked:
+// real Allocation job, with the explainer faked:
 //
-//	day 1: allocator accepted; explainer accepted for both Residents
-//	day 2: allocator refused by the referee (the baseline plans); explainer
-//	       accepted for one Resident of two, and reports a model with no price
-//	day 3: allocator times out (the baseline plans); explainer skipped by the cap
+//	day 1: explainer accepted for both Residents
+//	day 2: explainer accepted for one Resident of two, and reports a model with no price
+//	day 3: explainer skipped by the cap
 //
 // It returns the app with the clock at 09:00 UTC on 4 March.
 func llmWeek(t *testing.T, opts ...apitest.Option) *apitest.App {
@@ -108,7 +75,7 @@ func llmWeek(t *testing.T, opts ...apitest.Option) *apitest.App {
 	}
 	ra, rb := residentOf(t, app, "a@example.com"), residentOf(t, app, "b@example.com")
 	expl := llmalloc.NewFakeClient()
-	app.UseLLM(proposer(goodPlan), 3, time.Second)
+	app.UseLLM(3, time.Second)
 	app.UseExplainer(llmalloc.NewExplainer(expl), 0)
 
 	app.Clock.Set(apitest.MondayAt(7))
@@ -116,24 +83,22 @@ func llmWeek(t *testing.T, opts ...apitest.Option) *apitest.App {
 	app.RunAllocation(t)
 
 	apitest.AtDay(app, 3)
-	app.UseLLM(proposer(everythingToOne), 3, time.Second)
 	expl.Answer(explainerAnswer(explainerItem(ra, "Alpha"), explainerItem(rb, ""))) // one summary invalid
 	expl.ReportUsage("mystery", 500, 50)
 	app.RunAllocation(t)
 
 	apitest.AtDay(app, 4)
-	app.UseLLM(proposer(timesOut), 1, time.Second) // the allocator takes the only slot
+	if _, err := app.DB.Exec(context.Background(), `INSERT INTO llm_calls (home_id, call_date, calls) SELECT id, '2026-03-04', 3 FROM homes`); err != nil {
+		t.Fatal(err)
+	}
 	app.RunAllocation(t)
 
-	// The elapsed time of a call is real time, so pin it: one latency per
-	// service and day.
-	for date, ms := range map[string][2]int{"2026-03-02": {100, 40}, "2026-03-03": {300, 60}, "2026-03-04": {500, 0}} {
-		for i, service := range []string{"allocator", "explainer"} {
-			if _, err := app.DB.Exec(context.Background(),
-				`UPDATE llm_call_events SET latency_ms = $3 WHERE local_date = $1::text::date AND service = $2 AND latency_ms IS NOT NULL`,
-				date, service, ms[i]); err != nil {
-				t.Fatal(err)
-			}
+	// The elapsed time of a call is real time, so pin it: one latency per day.
+	for date, ms := range map[string]int{"2026-03-02": 40, "2026-03-03": 60} {
+		if _, err := app.DB.Exec(context.Background(),
+			`UPDATE llm_call_events SET latency_ms = $2 WHERE local_date = $1::text::date AND latency_ms IS NOT NULL`,
+			date, ms); err != nil {
+			t.Fatal(err)
 		}
 	}
 	return app
@@ -152,21 +117,15 @@ func TestAIReportsCallsLatencyTokensAndCostPerDayAndService(t *testing.T) {
 	i := func(v int) *int { return &v }
 	want := map[string]admin.AIServices{
 		"2026-03-02": {
-			Allocator: admin.ServiceDay{Outcomes: admin.Outcomes{Accepted: 1}, LatencyP50Ms: f(100), LatencyMaxMs: i(100),
-				InputTokens: 1000, OutputTokens: 200, EstCostMicros: c},
 			Explainer: admin.ServiceDay{Outcomes: admin.Outcomes{Accepted: 1}, LatencyP50Ms: f(40), LatencyMaxMs: i(40),
 				InputTokens: 1000, OutputTokens: 200, EstCostMicros: c},
 		},
 		"2026-03-03": {
-			Allocator: admin.ServiceDay{Outcomes: admin.Outcomes{RejectedByReferee: 1}, LatencyP50Ms: f(300), LatencyMaxMs: i(300),
-				InputTokens: 1000, OutputTokens: 200, EstCostMicros: c},
 			// The unknown model: tokens are summed, the cost is not, and the call is counted apart.
 			Explainer: admin.ServiceDay{Outcomes: admin.Outcomes{Accepted: 1}, LatencyP50Ms: f(60), LatencyMaxMs: i(60),
 				InputTokens: 500, OutputTokens: 50, UncostedCalls: 1},
 		},
 		"2026-03-04": {
-			// A call that timed out was made but has no usage, so no cost.
-			Allocator: admin.ServiceDay{Outcomes: admin.Outcomes{Timeout: 1}, LatencyP50Ms: f(500), LatencyMaxMs: i(500), UncostedCalls: 1},
 			// A skip is not a call: no latency, nothing uncosted.
 			Explainer: admin.ServiceDay{Outcomes: admin.Outcomes{SkippedCap: 1}},
 		},
@@ -191,22 +150,22 @@ func TestAIMedianAndMaxCoverEveryCallOfTheDayAndIgnoreSkips(t *testing.T) {
 	}{{"accepted", 100}, {"accepted", 200}, {"accepted", 300}, {"error", 400}, {"skipped_cap", nil}, {"skipped_budget", nil}} {
 		if _, err := app.DB.Exec(context.Background(), `
 			INSERT INTO llm_call_events (created_at, local_date, service, model, outcome, latency_ms)
-			VALUES ($1, '2026-03-04', 'allocator', 'claude-haiku-5-5', $2, $3)`,
+			VALUES ($1, '2026-03-04', 'explainer', 'claude-haiku-5-5', $2, $3)`,
 			app.Clock.Now(), row.outcome, row.latency); err != nil {
 			t.Fatal(err)
 		}
 	}
 	got := aiAt(t, app.SignInAsSuperAdmin("admin@example.com"), "7d")
 
-	a := got.Days[len(got.Days)-1].Services.Allocator
+	a := got.Days[len(got.Days)-1].Services.Explainer
 	if a.LatencyP50Ms == nil || *a.LatencyP50Ms != 250 || a.LatencyMaxMs == nil || *a.LatencyMaxMs != 400 {
 		t.Errorf("p50/max = %v/%v, want 250/400 over the four calls", a.LatencyP50Ms, a.LatencyMaxMs)
 	}
 	if a.Outcomes != (admin.Outcomes{Accepted: 3, Error: 1, SkippedCap: 1, SkippedBudget: 1}) {
 		t.Errorf("outcomes = %+v", a.Outcomes)
 	}
-	if e := got.Days[len(got.Days)-1].Services.Explainer; e.LatencyP50Ms != nil || e.LatencyMaxMs != nil {
-		t.Errorf("explainer latency = %v/%v on a day with no calls, want null", e.LatencyP50Ms, e.LatencyMaxMs)
+	if v := got.Days[len(got.Days)-2].Services.Voice; v.LatencyP50Ms != nil || v.LatencyMaxMs != nil {
+		t.Errorf("voice latency = %v/%v on a day with no calls, want null", v.LatencyP50Ms, v.LatencyMaxMs)
 	}
 }
 
@@ -225,8 +184,8 @@ func TestAIAnswersWithAVoiceRow(t *testing.T) {
 	if today.Voice.Outcomes.Accepted != 1 || today.Voice.EstCostMicros != 120 {
 		t.Errorf("voice = %+v, want one accepted call of 120 micro-USD", today.Voice)
 	}
-	if today.Allocator != (admin.ServiceDay{}) {
-		t.Errorf("allocator = %+v, want zero", today.Allocator)
+	if today.Explainer != (admin.ServiceDay{}) {
+		t.Errorf("explainer = %+v, want zero", today.Explainer)
 	}
 }
 
@@ -350,8 +309,8 @@ func TestAIMonthToDateCostIsUTCCalendarMonthAndIndependentOfTheRange(t *testing.
 
 	for _, rng := range []string{"7d", "30d"} {
 		got := aiAt(t, su, rng)
-		// Three haiku calls cost c; the mystery model and the timeout are uncosted.
-		want := admin.MonthToDate{Month: "2026-03", EstCostMicros: 3 * c, UncostedCalls: 2, LimitMicros: ptr(int64(10_000_000))}
+		// One haiku call costs c; the mystery model is uncosted.
+		want := admin.MonthToDate{Month: "2026-03", EstCostMicros: c, UncostedCalls: 1, LimitMicros: ptr(int64(10_000_000))}
 		if got.MonthToDate.Month != want.Month || got.MonthToDate.EstCostMicros != want.EstCostMicros ||
 			got.MonthToDate.UncostedCalls != want.UncostedCalls ||
 			got.MonthToDate.LimitMicros == nil || *got.MonthToDate.LimitMicros != *want.LimitMicros {
@@ -378,15 +337,11 @@ func TestAINoSpendLimitConfiguredIsNull(t *testing.T) {
 	}
 }
 
-func TestAISharesAndTemplateReasons(t *testing.T) {
+func TestAIExplanationShareAndTemplateReasons(t *testing.T) {
 	t.Parallel()
 	app := llmWeek(t)
 	got := aiAt(t, app.SignInAsSuperAdmin("admin@example.com"), "7d")
 
-	// Day 1 was planned by the LLM; days 2 and 3 fell back to the baseline.
-	if want := (admin.AllocatorShare{LLM: 1, Baseline: 2}); got.AllocatorShare != want {
-		t.Errorf("allocatorShare = %+v, want %+v", got.AllocatorShare, want)
-	}
 	// Two Residents on three planned days is six explanations. The LLM wrote
 	// three (2 + 1). Of the other three, two were never asked for (the cap
 	// skipped day 3) and one was asked for but came back invalid (partial).
@@ -397,29 +352,32 @@ func TestAISharesAndTemplateReasons(t *testing.T) {
 	}
 }
 
-func TestAIListsTheTopViolationKindsAndFallbackReasons(t *testing.T) {
+// The LLM allocator's rows stay in the table as history. They are not
+// reported per service, but month to date is the bill and still sums them.
+func TestAIOldAllocatorRowsAreNotReportedButStillCostMoney(t *testing.T) {
 	t.Parallel()
-	app := llmWeek(t)
-	// More history, to count across rows and to tie-break by name.
-	for _, kinds := range []string{"{over_energy,broken_restriction}", "{broken_restriction}"} {
-		if _, err := app.DB.Exec(context.Background(), `
-			INSERT INTO llm_call_events (created_at, local_date, service, model, outcome, violation_kinds, latency_ms)
-			VALUES ($1, '2026-03-04', 'allocator', 'claude-haiku-5-5', 'rejected_by_referee', $2::text[], 5)`,
-			app.Clock.Now(), kinds); err != nil {
-			t.Fatal(err)
-		}
+	app := apitest.Start(t)
+	if _, err := app.DB.Exec(context.Background(), `
+		INSERT INTO llm_call_events (created_at, local_date, service, model, outcome, latency_ms, est_cost_micros)
+		VALUES ($1, '2026-03-04', 'allocator', 'claude-haiku-5-5', 'accepted', 10, 777)`, app.Clock.Now()); err != nil {
+		t.Fatal(err)
 	}
-	got := aiAt(t, app.SignInAsSuperAdmin("admin@example.com"), "7d")
-
-	// The refused plan of day 2 gave everything to one Resident (over_energy);
-	// the two inserted rows add one over_energy and two broken_restriction.
-	wantKinds := []admin.KindCount{{Kind: "broken_restriction", Count: 2}, {Kind: "over_energy", Count: 2}}
-	if !slices.Equal(got.TopViolationKinds, wantKinds) {
-		t.Errorf("topViolationKinds = %+v, want %+v", got.TopViolationKinds, wantKinds)
+	res := app.SignInAsSuperAdmin("admin@example.com").Get("/admin/ai?range=7d")
+	if res.Status != http.StatusOK {
+		t.Fatalf("status = %d %s", res.Status, res.Raw)
 	}
-	wantReasons := []admin.ReasonCount{{Reason: "llm_rejected_by_checker", Count: 1}, {Reason: "llm_timeout", Count: 1}}
-	if !slices.Equal(got.TopFallbackReasons, wantReasons) {
-		t.Errorf("topFallbackReasons = %+v, want %+v", got.TopFallbackReasons, wantReasons)
+	if strings.Contains(string(res.Raw), `"allocator"`) {
+		t.Errorf("the response still names an allocator: %s", res.Raw)
+	}
+	var got admin.AIResponse
+	if err := json.Unmarshal(res.Raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if today := got.Days[len(got.Days)-1].Services; today != (admin.AIServices{}) {
+		t.Errorf("today = %+v, want the old allocator row left out", today)
+	}
+	if got.MonthToDate.EstCostMicros != 777 {
+		t.Errorf("month to date = %d, want the old row's 777", got.MonthToDate.EstCostMicros)
 	}
 }
 
@@ -433,17 +391,12 @@ func TestAIRejectsAnyOtherRange(t *testing.T) {
 	}
 }
 
-func TestAIEmptyRangeHasZeroFilledDaysAndEmptyListsNotNull(t *testing.T) {
+func TestAIEmptyRangeHasZeroFilledDays(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t, apitest.WithLLMDisplay(3, 0))
 	res := app.SignInAsSuperAdmin("admin@example.com").Get("/admin/ai?range=30d")
 	if res.Status != http.StatusOK {
 		t.Fatalf("status = %d %s", res.Status, res.Raw)
-	}
-	for _, k := range []string{"topViolationKinds", "topFallbackReasons"} {
-		if l, ok := res.Body[k].([]any); !ok || len(l) != 0 {
-			t.Errorf("%s = %v, want []", k, res.Body[k])
-		}
 	}
 	if days := res.Body["days"].([]any); len(days) != 30 {
 		t.Errorf("days = %d, want 30", len(days))
@@ -481,13 +434,11 @@ func TestAILeaksNoPersonalDataAndHasAKnownKeySet(t *testing.T) {
 	// The whole key set is known, so a new field must be added here on purpose.
 	keys := map[string]bool{}
 	walk(decoded, func(k string) { keys[k] = true }, func(string) {})
-	for _, k := range []string{"range", "from", "to", "costIsEstimate", "days", "date", "services", "allocator", "explainer", "categorizer", "voice", "receipt", "chat",
+	for _, k := range []string{"range", "from", "to", "costIsEstimate", "days", "date", "services", "explainer", "categorizer", "voice", "receipt", "chat", "insight",
 		"outcomes", "accepted", "rejected_by_referee", "invalid_response", "timeout", "error", "skipped_cap", "skipped_budget",
 		"latencyP50Ms", "latencyMaxMs", "inputTokens", "outputTokens", "estCostMicros", "uncostedCalls",
 		"monthToDate", "month", "limitMicros", "dailyCapPerHome",
-		"allocatorShare", "llm", "baseline",
-		"explanationShare", "template", "templateReasons", "partial", "notAsked",
-		"topViolationKinds", "kind", "count", "topFallbackReasons", "reason", "previous"} {
+		"explanationShare", "llm", "template", "templateReasons", "partial", "notAsked", "previous"} {
 		if !keys[k] {
 			t.Errorf("response lacks the key %q", k)
 		}
@@ -495,5 +446,22 @@ func TestAILeaksNoPersonalDataAndHasAKnownKeySet(t *testing.T) {
 	}
 	if len(keys) != 0 {
 		t.Errorf("response has unexpected keys %v", keys)
+	}
+}
+
+func TestAIAnswersWithAnInsightRow(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	if _, err := app.DB.Exec(context.Background(), `
+		INSERT INTO llm_call_events (created_at, local_date, service, model, outcome, latency_ms, input_tokens, output_tokens, est_cost_micros)
+		VALUES ($1, '2026-03-04', 'insight', 'claude-haiku-5-5', 'accepted', 90, 300, 40, 70)`,
+		app.Clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	got := aiAt(t, app.SignInAsSuperAdmin("admin@example.com"), "7d")
+
+	today := got.Days[len(got.Days)-1].Services
+	if today.Insight.Outcomes.Accepted != 1 || today.Insight.EstCostMicros != 70 {
+		t.Errorf("insight = %+v, want one accepted call of 70 micro-USD", today.Insight)
 	}
 }

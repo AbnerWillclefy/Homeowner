@@ -27,15 +27,14 @@ func breaksRestriction(r Resident, t Task) (demand Demand, demandBroken, choreBr
 	return demand, demandBroken, choreBroken
 }
 
-// WeekdayAllowed reports whether the Task may be done on the day. Plan, Check
-// and the LLM allocator's pre-filter use it so they cannot disagree.
+// WeekdayAllowed reports whether the Task may be done on the day. Plan and Check
+// use it so they cannot disagree.
 func WeekdayAllowed(t Task, day Date) bool {
 	return len(t.AllowedWeekdays) == 0 || slices.Contains(t.AllowedWeekdays, day.Weekday())
 }
 
 // PeopleNeeded is how many Residents the Task is given to: one, or two for a
-// two-person Task. Plan, Check and the LLM allocator's pre-filter use it so
-// they cannot disagree.
+// two-person Task. Plan and Check use it so they cannot disagree.
 func PeopleNeeded(t Task) int {
 	if t.People >= 2 {
 		return 2
@@ -63,8 +62,6 @@ func restricted(r Resident, t Task) bool {
 	_, d, c := breaksRestriction(r, t)
 	return d || c
 }
-
-func energyOf(r Resident) int { return max(r.Energy, 0) }
 
 // uniqueResidents and uniqueTasks keep the first occurrence of each ID.
 func uniqueResidents(rs []Resident) []Resident {
@@ -95,8 +92,12 @@ func deadlineToday(t Task, today Date) bool { return t.WindowEnd <= today }
 
 func lateness(t Task, today Date) int { return max(int(today-t.WindowStart), 0) }
 
-// Plan proposes a Day Plan: open Tasks sorted by hard deadline today, then
-// Importance, then lateness, then TaskID, each given to the best fitting
+// Plan proposes a Day Plan. A Task overdue by more than 10 days is first given
+// alone to its Resident on its rescue day (RescueDay, reason rescue_day), or
+// left in the pool as awaiting_rescue. The other open Tasks are sorted by
+// Essential first, on-time before overdue, the Category the Home completed most
+// (State.CategoryDone), then hard deadline today, Importance, lateness and
+// TaskID, each given to the best fitting
 // Resident; a two-person Task goes to the two best fitting Residents, each
 // paying the full Effort. Fitting means not restricted and enough Energy left.
 // Best is decided by compareCandidates: Preference (like, neutral, dislike),
@@ -107,8 +108,7 @@ func lateness(t Task, today Date) int { return max(int(today-t.WindowStart), 0) 
 // too few Residents stay in the pool. Output is sorted by TaskID then
 // ResidentID and does not depend on the order of the input.
 //
-// A plan for a single Resident (a re-plan after a Check-in, or "get my tasks
-// right away") has one candidate per Task, so Preference does not reorder their
+// A plan for a single Resident ("get my tasks right away") has one candidate per Task, so Preference does not reorder their
 // Tasks and no Preference reason appears.
 //
 // A Task with a responsible Resident is the exception to "best fitting": a
@@ -121,7 +121,7 @@ func Plan(s State) (Result, error) {
 	slices.SortFunc(residents, func(a, b Resident) int { return cmp.Compare(a.ID, b.ID) })
 	left := make([]int, len(residents))
 	for i, r := range residents {
-		left[i] = energyOf(r)
+		left[i] = r.EnergyOn(s.Today)
 	}
 
 	tasks := uniqueTasks(s.Tasks)
@@ -129,6 +129,9 @@ func Plan(s State) (Result, error) {
 	// result only depends on the content when IDs are unique.
 	slices.SortFunc(tasks, func(a, b Task) int {
 		return cmp.Or(
+			compareBool(b.Importance == Essential, a.Importance == Essential),
+			compareBool(a.WindowEnd < s.Today, b.WindowEnd < s.Today),
+			cmp.Compare(s.CategoryDone[b.Category], s.CategoryDone[a.Category]),
 			compareBool(deadlineToday(b, s.Today), deadlineToday(a, s.Today)),
 			cmp.Compare(a.Importance.Rank(), b.Importance.Rank()),
 			cmp.Compare(lateness(b, s.Today), lateness(a, s.Today)),
@@ -137,7 +140,39 @@ func Plan(s State) (Result, error) {
 	})
 
 	var res Result
+	// Rescue Tasks go first, in the same order: alone on their rescue day, or
+	// to the pool. One whose RescueDay is not ok stays in the daily queue and
+	// gets its natural pool reason there.
+	held := make([]bool, len(residents))
+	rescued := map[string]bool{}
 	for _, t := range tasks {
+		if t.Effort < 1 || !InRescueQueue(t, s.Today) {
+			continue
+		}
+		day, who, ok := RescueDay(t, s)
+		if !ok {
+			continue
+		}
+		rescued[t.ID] = true
+		idx := make([]int, len(who))
+		free := day == s.Today
+		for j, id := range who {
+			idx[j] = slices.IndexFunc(residents, func(r Resident) bool { return r.ID == id })
+			free = free && !held[idx[j]]
+		}
+		if !free {
+			res.Pool = append(res.Pool, PoolEntry{t.ID, ReasonAwaitingRescue})
+			continue
+		}
+		for _, i := range idx {
+			held[i], left[i] = true, 0
+			res.DayPlan.Assignments = append(res.DayPlan.Assignments, Assignment{t.ID, residents[i].ID, ReasonRescueDay})
+		}
+	}
+	for _, t := range tasks {
+		if rescued[t.ID] {
+			continue
+		}
 		switch {
 		case t.Effort < 1:
 			res.Pool = append(res.Pool, PoolEntry{t.ID, ReasonInvalidEffort})

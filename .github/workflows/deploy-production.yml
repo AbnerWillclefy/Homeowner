@@ -70,7 +70,8 @@ jobs:
       TF_VAR_image_tag: ${{ github.sha }}
       TF_VAR_vapid_public_key: ${{ vars.PRODUCTION_VAPID_PUBLIC_KEY }}
       TF_VAR_vapid_subject: ${{ vars.VAPID_SUBJECT }}
-      TF_VAR_llm_allocator_enabled: ${{ vars.PRODUCTION_LLM_ALLOCATOR_ENABLED || 'false' }}
+      # The old variable is read as a fallback until the repository variables are renamed.
+      TF_VAR_llm_explainer_enabled: ${{ vars.PRODUCTION_LLM_EXPLAINER_ENABLED || vars.PRODUCTION_LLM_ALLOCATOR_ENABLED || 'false' }}
       TF_IN_AUTOMATION: "true"
     defaults:
       run:

@@ -51,7 +51,7 @@ One Chore to be done on one date, given to as many Residents as the Chore takes.
 _Avoid_: Assignment, Occurrence, Instance
 
 **Effort**:
-How draining a piece of work is for each person doing it, in points from 1 to 5. A Chore has a base Effort. An open Task has a current Effort, which can grow above the base while the Task stays undone.
+How draining a piece of work is for each person doing it, on a scale from 1 to 5. A Chore has a base Effort. An open Task has a current Effort, which can grow above the base while the Task stays undone.
 _Avoid_: Difficulty, Cost, Duration
 
 **Importance**:
@@ -69,53 +69,72 @@ _Avoid_: Log, Activity feed
 ### Capacity
 
 **Energy**:
-How much Effort a Resident can give on a given day, in the same points as Effort.
+How much Effort a Resident can give on a given day, on the same scale as Effort. It is learned from what the Resident did: for each weekday, the mean Effort they completed on the 4 previous same weekdays, rounded up and capped by their Baseline ("learned Energy"). With no Completion in those 4 weeks it is the Baseline. Today's Energy is raised, never above the Baseline, so at least one Task can be proposed ([ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)).
 _Avoid_: Mood, Capacity, Stamina
 
 **Baseline**:
-A User's usual Energy for each day of the week.
+A User's usual Energy for each day of the week, set on Me. It is the most Energy can be learned up to, and the Energy used when there is no history. A day with a Baseline of 0 is a rest day.
 _Avoid_: Default energy, Normal
-
-**Check-in**:
-A Resident's daily report of how they feel compared with their Baseline: Drained (no Tasks today), Low, Normal or Energized. It sets that day's Energy and can add Restrictions for that day only.
-_Avoid_: Mood check, Survey
 
 **Preference**:
 A like, neutral or dislike, either general (a User's, about a Category) or specific (a Resident's, about one Chore of their Home). Specific beats general; neutral unless stated. It gives way to Importance, and Chores that several Residents dislike are shared out in turns.
 _Avoid_: Favourite, Taste
 
 **Restriction**:
-Work a User cannot do, which the system never gives them: either general (a User's, about a Demand) or specific (a Resident's, about one Chore of their Home). Lasting, or for one day when set at a Check-in. A lasting Restriction clears a Resident's responsibility for the Chores it covers (see Responsible).
+Work a User cannot do, which the system never gives them: either general (a User's, about a Demand) or specific (a Resident's, about one Chore of their Home). It lasts until removed, and clears a Resident's responsibility for the Chores it covers (see Responsible).
 _Avoid_: Limitation, Exclusion
 
 **Responsible**:
 The one Resident Allocation proposes a Chore's Tasks to (one of the two for a two-person Chore), set by any Resident of the Home. Nobody by default, meaning anyone can be proposed it. When the responsible Resident cannot do it that day, its Tasks wait in the pool for them instead of going to someone else. It binds Allocation only: any Resident can still Take or Complete those Tasks. Cleared when they leave the Home or get a lasting Restriction on the Chore.
 _Avoid_: Owner, Assignee, In charge
 
+**Away**:
+A period, with a start and an end date, a User sets on Me while they are not home. While it lasts they get no Day Plan, and their days cost no Points. Only the User sees the dates.
+_Avoid_: Vacation, Holiday, Leave
+
 ### Planning
 
 **Allocation**:
-The daily run, at a fixed time, that proposes which open Tasks each Resident does that day without exceeding anyone's Energy.
+The daily run, at a fixed time, that proposes which open Tasks each Resident does that day without exceeding anyone's Energy, except a Task alone on its Rescue day.
 _Avoid_: Scheduling, Distribution
 
 **Day Plan**:
-What an Allocation proposes for one Home on one day. Residents can accept or refuse what it proposes.
+What an Allocation proposes for one Home on one day. A Resident completes or refuses what it proposes to them; taking a Task from the pool adds it to their day.
 _Avoid_: Schedule, Agenda, Daily list
 
-**Committed**:
-A Task a Resident has explicitly accepted from their Day Plan, or taken for themselves. Only the Resident can commit; the system only proposes.
-_Avoid_: Assigned, Claimed
+**Rescue day**:
+The day a long-overdue Task is proposed alone to a Resident. A Task overdue by more than 10 days leaves the daily plans and waits in the pool; its rescue day is the day, today or one of the next 6, on which the Resident it would go to has the most learned Energy (for a two-person Task, the day the less energetic partner has the most). A Task overdue by 17 days or more goes on its first possible day. On that day it is the Resident's whole Day Plan, even above their Energy; it is a rescue-day Task. The day is worked out afresh each day, never stored ([ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md)).
+_Avoid_: Catch-up day, Overdue day
 
+The Check-in (a daily report of how a Resident felt) and the Commitment (accepting a Task from the Day Plan) were removed by [ADR 0040](docs/adr/0040-plan-from-what-residents-do-with-the-baseline-as-the-only-allocator.md): Energy is learned from what Residents do, and nothing is Committed.
 
 **Voice command**:
 Something a Resident says to the app, such as "I'll take the dishes", that it turns into proposed changes to Chores or Tasks, shown before they apply. Task actions and Completions apply after a short timer unless the Resident cancels; Chore changes wait for Confirm.
 _Avoid_: Voice assistant, Speech command
 
+**Weekly insight**:
+A short reading of a Resident's past week, written by the model each Monday for that Resident only: one summary and exactly one recommendation. Advisory text; it changes nothing ([ADR 0041](docs/adr/0041-the-weekly-insight-sends-names-chore-titles-and-the-readers-own-week-to-the-model.md)).
+_Avoid_: Report, Digest, Coach
+
 ### Rewards
 
-**Streak**:
-The run of days on which a Resident completed at least one Task. A day on which they Committed to Tasks and completed none breaks it, unless they checked in Drained; any other day pauses it.
-_Avoid_: Combo, Chain
+Points, Tiers and the Ranking replace the Streak ([ADR 0038](docs/adr/0038-points-follow-the-day-plan-and-settle-after-the-correction-window.md), [ADR 0039](docs/adr/0039-the-global-ranking-is-opt-in-under-a-nickname.md)). The values (Points per Effort, the rescue bonus, the daily loss, the thresholds and the protection length) are named constants the product manager sets.
+
+**Points**:
+What a User earns for following their Day Plan: a Task the plan proposed to them and that they completed on that day earns Points weighted by its Effort, and a rescue-day Task earns a bonus on top. Tasks taken from the pool earn none. From the third day in a row without a Completion, the User loses Points each day; refusing never costs Points. Points never go below 0 and follow the User across Homes. A day's Points can still change for 30 days, while its Completions can be corrected, and are fixed after that.
+_Avoid_: Score, XP, Experience
+
+**Tier**:
+Where a User's Points place them: Bronze, Silver, Gold, Platinum or Diamond, by fixed thresholds. A promotion holds the Tier for a few days of protection even if Points fall; after that the Tier follows the Points and can drop more than one step at once.
+_Avoid_: League, Badge, Division
+
+**Ranking**:
+One list across all Homes of the Users who chose a Nickname, ordered by Points. Each row shows only the position, Nickname, Tier and Points.
+_Avoid_: Leaderboard, Scoreboard
+
+**Nickname**:
+The name a User chooses to appear in the Ranking: unique regardless of case, 3 to 20 characters, changeable. A User without one is not in the Ranking; removing it opts out at once.
+_Avoid_: Username, Handle, Display name
 
 ### Money
 

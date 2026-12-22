@@ -10,7 +10,7 @@ import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
 // What this covers: an action on Today leaves the Resident's scroll position where it was, in pt-BR and then
-// en-US. Accept, Accept all, Refuse, Take and Complete each run on a button scrolled to the
+// en-US. Refuse, Take and Complete each run on a button scrolled to the
 // middle of a short screen; afterwards `window.scrollY` is exactly what it was and the Today heading has focus
 // (the pressed button went away with its card).
 // When focus is still on something that survives the action, it stays there.
@@ -19,13 +19,10 @@ import { launchApp } from "../pages/launch";
 const LOCALES = [
   {
     locale: "pt-BR",
-    accept: (task: string) => `Aceitar ${task}`,
     refuse: (task: string) => `Recusar ${task}`,
     take: (task: string) => `Pegar ${task}`,
     done: (task: string) => `Concluir ${task}`,
-    acceptAll: /^Aceitar todas as \d+ tarefas$/,
     doneHeading: "Concluídas hoje",
-    committed: "Assumida",
     stale: /As tarefas mudaram/,
     closeToast: "Dispensar mensagem",
     alreadyDone: "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
@@ -51,7 +48,7 @@ const MINE = ["Mine 1", "Mine 2", "Mine 3", "Mine 4", "Mine 5", "Mine 6"];
 const THEIRS = ["Theirs 1", "Theirs 2", "Theirs 3"];
 const POOL = ["Pool 1", "Pool 2", "Pool 3", "Pool 4"];
 
-/** A tall planned day. Mine 4 to 6 are Committed; Mine 1 to 3 are Proposed. Pool 3 suggests a two-person Task. */
+/** A tall planned day. Mine 1 to 6 are yours. Pool 3 suggests a two-person Task. */
 function tallDay(): DayPlan {
   return {
     date: FAKE_TODAY,
@@ -60,7 +57,7 @@ function tallDay(): DayPlan {
     rejected: false,
     allocator: "template",
     energy: 20,
-    mine: MINE.map((name, i) => task(`m${i + 1}`, name, i >= 3 ? { committed: true } : {})),
+    mine: MINE.map((name, i) => task(`m${i + 1}`, name)),
     others: [{ residentId: "resident-2", tasks: THEIRS.map((name, i) => task(`o${i + 1}`, name)), done: [] }],
     pool: POOL.map((name, i) => task(`p${i + 1}`, name, { reason: "no_energy_left", ...(i === 2 ? { suggestTwoPerson: true } : {}) })),
     doneToday: [],
@@ -77,7 +74,7 @@ const topOf = (locator: Locator) => locator.evaluate((element) => element.getBou
  */
 async function press(page: Page, button: Locator): Promise<number> {
   await button.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  // A button right under the title (Accept all) cannot be centred without scrolling past the top: scroll a little
+  // A button near the top cannot be centred without scrolling past it: scroll a little
   // down instead, so it is still on screen but the page has a position to keep.
   if ((await scrollY(page)) <= 40) await page.evaluate(() => window.scrollTo(0, 60));
   const before = await scrollY(page);
@@ -106,25 +103,11 @@ for (const l of LOCALES) {
     const byName = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
     const listItem = (page: Page, task: string) => page.getByRole("listitem").filter({ hasText: task });
 
-    test("completing a Committed Task keeps the scroll position", async ({ page, baseURL }) => {
+    test("completing a Task keeps the scroll position", async ({ page, baseURL }) => {
       await launchApp(page, baseURL!);
       const before = await press(page, byName(page, l.done("Mine 5")));
       await expect(page.getByRole("heading", { level: 2, name: new RegExp(l.doneHeading) })).toBeVisible();
       await expect(byName(page, l.done("Mine 5"))).toHaveCount(0);
-      await expectStill(page, before);
-    });
-
-    test("accepting a Proposed Task keeps the scroll position", async ({ page, baseURL }) => {
-      await launchApp(page, baseURL!);
-      const before = await press(page, byName(page, l.accept("Mine 2")));
-      await expect(listItem(page, "Mine 2").getByText(l.committed, { exact: true })).toBeVisible();
-      await expectStill(page, before);
-    });
-
-    test("Accept all keeps the scroll position", async ({ page, baseURL }) => {
-      await launchApp(page, baseURL!);
-      const before = await press(page, byName(page, l.acceptAll));
-      await expect(byName(page, l.acceptAll)).toHaveCount(0);
       await expectStill(page, before);
     });
 

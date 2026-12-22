@@ -8,6 +8,8 @@
 #   effective=low|medium|high       the higher of the two
 #   reason=<text>                   why the floor is what it is (one line each)
 #   problem=<text>                  what the description is missing (one line each)
+# A pull request that changes backend/ or infra/ also needs a Mermaid block, or the line "No diagrams: <why>",
+# under ### Diagrams.
 # The tiers are explained in docs/agents/pr-risk.md; floor_for below is the only list of path floors.
 set -euo pipefail
 
@@ -70,12 +72,14 @@ floor_for() {
 }
 
 floor=low
+touches_backend=false
 reasons=()
 files=$(gh api "repos/$repo/pulls/$pr/files" --paginate --jq '.[]' | jq -s .)
 
 # A rename is judged by both names, so moving a protected file out of its folder still counts
 while IFS=$'\t' read -r status file; do
   patch=''
+  [[ "$file" == backend/* || "$file" == infra/* ]] && touches_backend=true
   [[ "$file" == backend/migrations/* ]] && patch=$(jq -r --arg f "$file" '.[] | select(.filename == $f) | .patch // ""' <<<"$files")
   while IFS=$'\t' read -r tier reason; do
     floor=$(max_tier "$floor" "$tier")
@@ -92,8 +96,9 @@ declared=$(grep -m1 -oiE '^\*\*Risk:\*\*[[:space:]]*(low|medium|high)\b' <<<"$bo
   | grep -oiE '(low|medium|high)$' | tr '[:upper:]' '[:lower:]' || true)
 declared="${declared:-none}"
 
-# Prints the text under "## <name>" or "### <name>", up to the next heading
-section() { awk -v h="$1" '/^#/ { inside = ($0 ~ "^###? *" h " *$"); next } inside' <<<"$body"; }
+# Prints the text under "## <name>" or "### <name>", up to the next heading.
+# Stops at headings of level 1 to 3 only, so #### Before / #### After can sit inside a section
+section() { awk -v h="$1" '/^(#|##|###)([^#]|$)/ { inside = ($0 ~ "^###? *" h " *$"); next } inside' <<<"$body"; }
 filled() { grep -q '[^[:space:]]' <<<"$1"; }
 
 problems=()
@@ -103,6 +108,14 @@ for name in "Why" "What changes" "What can go wrong" "How it was tested" "How to
 done
 filled "$(section "Risk" | grep -viE '^\*\*Risk:\*\*')" \
   || problems+=("explain under ## Risk why the change is this tier")
+
+# Back-end and infrastructure changes show what they change. The exemption is a fixed phrase, or any text would pass.
+if [[ "$touches_backend" == true ]]; then
+  diagrams=$(section "Diagrams")
+  if ! grep -iE '^ *```mermaid' <<<"$diagrams" >/dev/null && ! grep -E '^No diagrams:[[:space:]]*[^[:space:]]' <<<"$diagrams" >/dev/null; then
+    problems+=("add a Mermaid diagram under ### Diagrams, or one line \"No diagrams: <why>\" (docs/agents/pr-risk.md)")
+  fi
+fi
 
 # The app matches its artboard; a gap is decided in the epic's refinement, never left "partly" in a pull request (#939).
 # No grep -q: it exits at the first match, and the SIGPIPE of the grep before it would fail the pipe under pipefail.

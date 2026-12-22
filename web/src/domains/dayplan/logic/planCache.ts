@@ -32,7 +32,7 @@ export async function writeAcceptedAnswer(client: QueryClient, plan: DayPlan): P
   void client.invalidateQueries({ queryKey: residentsKey });
 }
 
-/** Marks the Day Plan stale, and reads it again if Today is showing it: after a Check-in, a start choice or a join. */
+/** Marks the Day Plan stale, and reads it again if Today is showing it: after a start choice or a join. */
 export function invalidateDayPlan(client: QueryClient): Promise<void> {
   return client.invalidateQueries({ queryKey: dayPlanKey });
 }

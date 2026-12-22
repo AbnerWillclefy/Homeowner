@@ -37,7 +37,6 @@ const REASON = { setting: "voice.reason.setting", chore: "voice.reason.chore", p
 const ICONS: Record<PlainAction["kind"], LucideIcon> = {
   create_chore: Plus,
   edit_chore: Pencil,
-  accept: CircleCheck,
   take: CircleCheck,
   record: CircleCheck,
   refuse: CircleX,

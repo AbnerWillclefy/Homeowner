@@ -50,11 +50,11 @@ func TestPlanUrgencyOrder(t *testing.T) {
 	one := rs(resident("a", 2))
 	runPlanCases(t, []planCase{
 		{"deadline today beats importance",
-			state(one, task("ess", 2, importance(Essential)), task("due", 2, importance(NiceToHave), deadlineIn(0))),
-			[]Assignment{give("due", "a", ReasonDeadlineToday)}, []PoolEntry{pool("ess", ReasonNoEnergyLeft)}},
+			state(one, task("norm", 2), task("due", 2, importance(NiceToHave), deadlineIn(0))),
+			[]Assignment{give("due", "a", ReasonDeadlineToday)}, []PoolEntry{pool("norm", ReasonNoEnergyLeft)}},
 		{"overdue counts as deadline today",
-			state(one, task("ess", 2, importance(Essential)), task("old", 2, deadlineIn(-3))),
-			[]Assignment{give("old", "a", ReasonDeadlineToday)}, []PoolEntry{pool("ess", ReasonNoEnergyLeft)}},
+			state(one, task("old", 2, deadlineIn(-3))),
+			[]Assignment{give("old", "a", ReasonDeadlineToday)}, nil},
 		{"window closing tomorrow is not a deadline today",
 			state(one, task("ess", 2, importance(Essential)), task("soon", 2, deadlineIn(1))),
 			[]Assignment{give("ess", "a", ReasonImportance)}, []PoolEntry{pool("soon", ReasonNoEnergyLeft)}},

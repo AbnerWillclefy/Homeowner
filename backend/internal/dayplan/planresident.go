@@ -14,12 +14,12 @@ import (
 // Home's local date at now from what is still in today's pool, without
 // touching anyone else's assignments. It is a Check-in re-plan without the
 // Check-in (see CheckIn), and the Resident's Energy comes from the same
-// energyOn.
+// loadState.
 //
 // Steps, in the order PlanHome uses (refreshedHomeTx): lock the Home, refresh the
 // Tasks (a Home made minutes ago has Chores but no Tasks yet), then look for
 // the day's run.
-//   - Planned: the Resident's own assignments are replaced from the pool.
+//   - Planned: the Resident's Proposed assignments are replaced from the pool (see replanRun).
 //   - Rejected: nothing changes and Rejected is returned; the day is taken.
 //   - No run yet: today's run is created in the same transaction, with only
 //     this Resident's Energy and assignments. The job then sees a run for the
@@ -50,7 +50,7 @@ func (p *Planner) PlanResident(ctx context.Context, homeID, residentID string, n
 		if !found {
 			// The Home lock is held, so nobody else can create the run meanwhile.
 			run = storedRun{outcome: Planned, reasons: reasons{Energy: map[string]int{}, Pool: []pooled{}}}
-			run.id, err = insertRun(ctx, tx, homeID, date, now, p.alloc.Name(), "", Planned, run.reasons)
+			run.id, err = insertRun(ctx, tx, homeID, date, now, p.alloc.Name(), Planned, run.reasons)
 			if err != nil {
 				return fmt.Errorf("plan resident: %w", err)
 			}

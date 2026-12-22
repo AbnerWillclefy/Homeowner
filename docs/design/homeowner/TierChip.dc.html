@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Chip do nível</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><span class="br-skel" style="display: block; width: 136px; height: 40px; border-radius: 9999px; animation: none"></span></sc-if>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+<a class="tc" href="TierSheet.dc.html" aria-label="{{label}}">
+<dc-import name="TierEmblem" tier="{{tier}}" size="24" decor="true"></dc-import>
+<span class="tc__text"><span class="tc__name">{{name}}</span><span class="tc__sub"><sc-if value="{{protected}}" hint-placeholder-val="{{ false }}"><i class="ri ri-sm ri-shield" aria-hidden="true"></i></sc-if>{{sub}}</span></span>
+</a>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"gold"},"state":{"editor":"enum","options":["normal","protected","start","max","loading"],"default":"normal"},"$preview":{"width":160,"height":48}}'>
+// The chip replaces the Streak chip in the header's tools (`hm-tools`, before the microphone). The slot is 136 x 40 from the first frame, loaded or not.
+const NAMES = { bronze: 'Bronze', silver: 'Prata', gold: 'Ouro', platinum: 'Platina', diamond: 'Diamante' };
+class Component extends DCLogic {
+renderVals() {
+const tier = this.props.tier ?? 'gold';
+const state = this.props.state ?? 'normal';
+const sub = { normal: 'faltam 1.240', protected: 'até 28/11', start: 'sem pontos', max: 'nível máximo', loading: '' }[state];
+const said = { normal: 'faltam 1.240 pontos para o próximo nível', protected: 'protegido até 28 de novembro', start: 'sem pontos', max: 'nível máximo', loading: '' }[state];
+return { tier, name: NAMES[tier], sub, loading: state === 'loading', ready: state !== 'loading', protected: state === 'protected', label: 'Nível ' + NAMES[tier] + ': ' + said };
+}
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ds/bedrock/tokens.css">
 <link rel="stylesheet" href="ds/bedrock/components/bundle.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="tier.css">
 </head>
 <body>
 <x-dc>
@@ -16,17 +17,38 @@
 </helmet>
 <div class="hm-phone" data-theme="{{theme}}">
 <div class="hm-scroll" style="padding-top: 24px">
-<a class="hm-row" href="NameEdit.dc.html" style="gap: 16px; padding-bottom: 8px" aria-label="Abner, abner@exemplo.com. Editar nome e foto">
-<span class="br-avatar br-avatar--lg">AM</span>
+<a class="hm-row" href="NameEdit.dc.html" style="gap: 16px; padding-bottom: 8px" aria-label="Abner, nível {{tierName}}, abner@exemplo.com. Editar nome e foto">
+<dc-import name="TierFrame" tier="{{tier}}" size="lg" text="AM" photo="{{photo}}"></dc-import>
 <span class="hm-stack hm-fill" style="gap: 0; min-width: 0"><h1 class="hm-title">Abner</h1><span class="hm-sub">abner@exemplo.com</span></span>
 <span class="br-iconbtn br-iconbtn--sm" aria-hidden="true"><i class="ri ri-pencil" aria-hidden="true"></i></span>
 </a>
+<div class="hm-stack">
+<span class="hm-label">{{t.comp}}</span>
+<div class="hm-list">
+<a class="hm-item" href="Ranking.dc.html"><span class="hm-icotile hm-icotile--brand"><i class="ri ri-sparkles" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.rank}}</span><span class="hm-item__meta">{{rankMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+</div>
+<section class="br-card" aria-labelledby="away-title" style="display: flex; flex-direction: column; gap: 16px">
+<div class="hm-between"><h2 id="away-title" class="hm-section" style="padding: 0">{{t.away}}</h2><sc-if value="{{awayBadge}}" hint-placeholder-val="{{ false }}"><span class="br-badge {{awayBadgeCls}}">{{awayBadge}}</span></sc-if></div>
+<sc-if value="{{awayText}}" hint-placeholder-val="{{ true }}"><span class="{{awayTextCls}}">{{awayText}}</span></sc-if>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<div class="hm-stack" style="gap: 16px">
+<label class="hm-field"><span class="hm-label">{{t.from}}</span><input class="hm-input" type="date" value="{{startValue}}" aria-invalid="{{startInvalid}}" aria-describedby="away-err-start" disabled="{{startLocked}}"><sc-if value="{{startError}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="away-err-start" role="alert"><i class="ri ri-alert" aria-hidden="true"></i>{{startError}}</span></sc-if></label>
+<label class="hm-field"><span class="hm-label">{{t.to}}</span><input class="hm-input" type="date" value="{{endValue}}" aria-invalid="{{endInvalid}}" aria-describedby="away-err-end"><sc-if value="{{endError}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="away-err-end" role="alert"><i class="ri ri-alert" aria-hidden="true"></i>{{endError}}</span></sc-if></label>
+</div>
+<sc-if value="{{offlineNote}}" hint-placeholder-val="{{ false }}"><span class="hm-caption"><i class="ri ri-sm ri-offline" aria-hidden="true"></i> {{t.offline}}</span></sc-if>
+<div class="hm-row" style="gap: 8px"><button class="br-btn br-btn--primary br-btn--lg hm-fill" disabled="{{cannotSave}}">{{saveLabel}}</button><button class="br-btn br-btn--ghost br-btn--lg" disabled="{{saving}}">{{t.cancel}}</button></div>
+</sc-if>
+<sc-if value="{{showActions}}" hint-placeholder-val="{{ true }}"><div class="hm-row" style="gap: 8px"><button class="br-btn br-btn--secondary br-btn--lg hm-fill">{{mainAction}}</button><sc-if value="{{quietAction}}" hint-placeholder-val="{{ false }}"><button class="br-btn br-btn--ghost br-btn--lg">{{quietAction}}</button></sc-if></div></sc-if>
+<span class="hm-caption">{{t.promise}}</span>
+</section>
+</div>
 <div class="hm-stack">
 <span class="hm-label">{{t.know}}</span>
 <div class="hm-list">
 <a class="hm-item" href="BaselineSheet.dc.html"><span class="hm-icotile"><i class="ri ri-battery" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.energy}}</span><span class="hm-item__meta">{{t.energyMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 <a class="hm-item" href="PreferencesSheet.dc.html"><span class="hm-icotile"><i class="ri ri-heart" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.prefs}}</span><span class="hm-item__meta">{{t.prefsMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 <a class="hm-item" href="RestrictionsSheet.dc.html"><span class="hm-icotile"><i class="ri ri-shield" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.restr}}</span><span class="hm-item__meta">{{t.restrMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
+<a class="hm-item" href="MeInsights.dc.html"><span class="hm-icotile"><i class="ri ri-sparkles" aria-hidden="true"></i></span><span class="hm-item__main"><span class="hm-item__title">{{t.insights}}</span><span class="hm-item__meta">{{t.insightsMeta}}</span></span><span class="hm-item__end"><i class="ri ri-chevron-right" aria-hidden="true"></i></span></a>
 </div>
 </div>
 <div class="hm-stack">
@@ -44,15 +66,27 @@
 <dc-import name="BottomBar" active="me" hint-size="390px,88px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"voiceConfirm":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"voiceConfirm":{"editor":"boolean","default":false},"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"gold"},"photo":{"editor":"boolean","default":false},"competing":{"editor":"boolean","default":true},"away":{"editor":"enum","options":["none","upcoming","current","editing","editEnd","saving","offline","endBeforeStart","startInPast"],"default":"none"},"$preview":{"width":390,"height":844}}'>
 // The voice row shows only where the microphone shows (web/src/domains/voice/hooks/useMicHidden.ts); the setting is per device, like Aparência e idioma.
 const COPY = {
-  'pt-BR': { know: 'Como o plano te conhece', energy: 'Energia base', energyMeta: 'Baixa às sextas e domingos', prefs: 'Preferências', prefsMeta: 'Gosta de Roupas e Cozinha', restr: 'Restrições', restrMeta: 'Altura', app: 'App', look: 'Aparência e idioma', lookMeta: 'Sistema · Português', voice: 'Confirmar comandos de voz', voiceMeta: 'Sem contagem: nada muda até você tocar em Confirmar.', remind: 'Lembretes', remindMeta: 'Ligados, às 7:00', account: 'Conta', accountMeta: 'E-mail e sair' },
-  en: { know: 'How the plan knows you', energy: 'Base energy', energyMeta: 'Low on Fridays and Sundays', prefs: 'Preferences', prefsMeta: 'Likes Laundry and Kitchen', restr: 'Restrictions', restrMeta: 'Height', app: 'App', look: 'Appearance and language', lookMeta: 'System · English', voice: 'Confirm voice actions', voiceMeta: 'No countdown: nothing changes until you tap Confirm.', remind: 'Reminders', remindMeta: 'On, at 7:00', account: 'Account', accountMeta: 'Email and sign out' }
+  'pt-BR': { comp: 'Competição', rank: 'Ranking', rankIn: '3.120 pontos · 312º lugar', tiers: { bronze: 'Bronze', silver: 'Prata', gold: 'Ouro', platinum: 'Platina', diamond: 'Diamante' }, rankOut: 'Escolha um apelido e entre', away: 'Ausência', from: 'De', to: 'Até', cancel: 'Cancelar', promise: 'Enquanto estiver ausente, nenhum plano do dia é proposto e você não perde pontos. Quem mora com você não vê as datas.', offline: 'Sem conexão. Salve quando a internet voltar.', none: 'Vai viajar ou precisa descansar? Marque o período.', mark: 'Marcar ausência', change: 'Mudar as datas', changeEnd: 'Mudar o fim', remove: 'Remover ausência', end: 'Encerrar ausência', save: 'Salvar', saving: 'Salvando…', upBadge: 'Agendada', nowBadge: 'Ausente', up: 'De 02/12 até 12/12', now: 'Você está ausente até 12/12', errEnd: 'O fim não pode ser antes do começo.', errStart: 'O começo não pode ser antes de hoje.', know: 'Como o plano te conhece', energy: 'Energia base', energyMeta: 'Baixa às sextas e domingos', prefs: 'Preferências', prefsMeta: 'Gosta de Roupas e Cozinha', restr: 'Restrições', restrMeta: 'Altura', insights: 'Resumos da semana', insightsMeta: 'Toda segunda', app: 'App', look: 'Aparência e idioma', lookMeta: 'Sistema · Português', voice: 'Confirmar comandos de voz', voiceMeta: 'Sem contagem: nada muda até você tocar em Confirmar.', remind: 'Lembretes', remindMeta: 'Ligados, às 7:00', account: 'Conta', accountMeta: 'E-mail e sair' },
+  en: { comp: 'Competition', rank: 'Ranking', rankIn: '3,120 points · 312th place', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum', diamond: 'Diamond' }, rankOut: 'Pick a nickname and join', away: 'Away', from: 'From', to: 'Until', cancel: 'Cancel', promise: 'While you are away, no day plan is proposed and you lose no points. The people you live with do not see the dates.', offline: 'Offline. Save when the connection is back.', none: 'Travelling or need a rest? Set the period.', mark: 'Set away', change: 'Change dates', changeEnd: 'Change the end', remove: 'Remove away', end: 'End away', save: 'Save', saving: 'Saving…', upBadge: 'Scheduled', nowBadge: 'Away', up: 'From 12/02 to 12/12', now: 'You are away until 12/12', errEnd: 'The end cannot be before the start.', errStart: 'The start cannot be before today.', know: 'How the plan knows you', energy: 'Base energy', energyMeta: 'Low on Fridays and Sundays', prefs: 'Preferences', prefsMeta: 'Likes Laundry and Kitchen', restr: 'Restrictions', restrMeta: 'Height', insights: 'Weekly insights', insightsMeta: 'Every Monday', app: 'App', look: 'Appearance and language', lookMeta: 'System · English', voice: 'Confirm voice actions', voiceMeta: 'No countdown: nothing changes until you tap Confirm.', remind: 'Reminders', remindMeta: 'On, at 7:00', account: 'Account', accountMeta: 'Email and sign out' }
 };
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { on: props.voiceConfirm === true || props.voiceConfirm === 'true' }; }
-renderVals() { return { theme: this.props.theme ?? 'dark', t: COPY[this.props.locale ?? 'pt-BR'], showVoice: true, voiceConfirm: this.state.on ? 'true' : 'false', toggleVoice: () => this.setState({ on: !this.state.on }) }; }
+renderVals() {
+const t = COPY[this.props.locale ?? 'pt-BR'], a = this.props.away ?? 'none', competing = this.props.competing !== false && this.props.competing !== 'false';
+const editing = ['editing', 'editEnd', 'saving', 'offline', 'endBeforeStart', 'startInPast'].includes(a);
+const ex = { upcoming: [t.upBadge, 'br-badge--neutral', t.up, t.change, t.remove], current: [t.nowBadge, 'br-badge--positive', t.now, t.changeEnd, t.end] }[a] ?? ['', '', t.none, t.mark, ''];
+const bad = a === 'endBeforeStart' || a === 'startInPast';
+return { theme: this.props.theme ?? 'dark', tier: this.props.tier ?? 'gold', tierName: t.tiers[this.props.tier ?? 'gold'], photo: this.props.photo === true || this.props.photo === 'true', t, rankMeta: competing ? `${t.tiers[this.props.tier ?? 'gold']} · ${t.rankIn}` : t.rankOut,
+awayBadge: editing ? '' : ex[0], awayBadgeCls: ex[1], awayText: editing ? '' : ex[2], awayTextCls: a === 'current' ? 'hm-title' : 'hm-muted',
+editing, showActions: !editing, mainAction: ex[3], quietAction: ex[4],
+startValue: a === 'editEnd' ? '2026-12-01' : a === 'startInPast' ? '2026-11-20' : a === 'endBeforeStart' ? '2026-12-12' : '2026-12-02', endValue: a === 'endBeforeStart' ? '2026-12-02' : '2026-12-12',
+startLocked: a === 'editEnd', startError: a === 'startInPast' ? t.errStart : '', startInvalid: a === 'startInPast' ? 'true' : 'false',
+endError: a === 'endBeforeStart' ? t.errEnd : '', endInvalid: a === 'endBeforeStart' ? 'true' : 'false',
+offlineNote: a === 'offline', saving: a === 'saving', cannotSave: a === 'saving' || a === 'offline' || bad, saveLabel: a === 'saving' ? t.saving : t.save,
+showVoice: true, voiceConfirm: this.state.on ? 'true' : 'false', toggleVoice: () => this.setState({ on: !this.state.on }) }; }
 }
 </script>
 </body>

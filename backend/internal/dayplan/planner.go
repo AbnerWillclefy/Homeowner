@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
-	"github.com/AbnerWillclefy/Homeowner/backend/internal/llmalloc"
+	"github.com/AbnerWillclefy/Homeowner/backend/internal/insight"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/tasks"
 )
 
@@ -49,10 +49,11 @@ type Planner struct {
 	log   *slog.Logger
 	nudge Nudger
 	llm   LLMConfig
+	// insights writes the weekly insights; nil means the step is off.
+	insights      Insights
+	insightBudget time.Duration
 	// nudgeTimeout is the one deadline for all the nudging of a tick.
 	nudgeTimeout time.Duration
-	// tickBudgetCtx makes the LLM budget context of RunDue; a test seam, always context.WithTimeout in production.
-	tickBudgetCtx func(context.Context, time.Duration) (context.Context, context.CancelFunc)
 }
 
 // defaultNudgeTimeout bounds both nudge calls of a tick together, well inside
@@ -87,65 +88,66 @@ func WithNudgeTimeout(d time.Duration) Option {
 	return func(p *Planner) { p.nudgeTimeout = d }
 }
 
-// Proposer is the LLM allocator as the Planner sees it: like an Allocator, but
-// it takes a context, because it calls out and must stop at a deadline.
-type Proposer interface {
-	// Name goes in the run record when its plan is used.
-	Name() string
-	// Propose also returns what the call consumed and whether the model was
-	// asked at all; see llmalloc.Proposal.
-	Propose(ctx context.Context, st allocation.State) (llmalloc.Proposal, error)
+// Insights is the weekly insight writer as the Planner sees it, so this package
+// knows nothing of how the model is asked (ADR 0041).
+type Insights interface {
+	// WriteDue writes the insight of each Resident of the Homes who is due one,
+	// asking no more once deadline has passed, and returns the insights it
+	// stored. It logs and swallows its own failures.
+	WriteDue(ctx context.Context, homes []insight.Home, now, deadline time.Time) []insight.Stored
 }
 
-// LLMConfig is the optional LLM allocator of the daily Allocation.
+// defaultInsightBudget bounds the insight calls of a whole tick. With the 15
+// second explanation budget, this one and the 30 second nudge deadline, the
+// worst tick is 60 seconds, inside the Allocation Lambda's 90 second timeout.
+const defaultInsightBudget = 15 * time.Second
+
+// WithInsights makes RunDue write the weekly insights through i after it has
+// explained the Day Plans and before the pushes, on a budget of its own for all
+// the calls of a tick (zero means the default). Without it the step is off.
+func WithInsights(i Insights, budget time.Duration) Option {
+	if budget == 0 {
+		budget = defaultInsightBudget
+	}
+	return func(p *Planner) { p.insights, p.insightBudget = i, budget }
+}
+
+// LLMConfig is the optional LLM explainer of the daily Allocation. Planning
+// never uses the model: the baseline is the only allocator.
 type LLMConfig struct {
-	Proposer Proposer
 	// DailyCap is how many calls one Home may make per local day.
 	DailyCap int
 	// CallTimeout bounds one call.
 	CallTimeout time.Duration
 	// Model is the configured model id, recorded on an llm_call_events row when
-	// the call reported no usage (skipped, or failed before an answer). Proposer.Name
-	// cannot stand in: it is "llm", the allocator name stored on runs.
+	// the call reported no usage (skipped, or failed before an answer).
 	Model string
-	// TickBudget bounds all the calls of one RunDue; zero means the default.
-	TickBudget time.Duration
 	// Explainer writes the plain-language explanations of the Day Plans a
-	// tick made, one call per Home. It shares DailyCap and CallTimeout with
-	// the Proposer; nil means the template is the only explanation.
+	// tick made, one call per Home; nil means the template is the only
+	// explanation.
 	Explainer Explainer
 	// ExplainBudget bounds all the explanation calls of one RunDue; zero
 	// means the default.
 	ExplainBudget time.Duration
 }
 
-// WithLLM makes PlanHome ask c.Proposer first. Its plan is used only when it
-// passes Check; otherwise the Planner's Allocator plans and the run records why
-// (ADR 0004). Check-in and "right away" re-plans never use it. After
-// planning, RunDue has c.Explainer explain each planned Home's Day Plan.
+// WithLLM makes RunDue have c.Explainer explain each planned Home's Day Plan,
+// after planning. The plan itself never waits for the model.
 func WithLLM(c LLMConfig) Option {
-	if c.TickBudget == 0 {
-		c.TickBudget = defaultLLMBudget
-	}
 	if c.ExplainBudget == 0 {
 		c.ExplainBudget = defaultExplainBudget
 	}
 	return func(p *Planner) { p.llm = c }
 }
 
-// defaultLLMBudget bounds the LLM calls of a whole tick. With the 15 second
-// explanation budget and the 30 second nudge deadline after planning, it keeps
-// the tick inside the Allocation Lambda's 90 second timeout.
-const defaultLLMBudget = 20 * time.Second
-
 // defaultExplainBudget bounds the explanation calls of a whole tick. With the
-// allocator's 20 seconds and the 30 second nudge deadline the worst tick is 65
+// 15 second insight budget and the 30 second nudge deadline the worst tick is 60
 // seconds, inside the Allocation Lambda's 90 second timeout.
 const defaultExplainBudget = 15 * time.Second
 
 // New returns a Planner that asks alloc for every proposal.
 func New(db *pgxpool.Pool, alloc allocation.Allocator, log *slog.Logger, opts ...Option) *Planner {
-	p := &Planner{db: db, tasks: tasks.NewStore(db), alloc: alloc, log: log, nudgeTimeout: defaultNudgeTimeout, tickBudgetCtx: context.WithTimeout}
+	p := &Planner{db: db, tasks: tasks.NewStore(db), alloc: alloc, log: log, nudgeTimeout: defaultNudgeTimeout}
 	for _, opt := range opts {
 		opt(p)
 	}
@@ -158,7 +160,9 @@ type Summary struct {
 }
 
 // RunDue plans every Home whose Allocation time has arrived and that has no
-// run for its local date. A failure for one Home is logged and does not stop
+// run for its local date, has the LLM explain the plans, writes the weekly
+// insights that are due (every Home, planned or not) and then sends the
+// pushes, each step after the one before. A failure for one Home is logged and does not stop
 // the others; the next tick tries it again. The error is only for not being
 // able to find the Homes at all.
 func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
@@ -168,12 +172,8 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 	}
 	sum := Summary{Due: len(due)}
 	var planned []HomeDay
-	// One LLM budget for the whole tick: once it is spent, the remaining Homes
-	// fall back to the baseline without asking.
-	llmCtx, cancel := p.tickBudgetCtx(ctx, p.llm.TickBudget)
-	defer cancel()
 	for _, h := range due {
-		outcome, err := p.planHome(ctx, llmCtx, h.ID, now)
+		outcome, err := p.PlanHome(ctx, h.ID, now)
 		switch {
 		case err != nil:
 			sum.Failed++
@@ -187,7 +187,10 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 			sum.AlreadyPlanned++
 		}
 	}
-	p.finishPlanned(ctx, planned, now, plannedAndReminders)
+	p.explainHomes(ctx, planned, now)
+	// The insights stored are for the push that announces them (#1177).
+	_ = p.writeInsights(ctx, now)
+	p.nudgePlanned(ctx, planned, now, plannedAndReminders)
 	p.log.Info("allocation tick done", "due", sum.Due, "planned", sum.Planned,
 		"already_planned", sum.AlreadyPlanned, "rejected", sum.Rejected, "failed", sum.Failed)
 	return sum, nil
@@ -214,8 +217,15 @@ const (
 // budget of their own: the plan never waits for them and a slow model cannot
 // eat the nudge deadline. Every Home is planned before any push is attempted,
 // so a slow or failing push service can never delay or fail an Allocation.
+//
+// Weekly insights are not part of it: only the tick writes them, a replan must not.
 func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time, scope nudgeScope) {
 	p.explainHomes(ctx, planned, now)
+	p.nudgePlanned(ctx, planned, now, scope)
+}
+
+// nudgePlanned sends the pushes that follow planning, for the Homes just planned.
+func (p *Planner) nudgePlanned(ctx context.Context, planned []HomeDay, now time.Time, scope nudgeScope) {
 	ids := make([]string, len(planned))
 	for i, h := range planned {
 		ids[i] = h.ID
@@ -224,14 +234,12 @@ func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time
 }
 
 // ReplanHome discards the Home's Day Plan for its local date and plans it again
-// through the normal path (the LLM when on, then the Allocator), explains it
+// through the normal path, explains it
 // and sends "Day Plan ready" as a tick would. It is for staging, where the
 // maintainer wants a fresh plan without waiting for tomorrow (REPLAN_ENABLED).
 //
 // Step 1 deletes the run under the Home lock, in a transaction of its own that
-// commits. It cannot share the planning transaction: the LLM is asked before
-// that one, and askLLM answers "already planned" while a run exists. The
-// assignments and explanations go with the run (ON DELETE CASCADE). The Home's
+// commits, so step 2 sees no run. The assignments and explanations go with the run (ON DELETE CASCADE). The Home's
 // "Day Plan ready" ledger rows for the date go too, or the nudge would be
 // claimed already and a second replan of the day would send nothing.
 //
@@ -240,7 +248,7 @@ func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time
 // else. llm_calls is not touched: the daily cap still applies.
 //
 // A tick landing between step 1 and step 2 may plan the Home first. Then
-// planHome answers AlreadyPlanned, nothing is explained or nudged twice (the
+// PlanHome answers AlreadyPlanned, nothing is explained or nudged twice (the
 // tick did both), and the Home still has a fresh run.
 func (p *Planner) ReplanHome(ctx context.Context, homeID string, now time.Time) (Outcome, error) {
 	var date allocation.Date
@@ -259,9 +267,7 @@ func (p *Planner) ReplanHome(ctx context.Context, homeID string, now time.Time) 
 	if err != nil {
 		return "", err
 	}
-	llmCtx, cancel := context.WithTimeout(ctx, p.llm.TickBudget)
-	defer cancel()
-	outcome, err := p.planHome(ctx, llmCtx, homeID, now)
+	outcome, err := p.PlanHome(ctx, homeID, now)
 	if err != nil {
 		return "", err
 	}
@@ -331,21 +337,9 @@ type HomeDay struct {
 // reminder window: the zone conversion, the skip of an unknown zone (logged)
 // and the check for a run live here only.
 func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now time.Time, inWindow func(local, alloc time.Duration) bool) ([]HomeDay, error) {
-	type home struct {
-		id, zone string
-		minutes  int
-	}
-	rows, err := db.Query(ctx, `
-		SELECT id, timezone, extract(hour FROM allocation_time)::int * 60 + extract(minute FROM allocation_time)::int
-		FROM homes ORDER BY id`)
+	homes, err := localHomes(ctx, db, log, now)
 	if err != nil {
-		return nil, fmt.Errorf("list homes: %w", err)
-	}
-	homes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (h home, err error) {
-		return h, r.Scan(&h.id, &h.zone, &h.minutes)
-	})
-	if err != nil {
-		return nil, fmt.Errorf("list homes: %w", err)
+		return nil, err
 	}
 
 	// A local date is at most a day away from the UTC one, so two days back
@@ -354,7 +348,7 @@ func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now
 		home string
 		date allocation.Date
 	}
-	rows, err = db.Query(ctx, `SELECT home_id, plan_date FROM allocation_runs WHERE plan_date >= $1`,
+	rows, err := db.Query(ctx, `SELECT home_id, plan_date FROM allocation_runs WHERE plan_date >= $1`,
 		now.UTC().AddDate(0, 0, -2))
 	if err != nil {
 		return nil, fmt.Errorf("list runs: %w", err)
@@ -373,21 +367,54 @@ func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now
 
 	var out []HomeDay
 	for _, h := range homes {
+		if !inWindow(h.local, h.alloc) || slices.Contains(planned, key{h.id, h.date}) {
+			continue
+		}
+		out = append(out, HomeDay{ID: h.id, Date: h.date})
+	}
+	return out, nil
+}
+
+// localHome is a Home at some instant: its local date, its time of day and its
+// Allocation time, both as offsets since local midnight.
+type localHome struct {
+	id           string
+	date         allocation.Date
+	local, alloc time.Duration
+}
+
+// localHomes lists the Homes ordered by id with their local clock at now. It is
+// the zone conversion behind UnplannedHomes and the weekly insights; a Home
+// with an unknown zone is logged and skipped.
+func localHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now time.Time) ([]localHome, error) {
+	type home struct {
+		id, zone string
+		minutes  int
+	}
+	rows, err := db.Query(ctx, `
+		SELECT id, timezone, extract(hour FROM allocation_time)::int * 60 + extract(minute FROM allocation_time)::int
+		FROM homes ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("list homes: %w", err)
+	}
+	homes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (h home, err error) {
+		return h, r.Scan(&h.id, &h.zone, &h.minutes)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list homes: %w", err)
+	}
+	var out []localHome
+	for _, h := range homes {
 		loc, err := time.LoadLocation(h.zone)
 		if err != nil {
 			log.Warn("home skipped: unknown timezone", "home", h.id, "timezone", h.zone)
 			continue
 		}
 		local := now.In(loc)
-		sinceMidnight := time.Duration(local.Hour()*60+local.Minute()) * time.Minute
-		if !inWindow(sinceMidnight, time.Duration(h.minutes)*time.Minute) {
-			continue
-		}
-		date := allocation.DateOf(local)
-		if slices.Contains(planned, key{h.id, date}) {
-			continue
-		}
-		out = append(out, HomeDay{ID: h.id, Date: date})
+		out = append(out, localHome{
+			id: h.id, date: allocation.DateOf(local), alloc: time.Duration(h.minutes) * time.Minute,
+			local: time.Duration(local.Hour()*60+local.Minute()) * time.Minute,
+		})
 	}
 	return out, nil
 }
@@ -396,47 +423,17 @@ func UnplannedHomes(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, now
 // Home already has a run for that date. It does not look at the Allocation
 // time: choosing when to plan is the caller's business (see DueHomes).
 //
-// Steps, all in one transaction (inHomeTx): lock the Home, bring the Tasks up
-// to date for the date the lock returned, look for the day's run, build the
-// State, have Check referee the LLM's proposal, ask the Allocator when it is
-// not used, and store the run with its assignments. The lock makes overlapping
-// invocations plan once, and the unique key on the run is the last guard. A
-// crash leaves nothing half-written.
-//
-// When the LLM is on it is asked before that transaction, because the call is
-// slow and must not hold the Home lock. That first look is a short
-// inHomeTx of its own that refreshes the Tasks and reads the State, so the
-// model sees the same Tasks the plan will use.
+// Steps, all in one transaction (refreshedHomeTx): lock the Home, bring the
+// Tasks up to date for the date the lock returned, look for the day's run,
+// build the State, have the Allocator plan and Check referee it, and store the
+// run with its assignments. The lock makes overlapping invocations plan once,
+// and the unique key on the run is the last guard. A crash leaves nothing
+// half-written.
 func (p *Planner) PlanHome(ctx context.Context, homeID string, now time.Time) (Outcome, error) {
-	return p.planHome(ctx, ctx, homeID, now)
-}
-
-// planHome is PlanHome with llmCtx bounding the LLM call, so RunDue can share
-// one LLM budget across its Homes.
-func (p *Planner) planHome(ctx, llmCtx context.Context, homeID string, now time.Time) (Outcome, error) {
-	// The LLM is asked before the transaction: the call is slow, and it must
-	// not hold the Home lock (a Check-in would wait) or a connection.
 	var (
-		ans llmAnswer
-		day allocation.Date
-	)
-	if p.llm.Proposer != nil {
-		var planned bool
-		var err error
-		day, planned, ans, err = p.askLLM(ctx, llmCtx, homeID, now)
-		if err != nil || planned {
-			return AlreadyPlanned, err
-		}
-	}
-
-	var (
-		run   runRecord
-		runID string
-		date  allocation.Date
-
-		zoneChanged bool
-		outcome     = Planned
-		asked       = ans // kept: the zone reset below drops ans
+		run     runRecord
+		date    allocation.Date
+		outcome = Planned
 	)
 	err := p.refreshedHomeTx(ctx, homeID, now, "plan home", func(tx pgx.Tx, d allocation.Date) error {
 		date = d
@@ -448,24 +445,18 @@ func (p *Planner) planHome(ctx, llmCtx context.Context, homeID string, now time.
 			outcome = AlreadyPlanned
 			return nil
 		}
-		if p.llm.Proposer != nil && date != day {
-			ans = llmAnswer{} // the Home's zone changed during the call: that plan was for another day
-			zoneChanged = true
-		}
-
 		st, err := loadState(ctx, tx, homeID, date)
 		if err != nil {
 			return err
 		}
-		run = p.propose(st, ans)
+		run = p.propose(st)
 		// A savepoint, so a unique violation does not abort the transaction.
 		sp, err := tx.Begin(ctx)
 		if err != nil {
 			return fmt.Errorf("plan home: %w", err)
 		}
 		defer sp.Rollback(ctx) //nolint:errcheck // a no-op after Commit
-		id, err := store(ctx, sp, homeID, date, now, run)
-		if err != nil {
+		if _, err := store(ctx, sp, homeID, date, now, run); err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
 				outcome = AlreadyPlanned
@@ -476,20 +467,8 @@ func (p *Planner) planHome(ctx, llmCtx context.Context, homeID string, now time.
 		if err := sp.Commit(ctx); err != nil {
 			return fmt.Errorf("plan home: %w", err)
 		}
-		runID = id
 		return nil
 	})
-	// The event is written after the planning transaction, outside it: its FK on
-	// the run needs the commit, and a failure must not touch the plan. Without a
-	// run of ours it has no run and the outcome of the call itself. A zone change
-	// during the call also leaves it without one: the stored run never saw the proposal.
-	if asked.asked {
-		if err != nil || outcome == AlreadyPlanned || zoneChanged {
-			p.recordLLMEvent(ctx, eventOf(homeID, day, now, asked.attempt, asked.fallback, "", nil))
-		} else {
-			p.recordLLMEvent(ctx, eventOf(homeID, date, now, asked.attempt, asked.fallback, runID, &run))
-		}
-	}
 	if err != nil {
 		return "", err
 	}
@@ -497,15 +476,12 @@ func (p *Planner) planHome(ctx, llmCtx context.Context, homeID string, now time.
 		return AlreadyPlanned, nil
 	}
 
-	if run.fallback != "" {
-		p.log.Warn("llm proposal not used", "home", homeID, "fallback_reason", run.fallback, "violations", len(run.reasons.LLMViolations))
-	}
 	if run.outcome == Rejected {
 		p.log.Error("allocator proposal rejected by the checker", "home", homeID, "date", date.Time().Format(time.DateOnly),
-			"allocator", run.allocator, "fallback_reason", run.fallback, "violations", len(run.reasons.Violations), "reason", run.reasons.Error)
+			"allocator", run.allocator, "violations", len(run.reasons.Violations), "reason", run.reasons.Error)
 		return Rejected, nil
 	}
-	p.log.Info("day planned", "home", homeID, "date", date.Time().Format(time.DateOnly), "allocator", run.allocator, "fallback_reason", run.fallback,
+	p.log.Info("day planned", "home", homeID, "date", date.Time().Format(time.DateOnly), "allocator", run.allocator,
 		"assigned", len(run.result.DayPlan.Assignments), "pooled", len(run.result.Pool))
 	return Planned, nil
 }
@@ -554,58 +530,15 @@ type runRecord struct {
 	outcome   Outcome
 	result    allocation.Result
 	reasons   reasons
-	// fallback says why the LLM's plan was not used, when it was asked.
-	fallback fallbackReason
-	// refereed is true when an LLM proposal went through Check for this run.
-	refereed bool
 }
 
-// fallbackReason is why the LLM's plan was not used, stored in
-// allocation_runs.fallback_reason. The zero value means there was no
-// fallback: the LLM was not asked or its plan was used.
-type fallbackReason string
-
-const (
-	fallbackError      fallbackReason = "llm_error"
-	fallbackTimeout    fallbackReason = "llm_timeout"
-	fallbackInvalid    fallbackReason = "llm_invalid_response"
-	fallbackRejected   fallbackReason = "llm_rejected_by_checker"
-	fallbackCapReached fallbackReason = "llm_daily_cap_reached"
-)
-
-// llmAnswer is what asking the LLM gave: a proposal, not yet refereed, or why
-// there is none. Both zero means the LLM was not asked.
-type llmAnswer struct {
-	proposal *allocation.Result
-	fallback fallbackReason
-	// asked is true when the model was worth asking, so llm_call_events gets a
-	// row; attempt says how the ask went.
-	asked   bool
-	attempt attempt
-}
-
-// propose referees the LLM's proposal against st, the State under the Home
-// lock, and uses it when it passes Check. Otherwise the Allocator proposes and
-// the run records why the LLM's plan was not used. Every proposal is refereed:
-// a plan is stored only when it passes Check (ADR 0004). A baseline proposal
-// that errors or breaks a rule is a rejected run with nothing assigned.
-func (p *Planner) propose(st loaded, ans llmAnswer) runRecord {
+// propose has the Allocator plan st, the State under the Home lock, and
+// referees the plan with Check: a plan is stored only when it passes (ADR
+// 0004). A proposal that errors or breaks a rule is a rejected run with
+// nothing assigned.
+func (p *Planner) propose(st loaded) runRecord {
 	rec := runRecord{allocator: p.alloc.Name(), outcome: Planned,
 		reasons: reasons{Energy: st.energy, Pool: []pooled{}}}
-	if worthAsking(st.state) {
-		if ans.proposal != nil {
-			rec.refereed = true
-			vs := allocation.Check(ans.proposal.DayPlan, st.state)
-			if len(vs) == 0 {
-				rec.allocator, rec.result = p.llm.Proposer.Name(), *ans.proposal
-				rec.reasons.add(*ans.proposal)
-				return rec
-			}
-			rec.reasons.LLMViolations = violationsOf(vs)
-			ans.fallback = fallbackRejected
-		}
-		rec.fallback = ans.fallback
-	}
 	res, err := p.alloc.Plan(st.state)
 	if err != nil {
 		rec.outcome, rec.reasons.Error = Rejected, "allocator_failed"
@@ -618,90 +551,6 @@ func (p *Planner) propose(st loaded, ans llmAnswer) runRecord {
 	rec.result = res
 	rec.reasons.add(res)
 	return rec
-}
-
-// askLLM asks the LLM for a proposal for the Home's date, when there is
-// something to plan. llmCtx is the LLM's budget (the tick's, in RunDue): once
-// spent, the call is skipped without reserving. It first looks at the Home in
-// a short inHomeTx of its own (which refreshes the Tasks, so the model sees the
-// ones the plan will), and reports planned when the Home already has a run for
-// its date. Then it reserves one of the Home's daily calls (on the pool, so a
-// later rollback cannot give back a call that was paid) and asks under the
-// call timeout. It holds no lock and no connection while the model answers.
-func (p *Planner) askLLM(ctx, llmCtx context.Context, homeID string, now time.Time) (date allocation.Date, planned bool, ans llmAnswer, err error) {
-	var st allocation.State
-	err = p.refreshedHomeTx(ctx, homeID, now, "plan home", func(tx pgx.Tx, d allocation.Date) error {
-		date = d
-		exists, err := runExists(ctx, tx, homeID, date)
-		if err != nil {
-			return fmt.Errorf("plan home: %w", err)
-		}
-		if exists {
-			planned = true
-			return nil
-		}
-		l, err := loadState(ctx, tx, homeID, date)
-		st = l.state
-		return err
-	})
-	if err != nil || planned {
-		return date, planned, llmAnswer{}, err
-	}
-	return date, false, p.ask(llmCtx, homeID, date, st), nil
-}
-
-// ask is the LLM call of askLLM, for a State already read.
-func (p *Planner) ask(ctx context.Context, homeID string, date allocation.Date, st allocation.State) llmAnswer {
-	failed := func(err error) llmAnswer {
-		reason := llmFailure(ctx, err)
-		if reason == fallbackError {
-			p.log.Error("llm allocator failed", "home", homeID, "error", err.Error())
-		}
-		return llmAnswer{fallback: reason}
-	}
-	worth := worthAsking(st)
-	// skippedBy is a failure before any call. The event says why the model was
-	// not called; a spent budget is skipped_budget there only, while the run
-	// still falls back as llm_timeout.
-	skippedBy := func(err error, o eventOutcome) llmAnswer {
-		ans := failed(err)
-		ans.asked, ans.attempt.skipped = worth, o
-		return ans
-	}
-	if err := ctx.Err(); err != nil {
-		return skippedBy(err, eventSkippedBudget)
-	}
-	if !worth {
-		return llmAnswer{}
-	}
-	ok, err := reserveLLMCall(ctx, p.db, homeID, date, p.llm.DailyCap)
-	if err != nil {
-		return skippedBy(err, eventError)
-	}
-	if !ok {
-		return llmAnswer{fallback: fallbackCapReached, asked: true, attempt: attempt{skipped: eventSkippedCap}}
-	}
-	callCtx, cancel := context.WithTimeout(ctx, p.llm.CallTimeout)
-	defer cancel()
-	start := time.Now()
-	prop, err := p.llm.Proposer.Propose(callCtx, st)
-	a := attempt{usage: prop.Usage}
-	if prop.Called {
-		d := time.Since(start)
-		a.latency = &d
-	}
-	if err != nil {
-		ans := failed(err)
-		ans.asked, ans.attempt = true, a
-		return ans
-	}
-	return llmAnswer{proposal: &prop.Result, asked: true, attempt: a}
-}
-
-// worthAsking reports whether there is anything for the LLM to plan: an open
-// Task and a Resident with Energy. Otherwise the baseline plans for free.
-func worthAsking(st allocation.State) bool {
-	return len(st.Tasks) > 0 && slices.ContainsFunc(st.Residents, func(r allocation.Resident) bool { return r.Energy > 0 })
 }
 
 func violationsOf(vs []allocation.Violation) []violation {

@@ -9,7 +9,7 @@ import { seedSession } from "../mocks/session";
 import { withoutBoot } from "../mocks/handlers/boot";
 import { launchApp } from "../pages/launch";
 
-// What this covers: Today's first load shows its skeleton until the Check-in and the Day Plan have each
+// What this covers: Today's first load shows its skeleton until the Day Plan has
 // answered, then everything in one swap (the Streak is in the page header, which holds its box), and stays still (Cumulative Layout Shift under 0.1). In pt-BR first, then
 // en-US, at a phone size and at 320px with 200% text, with the reads held long enough for the skeleton to show and
 // answered at once (the skeleton never flashes). A failed read shows its own alert in place; a refresh of what is on
@@ -21,9 +21,6 @@ const LOCALES = [
     mine: "Hoje",
     streak: /^Sequência: /,
     hero: "Seu dia",
-    // The fake's day is checked in, so the hero card shows the Energy chip ("Energia: normal. Mudar").
-    chip: /^Energia: /,
-    unavailable: "Energia indisponível.",
     retry: "Tentar de novo",
     today: "Hoje",
     chores: "Afazeres",
@@ -35,7 +32,7 @@ const SIZES = [
   { name: "320px at 200% text", viewport: { width: 320, height: 640 }, scale: true },
 ] as const;
 
-const READS = /\/home\/(day-plan|check-in|streak)$/;
+const READS = /\/home\/(day-plan|streak)$/;
 const SKELETON = '[data-testid="day-plan-skeleton"]';
 
 declare global {
@@ -87,7 +84,6 @@ for (const l of LOCALES) {
 
     const mine = (page: Page) => page.getByRole("heading", { level: 1, name: l.mine });
     const hero = (page: Page) => page.getByRole("region", { name: l.hero });
-    const chip = (page: Page) => hero(page).getByRole("button", { name: l.chip });
     const streak = (page: Page) => page.getByRole("button", { name: l.streak });
     const task = (page: Page) => page.getByText("Wash the dishes", { exact: true });
     const skeleton = (page: Page) => page.locator(SKELETON);
@@ -102,7 +98,7 @@ for (const l of LOCALES) {
         });
 
         test("held reads: the skeleton shows, then Today swaps in once and nothing moves", async ({ page, baseURL }) => {
-          const held = { checkIn: hold(page, /\/home\/check-in$/), plan: hold(page, /\/home\/day-plan$/), streak: hold(page, /\/home\/streak$/) };
+          const held = { plan: hold(page, /\/home\/day-plan$/), streak: hold(page, /\/home\/streak$/) };
           await launchApp(page, baseURL!);
 
           await expect(skeleton(page)).toBeVisible();
@@ -111,13 +107,9 @@ for (const l of LOCALES) {
           await expect(task(page)).toHaveCount(0);
           await page.waitForTimeout(300);
 
-          // Today's two reads, one at a time: Today shows nothing of them until the last has answered.
-          // The Streak is not one of them; it is held the whole time and the bar keeps its box.
-          held.checkIn.release();
-          await page.waitForTimeout(150);
+          // Today's one read: it shows nothing until the plan has answered.
+          // The Streak is not part of it; it is held the whole time and the bar keeps its box.
           await expect(hero(page)).toHaveCount(0);
-          await expect(task(page)).toHaveCount(0);
-          await expect(skeleton(page)).toBeVisible();
           held.plan.release();
 
           await expect(task(page)).toBeVisible();
@@ -131,30 +123,6 @@ for (const l of LOCALES) {
           held.streak.release();
           await expect(streak(page)).toBeVisible();
 
-          await page.waitForTimeout(500);
-          expect(await cls(page)).toBeLessThan(0.1);
-        });
-
-        test("the Check-in held: the skeleton holds the hero card's box, and the card fills it without moving the Tasks", async ({ page, baseURL }) => {
-          const checkIn = hold(page, /\/home\/check-in$/);
-          await launchApp(page, baseURL!);
-
-          // The header is up with the Streak while the Check-in is held; the skeleton already has the hero's box.
-          await expect(streak(page)).toBeVisible();
-          await page.waitForTimeout(400);
-          const reserved = (await page.getByTestId("hero-skeleton").boundingBox())!;
-          const barLoading = (await page.getByTestId("today-tools").boundingBox())!;
-          const flame = (await streak(page).boundingBox())!;
-          expect(reserved.height).toBeGreaterThanOrEqual(152);
-          await expect(hero(page)).toHaveCount(0);
-
-          checkIn.release();
-          await expect(chip(page)).toBeVisible();
-          await expect(page.getByTestId("hero-skeleton")).toHaveCount(0);
-          expect((await page.getByTestId("today-tools").boundingBox())!).toEqual(barLoading);
-          expect(await streak(page).boundingBox()).toEqual(flame);
-          // The card takes the box the skeleton held, so the Task cards below stay where they were.
-          expect((await hero(page).boundingBox())!.height).toBeGreaterThanOrEqual(reserved.height - 8);
           await page.waitForTimeout(500);
           expect(await cls(page)).toBeLessThan(0.1);
         });
@@ -186,7 +154,7 @@ for (const l of LOCALES) {
 
           expect(await page.evaluate(() => window.__skeletonShown)).toBe(false);
           expect(await cls(page)).toBeLessThan(0.1);
-          expect(fakeApi.requests.filter((r) => READS.test(r.path))).toHaveLength(3);
+          expect(fakeApi.requests.filter((r) => READS.test(r.path))).toHaveLength(2);
         });
       });
     }
@@ -205,29 +173,12 @@ for (const l of LOCALES) {
         await expect(skeleton(page)).toHaveCount(0);
       });
 
-      test("the Check-in: only the hero card says it is unavailable, with the Tasks shown and nothing moving", async ({ page, baseURL, fakeApi }) => {
-        await observe(page);
-        fakeApi.override("GET /home/check-in", json(500, { error: "boom" }));
-        await launchApp(page, baseURL!);
-
-        await expect(mine(page)).toBeVisible();
-        await expect(hero(page).getByRole("alert")).toHaveText(l.unavailable);
-        await expect(task(page)).toBeVisible();
-        await expect(streak(page)).toBeVisible();
-        await expect(skeleton(page)).toHaveCount(0);
-        // The one alert on the page is the hero card's, and the Day Plan's section has none.
-        await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(1);
-        await page.waitForTimeout(500);
-        expect(await cls(page)).toBeLessThan(0.1);
-      });
-
       test("the Day Plan: its own alert in place, and Retry loads only that section", async ({ page, baseURL, fakeApi }) => {
         fakeApi.override("GET /home/day-plan", json(500, { error: "boom" }));
         await launchApp(page, baseURL!);
 
         await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeVisible();
         await expect(mine(page)).toBeVisible();
-        await expect(chip(page)).toBeVisible();
         await expect(streak(page)).toBeVisible();
         await expect(skeleton(page)).toHaveCount(0);
 
@@ -236,8 +187,8 @@ for (const l of LOCALES) {
         await page.getByRole("button", { name: l.retry }).click();
         await expect(mine(page)).toBeVisible();
         await expect(task(page)).toBeVisible();
-        // The chip and the flame stayed where they were.
-        await expect(chip(page)).toBeVisible();
+        await expect(hero(page)).toBeVisible();
+        // The flame stayed where it was.
         await expect(streak(page)).toBeVisible();
       });
     });

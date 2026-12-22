@@ -19,15 +19,15 @@ func TestAReplanLeavesTheSameReasonsAFullPlanWouldStore(t *testing.T) {
 	apitest.CreateChore(t, me, apitest.Chore("Mop", 7, 2, "normal", []string{}))
 	app.Clock.Set(apitest.MondayAt(7))
 	app.RunAllocation(t)
-	apitest.CheckIn(t, me, "low")
+	apitest.SetBaseline(t, me, map[string]any{"monday": 2}) // one Task no longer fits
+	apitest.CheckIn(t, me, "normal")
 
 	replanned := storedReasons(t, app)
 	if n := len(replanned["pool"].([]any)); n != 1 {
 		t.Fatalf("pool = %d, want 1: %v", n, replanned)
 	}
 
-	// Drop the run and plan the same state in full: the Check-in is already
-	// stored, so the job reads it.
+	// Drop the run and plan the same state in full.
 	if _, err := app.DB.Exec(context.Background(), `DELETE FROM allocation_runs`); err != nil {
 		t.Fatal(err)
 	}

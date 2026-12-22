@@ -2,31 +2,26 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { tasksHandlers } from "../mocks/handlers/tasks";
-import { uncheckedDay } from "../mocks/handlers/today";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
 import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 
-// What this covers, in pt-BR: Today's compact lists as the Hoje artboards draw them. "Aceitar todas" sits in the "Suas tarefas"
-// heading row; "Dos outros" is one list whose done rows open the other Resident's page and whose open rows open the Task's Sheet; "Ainda por fazer" has Pegar on each row, and
+// What this covers, in pt-BR: Today's compact lists as the Hoje artboards draw them. "Dos outros" is one list whose done rows open the other Resident's page and whose open rows open the Task's Sheet; "Ainda por fazer" has Pegar on each row, and
 // taking a Task moves it into yours; Desfazer is on the "Concluídas hoje" row while the Completion is held, and dropping it
-// restores the Task with nothing sent; when everything of yours is done the screen says so; before the Check-in the title
-// greets the Resident; and offline a banner names the plan shown and every action waits until the connection is back.
+// restores the Task with nothing sent; when everything of yours is done the screen says so; and offline a banner names the plan shown and every action waits until the connection is back.
 
 const l = {
   mine: "Suas tarefas",
-  acceptAll: "Aceitar todas",
   others: "Dos outros",
   pool: "Ainda por fazer",
   take: "Pegar Take out the trash",
-  accept: (task: string) => `Aceitar ${task}`,
+  refuse: (task: string) => `Recusar ${task}`,
   undo: "Desfazer conclusão de Wash the dishes",
   done: "Concluir Wash the dishes",
   doneHeading: "Concluídas hoje",
   allDone: "Tudo feito por hoje",
   banner: /^Sem conexão\. Mostrando o plano de \d{1,2}:\d{2}\.$/,
   actionsNote: "Sem conexão, as ações voltam quando a internet voltar.",
-  greeting: /^(Bom dia|Boa tarde|Boa noite), Abner$/,
 };
 
 test.describe("pt-BR", () => {
@@ -35,28 +30,12 @@ test.describe("pt-BR", () => {
   test.beforeEach(async ({ page, fakeApi }) => {
     fakeApi.use(signedInHandlers);
     fakeApi.use(tasksHandlers);
-    fakeApi.state.user.displayName = "Abner";
     await seedSession(page, { email: RESIDENT_EMAIL });
   });
 
-  // The Check-in dialog opens by itself on an unchecked day and hides the page behind it.
-  const dismissCheckIn = async (page: Page) => {
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  };
   const heading = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
   // The block a heading names: its row's parent.
   const block = (page: Page, name: string) => heading(page, name).locator("xpath=ancestor::*[@data-slot='section-heading']/parent::*");
-
-  test("Aceitar todas is a small action in the Suas tarefas heading row, and still says how many for assistive tech", async ({ page, baseURL }) => {
-    await launchApp(page, baseURL!);
-    const row = heading(page, l.mine).locator("xpath=ancestor::*[@data-slot='section-heading']");
-    const accept = row.getByRole("button", { name: l.acceptAll });
-    await expect(accept).toBeVisible();
-    await expect(accept).toHaveAccessibleName("Aceitar todas as 2 tarefas");
-    await expect(accept).toHaveText(l.acceptAll);
-  });
 
   test("Dos outros is one list, a row per Task: a done one opens the Resident's page, an open one its Sheet", async ({ page, baseURL, fakeApi }) => {
     const plan = fakeApi.state.dayPlan!;
@@ -103,7 +82,6 @@ test.describe("pt-BR", () => {
   });
 
   test("Desfazer is on the Concluídas hoje row while the Completion is held, and drops it with nothing sent", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.state.dayPlan!.mine[0]!.committed = true;
     await launchApp(page, baseURL!);
     await page.getByRole("button", { name: l.done }).click();
     const done = block(page, l.doneHeading);
@@ -125,57 +103,29 @@ test.describe("pt-BR", () => {
     await expect(block(page, l.doneHeading).getByRole("listitem").filter({ hasText: "Wash the dishes" })).toBeVisible();
   });
 
-  test("a day with nothing assigned keeps Nada para você hoje", async ({ page, baseURL, fakeApi }) => {
+  test("a day with nothing proposed says so, and is not Tudo feito por hoje", async ({ page, baseURL, fakeApi }) => {
     fakeApi.state.dayPlan!.mine = [];
     await launchApp(page, baseURL!);
-    await expect(page.getByText("Nada para você hoje. Aproveite o dia.")).toBeVisible();
+    await expect(page.getByText("Nada para você hoje", { exact: true })).toBeVisible();
     await expect(page.getByText(l.allDone, { exact: true })).toHaveCount(0);
-  });
-
-  test("before the Check-in the title greets the Resident, and Hoje comes back after it", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.state.checkIn = uncheckedDay();
-    await launchApp(page, baseURL!);
-    await dismissCheckIn(page);
-    await expect(page.getByRole("heading", { level: 1, name: l.greeting })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Hoje", exact: true })).toHaveCount(0);
-  });
-
-  test("Enquanto isso lists the Residents who checked in, and nothing when nobody did", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.state.checkIn = uncheckedDay();
-    fakeApi.state.residents![1]!.checkedInToday = true;
-    await launchApp(page, baseURL!);
-    await dismissCheckIn(page);
-    const meanwhile = page.getByRole("listitem").filter({ hasText: "Bruna Souza já fez o check-in" });
-    await expect(meanwhile).toContainText("1 tarefa para hoje");
-    await expect(meanwhile.getByRole("link")).toHaveAttribute("href", "/home/residents/resident-2");
-  });
-
-  test("Enquanto isso is not there when nobody else checked in", async ({ page, baseURL, fakeApi }) => {
-    fakeApi.state.checkIn = uncheckedDay();
-    await launchApp(page, baseURL!);
-    await dismissCheckIn(page);
-    await expect(page.getByRole("heading", { level: 1, name: l.greeting })).toBeVisible();
-    await expect(page.getByText("Enquanto isso")).toHaveCount(0);
   });
 
   test("offline: the banner names the plan shown, every action waits, and they come back online", async ({ page, baseURL, context }) => {
     await launchApp(page, baseURL!);
-    const accept = page.getByRole("button", { name: l.accept("Wash the dishes") });
-    await expect(accept).toBeEnabled();
+    const refuse = page.getByRole("button", { name: l.refuse("Wash the dishes") });
+    await expect(refuse).toBeEnabled();
     await expect(page.getByText(l.banner)).toHaveCount(0);
 
     await context.setOffline(true);
     await expect(page.getByText(l.banner)).toBeVisible();
-    await expect(accept).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Aceitar todas as 2 tarefas" })).toBeDisabled();
+    await expect(refuse).toBeDisabled();
     await expect(page.getByRole("button", { name: l.take })).toBeDisabled();
     // Said once, on the first card with buttons.
     await expect(page.getByText(l.actionsNote)).toHaveCount(1);
-    await expect(page.getByRole("button", { name: /^Energia: /, disabled: true })).toBeVisible();
 
     await context.setOffline(false);
     await expect(page.getByText(l.banner)).toHaveCount(0);
-    await expect(accept).toBeEnabled();
+    await expect(refuse).toBeEnabled();
     await expect(page.getByRole("button", { name: l.take })).toBeEnabled();
     await expect(page.getByText(l.actionsNote)).toHaveCount(0);
   });

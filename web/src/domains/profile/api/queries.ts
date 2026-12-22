@@ -38,7 +38,7 @@ export const choreSettingsQuery = queryOptions({
   queryFn: async (): Promise<OwnChoreSettings> => toQueryData(await getOwnChoreSettings()).settings,
 });
 
-/** The Demand ids the Check-in form and the Chores forms offer; both read this one entry. */
+/** The Demand ids the Restrictions and the Chores forms offer; both read this one entry. */
 export const demandsQuery = queryOptions({
   queryKey: demandsKey,
   queryFn: async (): Promise<string[]> => toQueryData(await getDemands()).ids,

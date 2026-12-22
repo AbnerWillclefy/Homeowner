@@ -54,7 +54,7 @@ func (s *server) adminFlow(w http.ResponseWriter, r *http.Request) {
 	s.admin.Flow(w, r)
 }
 
-// adminWorth serves the operator's counts for whether the LLM allocator is worth it.
+// adminWorth serves the operator's counts for whether the baseline gets Tasks done.
 func (s *server) adminWorth(w http.ResponseWriter, r *http.Request) {
 	s.admin.Worth(w, r)
 }

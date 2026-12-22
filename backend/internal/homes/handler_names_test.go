@@ -34,7 +34,8 @@ func TestANameReachesNeitherTheLLMPromptNorAPush(t *testing.T) {
 		apitest.CreateChore(t, a, apitest.Chore(n, 7, 2, "normal", []string{}))
 	}
 	fake := llmalloc.NewFakeClient()
-	app.UseLLM(llmalloc.New(fake), 10, time.Second)
+	app.UseLLM(10, time.Second)
+	app.UseExplainer(llmalloc.NewExplainer(fake), 0)
 	app.Clock.Set(apitest.MondayAt(7))
 	app.RunAllocation(t)
 

@@ -9,7 +9,6 @@ describe("conflictMessageKey", () => {
   it.each([
     "no_plan_today",
     "not_proposed",
-    "already_committed",
     "not_in_pool",
     "not_yours",
     "already_done",
@@ -21,6 +20,11 @@ describe("conflictMessageKey", () => {
     const key = conflictMessageKey(code);
     expect(both(key)).toBe(true);
     expect(key).toBe(`dayplan.conflict.${code}`);
+  });
+
+  it("no longer has a message for already_committed, which the API stopped sending", () => {
+    expect(conflictMessageKey("already_committed")).toBe("dayplan.conflict.unknown");
+    expect("dayplan.conflict.already_committed" in enUS || "dayplan.conflict.already_committed" in ptBR).toBe(false);
   });
 
   it("no longer has a message for drained, which the API stopped sending", () => {
