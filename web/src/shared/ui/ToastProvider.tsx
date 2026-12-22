@@ -8,7 +8,7 @@ const TONES = { success: "positive", error: "danger" } as const satisfies Record
 
 /**
  * Mount once, inside I18nProvider and above the router, so a toast survives navigation. It renders Bedrock's
- * `ToastProvider` and `Toast` (ADR 0022): one viewport, at the bottom above the BottomBar. A success toast
+ * `ToastProvider` and `Toast` (ADR 0022): one viewport, at the bottom above the BottomBar, or above onboarding's taller action area (`--toast-lift`, index.css). A success toast
  * closes after Bedrock's timer; one with an action (Desfazer) never times out and closes on the action, the
  * close button, Escape or a swipe.
  */
@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       <BedrockToastProvider
         label={t("toast.region")}
-        viewportClassName="bottom-[calc(5rem+max(1.5rem,1rem+env(safe-area-inset-bottom)))]"
+        viewportClassName="bottom-[calc(var(--toast-lift)+max(1.5rem,1rem+env(safe-area-inset-bottom)))]"
       >
         {children}
         {queue.toasts.map((toast) => (

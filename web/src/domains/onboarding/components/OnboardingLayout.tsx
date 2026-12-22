@@ -112,7 +112,7 @@ export function OnboardingLayout({
           )}
         </div>
 
-        <div className="onboarding-x sticky bottom-0 flex flex-col gap-2 bg-bg pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-bg before:content-['']">
+        <div data-slot="onboarding-foot" className="onboarding-x sticky bottom-0 flex flex-col gap-2 bg-bg pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-bg before:content-['']">
           {actions}
           <div className="flex flex-col gap-1">
             <p className="caption my-0 truncate text-center text-text-muted">

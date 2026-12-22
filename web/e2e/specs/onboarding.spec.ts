@@ -390,3 +390,62 @@ for (const l of [
     });
   }
 }
+
+// Desfazer is for the change just made: its Toast closes with the screen it was made on, so none covers the start choice.
+for (const l of [
+  { locale: "pt-BR", next: "Continuar", high: /^Alta/, saved: "Salvo.", none: "Nenhuma, continuar", notNow: "Agora não", saturday: "sábado", sunday: "domingo" },
+  { locale: "en-US", next: "Continue", high: /^High/, saved: "Saved.", none: "None, continue", notNow: "Not now", saturday: "Saturday", sunday: "Sunday" },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a saved change's Toast in the walk, ${l.locale} at ${viewport.width}px`, () => {
+      const state = signedInResident();
+      state.profile.restrictions = [];
+      test.use({ locale: l.locale, viewport, fakeState: { ...state, onboardingStored: "home", joined: true } });
+
+      test("closes on the next step, and none is over the start choice", async ({ page }) => {
+        const toast = page.locator('[data-slot="toast"]');
+        await page.getByRole("radio", { name: l.high }).first().check({ force: true });
+        await expect(toast).toContainText(l.saved);
+        // A plain tap: Playwright refuses it while the Toast covers the button.
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page).toHaveURL(/\/welcome\/restrictions$/);
+        await expect(toast).toHaveCount(0);
+
+        await page.getByRole("button", { name: l.none, exact: true }).click();
+        await expect(page).toHaveURL(/\/welcome\/preferences$/);
+        await page.getByRole("button", { name: /^(Cozinha|Kitchen): / }).click();
+        await expect(toast).toContainText(l.saved);
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await page.getByRole("button", { name: l.notNow, exact: true }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await expect(toast).toHaveCount(0);
+      });
+
+      test.describe("with a day still missing", () => {
+        const missing = structuredClone(state);
+        missing.profile.baseline = { ...missing.profile.baseline, saturday: null, sunday: null };
+        test.use({ fakeState: { ...missing, onboardingStored: "home", joined: true } });
+
+        test("covers neither the message, the button, nor the last day scrolled to the end", async ({ page }) => {
+          const day = page.getByRole("radiogroup", { name: l.saturday, exact: true });
+          await day.getByRole("radio", { name: "Normal", exact: true }).click();
+          const toast = page.locator('[data-slot="toast"]');
+          await expect(toast).toBeVisible();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          const alert = page.getByRole("alert");
+          await expect(alert).toBeVisible();
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+          const box = async (of: typeof toast) => (await of.boundingBox())!;
+          const over = await box(toast);
+          const last = await box(page.getByRole("radiogroup", { name: l.sunday, exact: true }));
+          expect(over.y + over.height).toBeLessThanOrEqual((await box(alert)).y);
+          expect(last.y + last.height).toBeLessThanOrEqual(over.y);
+        });
+      });
+    });
+  }
+}

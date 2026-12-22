@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
+import type { ToastRequest } from "../ui/toastQueue";
 import { useToast } from "../ui/useToast";
 import { idle, pendingWrite, type PendingEffect, type PendingEvent, type PendingState, type SendResult } from "./pendingWrite";
 import { UndoContext, type HeldWrite, type Undo, type UndoableWrite } from "./undoContext";
 
 /**
  * Holds one undoable write at a time (ADR 0029). Mount once per session, inside the router (a tab change sends
- * the write) and the toast provider (Desfazer is a toast). All the rules live in the pure `pendingWrite`; this
+ * the write and closes a change's Desfazer) and the toast provider (Desfazer is a toast). All the rules live in the pure `pendingWrite`; this
  * runs its effects: sends, error toasts, and the triggers (navigation, page hidden, sign-out).
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
@@ -83,15 +84,27 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     [dispatch, toast],
   );
 
-  const another = useCallback(() => dispatch({ type: "another" }), [dispatch]);
-
   // A tab is a route; a Sheet on the same route does not change the path.
   const lastPath = useRef(pathname);
+  const changeToast = useRef<number | null>(null);
   useEffect(() => {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
     dispatch({ type: "navigate" });
-  }, [pathname, dispatch]);
+    if (changeToast.current !== null) toast.dismiss(changeToast.current);
+    changeToast.current = null;
+  }, [pathname, dispatch, toast]);
+
+  const change = useCallback(() => {
+    dispatch({ type: "another" });
+    const madeOn = lastPath.current;
+    return (saved: ToastRequest) => {
+      if (lastPath.current !== madeOn) return;
+      // A write held while the send was in flight would lose its toast to this one, so it is sent first.
+      dispatch({ type: "another" });
+      changeToast.current = toast.show(saved);
+    };
+  }, [dispatch, toast]);
 
   // iOS Safari does not always fire visibilitychange when it unloads a page, so pagehide too.
   useEffect(() => {
@@ -109,6 +122,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   const pending = useMemo(() => (state.held ? [...state.sending, state.held] : state.sending), [state]);
   const held = state.held;
-  const value = useMemo<Undo>(() => ({ pending, held, undo, start, flush, another }), [pending, held, undo, start, flush, another]);
+  const value = useMemo<Undo>(() => ({ pending, held, undo, start, flush, change }), [pending, held, undo, start, flush, change]);
   return <UndoContext.Provider value={value}>{children}</UndoContext.Provider>;
 }
