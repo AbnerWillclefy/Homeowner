@@ -29,6 +29,9 @@ const SAVE_FAILURE_KEY = {
 // Fills the screen inside the frame's safe-area padding (no tab bar here), so the actions sit at the foot.
 const SCREEN = "flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col";
 
+// The buttons are at the foot of a long page, so a banner stays in view while it scrolls. At the top it sits where the artboards draw it.
+const BANNER = "sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-(--z-sticky)";
+
 /**
  * The Catalog as a page under Chores: the questions, then the suggested Chores to review. Saving creates each checked
  * Chore one by one. If some fail, the page stays on the review with only those, says which, and "Tentar de novo" sends
@@ -85,12 +88,12 @@ function CatalogSteps() {
             <p className="body my-0 text-text-muted">{t("catalog.questions.lead")}</p>
           </div>
           {suggest.kind === "failed" && suggest.reason === "offline" && (
-            <Banner tone="warning" icon={WifiOff}>
+            <Banner className={BANNER} tone="warning" icon={WifiOff}>
               {t("catalog.questions.offline")}
             </Banner>
           )}
-          {suggest.kind === "failed" && suggest.reason !== "offline" && <Banner tone="danger">{t(SUGGEST_FAILURE_KEY[suggest.reason])}</Banner>}
-          {suggest.kind === "invalid" && <Banner tone="danger">{t("catalog.questions.invalid")}</Banner>}
+          {suggest.kind === "failed" && suggest.reason !== "offline" && <Banner className={BANNER} tone="danger">{t(SUGGEST_FAILURE_KEY[suggest.reason])}</Banner>}
+          {suggest.kind === "invalid" && <Banner className={BANNER} tone="danger">{t("catalog.questions.invalid")}</Banner>}
           <Questionnaire
             idPrefix="catalog-questions"
             value={flow.answers}
@@ -144,16 +147,19 @@ function CatalogSteps() {
           </h1>
           <p className="body my-0 text-text-muted">{t("catalog.review.lead")}</p>
         </div>
-        {offline && save.kind !== "saved" && (
-          <Banner tone="warning" icon={WifiOff}>
-            {t("catalog.save.offline")}
-          </Banner>
-        )}
-        {save.kind === "failed" && save.reason !== "offline" && <Banner tone="danger">{t(SAVE_FAILURE_KEY[save.reason])}</Banner>}
-        {save.kind === "partial" && (
-          <Banner tone="danger">{t("catalog.save.partial", { saved: save.saved, count: save.names.length, names: joinNames(save.names, locale) })}</Banner>
-        )}
-        {save.kind === "refused" && refusedKept && <Banner tone="danger">{t("catalog.save.refused")}</Banner>}
+        {/* One sticky block: two banners can show at once, and each stuck on its own would cover the other. Capped, since a partial save names every Chore left. */}
+        <div className={`${BANNER} flex max-h-[40dvh] flex-col gap-4 overflow-y-auto *:shrink-0 empty:hidden`}>
+          {offline && save.kind !== "saved" && (
+            <Banner tone="warning" icon={WifiOff}>
+              {t("catalog.save.offline")}
+            </Banner>
+          )}
+          {save.kind === "failed" && save.reason !== "offline" && <Banner tone="danger">{t(SAVE_FAILURE_KEY[save.reason])}</Banner>}
+          {save.kind === "partial" && (
+            <Banner tone="danger">{t("catalog.save.partial", { saved: save.saved, count: save.names.length, names: joinNames(save.names, locale) })}</Banner>
+          )}
+          {save.kind === "refused" && refusedKept && <Banner tone="danger">{t("catalog.save.refused")}</Banner>}
+        </div>
         <ReviewList items={flow.items} errors={flow.itemErrors} tooMany={false} onChange={flow.changeItems} disabled={saving || save.kind === "saved"} />
       </div>
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 pt-4 pb-8">
