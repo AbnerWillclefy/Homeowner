@@ -1090,6 +1090,9 @@ export const enUS = {
   "onboarding.home.link.placeholder": "Paste the link here",
   "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",
   "onboarding.home.link.invalid": "This is not an Invite link.",
+  "onboarding.home.join.offline":
+    "Could not reach the service, so you have not joined. Your link is still here; check your connection and try again.",
+  "onboarding.home.join.error": "Something went wrong and you have not joined. Your link is still here; try again in a moment.",
   "onboarding.baseline.subtitle":
     "On an ordinary day. The plan proposes up to that.",
   "onboarding.baseline.choice": "Baseline",

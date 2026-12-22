@@ -1097,6 +1097,9 @@ export const ptBR: Messages = {
   "onboarding.home.link.placeholder": "Cole o link aqui",
   "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",
   "onboarding.home.link.invalid": "Este link não é um convite.",
+  "onboarding.home.join.offline":
+    "Sem conexão, então você ainda não entrou. O link continua aqui; verifique a internet e tente de novo.",
+  "onboarding.home.join.error": "Algo deu errado e você ainda não entrou. O link continua aqui; tente de novo em instantes.",
   "onboarding.baseline.subtitle": "Num dia comum. O plano propõe até isso.",
   "onboarding.baseline.choice": "Energia base",
   "onboarding.baseline.hint.low": "Poucas tarefas leves",

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { stepPath } from "../../../app/logic/routes";
 import { getOnboarding, type OnboardingPosition } from "../api/api";
 import type { OnboardingScreen } from "../logic/screens";
 import { useSession } from "../../../app/components/SessionProvider";
 import type { Home } from "../../home/api/api";
+import { homeJoined } from "../../home/api/queries";
 import { useHome, useHomeCreated } from "../../home/hooks/useHome";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import { SAVE_FAILURE_KEY } from "../../home/logic/failureMessages";
@@ -61,6 +63,12 @@ const ADVANCE_FAILED_KEY: Record<OnboardingProblem, MessageKey> = {
   "not-signed-in": "onboarding.advance.notSignedIn",
 };
 
+const JOIN_FAILED_KEY: Record<OnboardingProblem, MessageKey> = {
+  offline: "onboarding.home.join.offline",
+  error: "onboarding.home.join.error",
+  "not-signed-in": "onboarding.advance.notSignedIn",
+};
+
 type ProfileReady = Extract<ProfileState, { kind: "ready" }>;
 
 interface NextSpec {
@@ -88,7 +96,8 @@ export function Onboarding({ position, onPosition }: Props) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const setCreatedHome = useHomeCreated();
-  const { push, steps, onHomeFinished } = useSession();
+  const { push, steps, onHomeFinished, recordJoin } = useSession();
+  const queryClient = useQueryClient();
   const profile = useProfile();
   // The Home's recovered notice waits here until the walk ends.
   const pendingNotice = useRef<RecoveredNotice | null>(null);
@@ -101,6 +110,11 @@ export function Onboarding({ position, onPosition }: Props) {
   const homeForm = useOnboardHome({
     onSaved: (created) => void finishHome(created, null),
     onRecovered: (found) => void finishHome(found, "plain"),
+    // As the Shell's `finishJoin`: the session records it, then what was cached without this Home is read again.
+    onJoined: (outcome) => {
+      recordJoin(outcome);
+      void homeJoined(queryClient);
+    },
   });
   // Continue was tapped with days missing. Which days are is read from the Profile, so the message leaves by itself.
   const [baselineRefused, setBaselineRefused] = useState(false);
@@ -244,8 +258,9 @@ export function Onboarding({ position, onPosition }: Props) {
 
   const failed = walk.advance.kind === "failed" ? walk.advance : null;
   const homeFailed = current === "home" ? homeForm.failed : null;
+  const homeFailureKey = homeForm.mode === "join" ? JOIN_FAILED_KEY : SAVE_FAILURE_KEY;
   const failure = homeFailed
-    ? { message: t(SAVE_FAILURE_KEY[homeFailed]), onRetry: homeForm.submit }
+    ? { message: t(homeFailureKey[homeFailed]), onRetry: homeForm.submit }
     : failed
       ? { message: t(ADVANCE_FAILED_KEY[failed.problem]), onRetry: next?.onClick ?? goNext }
       : undefined;

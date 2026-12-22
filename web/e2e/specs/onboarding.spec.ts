@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
 import type { FakeApi } from "../mocks/api";
 import { json } from "../mocks/api";
@@ -260,27 +261,100 @@ test.describe("a User who created the Home and reloads mid-walk", () => {
   });
 });
 
-test.describe("a User who joins by Invite after the first answer was `home`", () => {
-  test.use({ fakeState: { ...signedInResident(), home: null, onboardingStored: null } });
+// A pasted link joins on Continue: the Resident already chose "I have an Invite", so no dialog asks again.
+for (const l of [
+  {
+    locale: "en-US",
+    join: "I have an Invite",
+    link: "Invite link",
+    next: "Continue",
+    retry: "Try again",
+    heading: "Where do you live?",
+    rating: "Rate the biggest Chores",
+    done: "Done",
+    baseline: "How much can you usually handle?",
+    step: "Step 1 of 4",
+    used: "This Invite was already used.",
+    offline: "Could not reach the service, so you have not joined.",
+    refused: "Something went wrong and you have not joined.",
+  },
+  {
+    locale: "pt-BR",
+    join: "Tenho um convite",
+    link: "Link do convite",
+    next: "Continuar",
+    retry: "Tentar de novo",
+    heading: "Onde você mora?",
+    rating: "Avalie os afazeres mais pesados",
+    done: "Concluir",
+    baseline: "Quanto você costuma dar conta?",
+    step: "Passo 1 de 4",
+    used: "Este convite já foi usado.",
+    offline: "Sem conexão, então você ainda não entrou.",
+    refused: "Algo deu errado e você ainda não entrou.",
+  },
+] as const) {
+  test.describe(`a pasted Invite link, ${l.locale}`, () => {
+    test.use({ locale: l.locale, fakeState: { ...signedInResident(), home: null, onboardingStored: null } });
 
-  test("a pasted link reaches the join dialog, then the Baseline is Step 1 of 4, not Step 2 of 5", async ({ page, fakeApi }) => {
-    fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
-    // The rating page reads the Home's Chores and the Resident's settings; this new Home has no Chore, so it closes itself.
-    fakeApi.on("GET /home/chores", () => json(200, { chores: [] }));
-    fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
-    fakeApi.on("POST /invites/abc123/accept", (_, state) => {
-      state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
-      return json(200, state.home);
+    const link = (page: Page) => page.getByLabel(l.link, { exact: true });
+    const next = (page: Page) => page.getByRole("button", { name: l.next, exact: true });
+    const accepts = (api: FakeApi) => bodiesOf(api, "POST", "/invites/abc123/accept");
+
+    test.beforeEach(async ({ page, fakeApi }) => {
+      fakeApi.on("GET /home/chores", (_, state) => json(200, { chores: state.chores }));
+      fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
+      fakeApi.on("POST /invites/abc123/accept", (_, state) => {
+        state.home = { id: "home-2", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
+        return json(200, state.home);
+      });
+      await expect(page).toHaveURL(/\/welcome\/home$/);
+      await page.getByRole("radio", { name: new RegExp(`^${l.join}`) }).check({ force: true });
+      await link(page).fill("https://homeowner.example/#invite=abc123");
     });
-    await expect(page).toHaveURL(/\/welcome\/home$/);
-    await onboarding.chooseJoin(page);
-    await onboarding.inviteLink(page).fill("https://homeowner.example/#invite=abc123");
-    await onboarding.next(page);
-    await page.getByRole("button", { name: "Join this Home", exact: true }).click();
-    await expect(page).toHaveURL(/\/welcome\/baseline$/);
-    await onboarding.expectOnStep(page, "How much can you usually handle?", 1, 4);
+
+    test("a good one joins with one tap, then the rating page and Step 1 of 4", async ({ page, fakeApi }) => {
+      await next(page).click();
+      await expect(page.getByRole("heading", { name: l.rating })).toBeVisible();
+      expect(accepts(fakeApi)).toEqual([{ confirmLeave: false }]);
+      await page.getByRole("button", { name: l.done, exact: true }).click();
+      await expect(page).toHaveURL(/\/welcome\/baseline$/);
+      await expect(page.getByRole("heading", { name: l.baseline, level: 1 })).toBeVisible();
+      await expect(page.getByText(l.step, { exact: true })).toBeVisible();
+    });
+
+    test("a used one is explained in the field and the step stays", async ({ page, fakeApi }) => {
+      fakeApi.override("POST /invites/abc123/accept", json(410, { error: "used" }));
+      await next(page).click();
+      await expect(link(page)).toHaveAccessibleDescription(new RegExp(l.used));
+      await expect(link(page)).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("heading", { name: l.heading, level: 1 })).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      // Editing the link clears it.
+      await link(page).fill("another");
+      await expect(page.getByText(l.used)).toHaveCount(0);
+    });
+
+    test("offline keeps the typed link, and the retry joins", async ({ page, fakeApi }) => {
+      await page.route(/\/invites\/abc123\/accept$/, (route) => route.abort("internetdisconnected"), { times: 1 });
+      await next(page).click();
+      await expect(page.getByRole("alert").filter({ hasText: l.offline })).toBeVisible();
+      await expect(link(page)).toHaveValue("https://homeowner.example/#invite=abc123");
+      await page.getByRole("button", { name: l.retry, exact: true }).click();
+      await expect(page.getByRole("heading", { name: l.rating })).toBeVisible();
+      expect(accepts(fakeApi)).toHaveLength(1);
+    });
+
+    test("a failed join says so, and the message leaves with the choice", async ({ page, fakeApi }) => {
+      fakeApi.override("POST /invites/abc123/accept", json(500, { error: "internal error" }));
+      await next(page).click();
+      await expect(page.getByRole("alert").filter({ hasText: l.refused })).toBeVisible();
+      await page.getByRole("radio").first().check({ force: true });
+      // The Retry goes too: it would have created a Home with the other choice's fields.
+      await expect(page.getByRole("button", { name: l.retry, exact: true })).toHaveCount(0);
+    });
   });
-});
+}
 
 test.describe("pt-BR", () => {
   test.use({ locale: "pt-BR" });
