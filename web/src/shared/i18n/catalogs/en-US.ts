@@ -725,6 +725,8 @@ export const enUS = {
   "nickname.leave": "Leave the ranking",
 
   // Today's hero card
+  "today.noChores.title": "Your Home has no Chores yet",
+  "today.noChores.message": "The daily plan is made from them.",
   "today.hero.label": "Your day",
   "today.hero.progress": { one: "{done} of {total} done", other: "{done} of {total} done" },
   "today.hero.before": "Plan at {time}",

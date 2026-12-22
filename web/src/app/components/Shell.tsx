@@ -3,6 +3,7 @@ import { BottomBar } from "@homeowner/bedrock";
 import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { homeJoined } from "../../domains/home/api/queries";
+import { useNoChores } from "../../domains/chores/hooks/useNoChores";
 import { useHome } from "../../domains/home/hooks/useHome";
 import { useMe } from "../../domains/profile/hooks/useMe";
 import { useResidents } from "../../domains/residents/hooks/useResidents";
@@ -61,6 +62,7 @@ export function Shell() {
   const content = useRef<HTMLDivElement>(null);
   useFocusOnNavigate(content, pathname, t("app.name"));
 
+  const noChores = useNoChores(session.choosing && pathname === TODAY_PATH);
   // Dialogs wait on the other tabs; a pending Invite sends every path to Today anyway (see resolveRoute). The rating
   // after a join is a page, not a dialog, so dialogToShow has no word for it.
   const dialog = dialogToShow({
@@ -68,6 +70,7 @@ export function Shell() {
     inviteToken: invite.token,
     after: session.after,
     choosing: session.choosing,
+    noChores,
   });
 
   return (

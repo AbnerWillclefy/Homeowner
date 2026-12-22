@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { todayLoaded, type TodayReads } from "./todayLoaded";
 
-const settled: TodayReads = { dayPlan: { kind: "ready" }, insight: { kind: "ready" } };
+const settled: TodayReads = { dayPlan: { kind: "ready" }, insight: { kind: "ready" }, chores: { kind: "ready" } };
 
 describe("todayLoaded", () => {
   it("is true when the Day Plan has data", () => {
@@ -22,6 +22,10 @@ describe("todayLoaded", () => {
 
   it("stays false while the insight is on its first load, with the Day Plan answered", () => {
     expect(todayLoaded({ ...settled, insight: { kind: "loading" } })).toBe(false);
+  });
+
+  it("stays false while the Chores are read", () => {
+    expect(todayLoaded({ ...settled, chores: { kind: "loading" } })).toBe(false);
   });
 
   it("counts a failed insight as settled, so it never holds Today on the skeleton", () => {

@@ -29,7 +29,8 @@ type Day = ReturnType<typeof useDayPlan>;
  * Today's Day Plan: your Tasks, other Residents' Tasks and the pool that remains, and what you did today. A Day
  * Plan is a proposal: you refuse, take or complete Tasks, and the plan only changes from the server's
  * answer. Rendered inside the Home section, so it only exists while the signed-in User has a Home. The owner
- * loads the plan. A day with no Tasks says why in words (a rest day, nothing proposed, or the plan not made yet).
+ * loads the plan. A day with no Tasks says why in words (a rest day, nothing proposed, or the plan not made yet); in a
+ * Home with no Chores the owner shows that instead of this section.
  */
 export function TodaySection({
   day,
