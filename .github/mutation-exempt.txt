@@ -1,0 +1,4 @@
+# Mutants the mutation check leaves out (docs/development.md, "Mutation check"), one per row:
+#   <path or glob>[:<line>] <reason>
+# For code no test can fail on: a mutant that behaves the same, or a line only production reaches. * stays inside a
+# folder, ** crosses folders. A row with no reason is an error.
