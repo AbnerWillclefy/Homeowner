@@ -9,9 +9,16 @@ import { I18nContext, type I18n } from "../../../shared/i18n/context";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
 import { PageLoading } from "../../../shared/ui/PageLoading";
 import { createTestQueryClient } from "../../../shared/query/testing";
+import { chore } from "../../chores/testing/fixtures";
 import type { Insight } from "../../insight/api/api";
 
-const day = vi.hoisted(() => ({ mineHeading: true, state: { kind: "ready", plan: { date: "2026-11-25" } } as { kind: string; plan?: { date: string } } }));
+// A plan with a Task of yours, which is all HomeDay itself reads of it; `EMPTY_PLAN` has none anywhere.
+const PLAN = { date: "2026-11-25", mine: [{}], others: [], pool: [], doneToday: [] };
+const EMPTY_PLAN = { ...PLAN, mine: [] };
+const day = vi.hoisted(() => ({ mineHeading: true, state: { kind: "ready" } as { kind: string; plan?: object } }));
+const { listChores, navigate } = vi.hoisted(() => ({ listChores: vi.fn(), navigate: vi.fn() }));
+vi.mock("../../chores/api/api", () => ({ listChores }));
+vi.mock("react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("../../dayplan/hooks/useDayPlan", () => ({ useDayPlan: () => ({ state: day.state, refreshing: false, updatedAt: 0 }) }));
 vi.mock("../../dayplan/components/TodayHero", () => ({ TodayHero: () => createElement("div", { "data-testid": "hero" }) }));
 vi.mock("../../dayplan/components/TodaySection", () => ({
@@ -45,7 +52,9 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   day.mineHeading = true;
-  day.state = { kind: "ready", plan: { date: "2026-11-25" } };
+  day.state = { kind: "ready", plan: PLAN };
+  listChores.mockReset();
+  navigate.mockReset();
   dismissInsight.mockReset();
 });
 afterEach(() => {
@@ -109,5 +118,44 @@ describe("HomeDay and the weekly insight", () => {
     await show(INSIGHT);
     await act(async () => container.querySelector("button")!.click());
     expect(document.activeElement?.id).toBe("today-heading");
+  });
+});
+
+describe("HomeDay in a Home with no Chores", () => {
+  const sections = () => container.querySelectorAll("[data-testid=hero], [data-testid=tasks]").length;
+  const button = () => [...container.querySelectorAll("button")].find((b) => b.textContent === ptBR["chores.empty.suggest"]);
+
+  beforeEach(() => {
+    day.state = { kind: "ready", plan: EMPTY_PLAN };
+  });
+
+  it("says so in place of the hero and the Task lists, and leads to the Catalog", async () => {
+    listChores.mockResolvedValue({ kind: "ok", chores: [] });
+    await show(null);
+    expect(container.textContent).toContain(ptBR["today.noChores.title"]);
+    expect(sections()).toBe(0);
+    await act(async () => button()!.click());
+    expect(navigate).toHaveBeenCalledWith("/chores/catalog");
+  });
+
+  it("shows the empty day as before in a Home with Chores", async () => {
+    listChores.mockResolvedValue({ kind: "ok", chores: [chore("chore-1", "Wash")] });
+    await show(null);
+    expect(sections()).toBe(2);
+    expect(button()).toBeUndefined();
+  });
+
+  it("holds the skeleton while the Chores are read", async () => {
+    listChores.mockReturnValue(new Promise(() => {}));
+    await show(null);
+    expect(sections()).toBe(0);
+    expect(button()).toBeUndefined();
+  });
+
+  it("asks for no Chores when the plan has a Task", async () => {
+    day.state = { kind: "ready", plan: PLAN };
+    await show(null);
+    expect(listChores).not.toHaveBeenCalled();
+    expect(sections()).toBe(2);
   });
 });

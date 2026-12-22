@@ -727,6 +727,8 @@ export const ptBR: Messages = {
   "nickname.leave": "Sair do ranking",
 
   // Today's hero card
+  "today.noChores.title": "Seu lar ainda não tem afazeres",
+  "today.noChores.message": "O plano do dia é feito a partir deles.",
   "today.hero.label": "Seu dia",
   "today.hero.progress": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
   "today.hero.before": "Plano às {time}",
