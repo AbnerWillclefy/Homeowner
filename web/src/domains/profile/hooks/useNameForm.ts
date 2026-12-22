@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { ME_HEADER_LINK_ID } from "../../../app/logic/meRows";
 import { ME_PATH } from "../../../app/logic/routes";
 import type { MessageKey } from "../../../shared/i18n";
+import { useGoUp } from "../../../shared/navigation/GoUp";
 import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
 import { setName, type SetNameResult } from "../api/api";
 import { saveMe } from "../api/cacheWrites";
@@ -28,7 +29,7 @@ const PROBLEM_KEY: Record<Exclude<SetNameResult["kind"], "ok">, MessageKey> = {
  */
 export function useNameForm(initial: string, savePhoto: () => Promise<boolean>) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const goUp = useGoUp();
   const [value, setValue] = useState(initial);
   const [problem, setProblem] = useState<MessageKey | null>(null);
 
@@ -41,7 +42,7 @@ export function useNameForm(initial: string, savePhoto: () => Promise<boolean>) 
     const result = await setName(check.kind === "ok" ? check.name : null);
     if (result.kind === "ok") {
       await saveMe(queryClient, result.me);
-      void navigate(ME_PATH);
+      goUp(ME_PATH, ME_HEADER_LINK_ID);
       return;
     }
     setProblem(PROBLEM_KEY[result.kind]);
