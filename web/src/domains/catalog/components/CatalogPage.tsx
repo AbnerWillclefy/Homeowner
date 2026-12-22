@@ -147,16 +147,19 @@ function CatalogSteps() {
           </h1>
           <p className="body my-0 text-text-muted">{t("catalog.review.lead")}</p>
         </div>
-        {offline && save.kind !== "saved" && (
-          <Banner className={BANNER} tone="warning" icon={WifiOff}>
-            {t("catalog.save.offline")}
-          </Banner>
-        )}
-        {save.kind === "failed" && save.reason !== "offline" && <Banner className={BANNER} tone="danger">{t(SAVE_FAILURE_KEY[save.reason])}</Banner>}
-        {save.kind === "partial" && (
-          <Banner className={BANNER} tone="danger">{t("catalog.save.partial", { saved: save.saved, count: save.names.length, names: joinNames(save.names, locale) })}</Banner>
-        )}
-        {save.kind === "refused" && refusedKept && <Banner className={BANNER} tone="danger">{t("catalog.save.refused")}</Banner>}
+        {/* One sticky block: two banners can show at once, and each stuck on its own would cover the other. Capped, since a partial save names every Chore left. */}
+        <div className={`${BANNER} flex max-h-[40dvh] flex-col gap-4 overflow-y-auto *:shrink-0 empty:hidden`}>
+          {offline && save.kind !== "saved" && (
+            <Banner tone="warning" icon={WifiOff}>
+              {t("catalog.save.offline")}
+            </Banner>
+          )}
+          {save.kind === "failed" && save.reason !== "offline" && <Banner tone="danger">{t(SAVE_FAILURE_KEY[save.reason])}</Banner>}
+          {save.kind === "partial" && (
+            <Banner tone="danger">{t("catalog.save.partial", { saved: save.saved, count: save.names.length, names: joinNames(save.names, locale) })}</Banner>
+          )}
+          {save.kind === "refused" && refusedKept && <Banner tone="danger">{t("catalog.save.refused")}</Banner>}
+        </div>
         <ReviewList items={flow.items} errors={flow.itemErrors} tooMany={false} onChange={flow.changeItems} disabled={saving || save.kind === "saved"} />
       </div>
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 pt-4 pb-8">
