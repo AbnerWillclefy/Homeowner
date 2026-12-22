@@ -1,5 +1,5 @@
 import { Button, DescriptionList, Input, Row, Sheet } from "@homeowner/bedrock";
-import { ChevronRight, Lock, Share2, UserPlus } from "lucide-react";
+import { Check, ChevronRight, Lock, Share2, UserPlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { RowTile } from "../../../shared/ui/RowTile";
@@ -17,6 +17,12 @@ const CREATE_FAILURE_KEY = {
   error: "invite.share.error",
 } as const satisfies Record<string, MessageKey>;
 
+/** What the share button says after a share, and the full sentence a screen reader hears. */
+const SHARED = {
+  shared: { label: "invite.sheet.shared", status: "invite.share.shared" },
+  copied: { label: "invite.sheet.copied", status: "invite.share.copied" },
+} as const satisfies Record<string, { label: MessageKey; status: MessageKey }>;
+
 /**
  * A Row of the Residents list ("Convidar um morador") that opens a Sheet. Opening it makes a single-use Invite (and
  * keeps it for the next opening while it is valid), shows when it expires, who can use it and the link in a read-only
@@ -24,12 +30,14 @@ const CREATE_FAILURE_KEY = {
  * "Criar um link novo" replaces it and the old link stops working; its button then says so, and the same words are
  * announced, until the Sheet closes. There is no limit state: past 10 open Invites the server retires the oldest. A failed
  * create shows an alert in the Sheet with Retry and the share button stays off. The link is built here from
- * the token and the app's own address. A share's result is a toast: nothing is left to decide.
+ * the token and the app's own address. After a share the button itself says the link was copied or shared, until the
+ * link is replaced or the Sheet closes; only a failed share is a toast.
  */
 export function InviteShare({ home, residents }: { home: Home; residents: number | null }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [renewed, setRenewed] = useState(false);
+  const [shared, setShared] = useState<keyof typeof SHARED | null>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const toast = useToast();
   const { invite, failed, retry, renew } = useHomeInvite(home.id, residents, open);
@@ -39,14 +47,17 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
     if (link === null) return;
     const outcome = await shareInvite({ title: t("invite.share.title"), text: t("invite.share.text"), url: link });
     // Closing the share sheet is the person's choice: nothing to confirm.
-    if (outcome === "shared") toast.show({ messageKey: "invite.share.shared", tone: "success" });
-    else if (outcome === "copied") toast.show({ messageKey: "invite.share.copied", tone: "success" });
-    else if (outcome === "failed") toast.show({ messageKey: "invite.share.failed", tone: "error" });
+    if (outcome === "cancelled") return;
+    setShared(outcome === "failed" ? null : outcome);
+    if (outcome === "failed") toast.show({ messageKey: "invite.share.failed", tone: "error" });
   });
   const { run: onRenew, pending: renewing } = useSubmitOnce(async () => {
     const reason = await renew();
     if (reason !== null) toast.show({ messageKey: CREATE_FAILURE_KEY[reason], tone: "error" });
-    else setRenewed(true);
+    else {
+      setRenewed(true);
+      setShared(null);
+    }
   });
 
   return (
@@ -65,7 +76,9 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setRenewed(false);
+          if (next) return;
+          setRenewed(false);
+          setShared(null);
         }}
         returnFocusRef={openerRef}
         title={t("invite.share.heading")}
@@ -73,14 +86,14 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
         closeLabel={t("home.settings.sheet.close")}
         footer={
           <>
-            <Button size="lg" className="w-full" icon={Share2} loading={sharing} disabled={link === null} onClick={() => void onShare()}>
-              {t("invite.share.button")}
+            <Button variant={shared ? "success" : "primary"} size="lg" className="w-full" icon={shared ? Check : Share2} loading={sharing} disabled={link === null} onClick={() => void onShare()}>
+              {t(shared ? SHARED[shared].label : "invite.share.button")}
             </Button>
             <Button variant="ghost" size="lg" className="w-full" loading={renewing} disabled={link === null} onClick={() => void onRenew()}>
               {t(renewed ? "invite.sheet.renewed" : "invite.sheet.renew")}
             </Button>
             <span role="status" className="sr-only">
-              {renewed ? t("invite.sheet.renewed") : ""}
+              {shared ? t(SHARED[shared].status) : renewed ? t("invite.sheet.renewed") : ""}
             </span>
           </>
         }

@@ -919,6 +919,8 @@ export const ptBR: Messages = {
   "invite.sheet.link": "Link do convite",
   "invite.sheet.renew": "Criar um link novo",
   "invite.sheet.renewed": "Novo link criado. O anterior não vale mais.",
+  "invite.sheet.copied": "Link copiado",
+  "invite.sheet.shared": "Link compartilhado",
   "invite.sheet.creating": "Criando o link do convite...",
   "invite.share.title": "Entre no meu lar no Homeowner",
   "invite.share.text":

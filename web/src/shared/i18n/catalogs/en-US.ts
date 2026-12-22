@@ -913,6 +913,8 @@ export const enUS = {
   "invite.sheet.link": "Invite link",
   "invite.sheet.renew": "Create a new link",
   "invite.sheet.renewed": "New link created. The old one no longer works.",
+  "invite.sheet.copied": "Link copied",
+  "invite.sheet.shared": "Link shared",
   "invite.sheet.creating": "Creating the Invite link...",
   "invite.share.title": "Join my Home on Homeowner",
   "invite.share.text":
