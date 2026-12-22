@@ -180,7 +180,9 @@ for (const l of LOCALES) {
         await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
         await expect(sheet.getByRole("status")).toHaveText(l.renewed);
 
+        // Sharing the new link does not announce the renewal a second time.
         await sheet.getByRole("button", { name: l.share, exact: true }).click();
+        await expect(sheet.getByRole("status")).toHaveText("");
         await expect(copied).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(sheet).toHaveCount(0);
