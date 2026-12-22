@@ -354,6 +354,7 @@ export const ptBR: Messages = {
     "Cada afazer vira tarefas no plano do dia, divididas pela energia de cada morador. Responda 3 perguntas e sugerimos uma lista para você revisar.",
   "chores.empty.suggest": "Sugerir afazeres",
   "chores.empty.scratch": "Criar um do zero",
+  "chores.emptyCategory.title": "Nenhum afazer em {category} ainda",
   "chores.noResults.title": "Nenhum afazer encontrado",
   "chores.noResults.message": "Tente outro nome ou outra categoria.",
   "chores.noResults.clear": "Limpar filtros",

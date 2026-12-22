@@ -1,7 +1,7 @@
 import { ChoreIcon } from "@homeowner/bedrock/home";
 import { List, Menu, EmptyState, SearchField, SectionHeading } from "@homeowner/bedrock";
 import { Library, ListChecks, Plus, SearchX } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { createChore, updateChore, type Chore } from "../api/api";
 import { useToast } from "../../../shared/ui/useToast";
@@ -27,8 +27,8 @@ import { useChores } from "../hooks/useChores";
 /** The query parameter that opens a Chore's edit form on arrival. */
 export const EDIT_PARAM = "edit";
 
-/** Which Sheet is open: none, a new Chore, or the Chore with this id. */
-type Editing = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string };
+/** Which Sheet is open: none, a new Chore (in a Category when asked from its empty chip), or the Chore with this id. */
+type Editing = { kind: "none" } | { kind: "new"; category?: string } | { kind: "edit"; id: string };
 
 /** The ids of what opens the Catalog page, which Chores puts focus back on when it returns (see `useFocusFromState`). */
 const ADD_ID = "chores-add";
@@ -61,21 +61,22 @@ export function ChoresSection() {
   const [chip, setChip] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const addRef = useRef<HTMLDivElement>(null);
+  const emptyChipRef = useRef<HTMLDivElement>(null);
 
   // After a Chore goes away, the focused element is gone: land on the heading.
   function focusHeading() {
     requestAnimationFrame(() => headingRef.current?.focus());
   }
 
-  // A Sheet opened from "+" has no row to return to, so focus goes back to "+" by hand.
-  function focusAdd() {
-    requestAnimationFrame(() => (addRef.current?.querySelector("button") ?? headingRef.current)?.focus());
+  // A new Chore's Sheet has no row to return to, so focus goes back by hand: to "+", or to the button that opened it.
+  function focusButtonIn(opener: RefObject<HTMLDivElement | null>) {
+    requestAnimationFrame(() => (opener.current?.querySelector("button") ?? headingRef.current)?.focus());
   }
 
   const openCatalog = (focusId: string) => void navigate(CHORES_CATALOG_PATH, { state: { focusId } });
 
-  const close = () => {
-    if (editing.kind === "new") focusAdd();
+  const close = (opener = addRef) => {
+    if (editing.kind === "new") focusButtonIn(opener);
     setEditing({ kind: "none" });
     if (params.has(EDIT_PARAM)) setParams({}, { replace: true });
   };
@@ -183,7 +184,19 @@ export function ChoresSection() {
                 ))}
               </div>
 
-              {groups.length === 0 && (
+              {/* A blank search that finds nothing is not a failed search: the chip's Category has no Chore. */}
+              {groups.length === 0 && chip !== null && query.trim() === "" && (
+                <div ref={emptyChipRef}>
+                  <EmptyState
+                    icon={ListChecks}
+                    title={t("chores.emptyCategory.title", { category: labelText(t, categoryLabel(chip)) })}
+                    message=""
+                    action={{ label: t("chores.add"), icon: Plus, onClick: () => setEditing({ kind: "new", category: chip }) }}
+                  />
+                </div>
+              )}
+
+              {groups.length === 0 && (chip === null || query.trim() !== "") && (
                 <EmptyState
                   kind="no-results"
                   icon={SearchX}
@@ -212,7 +225,7 @@ export function ChoresSection() {
 
           {editing.kind === "new" && (
             <ChoreForm
-              initial={emptyForm()}
+              initial={emptyForm(editing.category)}
               mode="create"
               idKey="new"
               categories={state.categories}
@@ -220,7 +233,7 @@ export function ChoresSection() {
               save={createChore}
               responsible={responsibleFor(null)}
               onSaved={onSaved}
-              onCancel={close}
+              onCancel={() => close(editing.category ? emptyChipRef : addRef)}
             />
           )}
 
@@ -235,7 +248,7 @@ export function ChoresSection() {
               save={(input) => updateChore(editedChore.id, input)}
               responsible={responsibleFor(editedChore)}
               onSaved={onSaved}
-              onCancel={close}
+              onCancel={() => close()}
               onDelete={() => {
                 destroy(editedChore);
                 close();

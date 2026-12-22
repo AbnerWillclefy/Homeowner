@@ -208,6 +208,89 @@ test.describe("pt-BR on a phone", () => {
   });
 });
 
+// An empty Category is not a failed search. "pets" has the longest pt-BR Category name and no Chore in the sample Home.
+for (const l of [
+  {
+    locale: "pt-BR",
+    filter: "Filtrar por categoria",
+    chip: "Animais de estimação",
+    empty: "Nenhum afazer em Animais de estimação ainda",
+    add: "Adicionar afazer",
+    create: "Novo afazer",
+    search: "Buscar afazer",
+    none: "Nenhum afazer encontrado",
+    clear: "Limpar filtros",
+    name: "Nome",
+    category: "Categoria",
+    placeholder: "Escolha uma categoria",
+  },
+  {
+    locale: "en-US",
+    filter: "Filter by Category",
+    chip: "Pets",
+    empty: "No Chores in Pets yet",
+    add: "Add a Chore",
+    create: "New Chore",
+    search: "Search Chores",
+    none: "No Chores found",
+    clear: "Clear filters",
+    name: "Name",
+    category: "Category",
+    placeholder: "Choose a Category",
+  },
+] as const) {
+  test.describe(`an empty Category, ${l.locale} at 320px`, () => {
+    test.use({ locale: l.locale, viewport: { width: 320, height: 568 } });
+
+    test("says so and offers to add a Chore with that Category chosen", async ({ page }) => {
+      const chip = page.getByRole("group", { name: l.filter }).getByRole("button", { name: l.chip });
+      await chip.click();
+      await expect(page.getByText(l.empty, { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: l.clear })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+      // The empty state's button has the same name as "+".
+      const plus = page.locator("#chores-add").getByRole("button", { name: l.add });
+      const add = page.getByRole("button", { name: l.add, exact: true }).and(page.locator("button:not(#chores-add button)"));
+      const sheet = page.getByRole("dialog");
+      await add.click();
+      await expect(sheet.getByRole("combobox", { name: l.category })).toHaveText(l.chip);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await expect(add).toBeFocused();
+
+      await add.click();
+      await sheet.getByLabel(l.name).fill("Feed the cat");
+      await sheet.locator('button[type="submit"]').click();
+      await expect(sheet).toHaveCount(0);
+      await expect(tabs.chores.chore(page, "Feed the cat")).toBeVisible();
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await expect(plus).toBeFocused();
+    });
+
+    test("a search with no match still offers to clear, and + opens with no Category", async ({ page }) => {
+      const chip = page.getByRole("group", { name: l.filter }).getByRole("button", { name: l.chip });
+      const search = page.getByRole("searchbox", { name: l.search });
+      await chip.click();
+      await search.fill("  ");
+      await expect(page.getByText(l.empty, { exact: true })).toBeVisible();
+
+      await search.fill("zzz");
+      await expect(page.getByText(l.none, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.empty, { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: l.clear }).click();
+      await search.fill("zzz");
+      await expect(page.getByText(l.none, { exact: true })).toBeVisible();
+      await search.fill("");
+
+      await chip.click();
+      await page.locator("#chores-add").getByRole("button", { name: l.add }).click();
+      await page.getByRole("button", { name: l.create }).or(page.getByRole("menuitem", { name: l.create })).click();
+      await expect(page.getByRole("dialog").getByRole("combobox", { name: l.category })).toHaveText(l.placeholder);
+    });
+  });
+}
+
 // A save that did not go through says so above the Save button, wherever the form is scrolled.
 for (const l of [
   {
