@@ -11,7 +11,7 @@ Before writing code, read `GLOSSARY.md` and use its terms in everything the user
 Rules that come from real iOS behaviour:
 - Ask for notification permission only from a button tap, and only when running from the Home Screen.
 - Every service worker push handler wraps its work in `event.waitUntil`.
-- Re-subscribe to push on every launch; treat push as a nudge, never something a flow depends on.
+- Re-subscribe to push on every launch, except on a device whose Resident turned reminders off; treat push as a nudge, never something a flow depends on.
 - Today asks the Resident nothing when it opens: no Check-in, no Energy chip, no Aceitar. A proposed Task is only refused or completed.
 
 Revenue (`revenue/`) is desktop first on Bedrock and follows `revenue/CLAUDE.md`, not the web rules below.
