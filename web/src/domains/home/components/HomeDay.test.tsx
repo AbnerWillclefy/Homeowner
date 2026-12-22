@@ -63,8 +63,7 @@ afterEach(() => {
 });
 
 /** Mounts Today over a cache where the insight read is `insight` (an entry or null), or has failed (`"failed"`) or is still out (`"loading"`). */
-async function show(insight: Insight | null | "failed" | "loading") {
-  const client = createTestQueryClient();
+async function show(insight: Insight | null | "failed" | "loading", client = createTestQueryClient()) {
   client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retry: false } });
   // The real query runs, so a failed read goes through `ApiFailure` and the view state like it does in the app.
   getCurrentInsight.mockImplementation(() =>
@@ -150,6 +149,16 @@ describe("HomeDay in a Home with no Chores", () => {
     await show(null);
     expect(sections()).toBe(0);
     expect(button()).toBeUndefined();
+  });
+
+  it("keeps Today on screen, with no skeleton, when a later plan has no Task and the Chores are being read", async () => {
+    listChores.mockReturnValue(new Promise(() => {}));
+    day.state = { kind: "ready", plan: PLAN };
+    const client = await show(null);
+    day.state = { kind: "ready", plan: EMPTY_PLAN };
+    await show(null, client);
+    expect(listChores).toHaveBeenCalled();
+    expect(sections()).toBe(2);
   });
 
   it("asks for no Chores when the plan has a Task", async () => {
