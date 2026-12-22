@@ -1073,6 +1073,7 @@ export const enUS = {
   "onboarding.reminders.notNow": "Not now",
   "onboarding.baseline.heading": "How much can you usually handle?",
   "onboarding.baseline.incomplete": "Pick a level to continue.",
+  "onboarding.baseline.daysMissing": "Pick a level for the remaining days.",
   "onboarding.restrictions.heading": "Anything you cannot do?",
   "onboarding.preferences.heading": "What do you like taking care of?",
   "onboarding.home.heading": "Where do you live?",
