@@ -53,7 +53,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(body.Replaces) > 512 {
-		httpx.Error(w, http.StatusBadRequest, "replaces is too long")
+		httpx.WriteError(w, http.StatusBadRequest, "replaces is too long")
 		return
 	}
 	m := identity.CurrentMembership(r.Context())
