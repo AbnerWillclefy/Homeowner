@@ -61,4 +61,4 @@ Chore apps track what needs doing. Homeowner decides who does what today, from e
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA across the app (ADR 0007): touch targets at Bedrock's size (`docs/design/bedrock/README.md`), all sizes in `rem` with layouts that hold at the largest iOS Dynamic Type and Android font size, meaning never carried by colour alone, visible focus, motion only behind `motion-safe:`. Each screen pull request reports a manual pass with VoiceOver, TalkBack, keyboard only, largest text size, both themes and DevTools contrast.
+WCAG 2.2 AA across the app (ADR 0007): touch targets at Bedrock's size (`docs/design/bedrock/README.md`), all sizes in `rem` with layouts that hold at the largest iOS Dynamic Type and Android font size, meaning never carried by colour alone, visible focus, motion only behind `motion-safe:`. Each screen pull request reports keyboard only, both themes and AA contrast as pass or fail, and lists VoiceOver, TalkBack and the largest text size as not checked, with the steps to do them by hand on a phone.

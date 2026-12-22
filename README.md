@@ -70,7 +70,7 @@ Homeowner is built by a small team of Claude agents, each with its own role and 
 | Software architect | How the system is shaped: design overviews, ADRs, the architecture docs |
 | Senior engineer | Technical refinement of each ticket before it is built |
 | Backend engineer | Go, migrations, Terraform |
-| Frontend engineer | The React PWA |
+| Frontend engineer | The React PWA (`web/`) and Revenue (`revenue/`) |
 | Designer | The artboards the screens are built from, drawn by [a method](docs/design/method.md); no app code |
 
 They all post from the same GitHub account, so every comment starts with the role speaking, like `**Senior Engineer:**`.
