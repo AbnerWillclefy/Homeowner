@@ -26,6 +26,9 @@ export interface RemindersDeps {
   getRegistration(): Promise<PushRegistrationLike>;
   getVapidPublicKey(): Promise<VapidKeyResult>;
   saveSubscription(sub: SubscriptionJSON, userAgent: string): Promise<SaveResult>;
+  deleteSubscription(endpoint: string): Promise<void>;
+  /** Where this device keeps the Resident's choice to turn reminders off. Reaching it may throw. */
+  getStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem">;
   userAgent: string;
 }
 
@@ -44,6 +47,18 @@ export type RemindersResult =
   | { kind: "browser-error"; name: string };
 
 export type SyncResult = RemindersResult | { kind: "skipped" };
+export type DisableResult = { kind: "disabled" } | { kind: "browser-error"; name: string };
+
+const CHOICE_KEY = "homeowner.reminders";
+
+/** Storage that cannot be read or written is silent: reminders then come back on the next launch. */
+function withStorage<T>(deps: RemindersDeps, run: (storage: ReturnType<RemindersDeps["getStorage"]>) => T): T | undefined {
+  try {
+    return run(deps.getStorage());
+  } catch {
+    return undefined;
+  }
+}
 
 /** The name of a thrown value, read defensively: a DOMException is not an Error in every environment. */
 function errorName(err: unknown): string {
@@ -54,7 +69,7 @@ function errorName(err: unknown): string {
   return "unknown";
 }
 
-type BrowserOutcome<T> = { ok: true; value: T } | { ok: false; result: RemindersResult };
+type BrowserOutcome<T> = { ok: true; value: T } | { ok: false; result: { kind: "browser-error"; name: string } };
 
 /** Wraps browser calls only. Keeps the full error in the console and carries just its name. */
 async function inBrowser<T>(run: () => Promise<T>): Promise<BrowserOutcome<T>> {
@@ -103,11 +118,32 @@ export async function enableReminders(deps: RemindersDeps): Promise<RemindersRes
   }
   if (permission === "denied") return { kind: "denied" };
   if (permission !== "granted") return { kind: "dismissed" };
+  withStorage(deps, (storage) => storage.removeItem(CHOICE_KEY));
   return ensureSubscribed(deps);
 }
 
-/** Runs on every launch. Never prompts; push is best-effort, so it never throws. */
+/**
+ * Runs on every launch. Subscribes any device with permission, also one whose subscription the browser dropped
+ * (ADR 0005), except one whose Resident turned reminders off. Never prompts; push is best-effort, so it never throws.
+ */
 export async function syncOnLaunch(deps: RemindersDeps): Promise<SyncResult> {
   if (deps.getPermission() !== "granted") return { kind: "skipped" };
+  if (withStorage(deps, (storage) => storage.getItem(CHOICE_KEY)) === "off") return { kind: "skipped" };
   return ensureSubscribed(deps);
+}
+
+/**
+ * Turning off: unsubscribe in the browser, keep the choice on the device, then delete the registration. Permission
+ * stays granted, so without the stored choice the next launch would subscribe again.
+ */
+export async function disableReminders(deps: RemindersDeps): Promise<DisableResult> {
+  const removed = await inBrowser(async () => {
+    const sub = await (await deps.getRegistration()).pushManager.getSubscription();
+    await sub?.unsubscribe();
+    return sub?.endpoint;
+  });
+  if (!removed.ok) return removed.result;
+  withStorage(deps, (storage) => storage.setItem(CHOICE_KEY, "off"));
+  if (removed.value !== undefined) await deps.deleteSubscription(removed.value);
+  return { kind: "disabled" };
 }
