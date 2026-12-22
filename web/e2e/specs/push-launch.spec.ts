@@ -16,7 +16,9 @@ import { launchApp } from "../pages/launch";
 // What this covers: the launch re-subscribe to push reminders on a device that already granted permission and has
 // a subscription. It starts only after the first page load has settled (Today's content is on screen), or after
 // the fallback delay (5 s) when the page never reports one (onboarding). Without permission it sends nothing and
-// shows nothing new. Enabling from a button is covered by the unit tests; it never waits.
+// shows nothing new. Enabling from a button is covered by the unit tests; it never waits. Also, in pt-BR and English:
+// turning reminders off from Me's Sheet, which holds after a relaunch; and a device that blocks notifications, where
+// Me and onboarding say so and offer no button until the Resident allows them and comes back.
 
 /**
  * Gives the page a push subscription made with the fake VAPID key, and the notification permission it should
@@ -31,10 +33,15 @@ async function withExistingSubscription(page: Page, permission: NotificationPerm
       endpoint: "https://push.example.test/e2e",
       options: { applicationServerKey: bytes.buffer },
       toJSON: () => ({ endpoint: "https://push.example.test/e2e", keys: { p256dh: "p256dh", auth: "auth" } }),
-      unsubscribe: async () => true,
+      unsubscribe: async () => {
+        Object.assign(window, { unsubscribed: true });
+        return true;
+      },
     };
     const registration = { pushManager: { getSubscription: async () => subscription, subscribe: async () => subscription } };
-    Object.defineProperty(Notification, "permission", { get: () => permission, configurable: true });
+    // A test changes the answer the way the Resident does in the settings, with `setPermission`.
+    Object.assign(window, { permission });
+    Object.defineProperty(Notification, "permission", { get: () => (window as unknown as { permission: string }).permission, configurable: true });
     Object.defineProperty(navigator.serviceWorker, "ready", { get: () => Promise.resolve(registration), configurable: true });
   }, { key: FAKE_VAPID_KEY, permission });
 }
@@ -129,3 +136,124 @@ test.describe("permission not granted", () => {
     await expect(page.getByText(/reminder|lembrete|notification|notifica/i)).toHaveCount(0);
   });
 });
+
+/** The Resident changes the permission in the device's settings and comes back to the app. */
+async function comeBackWith(page: Page, permission: NotificationPermission) {
+  await page.evaluate((permission) => {
+    Object.assign(window, { permission });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, permission);
+}
+
+const LOCALES = [
+  {
+    locale: "en-US",
+    me: "Me",
+    title: "Reminders",
+    on: "On, at 7:00 AM",
+    off: "Off",
+    blocked: "Blocked on this device",
+    why: "Notifications are blocked for Homeowner. Allow them in your device's Settings, under Notifications.",
+    enable: "Enable reminders",
+    disable: "Turn reminders off",
+    continue: "Continue",
+  },
+  {
+    locale: "pt-BR",
+    me: "Eu",
+    title: "Lembretes",
+    on: "Ligados, às 7:00",
+    off: "Desligados",
+    blocked: "Bloqueados no aparelho",
+    why: "As notificações estão bloqueadas para o Homeowner. Permita-as nos Ajustes (ou Configurações) do aparelho, em Notificações.",
+    enable: "Ativar lembretes",
+    disable: "Desligar lembretes",
+    continue: "Continuar",
+  },
+] as const;
+
+for (const l of LOCALES) {
+  test.describe(`turning off and blocked, ${l.locale}`, () => {
+    test.use({ locale: l.locale, viewport: { width: 390, height: 844 } });
+
+    const row = (page: Page) => page.getByRole("button", { name: new RegExp(`^${l.title}\\b`) });
+    const sheet = (page: Page) => page.getByRole("dialog", { name: l.title });
+
+    test.describe("on Me", () => {
+      test.use({ fakeState: signedInResident() });
+
+      async function openMe(page: Page, baseURL: string, fakeApi: FakeApi, permission: NotificationPermission) {
+        await withExistingSubscription(page, permission);
+        fakeApi.use(pushHandlers);
+        fakeApi.use(signedInHandlers);
+        await seedSession(page, { email: RESIDENT_EMAIL });
+        await launchApp(page, baseURL);
+        await page.getByRole("navigation").getByRole("link", { name: l.me, exact: true }).click();
+      }
+
+      test("reminders turned off in the Sheet stay off after a relaunch", async ({ page, baseURL, fakeApi, context }) => {
+        await openMe(page, baseURL!, fakeApi, "granted");
+        await expect(row(page)).toContainText(l.on);
+        await row(page).click();
+        const disable = sheet(page).getByRole("button", { name: l.disable });
+
+        await context.setOffline(true);
+        await expect(disable).toBeDisabled();
+        await context.setOffline(false);
+        const write = hold(page, /\/push\/subscription$/);
+        await disable.click();
+        await expect(disable).toBeDisabled();
+        write.release();
+
+        await expect(sheet(page).getByRole("button", { name: l.enable })).toBeVisible();
+        expect(await page.evaluate(() => (window as unknown as { unsubscribed?: boolean }).unsubscribed)).toBe(true);
+        expect(fakeApi.requests.filter((r) => r.method === "DELETE").map((r) => r.body)).toEqual([{ endpoint: "https://push.example.test/e2e" }]);
+        // Focus stays in the Sheet when the button leaves, and returns to the row when it closes.
+        expect(await sheet(page).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(row(page)).toBeFocused();
+        await expect(row(page)).toContainText(l.off);
+
+        const before = pushRequests(fakeApi).length;
+        await page.reload();
+        await expect(row(page)).toContainText(l.off);
+        // Past the launch re-subscribe's fallback delay.
+        await page.waitForTimeout(6000);
+        expect(pushRequests(fakeApi)).toHaveLength(before);
+      });
+
+      test("blocked notifications are said before any tap, and allowing them brings the button back", async ({ page, baseURL, fakeApi }) => {
+        await openMe(page, baseURL!, fakeApi, "denied");
+        await expect(row(page)).toContainText(l.blocked);
+        await row(page).click();
+        await expect(sheet(page).getByText(l.why)).toBeVisible();
+        await expect(sheet(page).getByRole("button", { name: l.enable })).toHaveCount(0);
+
+        await comeBackWith(page, "default");
+        await expect(sheet(page).getByRole("button", { name: l.enable })).toBeVisible();
+        await expect(sheet(page).getByText(l.why)).toHaveCount(0);
+
+        await comeBackWith(page, "denied");
+        await expect(sheet(page).getByText(l.why)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(row(page)).toContainText(l.blocked);
+      });
+    });
+
+    test.describe("in onboarding", () => {
+      test.use({ fakeState: { ...signedInResident(), onboardingStored: "preferences", joined: true } });
+
+      test("blocked notifications leave Continue and no button to turn reminders on", async ({ page, baseURL, fakeApi }) => {
+        await withExistingSubscription(page, "denied");
+        fakeApi.use(pushHandlers);
+        fakeApi.use(signedInHandlers);
+        await seedSession(page, { email: RESIDENT_EMAIL });
+        await launchApp(page, baseURL!);
+
+        await expect(page.getByText(l.why)).toBeVisible();
+        await expect(page.getByRole("button", { name: l.enable })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: l.continue, exact: true })).toBeVisible();
+      });
+    });
+  });
+}
