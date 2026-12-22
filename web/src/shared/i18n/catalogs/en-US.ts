@@ -140,8 +140,9 @@ export const enUS = {
   // Reminders
   "reminders.on": "Reminders are on for this device.",
   "reminders.enable": "Enable reminders",
+  "reminders.disable": "Turn reminders off",
   "reminders.problem.denied":
-    "Notifications are blocked for Homeowner. Allow them in your phone's Settings, under Notifications.",
+    "Notifications are blocked for Homeowner. Allow them in your device's Settings, under Notifications.",
   "reminders.problem.dismissed":
     "You closed the permission question. Tap the button to try again.",
   "reminders.problem.notConfigured":
@@ -156,6 +157,7 @@ export const enUS = {
     "Notifications are not allowed for this app. Check Settings, Apps, Homeowner, Notifications.",
   "reminders.problem.browserRefused":
     "Your browser refused to turn on reminders ({name}).",
+  "reminders.problem.turnOff": "Your browser could not turn off reminders ({name}).",
 
   // iPhone install steps
   "install.heading": "Add Homeowner to your Home Screen",
@@ -304,6 +306,7 @@ export const enUS = {
   "me.reminders.on": "On, at {time}",
   "me.reminders.onNoTime": "On",
   "me.reminders.off": "Off",
+  "me.reminders.blocked": "Blocked on this device",
   "me.reminders.needsInstall": "Install the app to turn on",
   "me.reminders.unsupported": "Not available on this device",
   "category.kitchen": "Kitchen",

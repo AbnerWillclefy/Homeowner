@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { getVapidPublicKey, saveSubscription } from "./api";
+import { deleteSubscription, getVapidPublicKey, saveSubscription } from "./api";
 
 const sub = { endpoint: "https://push.example/abc", keys: { p256dh: "pk", auth: "au" } };
 
@@ -92,5 +92,25 @@ describe("saveSubscription", () => {
   it("reports a network failure", async () => {
     stubFetch(new TypeError("offline"));
     expect(await saveSubscription(sub, "x")).toEqual({ kind: "error" });
+  });
+});
+
+describe("deleteSubscription", () => {
+  it("DELETEs the endpoint with the bearer ID token", async () => {
+    const fetch = stubFetch(new Response(null, { status: 204 }));
+    await deleteSubscription(sub.endpoint);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe("http://api.test/push/subscription");
+    expect(init?.method).toBe("DELETE");
+    expect(JSON.parse(init?.body as string)).toEqual({ endpoint: sub.endpoint });
+    expect(bearer(fetch)).toBe("Bearer id-1");
+  });
+
+  it("does not throw on a refusal, a body it did not expect or a network failure", async () => {
+    for (const response of [Response.json({ nope: 1 }, { status: 500 }), new TypeError("offline")]) {
+      const fetch = stubFetch(response);
+      await expect(deleteSubscription(sub.endpoint)).resolves.toBeUndefined();
+      expect(fetch).toHaveBeenCalledOnce();
+    }
   });
 });

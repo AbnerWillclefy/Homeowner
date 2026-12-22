@@ -26,6 +26,11 @@ export const test = base.extend<Fixtures & Options>({
 
   router: [
     async ({ page, baseURL }, use) => {
+      // Headless Chromium reports notifications as blocked, which no Resident's device does before being asked. A spec
+      // that needs another answer defines its own getter after this one.
+      await page.addInitScript(() => {
+        if ("Notification" in window) Object.defineProperty(Notification, "permission", { get: () => "default", configurable: true });
+      });
       const router = createRouter();
       await router.install(page, baseURL!);
       await use(router);

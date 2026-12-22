@@ -200,9 +200,10 @@ export function Onboarding({ position, onPosition }: Props) {
         skippable: true,
       };
     }
-    if (reminders.kind === "on") {
+    // Blocked: no button could turn them on, so Continue is the way out.
+    if (push.blocked || reminders.kind === "on") {
       return {
-        body: <p role="status" className="my-0">{t("reminders.on")}</p>,
+        body: <p role="status" className="my-0">{t(push.blocked ? "reminders.problem.denied" : "reminders.on")}</p>,
         next: { label: "onboarding.reminders.continue", primary: true, onClick: goNext },
         skippable: true,
       };

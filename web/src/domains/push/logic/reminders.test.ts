@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SaveResult, SubscriptionJSON, VapidKeyResult } from "../api/api";
-import { enableReminders, syncOnLaunch, type PushSubscriptionLike, type RemindersDeps } from "./reminders";
+import { disableReminders, enableReminders, syncOnLaunch, type PushSubscriptionLike, type RemindersDeps } from "./reminders";
 
 // "AQID" is bytes 1,2,3 and "BAUG" is bytes 4,5,6.
 const KEY = "AQID";
@@ -22,6 +22,7 @@ interface Setup {
   existing?: PushSubscriptionLike | null;
   vapid?: VapidKeyResult;
   save?: SaveResult;
+  turnedOff?: boolean;
 }
 
 function setup(o: Setup = {}) {
@@ -29,7 +30,16 @@ function setup(o: Setup = {}) {
   const subscribe = vi.fn(async (_opts: { userVisibleOnly: boolean; applicationServerKey: Uint8Array<ArrayBuffer> }) => created);
   const requestPermission = vi.fn(async () => o.requested ?? "granted");
   const saveSubscription = vi.fn(async (_sub: SubscriptionJSON, _ua: string) => o.save ?? { kind: "ok" as const });
+  const deleteSubscription = vi.fn(async (_endpoint: string) => {});
+  const data = new Map<string, string>(o.turnedOff ? [["homeowner.reminders", "off"]] : []);
+  const storage = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  };
   const deps: RemindersDeps = {
+    deleteSubscription,
+    getStorage: () => storage,
     getPermission: () => o.permission ?? "default",
     requestPermission,
     getRegistration: async () => ({
@@ -39,7 +49,7 @@ function setup(o: Setup = {}) {
     saveSubscription,
     userAgent: "TestAgent/1",
   };
-  return { deps, subscribe, requestPermission, saveSubscription, created };
+  return { deps, subscribe, requestPermission, saveSubscription, deleteSubscription, data, created };
 }
 
 afterEach(() => {
@@ -238,5 +248,57 @@ describe("syncOnLaunch", () => {
       throw "no service worker";
     };
     expect(await syncOnLaunch(broken.deps)).toEqual({ kind: "browser-error", name: "unknown" });
+  });
+});
+
+describe("turning reminders off", () => {
+  it("unsubscribes, then deletes the registration, and keeps the choice on the device", async () => {
+    const existing = fakeSub("https://push.example/old", [1, 2, 3]);
+    const t = setup({ permission: "granted", existing });
+    expect(await disableReminders(t.deps)).toEqual({ kind: "disabled" });
+    expect(existing.unsubscribe).toHaveBeenCalledOnce();
+    expect(t.deleteSubscription).toHaveBeenCalledWith("https://push.example/old");
+    expect(existing.unsubscribe.mock.invocationCallOrder[0]).toBeLessThan(t.deleteSubscription.mock.invocationCallOrder[0]!);
+    expect(t.data.get("homeowner.reminders")).toBe("off");
+  });
+
+  it("has nothing to delete when the browser already dropped the subscription", async () => {
+    const t = setup({ permission: "granted", existing: null });
+    expect(await disableReminders(t.deps)).toEqual({ kind: "disabled" });
+    expect(t.deleteSubscription).not.toHaveBeenCalled();
+    expect(t.data.get("homeowner.reminders")).toBe("off");
+  });
+
+  it("stays on when the browser cannot unsubscribe", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const existing = fakeSub("https://push.example/old", [1, 2, 3]);
+    existing.unsubscribe.mockRejectedValueOnce(new DOMException("x", "InvalidStateError"));
+    const t = setup({ permission: "granted", existing });
+    expect(await disableReminders(t.deps)).toEqual({ kind: "browser-error", name: "InvalidStateError" });
+    expect(t.deleteSubscription).not.toHaveBeenCalled();
+    expect(t.data.has("homeowner.reminders")).toBe(false);
+  });
+
+  it("subscribes nothing on the next launch", async () => {
+    const t = setup({ permission: "granted", existing: null, turnedOff: true });
+    expect(await syncOnLaunch(t.deps)).toEqual({ kind: "skipped" });
+    expect(t.subscribe).not.toHaveBeenCalled();
+    expect(t.saveSubscription).not.toHaveBeenCalled();
+  });
+
+  it("is undone by turning them on again", async () => {
+    const t = setup({ permission: "granted", turnedOff: true });
+    expect(await enableReminders(t.deps)).toMatchObject({ kind: "enabled" });
+    expect(t.data.has("homeowner.reminders")).toBe(false);
+  });
+
+  it("still turns them off and on when storage cannot be used: they come back on the next launch", async () => {
+    const t = setup({ permission: "granted", existing: null });
+    t.deps.getStorage = () => {
+      throw new DOMException("x", "SecurityError");
+    };
+    expect(await disableReminders(t.deps)).toEqual({ kind: "disabled" });
+    expect(await syncOnLaunch(t.deps)).toMatchObject({ kind: "enabled" });
+    expect(await enableReminders(t.deps)).toMatchObject({ kind: "enabled" });
   });
 });

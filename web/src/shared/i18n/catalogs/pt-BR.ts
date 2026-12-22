@@ -144,8 +144,9 @@ export const ptBR: Messages = {
   // Reminders
   "reminders.on": "Os lembretes estão ativados neste dispositivo.",
   "reminders.enable": "Ativar lembretes",
+  "reminders.disable": "Desligar lembretes",
   "reminders.problem.denied":
-    "As notificações estão bloqueadas para o Homeowner. Permita-as nos Ajustes (ou Configurações) do celular, em Notificações.",
+    "As notificações estão bloqueadas para o Homeowner. Permita-as nos Ajustes (ou Configurações) do aparelho, em Notificações.",
   "reminders.problem.dismissed":
     "Você fechou a pergunta de permissão. Toque no botão para tentar de novo.",
   "reminders.problem.notConfigured":
@@ -160,6 +161,7 @@ export const ptBR: Messages = {
     "As notificações não estão permitidas para este app. Verifique Configurações, Apps, Homeowner, Notificações.",
   "reminders.problem.browserRefused":
     "Seu navegador se recusou a ativar os lembretes ({name}).",
+  "reminders.problem.turnOff": "O navegador não conseguiu desligar os lembretes ({name}).",
 
   // iPhone install steps
   "install.heading": "Adicione o Homeowner à sua Tela de Início",
@@ -307,6 +309,7 @@ export const ptBR: Messages = {
   "me.reminders.on": "Ligados, às {time}",
   "me.reminders.onNoTime": "Ligados",
   "me.reminders.off": "Desligados",
+  "me.reminders.blocked": "Bloqueados no aparelho",
   "me.reminders.needsInstall": "Instale o app para ativar",
   "me.reminders.unsupported": "Indisponível neste aparelho",
   "category.kitchen": "Cozinha",

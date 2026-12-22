@@ -15,6 +15,10 @@ describe("remindersCaption", () => {
     [{ kind: "needs-install" }, "on", "7:00", { key: "me.reminders.needsInstall" }],
     [{ kind: "unsupported" }, "off", null, { key: "me.reminders.unsupported" }],
   ] as const)("%j with reminders %s at %s", (availability, reminders, time, expected) => {
-    expect(remindersCaption(availability, { kind: reminders }, time)).toEqual(expected);
+    expect(remindersCaption(availability, { kind: reminders }, time, false)).toEqual(expected);
+  });
+
+  it.each(["off", "on", "problem"] as const)("says they are blocked when the device blocks notifications, with reminders %s", (kind) => {
+    expect(remindersCaption(AVAILABLE, { kind }, "7:00", true)).toEqual({ key: "me.reminders.blocked" });
   });
 });

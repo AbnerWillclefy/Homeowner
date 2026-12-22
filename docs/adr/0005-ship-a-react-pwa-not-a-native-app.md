@@ -9,4 +9,4 @@ The Residents' app is a React progressive web app installed to the Home Screen, 
 
 ## Consequences
 
-iOS Web Push is unreliable (subscriptions lapse silently; installs are manual via Share → Add to Home Screen), so push is only ever a nudge: the app re-subscribes on every launch and asks for the Check-in whenever it opens, and Allocation falls back to the Baseline for anyone who did not check in.
+iOS Web Push is unreliable (subscriptions lapse silently; installs are manual via Share → Add to Home Screen), so push is only ever a nudge: the app re-subscribes on every launch (not on a device whose Resident turned reminders off) and asks for the Check-in whenever it opens, and Allocation falls back to the Baseline for anyone who did not check in.
