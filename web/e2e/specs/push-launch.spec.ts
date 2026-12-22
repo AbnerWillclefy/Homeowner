@@ -34,6 +34,7 @@ async function withExistingSubscription(page: Page, permission: NotificationPerm
       options: { applicationServerKey: bytes.buffer },
       toJSON: () => ({ endpoint: "https://push.example.test/e2e", keys: { p256dh: "p256dh", auth: "auth" } }),
       unsubscribe: async () => {
+        if ((window as unknown as { refuseUnsubscribe?: boolean }).refuseUnsubscribe) throw new DOMException("refused", "InvalidStateError");
         Object.assign(window, { unsubscribed: true });
         return true;
       },
@@ -156,6 +157,7 @@ const LOCALES = [
     why: "Notifications are blocked for Homeowner. Allow them in your device's Settings, under Notifications.",
     enable: "Enable reminders",
     disable: "Turn reminders off",
+    refused: "Your browser could not turn off reminders (InvalidStateError).",
     continue: "Continue",
   },
   {
@@ -168,6 +170,7 @@ const LOCALES = [
     why: "As notificações estão bloqueadas para o Homeowner. Permita-as nos Ajustes (ou Configurações) do aparelho, em Notificações.",
     enable: "Ativar lembretes",
     disable: "Desligar lembretes",
+    refused: "O navegador não conseguiu desligar os lembretes (InvalidStateError).",
     continue: "Continuar",
   },
 ] as const;
@@ -222,6 +225,18 @@ for (const l of LOCALES) {
         expect(pushRequests(fakeApi)).toHaveLength(before);
       });
 
+      test("a browser that cannot unsubscribe leaves reminders on and says so", async ({ page, baseURL, fakeApi }) => {
+        await openMe(page, baseURL!, fakeApi, "granted");
+        await expect(row(page)).toContainText(l.on);
+        await row(page).click();
+        await page.evaluate(() => Object.assign(window, { refuseUnsubscribe: true }));
+        await sheet(page).getByRole("button", { name: l.disable }).click();
+
+        await expect(sheet(page).getByRole("alert")).toHaveText(l.refused);
+        await expect(sheet(page).getByRole("button", { name: l.disable })).toBeEnabled();
+        expect(fakeApi.requests.filter((r) => r.method === "DELETE")).toEqual([]);
+      });
+
       test("blocked notifications are said before any tap, and allowing them brings the button back", async ({ page, baseURL, fakeApi }) => {
         await openMe(page, baseURL!, fakeApi, "denied");
         await expect(row(page)).toContainText(l.blocked);
@@ -233,6 +248,18 @@ for (const l of LOCALES) {
         await expect(sheet(page).getByRole("button", { name: l.enable })).toBeVisible();
         await expect(sheet(page).getByText(l.why)).toHaveCount(0);
 
+        // The Resident taps the button and answers "block" to the question.
+        await page.evaluate(() => {
+          Notification.requestPermission = async () => {
+            Object.assign(window, { permission: "denied" });
+            return "denied";
+          };
+        });
+        await sheet(page).getByRole("button", { name: l.enable }).click();
+        await expect(sheet(page).getByText(l.why)).toBeVisible();
+        await expect(sheet(page).getByRole("button", { name: l.enable })).toHaveCount(0);
+
+        await comeBackWith(page, "default");
         await comeBackWith(page, "denied");
         await expect(sheet(page).getByText(l.why)).toBeVisible();
         await page.keyboard.press("Escape");
