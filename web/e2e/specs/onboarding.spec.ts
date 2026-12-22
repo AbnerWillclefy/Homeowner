@@ -1,11 +1,14 @@
+import type { DayPlan } from "../../src/domains/dayplan/api/api";
 import { test, expect } from "../fixtures";
 import type { FakeApi } from "../mocks/api";
 import { json } from "../mocks/api";
 import { hold } from "../mocks/hold";
+import { catalogHandlers } from "../mocks/handlers/catalog";
+import { choresHandlers } from "../mocks/handlers/chores";
 import { homeHandlers } from "../mocks/handlers/home";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
 import { residentsHandlers } from "../mocks/handlers/residents";
-import { todayHandlers } from "../mocks/handlers/today";
+import { FAKE_TODAY, todayHandlers } from "../mocks/handlers/today";
 import { seedSession } from "../mocks/session";
 import { launchApp } from "../pages/launch";
 import { onboarding, JOINER, type Day, type Level } from "../pages/onboarding";
@@ -46,6 +49,7 @@ test.beforeEach(async ({ page, baseURL, fakeApi }) => {
   fakeApi.use(homeHandlers);
   fakeApi.use(todayHandlers);
   fakeApi.use(residentsHandlers);
+  fakeApi.use(choresHandlers);
   await seedSession(page);
   await launchApp(page, baseURL!);
 });
@@ -118,12 +122,11 @@ test("a new User walks the five screens with Continue and lands on Today", async
   ]);
   expect(fakeApi.state.profile.preferences).toEqual({ kitchen: "like", floors: "dislike" });
 
-  // Reminders is the last step: the start choice shows only now, then Today.
-  await expect(onboarding.startChoiceDialog(page)).toHaveCount(0);
+  // Reminders is the last step: then Today, which says the Home has no Chores and holds the start choice back.
   await onboarding.completeReminders(page);
-  await onboarding.dismissStartChoice(page);
   await shell.expectOnToday(page);
-  await expect(page.getByText(/It comes out at 7:30\sAM\./)).toBeVisible();
+  await expect(page.getByText("Your Home has no Chores yet")).toBeVisible();
+  await expect(onboarding.startChoiceDialog(page)).toHaveCount(0);
   expect(onboardingSteps(fakeApi)).toEqual([{ step: "baseline" }, { step: "restrictions" }, { step: "preferences" }, { step: "reminders" }]);
   expect(fakeApi.state.onboardingStored).toBe("done");
 
@@ -390,6 +393,100 @@ for (const l of [
     });
   }
 }
+
+// A new Home has no Chores: Today says so and leads to the Catalog, and the start choice waits for them (#1242).
+for (const l of [
+  {
+    locale: "pt-BR", notNow: "Agora não", today: "Hoje", title: "Seu lar ainda não tem afazeres", suggest: "Sugerir afazeres", add: "Adicionar 4 afazeres",
+    saved: "4 afazeres adicionados. Ver lista", ask: "Quando você quer as suas tarefas?", now: "Receber minhas tarefas agora", close: "Entendi", ready: "As suas tarefas de hoje estão prontas.",
+    chore: /Trocar a roupa de cama/, wrong: /Aproveite o dia|Tudo está planejado ou feito|Nada para você hoje|ainda não saiu/,
+  },
+  {
+    locale: "en-US", notNow: "Not now", today: "Today", title: "Your Home has no Chores yet", suggest: "Suggest Chores", add: "Add 4 Chores",
+    saved: "4 Chores added. See the list", ask: "When do you want your Tasks?", now: "Get my tasks right away", close: "Got it", ready: "Your Tasks for today are ready.",
+    chore: /Change the bed linen/, wrong: /Enjoy the day|Everything is planned or done|Nothing for you today|not out yet/,
+  },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a new Home with no Chores, ${l.locale} at ${viewport.width}px`, () => {
+      test.use({ locale: l.locale, viewport, fakeState: { ...signedInResident(), chores: [], dayPlan: undefined, onboardingStored: "preferences" } });
+
+      test("ends on the empty Today, adds from the Catalog, then gets Tasks the same day", async ({ page, fakeApi }) => {
+        fakeApi.use(catalogHandlers);
+        fakeApi.on("POST /home/day-plan/me", (_, state) => {
+          const [chore] = state.chores;
+          const planned: DayPlan = {
+            date: FAKE_TODAY, allocationTime: "07:00", planned: true, rejected: false, allocator: "template", energy: 8, others: [], pool: [], doneToday: [],
+            mine: [{ id: "task-1", choreId: chore!.id, choreName: chore!.name, windowStart: FAKE_TODAY, windowEnd: FAKE_TODAY, currentEffort: 2, baseEffort: 2, people: 1, importance: "normal", reason: "due" }],
+          };
+          state.dayPlan = planned;
+          return json(200, planned);
+        });
+        const planRequests = () => fakeApi.requests.filter((r) => r.method === "POST" && r.path === "/home/day-plan/me");
+        await page.getByRole("button", { name: l.notNow, exact: true }).click();
+
+        const empty = page.getByText(l.title);
+        await expect(empty).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+        await expect(page.getByText(l.wrong)).toHaveCount(0);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        expect(planRequests()).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+        if (process.env.SHOT) await page.screenshot({ path: `test-results/no-chores-${l.locale}-${viewport.width}.png` });
+
+        await page.getByRole("button", { name: l.suggest, exact: true }).click();
+        await page.getByRole("button", { name: l.suggest, exact: true }).click();
+        await page.getByRole("button", { name: l.add, exact: true }).click();
+        await page.getByRole("link", { name: l.saved }).click();
+        await page.getByRole("navigation").getByRole("link", { name: l.today, exact: true }).click();
+
+        const dialog = page.getByRole("dialog", { name: l.ask });
+        await dialog.getByRole("button", { name: l.now, exact: true }).click();
+        await expect(dialog.getByText(l.ready)).toBeVisible();
+        await dialog.getByRole("button", { name: l.close, exact: true }).click();
+        await expect(page.getByRole("button", { name: l.chore }).first()).toBeVisible();
+        await expect(empty).toHaveCount(0);
+        expect(planRequests()).toHaveLength(1);
+      });
+    });
+  }
+}
+
+test.describe("the Chores read at the end of onboarding", () => {
+  test.use({ fakeState: { ...signedInResident(), chores: [], dayPlan: undefined, onboardingStored: "preferences" } });
+
+  test("shows the skeleton and no start choice until it answers", async ({ page }) => {
+    const reading = hold(page, /\/home\/chores$/);
+    await onboarding.skipReminders(page);
+    await expect(page.getByTestId("day-plan-skeleton")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByText("Today's plan is not out yet")).toHaveCount(0);
+    reading.release();
+    await expect(page.getByText("Your Home has no Chores yet")).toBeVisible();
+  });
+
+  test("when it fails, Today and the start choice show as before", async ({ page, fakeApi }) => {
+    fakeApi.override("GET /home/chores", json(500, { error: "internal error" }));
+    await onboarding.skipReminders(page);
+    await expect(onboarding.startChoiceDialog(page)).toBeVisible();
+    await onboarding.dismissStartChoice(page);
+    await expect(page.getByText("Today's plan is not out yet")).toBeVisible();
+    await expect(page.getByText("Your Home has no Chores yet")).toHaveCount(0);
+  });
+});
+
+test.describe("an empty day in a Home with Chores", () => {
+  test.use({ fakeState: { ...signedInResident(), dayPlan: { date: FAKE_TODAY, allocationTime: "07:00", planned: true, rejected: false, allocator: "template", energy: 8, mine: [], others: [], pool: [], doneToday: [] } } });
+
+  test("still shows today's screen", async ({ page, fakeApi }) => {
+    await expect(page.getByText("Nothing for you today")).toBeVisible();
+    await expect.poll(() => fakeApi.requests.some((r) => r.path === "/home/chores")).toBe(true);
+    await expect(page.getByText("Your Home has no Chores yet")).toHaveCount(0);
+  });
+});
 
 // Desfazer is for the change just made: its Toast closes with the screen it was made on, so none covers the start choice.
 for (const l of [

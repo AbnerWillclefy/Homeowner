@@ -1,5 +1,5 @@
 import { test, expect } from "../fixtures";
-import type { FakeApi } from "../mocks/api";
+import { json, type FakeApi } from "../mocks/api";
 import { catalogHandlers } from "../mocks/handlers/catalog";
 import { homeHandlers } from "../mocks/handlers/home";
 import { onboardingHandlers } from "../mocks/handlers/onboarding";
@@ -55,6 +55,8 @@ test.describe("signed in with a Home", () => {
 
     expect(count(fakeApi, "/boot")).toBe(1);
     for (const path of ALL_READS) expect(count(fakeApi, path), path).toBe(0);
+    // The day has Tasks and no start choice is due, so the Chores are not asked for (#1242).
+    expect(count(fakeApi, "/home/chores")).toBe(0);
   });
 
   test("a boot that fails sends each read to its own endpoint, once", async ({ page, baseURL, fakeApi }) => {
@@ -110,6 +112,8 @@ test.describe("still in onboarding", () => {
     fakeApi.use(catalogHandlers);
     fakeApi.use(todayHandlers);
     fakeApi.use(residentsHandlers);
+    // The Home has Chores, so the start choice is offered at the end of the walk (#1242).
+    fakeApi.on("GET /home/chores", () => json(200, { chores: signedInResident().chores }));
     await seedSession(page, { email: RESIDENT_EMAIL });
   });
 
