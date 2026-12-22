@@ -97,6 +97,21 @@
   }
 }
 
+/* How far a Toast sits above the bottom of the screen: over the BottomBar, or over onboarding's action area, which is
+   taller, and taller still while it shows a message. The margin gives room to scroll the last field clear of the Toast. */
+:root {
+  --toast-lift: 5rem;
+  &:has([data-slot="onboarding-foot"]) {
+    --toast-lift: 8.75rem;
+  }
+  &:has([data-slot="onboarding-foot"] [role="alert"]) {
+    --toast-lift: 12.25rem;
+  }
+  &:has([data-slot="toast"]) [data-slot="onboarding-foot"] {
+    margin-block-start: 9rem;
+  }
+}
+
 /* The page: one centred column, with the safe-area insets kept on all four sides. */
 @utility page {
   box-sizing: border-box;
@@ -117,6 +132,10 @@
   padding-block-end: env(safe-area-inset-bottom);
   padding-inline-start: calc(1rem + env(safe-area-inset-left));
   padding-inline-end: calc(1rem + env(safe-area-inset-right));
+  /* Room to scroll the last row clear of a Toast, two rows tall at 320px, which sits over the bottom of the page. */
+  body:has([data-slot="toast"]) & {
+    padding-block-end: calc(8rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* Horizontal safe-area padding of the full-bleed onboarding screen: 1rem for content, 0.75rem for the top bar. */

@@ -52,10 +52,10 @@ async function settle(write: () => Promise<{ kind: string }>): Promise<boolean> 
 /**
  * The two undoable kinds (ADR 0029). `undoable` shows the write as done and holds the request until its toast
  * closes, another undoable starts, the Resident leaves the tab or hides the page. `undoableChange` sends at
- * once, and Desfazer sends the old value.
+ * once, and Desfazer sends the old value until the Resident leaves the screen.
  */
 export function useUndoable() {
-  const { start, another } = useUndo();
+  const { start, change: startChange } = useUndo();
   const toast = useToast();
   const inFlight = useRef(new Set<string>());
 
@@ -67,6 +67,7 @@ export function useUndoable() {
   const undoableChange = useCallback(
     async (first: UndoableChange) => {
       const { key } = first;
+      let showSaved: ReturnType<typeof startChange>;
       const fail = (change: UndoableChange) => toast.show({ messageKey: change.failedKey, tone: "error" });
       const takeWaiting = () => {
         const next = waiting.current.get(key);
@@ -91,9 +92,7 @@ export function useUndoable() {
             showAccepted();
             return last.failedQuietly ? undefined : void fail(last);
           }
-          // A write held while the send was in flight would lose its toast to this one, so it is sent first.
-          another();
-          toast.show({
+          showSaved({
             messageKey: last.titleKey,
             params: last.titleParams,
             tone: "success",
@@ -123,11 +122,11 @@ export function useUndoable() {
       }
       inFlight.current.add(key);
       // It takes the one toast, so a held write is sent first.
-      another();
+      showSaved = startChange();
       first.apply();
       await run(first, first);
     },
-    [another, toast],
+    [startChange, toast],
   );
 
   return useMemo(() => ({ undoable: (write: UndoableWrite) => start(write), undoableChange }), [start, undoableChange]);

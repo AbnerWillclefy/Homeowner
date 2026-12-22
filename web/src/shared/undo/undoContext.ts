@@ -1,5 +1,6 @@
 import { createContext } from "react";
 import type { MessageKey } from "../i18n";
+import type { ToastRequest } from "../ui/toastQueue";
 import type { SendResult } from "./pendingWrite";
 
 /** A write the screen shows as done at once and the provider holds until it is sent (ADR 0029). */
@@ -35,8 +36,11 @@ export interface Undo {
   start(write: UndoableWrite): void;
   /** Sends the held write now and resolves when every send has ended; undefined when none is running. For sign-out. */
   flush(): Promise<void> | undefined;
-  /** Sends the held write, then lets a change that is written back take the toast. */
-  another(): void;
+  /**
+   * A change that is written back starts: sends the held write, and returns what shows the change's toast once it is
+   * saved. That toast closes when the Resident leaves the screen, and is not shown if they already left.
+   */
+  change(): (saved: ToastRequest) => void;
 }
 
 export const UndoContext = createContext<Undo | null>(null);
