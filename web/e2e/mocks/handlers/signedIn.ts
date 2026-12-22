@@ -1,4 +1,4 @@
-import type { FakeApi } from "../api";
+import { json, type FakeApi } from "../api";
 import { choresHandlers } from "./chores";
 import { homeHandlers } from "./home";
 import { insightsHandlers } from "./insights";
@@ -18,4 +18,6 @@ export function signedInHandlers(api: FakeApi): void {
   insightsHandlers(api);
   rankingHandlers(api);
   photosHandlers(api);
+  // The join dialog looks the Invite up before offering it. A spec that needs another answer overrides this key.
+  api.on("GET /invites/{token}", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
 }
