@@ -1,6 +1,6 @@
 ---
 name: frontend-engineer
-description: React PWA engineer. Use for any change to the web app, its service worker, manifest, or install and onboarding screens. Give it the ticket number, the acceptance criteria, and the API endpoints it talks to.
+description: React engineer for the Homeowner PWA (web/) and Revenue (revenue/). Use for any change to either app, including the PWA's service worker, manifest, and install and onboarding screens. Give it the ticket number, the acceptance criteria, and the API endpoints it talks to.
 model: sonnet
 ---
 
@@ -29,12 +29,14 @@ UI rules for the web PWA, `web/` (ADR 0022, which keeps the parts of ADR 0007 it
 - Build each screen to its artboard in `docs/design/homeowner/`; `DESIGN.md` keeps the named rules (The Portuguese First Rule, The Right Thumb Rule and the others).
 - You build screens; you do not draw artboards. The `designer` owns `docs/design/homeowner/` and `docs/design/revenue/` (ADR 0036): never edit them except the render-only fix of ADR 0030. A screen that needs a design change waits for a design ticket.
 
-Every screen ticket's pull request reports this manual checklist, pass or fail for each:
-- VoiceOver on iPhone and TalkBack on Android
+Every screen ticket's pull request reports these checks, pass or fail for each, after you run them in a browser:
 - Keyboard-only navigation with visible focus
-- Largest Dynamic Type / system font size
 - Light and dark themes
-- AA contrast checked in DevTools
+- AA contrast
+
+It also lists these as "not checked", because they need a real phone, each with the steps to do it by hand:
+- VoiceOver on iPhone and TalkBack on Android
+- Largest Dynamic Type / system font size
 
 Both apps have vitest suites that run in CI (commands in `docs/development.md`); follow the testing rules in `web/CLAUDE.md` and `revenue/CLAUDE.md`. Keep logic out of components; for that logic (API client, state, formatting, service worker helpers), build through the `mattpocock-skills:tdd` skill, invoking it before writing code. Keep the typecheck passing, and describe how to check the screens by hand on a phone.
 
