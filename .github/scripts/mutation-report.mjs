@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 /** GitHub drops the warnings a step prints after the tenth. */
 export const ANNOTATIONS = 10;
 
-const TEST_FILE = /(_test\.go|\.test\.tsx?|\.test\.mjs|\.d\.ts)$|\/(e2e|testing)\/|\/testing\.tsx?$|\/test-setup\.ts$/;
+const TEST_FILE = /(_test\.go|\.test\.tsx?|\.test\.mjs|\.d\.ts)$|\/(e2e|testing)\/|\/testing\.tsx?$|\/test-setup\.ts$|^backend\/.*test\/[^/]+\.go$/;
 const CATALOG = /^(web\/src\/shared\/i18n\/catalogs\/|revenue\/src\/shared\/i18n\/catalogs\.ts$)/;
 const SOURCE = { backend: /\.go$/, web: /^web\/src\/.*\.tsx?$/, revenue: /^revenue\/src\/.*\.tsx?$/, admin: /^admin\/src\/.*\.tsx?$/ };
 
