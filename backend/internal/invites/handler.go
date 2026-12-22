@@ -52,6 +52,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !httpx.DecodeBody(w, r, &body, maxAcceptBody, true) {
 		return
 	}
+	if len(body.Replaces) > 512 {
+		httpx.Error(w, http.StatusBadRequest, "replaces is too long")
+		return
+	}
 	m := identity.CurrentMembership(r.Context())
 	token, expiresAt, err := h.store.Create(r.Context(), m.Home.ID, m.ResidentID, body.Replaces, h.clock.Now())
 	if err != nil {
