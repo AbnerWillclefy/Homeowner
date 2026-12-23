@@ -155,6 +155,11 @@ for (const { name, label, entry, view } of jobs) {
       await page.addScriptTag({ path: fileURLToPath(import.meta.resolve("axe-core/axe.min.js")) });
       const axeResults = await page.evaluate(() => (window as unknown as { axe: { run(c: Document, o: object): Promise<{ violations: { id: string; impact: string | null; nodes: { target: unknown[] }[] }[] }> } }).axe.run(document, { resultTypes: ["violations"] }));
       const axe = axeResults.violations.map((v) => ({ id: v.id, impact: v.impact, targets: v.nodes.map((n) => n.target.flat().join(" ")) }));
+      // Role queries skip what assistive technology skips. An open Sheet, Dialog or menu hides what is behind it on purpose, so the hidden headings count too.
+      const open = page.getByRole("dialog").or(page.getByRole("alertdialog")).or(page.getByRole("menu"));
+      const includeHidden = (await open.count()) > 0;
+      const inDialog = await page.getByRole("dialog", { includeHidden }).or(page.getByRole("alertdialog", { includeHidden })).getByRole("heading", { level: 1, includeHidden }).count();
+      const h1 = { count: (await page.getByRole("heading", { level: 1, includeHidden }).count()) - inDialog, inDialog };
 
       // Before and After, with the changed elements outlined. Last, after every check of the clean page above.
       let before: string | null | undefined;
@@ -209,7 +214,7 @@ for (const { name, label, entry, view } of jobs) {
       // The raw boxes land beside the PNGs, to read a gap by hand (the check's table has the differences).
       writeFileSync(join(OUT, `${base}-measure.json`), JSON.stringify({ app: appBoxes, design: designBoxes }));
 
-      const row = { artboard: label, route: entry.path, app: `${base}-app.png`, before, after: before ? `${base}-after.png` : `${base}-app.png`, note, caption: view ? `view=${view} · ${captionOf(entry)}` : captionOf(entry), design: `${base}-design.png`, measure: compareBoxes(appBoxes, designBoxes), beforeMeasure: before && beforeBoxes ? compareBoxes(beforeBoxes, designBoxes) : undefined, overflow: message, exempt: message !== null && OVERFLOW_EXEMPT.has(name), axe, axeExempt: AXE_EXEMPT.has(name) };
+      const row = { artboard: label, route: entry.path, app: `${base}-app.png`, before, after: before ? `${base}-after.png` : `${base}-app.png`, note, caption: view ? `view=${view} · ${captionOf(entry)}` : captionOf(entry), design: `${base}-design.png`, measure: compareBoxes(appBoxes, designBoxes), beforeMeasure: before && beforeBoxes ? compareBoxes(beforeBoxes, designBoxes) : undefined, overflow: message, exempt: message !== null && OVERFLOW_EXEMPT.has(name), axe, axeExempt: AXE_EXEMPT.has(name), h1 };
       writeFileSync(join(RESULTS, `${kebab(label)}.json`), JSON.stringify(row));
     });
   });
