@@ -414,14 +414,16 @@ const TABS = ["Main", "Chores", "Home", "Me"];
 
 /**
  * Artboards that overflow the 390px phone today, each with the screen ticket that removes the entry.
- * Lowering MAX_EXEMPT is how that ticket proves it: the list only shrinks (screens.test.ts).
+ * Lowering MAX_EXEMPT is how that ticket proves it: the list only shrinks (screens.test.ts),
+ * and raising the bound needs the maintainer (a `high` floor in pr-risk.sh).
  */
 export const OVERFLOW_EXEMPT = new Set<string>([]);
 export const MAX_EXEMPT = 0;
 
 /**
  * Artboards with a serious or critical axe violation that is not fixed yet: each entry needs a reason comment and a ticket.
- * Lowering MAX_AXE_EXEMPT is how the fix proves it: the list only shrinks (screens.test.ts).
+ * Lowering MAX_AXE_EXEMPT is how the fix proves it: the list only shrinks (screens.test.ts),
+ * and raising the bound needs the maintainer (a `high` floor in pr-risk.sh).
  */
 export const AXE_EXEMPT = new Set<string>([]);
 export const MAX_AXE_EXEMPT = 0;

@@ -310,9 +310,9 @@ description's size limit are left out and named in "N more states not shown". A 
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. An artboard whose `view` prop draws more states of one screen
 lists them in the entry's `views` (`TaskSheet`'s steps of "Registrar conclusão"): each view is its own pair, shot with the artboard at `?view=<view>`. A screen at 390px that scrolls sideways fails the check
-and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
+and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it by `MAX_EXEMPT`, and raising the bound needs the maintainer).
 Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
-check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too, and a test fails when an
+check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too: `MAX_AXE_EXEMPT` bounds it, raising the bound needs the maintainer, and a test fails when an
 exempt screen has none left). Moderate and minor violations do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
 A state must also expose exactly one `h1` to assistive technology, or the check fails with `<artboard> (<caption>): <n> h1 exposed, expected exactly one`.
 With a Sheet, Dialog or menu open, the page behind has the one `h1` and the dialog none (its title is the `h2`: `…: the open dialog has an h1; its title is the h2`).
@@ -342,7 +342,7 @@ Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a d
 height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows, the failure lines in the log have the rest). Main's app is measured against the same
 artboard, so each difference is labelled new, worse, on main or exempt. A new or worse one fails `ui-screenshots` after the description is written, naming the
 route, element, property and both values; one already on main does not fail. A run by hand has no Before, so it lists every difference. An unfixable gap goes
-in `MEASURE_EXEMPT` (`.github/scripts/artboards.mjs`) with its ticket; the list only shrinks. See ADR 0030 and ADR 0037.
+in `MEASURE_EXEMPT` (`.github/scripts/artboards.mjs`) with its ticket; the list only shrinks (`MAX_MEASURE_EXEMPT`, and raising the bound needs the maintainer). See ADR 0030 and ADR 0037.
 
 ### Artboard-only pull requests
 
@@ -358,7 +358,7 @@ usage at the top of the script.
 
 ### Revenue screens
 
-A pull request that changes `revenue/` gets the whole screen at 375px under `### Mobile` and 1440px under `### Desktop`, against the fake API in `.github/scripts/revenue-fake-api.mjs` with the clock frozen on its `TODAY`. It shoots each screen whose `revenue/src/domains/<screen>/` folder changed; a change under `revenue/src/app/` also shoots `/`, `/plan` and `/more`. Beside each screen it shoots its artboard (`ARTBOARDS` in `.github/scripts/revenue-screenshots.mjs`, rendered through the stand-in `.github/scripts/dc-runtime.js`), as Before (main's build, answered by the same fake) / After / Artboard, the changed elements outlined in red. A route missing from main's `ARTBOARDS` is new: After and Artboard only. At 375px the check fails when the page scrolls sideways and names the widest element; routes in `OVERFLOW_EXEMPT` only warn. At both widths it also fails a route that does not expose exactly one `h1` (`/bills at 375px: 0 h1 exposed, expected exactly one`). A screen that reads a new endpoint needs its answer in the fake API (the artboards' household; the desktop artboards win where the phone ones disagree), or the check fails naming the request. A new route needs an `ARTBOARDS` entry, `null` on a side with no artboard (a `scripts-test` test checks it, but runs only when `.github/` changes). To run it by hand, see the usage comment at the top of `revenue-screenshots.mjs`.
+A pull request that changes `revenue/` gets the whole screen at 375px under `### Mobile` and 1440px under `### Desktop`, against the fake API in `.github/scripts/revenue-fake-api.mjs` with the clock frozen on its `TODAY`. It shoots each screen whose `revenue/src/domains/<screen>/` folder changed; a change under `revenue/src/app/` also shoots `/`, `/plan` and `/more`. Beside each screen it shoots its artboard (`ARTBOARDS` in `.github/scripts/revenue-screenshots.mjs`, rendered through the stand-in `.github/scripts/dc-runtime.js`), as Before (main's build, answered by the same fake) / After / Artboard, the changed elements outlined in red. A route missing from main's `ARTBOARDS` is new: After and Artboard only. At 375px the check fails when the page scrolls sideways and names the widest element; routes in `OVERFLOW_EXEMPT` only warn (`MAX_OVERFLOW_EXEMPT` bounds it, and raising the bound needs the maintainer). At both widths it also fails a route that does not expose exactly one `h1` (`/bills at 375px: 0 h1 exposed, expected exactly one`). A screen that reads a new endpoint needs its answer in the fake API (the artboards' household; the desktop artboards win where the phone ones disagree), or the check fails naming the request. A new route needs an `ARTBOARDS` entry, `null` on a side with no artboard (a `scripts-test` test checks it, but runs only when `.github/` changes). To run it by hand, see the usage comment at the top of `revenue-screenshots.mjs`.
 
 ### Bedrock-only pull requests
 
