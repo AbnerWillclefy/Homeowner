@@ -213,8 +213,9 @@ func TestATaskOfAnotherHomeIsNotSentAndIsDroppedIfReturned(t *testing.T) {
 		t.Fatalf("foreign task = %s", r.Raw)
 	}
 	say(app, taskTool("refuse_task", theirs, ids["One"]))
-	if act := first(t, interpret(a, "x")); act["taskId"] != ids["One"] {
-		t.Fatalf("mixed ids = %v, want only Home A's Task", act)
+	r = interpret(a, "x")
+	if act := first(t, r); r.Body["status"] != "ok" || act["taskId"] != ids["One"] {
+		t.Fatalf("mixed ids = %s, want ok with only Home A's Task", r.Raw)
 	}
 }
 
@@ -228,5 +229,23 @@ func TestBeforeTheAllocationTimeNoTasksAreSent(t *testing.T) {
 	var msg struct{ Tasks []any }
 	if err := json.Unmarshal([]byte(app.Voice.LastRequest().User), &msg); err != nil || msg.Tasks == nil || len(msg.Tasks) != 0 {
 		t.Fatalf("tasks = %v (%v), want []", msg.Tasks, err)
+	}
+}
+
+func TestARefusedPoolTaskBesideAValidActionIsPartial(t *testing.T) {
+	app, a, _, ids := planned(t)
+	say(app, taskTool("refuse_task", ids["One"]), taskTool("refuse_task", ids["Five"]))
+	r := interpret(a, "I will not do One and I will not do Five")
+	if _, quoted := r.Body["notUnderstood"]; r.Body["status"] != "partial" || first(t, r)["taskId"] != ids["One"] || quoted {
+		t.Fatalf("answer = %s, want partial with only the allowed action and no quotes", r.Raw)
+	}
+}
+
+func TestIdenticalCallsMergedIntoOneAreNotADroppedPart(t *testing.T) {
+	app, a, _, ids := planned(t)
+	say(app, taskTool("refuse_task", ids["One"]), taskTool("refuse_task", ids["One"]))
+	r := interpret(a, "not One, not One")
+	if r.Body["status"] != "ok" || first(t, r)["taskId"] != ids["One"] {
+		t.Fatalf("answer = %s, want ok with one action", r.Raw)
 	}
 }

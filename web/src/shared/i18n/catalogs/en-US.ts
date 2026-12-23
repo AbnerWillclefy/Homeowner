@@ -951,7 +951,7 @@ export const enUS = {
   "settings.appearance.caption": "System follows your phone.",
   "settings.language.caption": "Changes at once, nothing to save.",
   "settings.voiceConfirm.label": "Confirm voice actions",
-  "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Confirm.",
+  "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Apply.",
 
   // Catalog: the questionnaire, the review of suggested Chores, and adding from the Catalog
   "catalog.questions.heading": "About your Home",

@@ -957,7 +957,7 @@ export const ptBR: Messages = {
   "settings.appearance.caption": "Sistema segue o seu celular.",
   "settings.language.caption": "Muda na hora, sem salvar.",
   "settings.voiceConfirm.label": "Confirmar comandos de voz",
-  "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Confirmar.",
+  "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Aplicar.",
 
   // Catálogo: o questionário, a revisão dos afazeres sugeridos e a adição pelo Catálogo
   "catalog.questions.heading": "Sobre o seu lar",
