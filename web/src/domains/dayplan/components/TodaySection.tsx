@@ -64,6 +64,9 @@ export function TodaySection({
     }
   }, [changed, headingRef]);
 
+  // Desfazer and Retry remove their own button, so focus goes to the title first.
+  const focusHeading = () => headingRef.current?.focus({ preventScroll: true });
+
   return (
     <section ref={section} aria-labelledby={headingId} className="mt-0">
       <Notice notice={notice} />
@@ -75,7 +78,13 @@ export function TodaySection({
             {t(LOAD_FAILURE_KEY[state.reason])}
           </p>
           {state.reason !== "not-signed-in" && (
-            <RetryButton variant="secondary" onClick={reload}>
+            <RetryButton
+              variant="secondary"
+              onClick={() => {
+                focusHeading();
+                void reload();
+              }}
+            >
               {t("dayplan.retry")}
             </RetryButton>
           )}
@@ -89,6 +98,7 @@ export function TodaySection({
           acting={acting}
           onAction={run}
           headingRef={headingRef}
+          onUndo={focusHeading}
         />
       )}
     </section>
@@ -135,6 +145,7 @@ function PlanView({
   acting,
   onAction,
   headingRef,
+  onUndo,
 }: {
   plan: DayPlan;
   /** The browser has no connection: every action waits, and the first card with actions says why. */
@@ -142,6 +153,8 @@ function PlanView({
   acting: Acting;
   onAction(action: TaskAction, task: PlanTask): void;
   headingRef: RefObject<HTMLHeadingElement | null>;
+  /** A card's Desfazer was pressed. */
+  onUndo(): void;
 }) {
   const { t, locale } = useI18n();
   // Every button waits while anything runs, and while offline; only the pressed one shows its spinner.
@@ -189,7 +202,7 @@ function PlanView({
         </div>
       )}
 
-      <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} />
+      <DoneToday done={plan.doneToday} rows={allDone} timeZone={timeZone} onUndo={onUndo} />
 
       {plan.planned && <OthersList rows={others} timeZone={timeZone} today={plan.date} busy={busy} headingRef={headingRef} />}
 

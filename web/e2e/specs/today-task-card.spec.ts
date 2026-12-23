@@ -26,6 +26,7 @@ const LOCALES = [
     more: (task: string) => `Mais ações, ${task}`,
     doneItem: "Concluir",
     undo: "Desfazer",
+    undoDone: (task: string) => `Desfazer conclusão de ${task}`,
     dismiss: "Dispensar mensagem",
     refused: "Tarefa recusada.",
     finished: "Tarefa concluída.",
@@ -53,6 +54,7 @@ const LOCALES = [
     more: (task: string) => `More actions, ${task}`,
     doneItem: "Done",
     undo: "Undo",
+    undoDone: (task: string) => `Undo finishing ${task}`,
     dismiss: "Dismiss message",
     refused: "Task refused.",
     finished: "Task done.",
@@ -182,6 +184,16 @@ for (const l of LOCALES) {
       // Give a wrongly sent write time to arrive.
       await page.waitForTimeout(300);
       expect(posts(fakeApi.requests, "refuse")).toHaveLength(0);
+    });
+
+    test("the card's Desfazer by keyboard leaves focus on the page's title, not the body", async ({ page, baseURL }) => {
+      await launchApp(page, baseURL!);
+      await button(page, l.done(DISHES)).focus();
+      await page.keyboard.press("Enter");
+      await button(page, l.undoDone(DISHES)).focus();
+      await page.keyboard.press("Enter");
+      await expect(button(page, l.done(DISHES))).toBeVisible();
+      await expect(page.locator("#today-heading")).toBeFocused();
     });
 
     test("Recusar then switching tab sends one request", async ({ page, baseURL, fakeApi }) => {

@@ -9,12 +9,14 @@ import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { I18nContext, type I18n } from "../../../shared/i18n/context";
 import { PageLoading } from "../../../shared/ui/PageLoading";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
+import { UndoContext, type Undo } from "../../../shared/undo/undoContext";
 import type { DayPlan } from "../api/api";
 import { dayPlan, task } from "../testing/fixtures";
 import { TodaySection } from "./TodaySection";
 
 // The real Sheet needs a query client and vaul; this test is about OthersList keeping it mounted.
 // Its own state, so a remount shows as a new number.
+const titles: HTMLElement[] = [];
 const counter = vi.hoisted(() => ({ mounts: 0 }));
 vi.mock("./OtherTaskSheet", () => ({
   OtherTaskSheet: () => {
@@ -37,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  for (const title of titles.splice(0)) title.remove();
   vi.useRealTimers();
 });
 
@@ -63,6 +66,13 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
     reload,
     run: vi.fn(),
   } as never;
+  const undo = vi.fn();
+  // Holds the Completion of `d1`, so its card has Desfazer.
+  const held = { id: 1, key: "done:d1", scope: "dayplan", apply: (data: unknown) => data };
+  const title = document.createElement("h1");
+  title.tabIndex = -1;
+  container.before(title);
+  titles.push(title);
   act(() =>
     root.render(
       createElement(
@@ -77,14 +87,18 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
             createElement(
               PageLoading,
               { message: "", children: null },
-              createElement(TodaySection, { day, offline, headingId: "h", headingRef: { current: null } }),
+              createElement(
+                UndoContext.Provider,
+                { value: { pending: [], held, undo } as unknown as Undo },
+                createElement(TodaySection, { day, offline, headingId: "h", headingRef: { current: title } }),
+              ),
             ),
           ),
         ),
       ),
     ),
   );
-  return { reload };
+  return { reload, undo, title };
 }
 
 const done = (id: string, at: string) => ({ id, choreName: `Done ${id}`, completedAt: `2026-10-11T${at}:00Z`, with: [] });
@@ -290,5 +304,25 @@ describe("TodaySection when the Day Plan cannot be read", () => {
     expect(container.textContent).not.toContain("Nothing for you today");
     act(() => button(/Try again/)!.click());
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TodaySection focus, when the pressed button goes away", () => {
+  it("moves to the page's title on the card's Desfazer", () => {
+    const { undo, title } = show(dayPlan({ mine: [task("a")], doneToday: [done("d1", "09:02")] }));
+    const desfazer = button(/^Undo finishing Done d1/)!;
+    desfazer.focus();
+    act(() => desfazer.click());
+    expect(undo).toHaveBeenCalledWith(1);
+    expect(document.activeElement).toBe(title);
+  });
+
+  it("moves to the page's title on Retry, whose button the loading state takes away", () => {
+    const { reload, title } = show(dayPlan(), { state: { kind: "failed", reason: "error" } });
+    const retry = button(/^Try again/)!;
+    retry.focus();
+    act(() => retry.click());
+    expect(reload).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(title);
   });
 });
