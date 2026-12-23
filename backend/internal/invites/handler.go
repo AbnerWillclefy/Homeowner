@@ -67,7 +67,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 // Lookup answers GET /invites/{token}. It is open to signed-out callers, so it
 // says only that the link is good and when it expires, as
 // {"valid":true,"expiresAt":"<RFC 3339 UTC>"}: never the Home, its creator or
-// any Resident. It does not write.
+// any Resident. It does not write. Its only rate limit is API Gateway's default
+// throttle (infra/modules/http-api).
 func (h *Handler) Lookup(w http.ResponseWriter, r *http.Request) {
 	expiresAt, err := h.store.Lookup(r.Context(), r.PathValue("token"), h.clock.Now())
 	if err == nil {

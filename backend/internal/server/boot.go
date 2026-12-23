@@ -51,6 +51,9 @@ type bootSection struct {
 // does. Sections whose gate refuses are 404 no home or 503 finance not
 // configured as their own routes answer; off the finance allowlist they are
 // left out, and so are the month-bound ones when ?month is missing.
+//
+// The finance sections are left over from when Finances lived in the PWA: the PWA
+// sends no month and reads none of them, and Revenue does not call this route.
 func (s *server) boot(allow finance.Allowlist, reads []bootRead) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		month := r.URL.Query().Get("month")

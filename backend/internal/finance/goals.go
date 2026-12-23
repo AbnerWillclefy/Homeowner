@@ -90,6 +90,7 @@ func (h *Handler) ReorderGoals(w http.ResponseWriter, r *http.Request) {
 }
 
 // goalBody decodes and validates a Goal body; on failure it has answered.
+// A month in the past is accepted: the Goal then shows as late.
 func (h *Handler) goalBody(w http.ResponseWriter, r *http.Request) (GoalInput, bool) {
 	var req GoalRequest
 	var g GoalInput
