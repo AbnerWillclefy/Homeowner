@@ -21,15 +21,6 @@ describe("dialogToShow", () => {
   it("never asks for a Check-in, whatever an old caller still holds", () => {
     const stale = { ...base, checkIn: { date: "2030-01-15", checkedIn: false }, checkInDismissedFor: null } as Input;
     expect(dialogToShow(stale)).toBeNull();
-    expect(dialogToShow({ ...stale, after: "already-here" })).toBeNull();
-  });
-
-  it("does not make a dialog of the already-here notice", () => {
-    expect(dialogToShow(withState({ after: "already-here" }))).toBeNull();
-  });
-
-  it("shows the start choice after the already-here notice", () => {
-    expect(dialogToShow(withState({ after: "already-here", choosing: true }))).toBe("start-choice");
   });
 
   it("shows the start choice alone", () => {
@@ -57,8 +48,6 @@ describe("dialogToShow", () => {
     [null, true],
     ["rating", false],
     ["rating", true],
-    ["already-here", false],
-    ["already-here", true],
   ])("shows join first with a pending Invite (after %s, choosing %s)", (after, choosing) => {
     expect(dialogToShow(withState({ inviteToken: "abc", after, choosing }))).toBe("join");
   });

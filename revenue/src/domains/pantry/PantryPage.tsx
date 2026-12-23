@@ -100,10 +100,10 @@ export function PantryPage() {
         <div className={`${BODY_GRID} desktop:items-start`}>
           {loading ? (
             <>
-              <Card aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-5">
+              <Card role="status" aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-5">
                 {[0, 1].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
               </Card>
-              <Card aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-7">
+              <Card aria-hidden="true" className="desktop:col-span-7">
                 {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
               </Card>
             </>

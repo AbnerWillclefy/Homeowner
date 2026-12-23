@@ -15,7 +15,8 @@ function unnamed(file: string): string[] {
     if (n.type === "JSXOpeningElement") {
       const tag = String(n.name?.name);
       const has = (attr: string) => n.attributes!.some((a) => a.name?.name === attr);
-      if (["span", "div", "p", "td"].includes(tag) && has("aria-label") && !has("role"))
+      // Card is a plain div that takes any attribute.
+      if (["span", "div", "p", "td", "Card"].includes(tag) && has("aria-label") && !has("role"))
         found.push(`${file}:${n.loc!.start.line} <${tag}> has aria-label and no role; use sr-only text`);
     }
     Object.values(node).forEach(walk);
@@ -24,7 +25,7 @@ function unnamed(file: string): string[] {
   return found;
 }
 
-it("no span, div, p or td has aria-label and no role", () => {
+it("no span, div, p, td or Card has aria-label and no role", () => {
   const files = readdirSync(src, { recursive: true, encoding: "utf8" })
     .map((f) => f.replaceAll("\\", "/"))
     .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"));

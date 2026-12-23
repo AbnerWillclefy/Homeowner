@@ -263,6 +263,19 @@ describe("Sheet header", () => {
     expect(title.parentElement!.className.split(" ")).toEqual(expect.arrayContaining(["items-center", "text-center"]));
   });
 
+  it.each([true, false])('headerLayout="stacked" scrolls header and footer together, inside the panel (wide: %s)', (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" closeLabel="Fechar" headerLayout="stacked" footer={<b data-testid="foot" />}>
+        corpo
+      </Sheet>,
+    );
+    const panel = screen.getByRole("dialog");
+    const scroller = screen.getByRole("heading", { name: "Entrar" }).closest(".overflow-y-auto")!;
+    expect(scroller).not.toBe(panel);
+    expect(panel.contains(scroller) && scroller.contains(screen.getByTestId("foot"))).toBe(true);
+  });
+
   it.each([true, false])('headerLayout="stacked" keeps tools and the close button on their own row above (wide: %s)', (wide) => {
     stubViewport(wide);
     render(

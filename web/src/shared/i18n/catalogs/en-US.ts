@@ -890,11 +890,16 @@ export const enUS = {
   "invite.join.loading": "Getting your Invite ready...",
   "invite.join.submit": "Join this Home",
   "invite.join.dismiss": "Not now",
+  "invite.join.body": "You have been invited. When you join, you share the Chores with the people who live there.",
+  "invite.join.loadFailed": "Could not open the Invite",
+  "invite.join.close": "Close",
+  "invite.join.pending": "Joining...",
   "invite.leave.heading": "Joining means leaving your Home",
   "invite.leave.warning":
     "Joining this Home means leaving your current one. Your Preferences and Restrictions for its Chores are deleted. If you are its last Resident, the Home and its Chores are deleted too.",
   "invite.leave.confirm": "Leave my Home and join this one",
   "invite.leave.cancel": "Stay in my Home",
+  "invite.leave.pending": "Leaving and joining...",
   "invite.alreadyHere": "You already live in this Home. The Invite still works.",
   "invite.failure.offline":
     "Homeowner cannot reach the service, so you have not joined. Your Invite is kept; check your connection and try again.",
@@ -902,6 +907,7 @@ export const enUS = {
     "Something went wrong and you have not joined. Your Invite is kept; try again in a moment.",
   "invite.failure.notSignedIn":
     "Your sign-in has ended. Sign in again to continue.",
+  "invite.failure.notSignedInTitle": "Sign in again",
   "invite.failure.retry": "Try again",
   "invite.rating.heading": "Rate the biggest Chores",
   "invite.rating.joined": "You joined {home}.",
