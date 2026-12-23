@@ -153,12 +153,20 @@ flowchart TD
     finchat --> llm
     main --> llm
     main --> nfce
+    main --> alloc
+    main --> photos
+    main --> push
+    main --> auth
+    llm --> config
+    nudge --> alloc
+    residents --> alloc
+    voice --> alloc
     db --> mig
     apitest --> server
     apitest --> db
 ```
 
-Every domain handler also imports `identity`, `platform/httpx` and, where it needs the time, `platform/clock`; those arrows are left out. `dayplan` is the only package that runs `Plan` and `Check`; the others that import `allocation` use its types, mostly `Date`. Where an import would make a cycle or tie two domains together, the caller declares a small interface and `cmd/api` or `server` passes the implementation in: `dayplan.Nudger`, `dayplan.Settler`, `dayplan.Insights`, `insight.RankReader`, `pantry.Groceries`.
+Every domain handler also imports `identity`, `platform/httpx` and, where it needs the time, `platform/clock`; those arrows are left out, as are most of `server`'s and `apitest`'s. `dayplan` is the only package that runs `Plan` and `Check`; the others that import `allocation` use its types, mostly `Date`. Where an import would make a cycle or tie two domains together, the caller declares a small interface and `cmd/api` or `server` passes the implementation in: `dayplan.Nudger`, `dayplan.Settler`, `dayplan.Insights`, `insight.RankReader`, `pantry.Groceries`.
 
 A *pure* package or file does no I/O: no database, HTTP or clock. `purity_test.go` enforces it on the whole of `allocation`, `schedule`, `onboarding` and `explain`, and on every file but the listed edge files of `catalog`, `ranks`, `insight`, `finance` and `pantry`.
 
