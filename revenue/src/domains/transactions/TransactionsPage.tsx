@@ -114,7 +114,7 @@ export function TransactionsPage() {
                 <p className="body flex flex-wrap items-center justify-between gap-2 text-text-muted" role="status">
                   <span>{t("tx.result", { n: rows.length, total: pool.length })}</span>
                   {isFiltered(filter) && (
-                    <button type="button" onClick={clear} className="touch-target body-strong cursor-pointer rounded-sm text-brand outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                    <button type="button" onClick={clear} className="touch-target body-strong cursor-pointer rounded-sm text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                       {t("tx.clearAll")}
                     </button>
                   )}

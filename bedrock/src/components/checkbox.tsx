@@ -23,7 +23,7 @@ export function Checkbox({ label, hideLabel, caption, compact, className, ...pro
         id={id}
         aria-describedby={caption ? captionId : undefined}
         className={cn(
-          "touch-target inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border-strong bg-surface-sunken text-on-brand outline-none motion-safe:transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) data-[state=checked]:border-brand data-[state=checked]:bg-brand",
+          "touch-target inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border-strong bg-surface-sunken text-on-brand motion-safe:transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) data-[state=checked]:border-brand data-[state=checked]:bg-brand",
           className,
         )}
         {...props}

@@ -100,7 +100,7 @@ export function NetWorthPage() {
                   <div key={i} className={`h-full rounded-sm ${["bg-brand", "bg-cat-transport", "bg-danger"][i]}`} style={{ width: `${w}%` }} />
                 ))}
               </div>
-              <List className="rounded-none border-0 bg-transparent">
+              <List className="overflow-visible rounded-none border-0 bg-transparent">
                 {row("/goals", icon(TrendingUp, "bg-brand-soft text-brand"), t("netWorth.investments"), withNames(names.investments && t(names.investments.length === 1 ? "netWorth.count.one" : "netWorth.count.many", { count: names.investments.length }), names.investments), today.investmentsCents, monthBadge(data.monthChange?.investmentsCents))}
                 {row("/sources", icon(Landmark, "bg-cat-transport-soft text-cat-transport"), t("netWorth.accounts"), withNames(null, names.accounts), today.balancesCents, monthBadge(data.monthChange?.balancesCents))}
                 {row("/card-bills", icon(CreditCard, "bg-danger-soft text-danger"), t("netWorth.openBills"), withNames(null, names.cards), -today.cardBillsCents, undefined)}

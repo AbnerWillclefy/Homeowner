@@ -50,7 +50,7 @@ export function PantryRows({ rows, caption, today, busy, onRanOut, onOpen }: Row
                 aria-haspopup="dialog"
                 data-open
                 onClick={() => onOpen(item)}
-                className="body-strong cursor-pointer truncate rounded-sm text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="body-strong cursor-pointer truncate rounded-sm text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {item.name}
               </button>

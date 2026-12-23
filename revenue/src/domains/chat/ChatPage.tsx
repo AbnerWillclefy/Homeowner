@@ -103,7 +103,7 @@ function Conversation({ from }: { from: ScreenKey }) {
                     key={s.key}
                     type="button"
                     onClick={() => sendQuestion(text)}
-                    className="body min-h-control-lg rounded-full border border-border bg-surface px-4 py-2 text-left text-text-muted outline-none hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="body min-h-control-lg rounded-full border border-border bg-surface px-4 py-2 text-left text-text-muted hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {text}
                   </button>

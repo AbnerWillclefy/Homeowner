@@ -27,7 +27,7 @@ export function MenuRow({ to, icon: Icon, title, caption, end, tone = "brand" }:
     <li>
       <Link
         to={to}
-        className="flex min-h-14 items-center gap-3 py-2 outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="flex min-h-14 items-center gap-4 py-2 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full ${TONES[tone]}`}>
           <Icon className="size-5" />

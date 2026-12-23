@@ -30,7 +30,7 @@ export const menuContentClass =
 export const menuItemClass =
   "body flex h-control-md cursor-pointer items-center gap-2 rounded-sm px-2 outline-none data-[highlighted]:bg-surface-hover data-[disabled]:cursor-not-allowed data-[disabled]:opacity-(--opacity-disabled)";
 const rowClass =
-  "body flex h-control-lg w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)";
+  "body flex h-control-lg w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)";
 
 /**
  * Rare actions behind an icon button: a dropdown from the tablet breakpoint up,

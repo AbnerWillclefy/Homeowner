@@ -3,6 +3,14 @@
 /* Tailwind must see the classes Bedrock's components use (ADR 0022, Consequences). */
 @source "../../bedrock/src";
 
+/* The ring of a control with no ring classes of its own; `outline-none` (a focused heading, <main>) still wins. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
 html {
   background: var(--bg);
   color: var(--text);
