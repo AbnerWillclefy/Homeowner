@@ -44,6 +44,8 @@ const LOCALES = [
     undo: "Desfazer",
     close: "Fechar",
     added: "Restrição adicionada. As responsabilidades removidas não voltam.",
+    account: "Conta",
+    signedInAs: "Conectado como",
     dark: "Escuro",
     otherLanguage: "English",
     otherLanguageRow: "Theme and language",
@@ -78,6 +80,8 @@ const LOCALES = [
     undo: "Undo",
     close: "Close",
     added: "Restriction added. Responsibilities it removed do not come back.",
+    account: "Account",
+    signedInAs: "Signed in as",
     dark: "Dark",
     otherLanguage: "Português",
     otherLanguageRow: "Aparência e idioma",
@@ -280,6 +284,55 @@ for (const l of LOCALES) {
       await undoButton(page, undo).click();
       await expect(tabs.me.sheet(page, l.appearance)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", l.locale);
+    });
+  });
+}
+
+// 38 characters, as long as the one QA found squeezing the label (#1333).
+const LONG_EMAIL = "qa-auth-202612220000-home2@example.com";
+const withLongEmail = () => {
+  const state = signedInResident();
+  state.user!.email = LONG_EMAIL;
+  return state;
+};
+
+for (const l of LOCALES) {
+  test.describe(`${l.locale}, a long email`, () => {
+    test.use({ locale: l.locale, viewport: { width: 320, height: 640 }, fakeState: withLongEmail() });
+
+    test("at 320px the label breaks only between words and the whole email stays on screen", async ({ page, baseURL, fakeApi }) => {
+      expect(LONG_EMAIL).toHaveLength(38);
+      fakeApi.use(signedInHandlers);
+      await seedSession(page, { email: LONG_EMAIL });
+      await launchApp(page, baseURL!);
+      await page.getByRole("navigation").getByRole("link", { name: l.me, exact: true }).click();
+      await tabs.me.open(page, l.account);
+      const dialog = page.getByRole("dialog");
+      // The text is measured with a Range: the dd's own box hides what overflows it.
+      const broken = await dialog.getByRole("term").evaluate((dt) => {
+        const node = dt.firstChild!;
+        return [...dt.textContent!.matchAll(/\S+/g)]
+          .filter((word) => {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            return range.getClientRects().length > 1;
+          })
+          .map((word) => word[0]);
+      });
+      await expect(dialog.getByRole("term")).toHaveText(l.signedInAs);
+      expect(broken).toEqual([]);
+      const email = dialog.getByRole("definition");
+      await expect(email).toHaveText(LONG_EMAIL);
+      const box = await email.evaluate((dd) => {
+        const range = document.createRange();
+        range.selectNodeContents(dd);
+        const rects = [...range.getClientRects()];
+        return { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)), row: dd.closest("dl")!.getBoundingClientRect().right };
+      });
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(box.row + 0.5);
+      expect(box.row).toBeLessThanOrEqual(320);
     });
   });
 }
