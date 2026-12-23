@@ -52,6 +52,13 @@ start '2 AGENTS.md admin/CLAUDE.md'
 put AGENTS.md 'one two'
 expect "a missing path counts 0" 0 '0 admin/CLAUDE.md'
 
+start '- agents/*.md'
+mkdir "$tmp/root/agents"
+put agents/a.md 'one two'
+put agents/b.md 'three'
+expect "a '-' row has no limit and prints each file of a glob" 0 '2 agents/a.md'
+expect "a '-' row prints its total" 0 'total 3, no limit: agents/*.md'
+
 start '9 AGENTS.md'
 put AGENTS.md 'see ADR 0004 and #12'
 expect "an ADR number or a two digit number is no pull request reference" 0 'total 5 of 9: AGENTS.md'

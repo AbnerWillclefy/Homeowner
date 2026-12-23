@@ -2,7 +2,7 @@
 
 The v1 spec is issue #1; each ticket is a child issue linking back to it. Domain terms live in `GLOSSARY.md`, decisions in `docs/adr/`. Local setup is under "Run everything locally" in `README.md`; test, migration, build and configuration commands are in `docs/development.md`.
 
-Every session and subagent writes code by the Ponytail ruleset (v5.1.0, from DietrichGebert/ponytail):
+Every session and subagent writes code by these rules, adapted from the Ponytail ruleset (v5.1.0, DietrichGebert/ponytail, MIT):
 
 @AGENTS.md
 
