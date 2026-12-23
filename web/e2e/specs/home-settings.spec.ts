@@ -100,6 +100,10 @@ for (const l of LOCALES) {
 
       await expect(field).toHaveAccessibleName(`${l.zone} Belém (GMT-3)`);
       await expect(field).toBeFocused();
+      // The list marks the zone just chosen, not the saved one.
+      await field.click();
+      await expect(sheet.locator("[aria-current=true]")).toHaveText(["Belém (GMT-3)"]);
+      await sheet.getByRole("button", { name: l.back }).click();
       expect(puts(fakeApi.requests)).toEqual([]);
       await sheet.getByRole("button", { name: l.save }).click();
       await expect.poll(() => puts(fakeApi.requests)).toEqual([{ name: l.title, timezone: "America/Belem", allocationTime: "07:00" }]);

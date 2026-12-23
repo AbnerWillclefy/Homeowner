@@ -116,8 +116,9 @@ for (const l of LOCALES) {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await row.click();
       const sheet = page.getByRole("dialog");
-      await expect(sheet.getByRole("combobox")).toHaveCount(2);
+      await expect(sheet.getByRole("combobox")).toHaveCount(1);
       await expect(sheet.getByRole("textbox")).toHaveCount(1);
+      await expect(sheet.getByRole("button", { name: "São Paulo (GMT-3)" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
       await expect(row).toBeFocused();

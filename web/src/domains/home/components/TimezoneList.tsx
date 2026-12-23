@@ -30,7 +30,7 @@ export function TimezoneList({ saved, value, onPick }: { saved: string; value: s
                 type="button"
                 aria-current={zone.value === value || undefined}
                 onClick={() => onPick(zone.value)}
-                className="flex min-h-12 w-full items-center justify-between gap-2 rounded-sm px-2 py-3 text-left text-base hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-[current]:font-medium"
+                className="flex min-h-12 w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-base hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-[current]:font-medium"
               >
                 {zone.label}
                 {zone.value === value && <Check aria-hidden="true" className="size-4 shrink-0 text-brand" />}
