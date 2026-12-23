@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 
 // The mutation check's browser run, against the build with every mutant in it (e2e/mutation/run.ts). Without
@@ -14,7 +15,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const named = (titles: string[]) => new RegExp(titles.map((title) => ` ${escape(title)}$`).join("|"));
 const skipped: string[] = process.env.MUTATION_SKIP ? JSON.parse(readFileSync(process.env.MUTATION_SKIP, "utf8")) : [];
 
-export default {
+export default defineConfig({
   ...base,
   globalTimeout: Number(process.env.MUTATION_GLOBAL_TIMEOUT ?? 0),
   reporter: [["dot"], ["json", { outputFile: process.env.MUTATION_RESULTS }]],
@@ -35,4 +36,4 @@ export default {
         metadata: { mutation: { mutant, killed: plan.killed } },
       }))
     : [{ name: "control", use: chromium, metadata: { mutation: {} } }],
-};
+});
