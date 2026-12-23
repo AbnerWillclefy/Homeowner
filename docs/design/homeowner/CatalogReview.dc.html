@@ -54,16 +54,18 @@ const all = [
 ['pets', 'Animais de estimação', [['Limpar a caixa de areia', 'A cada 2 dias · Leve']]]
 ];
 // After a partial save only the Chores that did not save are left, all checked; the saved ones are already in Chores.
-const left = ['Limpar o box', 'Trocar a roupa de cama', 'Limpar a caixa de areia'];
-const reasons = view === 'refused' ? { 'Limpar o forno': 'O intervalo precisa ficar entre 1 e 365 dias.', 'Limpar o box': 'O nome é longo demais.' } : part ? { 'Limpar o box': 'O intervalo precisa ficar entre 1 e 365 dias.' } : {};
+// The Home already has the three in `have`: they start unchecked and say so ("Já está na lista"), and keep saying it when checked again. One of them, the bed linen, was checked again and failed, so it is left to retry.
+const left = ['Limpar a pia do banheiro', 'Limpar o box', 'Trocar a roupa de cama'];
+const have = ['Lavar a louça', 'Trocar a roupa de cama', 'Limpar a caixa de areia'];
+const reasons = view === 'refused' ? { 'Limpar o forno': 'O intervalo precisa ficar entre 1 e 365 dias.', 'Limpar o box': 'O nome é longo demais.' } : part ? { 'Limpar a pia do banheiro': 'O intervalo precisa ficar entre 1 e 365 dias.' } : {};
 const G = view === 'empty' ? [] : part ? all.map(([id, name, items]) => [id, name, items.filter(([nm]) => left.includes(nm))]).filter(([, , items]) => items.length) : all;
-const off = s.off ?? (view === 'refused' || part || view === 'empty' ? [] : ['Limpar o forno']);
+const off = s.off ?? (part || view === 'empty' ? [] : have);
 let n = 0;
-const groups = G.map(([id, name, items]) => ({ id, name, items: items.map(([nm, meta]) => { const on = !off.includes(nm); if (on) n++; return { name: nm, meta, reason: reasons[nm] ?? '', checked: on ? 'true' : 'false', box: on ? 'hm-box--on' : '', toggle: () => this.setState({ saved: false, off: on ? [...off, nm] : off.filter((x) => x !== nm) }) }; }) }));
+const groups = G.map(([id, name, items]) => ({ id, name, items: items.map(([nm, meta]) => { const on = !off.includes(nm); if (on) n++; return { name: nm, meta: have.includes(nm) ? 'Já está na lista · ' + meta : meta, reason: reasons[nm] ?? '', checked: on ? 'true' : 'false', box: on ? 'hm-box--on' : '', toggle: () => this.setState({ saved: false, off: on ? [...off, nm] : off.filter((x) => x !== nm) }) }; }) }));
 const count = n === 1 ? '1 afazer' : n + ' afazeres';
 const retry = view === 'offline' || view === 'error' || part;
 const names = left.length === 1 ? left[0] : left.slice(0, -1).join(', ') + ' e ' + left[left.length - 1];
-return { theme: this.props.theme ?? 'dark', groups, count, none: n === 0, saved: s.saved || view === 'saved', notSaved: !(s.saved || view === 'saved'), save: () => this.setState({ saved: true }), primary: retry ? 'Tentar de novo' : 'Adicionar ' + count, offline: view === 'offline', failed: view === 'error', partial: part, partialText: 'Adicionamos 4. Faltam ' + left.length + ': ' + names + '.', refused: view === 'refused', empty: view === 'empty', backHref: part ? 'Chores.dc.html' : 'CatalogQuestions.dc.html', backName: part ? 'Afazeres' : 'Perguntas' };
+return { theme: this.props.theme ?? 'dark', groups, count, none: n === 0, saved: s.saved || view === 'saved', notSaved: !(s.saved || view === 'saved'), save: () => this.setState({ saved: true }), primary: retry ? 'Tentar de novo' : 'Adicionar ' + count, offline: view === 'offline', failed: view === 'error', partial: part, partialText: 'Adicionamos 2. Faltam ' + left.length + ': ' + names + '.', refused: view === 'refused', empty: view === 'empty', backHref: part ? 'Chores.dc.html' : 'CatalogQuestions.dc.html', backName: part ? 'Afazeres' : 'Perguntas' };
 }
 }
 </script>

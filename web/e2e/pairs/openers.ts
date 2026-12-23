@@ -204,7 +204,7 @@ const proposal = (catalogId: string, category: string, intervalDays: number, bas
   buildsUp: false,
 });
 
-/** The CatalogReview artboard's groups and rows: 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
+/** The CatalogReview artboard's groups and rows (the fake Home already has 3 of the 7, louça, roupa de cama and caixa de areia, which start unchecked, as the artboard draws them): 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
 const ARTBOARD_PROPOSALS = [
   proposal("wash_dishes", "kitchen", 1, 2),
   proposal("clean_fridge", "kitchen", 3, 3),
@@ -220,17 +220,15 @@ async function review(page: Page): Promise<void> {
   await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
   await button(page, ptBR["catalog.questions.submit"]).click();
   await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
-  // The fake Home already has 3 of the 7, which start unchecked: checked again, as the artboard draws all 7 on.
-  const unchecked = page.getByRole("checkbox", { checked: false });
-  while ((await unchecked.count()) > 0) await unchecked.first().check();
 }
 
 /** "Adicionar N afazeres", pressed. */
 const add = (page: Page) => button(page, /^Adicionar \d+ afazeres$/).click();
 
 /** The review page, with `POST /home/chores` answered by `respond`, then "Adicionar" and `waiting` for what it shows. */
-const saved = (respond: (page: Page) => Promise<unknown>, waiting: string | RegExp) => async (page: Page) => {
+const saved = (respond: (page: Page) => Promise<unknown>, waiting: string | RegExp, recheck?: string) => async (page: Page) => {
   await review(page);
+  if (recheck) await page.getByRole("checkbox", { name: new RegExp(recheck) }).check();
   await respond(page);
   await add(page);
   await page.getByText(waiting).first().waitFor();
@@ -564,8 +562,8 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "catalog-review-saved": saved(async () => {}, /adicionados\. Ver lista$/),
   "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
   "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
-  // As the artboard: the first 4 save, the 5th (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
-  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 4\./),
+  // As the artboard: the bed linen, already in the list, is checked again; the first 2 save, the 3rd (the first bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
+  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 2 ? null : n === 3 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 2\./, "roupa de cama"),
   "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
   "catalog-review-empty": async (page) => {
     await reply(page, "**/catalog/proposals", 200, { proposals: [] });

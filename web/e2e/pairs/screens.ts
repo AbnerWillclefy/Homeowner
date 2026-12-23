@@ -122,7 +122,7 @@ export const STATES = [
   "catalog-review-saved", // every checked Chore saved: the button is the link to the list
   "catalog-review-offline", // "Adicionar" pressed with no connection
   "catalog-review-error", // "Adicionar" pressed and the service failing
-  "catalog-review-partial", // the first Chores saved, the rest failed, one of them refused
+  "catalog-review-partial", // the first Chores saved, the rest failed, one of them refused, one already in the list and checked again
   "catalog-review-refused", // every Chore refused
   "catalog-review-empty", // the Catalog suggested nothing
 ] as const;
