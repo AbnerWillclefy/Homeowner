@@ -3,7 +3,6 @@ import { HomeGate } from "../../domains/home/components/HomeGate";
 import { TodaySkeleton } from "../../domains/home/components/HomeSkeleton";
 import { useI18n } from "../../shared/i18n";
 import { PageLoading } from "../../shared/ui/PageLoading";
-import { useSession } from "./SessionProvider";
 
 /**
  * Today: the Day Plan. It stays in the main bundle with the sign-in path; every other screen is
@@ -11,10 +10,8 @@ import { useSession } from "./SessionProvider";
  */
 export function TodayPage() {
   const { t } = useI18n();
-  const { after } = useSession();
   return (
     <PageLoading message={t("dayplan.loading")}>
-      {after === "already-here" && <p role="status" className="my-2">{t("invite.alreadyHere")}</p>}
       <HomeGate reserve skeleton={<TodaySkeleton />}>{() => <HomeDay />}</HomeGate>
     </PageLoading>
   );

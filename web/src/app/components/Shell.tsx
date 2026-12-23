@@ -10,6 +10,7 @@ import { useResidents } from "../../domains/residents/hooks/useResidents";
 import { RankUpHost } from "../../domains/ranks/components/RankUpHost";
 import { useRank } from "../../domains/ranks/hooks/useRank";
 import { useI18n } from "../../shared/i18n";
+import { useToast } from "../../shared/ui/useToast";
 import { VisitedEntries } from "../../shared/navigation/GoUp";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
 import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
@@ -47,15 +48,21 @@ export function Shell() {
   const invite = useInvite();
   const session = useSession();
 
-  // The one owner of "a join ended": the session records it, then the Shell refreshes what it shows.
+  const toast = useToast();
+
+  // The one owner of "a join ended": a join is recorded in the session, then the Shell refreshes what it shows.
   const finishJoin = useCallback(
     (outcome: JoinOutcome) => {
-      session.recordJoin(outcome);
+      // Already in that Home: said once, in a Toast, and never kept as state.
+      if (outcome === "already-here") {
+        invite.clear();
+        toast.show({ messageKey: "invite.alreadyHere", tone: "success" });
+      } else session.recordJoin(outcome);
       // What the Shell cached behind the dialog (the Home and everything under it) is out of date, and the
       // children may belong to another Home: they are reset, not only marked stale, and read again.
       void homeJoined(queryClient);
     },
-    [session, queryClient],
+    [session, queryClient, invite, toast],
   );
 
   const noHome = homeView(home.state, invite.token !== null) === "create";

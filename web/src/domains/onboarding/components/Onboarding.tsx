@@ -12,6 +12,8 @@ import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import { SAVE_FAILURE_KEY } from "../../home/logic/failureMessages";
 import type { RecoveredNotice } from "../../home/logic/recovered";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
+import { useToast } from "../../../shared/ui/useToast";
+import { useInvite } from "../../invite/components/PendingInviteProvider";
 import { PreferenceChips } from "../../profile/components/PreferenceChips";
 import { ProfileStatus, RestrictionChecks } from "../../profile/components/ProfileSections";
 import { useProfile, type ProfileState } from "../../profile/hooks/useProfile";
@@ -98,6 +100,8 @@ export function Onboarding({ position, onPosition }: Props) {
   const setCreatedHome = useHomeCreated();
   const { push, steps, onHomeFinished, recordJoin } = useSession();
   const queryClient = useQueryClient();
+  const invite = useInvite();
+  const toast = useToast();
   const profile = useProfile();
   // The Home's recovered notice waits here until the walk ends.
   const pendingNotice = useRef<RecoveredNotice | null>(null);
@@ -110,9 +114,12 @@ export function Onboarding({ position, onPosition }: Props) {
   const homeForm = useOnboardHome({
     onSaved: (created) => void finishHome(created, null),
     onRecovered: (found) => void finishHome(found, "plain"),
-    // As the Shell's `finishJoin`: the session records it, then what was cached without this Home is read again.
+    // As the Shell's `finishJoin`: a join is recorded (or already-here said), then what was cached without this Home is read again.
     onJoined: (outcome) => {
-      recordJoin(outcome);
+      if (outcome === "already-here") {
+        invite.clear();
+        toast.show({ messageKey: "invite.alreadyHere", tone: "success" });
+      } else recordJoin(outcome);
       void homeJoined(queryClient);
     },
   });
