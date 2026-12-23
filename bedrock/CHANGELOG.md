@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: a `DescriptionList` label is never narrower than its longest word, and a long value (an email) wraps instead of squeezing it; `Amount` values still never break (#1333).
+
 - Core: a `block` `SegmentedControl` keeps at least 8px at the sides of each item (it was 16px), as the Homeowner artboards draw it, so three words fit at 320px (#1245).
 
 - Home: removes `Streak` and its `br-streak` spec: the tier chip took its place in Today's header and the PWA no longer reads a Streak (#1171).
