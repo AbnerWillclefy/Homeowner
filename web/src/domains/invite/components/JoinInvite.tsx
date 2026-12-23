@@ -1,130 +1,95 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import type { FailureReason } from "../../home/api/api";
-import { AppDialog } from "../../../shared/ui/AppDialog";
-import { ButtonRow } from "../../../shared/ui/ButtonRow";
-import { useI18n, type MessageKey } from "../../../shared/i18n";
-import { Button } from "../../../shared/ui/Button";
-import { DEAD_INVITE_KEY } from "../logic/deadInvite";
+import { useEffect, useRef } from "react";
+import { CircleX, House, Lock, LogOut, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Banner, Button, Sheet, Skeleton } from "@homeowner/bedrock";
+import { useI18n } from "../../../shared/i18n";
 import { useJoinInvite, type JoinOutcome } from "../hooks/useJoinInvite";
+import { joinView, type JoinView } from "../logic/joinView";
 
-const FAILURE_KEY: Record<FailureReason, MessageKey> = {
-  offline: "invite.failure.offline",
-  error: "invite.failure.error",
-  "not-signed-in": "invite.failure.notSignedIn",
+const TILES: Record<JoinView["tile"], { icon: LucideIcon; tone: string }> = {
+  home: { icon: House, tone: "bg-brand-soft text-brand" },
+  leave: { icon: LogOut, tone: "bg-danger-soft text-danger" },
+  problem: { icon: TriangleAlert, tone: "bg-surface-hover text-text-muted" },
+  dead: { icon: CircleX, tone: "bg-surface-hover text-text-muted" },
+  lock: { icon: Lock, tone: "bg-surface-hover text-text-muted" },
 };
 
 interface Props {
   token: string;
-  /** Forget the Invite without joining. Escape and a tap outside do the same. */
+  /** Forget the Invite without joining. Escape and a drag down do the same. */
   onDismiss(): void;
   /** The Invite is spent (joined) or pointless (already in that Home). */
   onFinished(outcome: JoinOutcome): void;
 }
 
 /**
- * A dialog over Today for a signed-in person with a pending Invite: a Join button, or, when they already live in
- * a Home, the warning that joining means leaving it. Every state has a title; dismissing is blocked while the
- * join request is in flight.
+ * A Sheet over Today for a signed-in person with a pending Invite: a Join button, or, when they already live in
+ * a Home, the warning that joining means leaving it. One Sheet for every state (JoinInvite.dc.html), which
+ * cannot be dismissed while the join is being sent.
  */
 export function JoinInvite({ token, onDismiss, onFinished }: Props) {
   const { t } = useI18n();
   const { state, join, reload } = useJoinInvite(token, onFinished);
+  const view = joinView(state);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  // The warning appears after a load or a 409: move focus to its title so a screen reader announces it.
+  // The Sheet's content changes in place: focus its title so the warning, a dead Invite and a failed load are announced.
   useEffect(() => {
-    if (state.kind === "warn") titleRef.current?.focus();
+    if (state.kind === "warn" || state.kind === "dead" || state.kind === "load-failed") titleRef.current?.focus();
   }, [state.kind]);
 
-  const failure = (reason: FailureReason | undefined) =>
-    reason && (
-      <p role="alert" className="my-2 text-danger">
-        {t(FAILURE_KEY[reason])}
-      </p>
-    );
+  const { icon: Icon, tone } = TILES[view.tile];
+  const run = {
+    join: () => void join(false),
+    leave: () => void join(true),
+    reload,
+    dismiss: onDismiss,
+  };
 
-  const dialog = (title: MessageKey, dismissible: boolean, body: ReactNode) => (
-    <AppDialog title={t(title)} titleRef={titleRef} dismissible={dismissible} onDismiss={onDismiss}>
-      {body}
-    </AppDialog>
-  );
-
-  switch (state.kind) {
-    case "loading":
-      return dialog("invite.join.heading", true, <p role="status" className="my-2">{t("invite.join.loading")}</p>);
-
-    case "load-failed":
-      return dialog(
-        "invite.join.heading",
-        true,
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => !open && onDismiss()}
+      title={t(view.title)}
+      titleRef={titleRef}
+      subtitle={view.body && t(view.body)}
+      closeLabel={t("invite.join.close")}
+      closeButton={false}
+      dismissible={!view.busy}
+      headerLayout="stacked"
+      leading={
+        <span aria-hidden className={`grid size-14 shrink-0 place-items-center rounded-md ${tone}`}>
+          <Icon className="size-5" />
+        </span>
+      }
+      footer={
         <>
-          {failure(state.reason)}
-          {state.reason !== "not-signed-in" && (
-            <ButtonRow end={<Button onClick={reload}>{t("invite.failure.retry")}</Button>} />
+          {view.primary && (
+            <Button size="lg" variant={view.tile === "leave" ? "danger" : "primary"} loading={view.busy} onClick={run[view.primary.action]}>
+              {t(view.primary.label)}
+            </Button>
           )}
-        </>,
-      );
-
-    case "dead":
-      return dialog(
-        "invite.join.heading",
-        true,
-        <>
-          <p role="alert" className="my-2">{t(DEAD_INVITE_KEY[state.why])}</p>
-          <ButtonRow
-            end={
-              <Button variant="secondary" onClick={onDismiss}>
-                {t("invite.dead.continue")}
-              </Button>
-            }
-          />
-        </>,
-      );
-
-    case "warn":
-      return dialog(
-        "invite.leave.heading",
-        true,
-        <>
-          <p className="my-2">{t("invite.leave.warning")}</p>
-          {failure(state.error)}
-          <ButtonRow
-            className="mt-2"
-            stretch
-            start={
-              <Button variant="secondary" onClick={onDismiss}>
-                {t("invite.leave.cancel")}
-              </Button>
-            }
-            end={<Button onClick={() => void join(true)}>{t("invite.leave.confirm")}</Button>}
-          />
-        </>,
-      );
-
-    case "ready":
-    case "joining": {
-      const joining = state.kind === "joining";
-      return dialog(
-        "invite.join.heading",
-        !joining,
-        <>
-          {state.kind === "ready" && failure(state.error)}
-          <ButtonRow
-            className="mt-2"
-            stretch
-            start={
-              <Button variant="secondary" disabled={joining} onClick={onDismiss}>
-                {t("invite.join.dismiss")}
-              </Button>
-            }
-            end={
-              <Button pending={joining} onClick={() => void join(false)}>
-                {t("invite.join.submit")}
-              </Button>
-            }
-          />
-        </>,
-      );
-    }
-  }
+          {view.second && (
+            <Button size="lg" variant={view.second.variant} disabled={view.busy} onClick={onDismiss}>
+              {t(view.second.label)}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {/* The padding is JoinInvite.dc.html's: 24px from the body to the buttons, and above the skeleton too. */}
+      {state.kind === "loading" ? (
+        <div role="status" className="flex flex-col gap-2 py-2">
+          <span className="sr-only">{t(view.title)}</span>
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/5" />
+        </div>
+      ) : (
+        view.failure && (
+          <div className="pb-2">
+            <Banner tone="danger">{t(view.failure)}</Banner>
+          </div>
+        )
+      )}
+    </Sheet>
+  );
 }

@@ -47,3 +47,11 @@ describe("join an Invite", () => {
     expect(states.at(-1)).toEqual({ kind: "dead", why: "used" });
   });
 });
+
+describe("while the request is out", () => {
+  it.each([false, true])("says whether it is leaving a Home (%s)", async (leaving) => {
+    const { states, join } = setup({ kind: "offline" });
+    await join(leaving);
+    expect(states[0]).toEqual({ kind: "joining", leaving });
+  });
+});

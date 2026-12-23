@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { ptBR } from "../../src/shared/i18n/catalogs/pt-BR";
 import { CONFIRMATION_CODE } from "../mocks/cognito";
 import type { State } from "./screens";
@@ -46,6 +46,31 @@ async function join(page: Page): Promise<void> {
   await button(page, ptBR["invite.leave.confirm"]).click();
   await page.getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
 }
+
+/** The join prompt settled under `heading`, so a pair cannot shoot another of its states. */
+const joinPrompt = (heading: string) => async (page: Page) => {
+  await dialog(page).getByRole("heading", { name: heading }).waitFor();
+  await opened(page);
+};
+
+/** The join prompt under `heading`, with the accept answered by `answer` and `submit` tapped, then `waiting` for what that shows. */
+const joinAnswered = (heading: string, submit: string, answer: (route: Route) => unknown, waiting: (page: Page) => Locator) => async (page: Page) => {
+  await joinPrompt(heading)(page);
+  await page.route("**/invites/abc123/accept", (route) => void answer(route));
+  await button(page, submit).click();
+  await waiting(page).waitFor();
+  await opened(page);
+};
+
+const refused = (status: number, error: string) => (route: Route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error }) });
+const lost = (route: Route) => route.abort("internetdisconnected");
+/** Never answers, so the request stays in flight for the shot. */
+const unanswered = () => {};
+
+const ready = (answer: (route: Route) => unknown, waiting: (page: Page) => Locator) => joinAnswered(ptBR["invite.join.heading"], ptBR["invite.join.submit"], answer, waiting);
+const warning = (answer: (route: Route) => unknown, waiting: (page: Page) => Locator) => joinAnswered(ptBR["invite.leave.heading"], ptBR["invite.leave.confirm"], answer, waiting);
+const dead = (status: number, error: string) => ready(refused(status, error), (page) => page.getByRole("heading", { name: ptBR["invite.dead.heading"] }));
+const alert = (page: Page) => dialog(page).getByRole("alert");
 
 /** The create fields as NoHome.dc.html fills them: the name typed. */
 const fillName = (page: Page) => page.getByRole("textbox", { name: ptBR["home.name.label"] }).fill("Nosso lar");
@@ -403,6 +428,23 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await opened(page);
   },
   "invite-rating": join,
+  "join-ready": joinPrompt(ptBR["invite.join.heading"]),
+  "join-loading": joinPrompt(ptBR["invite.join.loading"]),
+  "join-load-failed": joinPrompt(ptBR["invite.join.loadFailed"]),
+  "join-signed-out": async (page) => {
+    await joinPrompt(ptBR["invite.join.loadFailed"])(page);
+    await page.evaluate(() => localStorage.clear());
+    await button(page, ptBR["invite.failure.retry"]).click();
+    await joinPrompt(ptBR["invite.failure.notSignedInTitle"])(page);
+  },
+  "join-ready-failed": ready(lost, alert),
+  "join-joining": ready(unanswered, (page) => button(page, ptBR["invite.join.pending"])),
+  "join-dead-not-found": dead(404, "not found"),
+  "join-dead-used": dead(410, "used"),
+  "join-dead-expired": dead(410, "expired"),
+  "join-warning": joinPrompt(ptBR["invite.leave.heading"]),
+  "join-warning-failed": warning(refused(500, "internal error"), alert),
+  "join-warning-joining": warning(unanswered, (page) => button(page, ptBR["invite.leave.pending"])),
   "start-choice": async (page) => {
     await join(page);
     await button(page, ptBR["invite.rating.done"]).click();
