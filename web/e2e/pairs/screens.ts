@@ -27,6 +27,11 @@ export type Data =
   | "left-home" // a Resident of "Apartamento 42, Rua das Flores" who is about to leave it
   | "left-home-unnamed" // the same for a Home made before names
   | "invite" // signed in, with an Invite link to open
+  | "invite-home" // the same over a Today still loading (every "invite-" data), and the prompt finds the Home
+  | "invite-no-home" // the prompt finds no Home
+  | "invite-loading" // the prompt's read of the Home is never answered
+  | "invite-offline" // that read cannot reach the service
+  | "invite-error" // that read fails
   | "rank-protected" // the tier is protected until a date (Main's `protected` chip, TierSheet's `protected` view)
   | "rank-start" // no points yet: Bronze
   | "rank-up" // Platina reached from Ouro: the rank-up moment plays on Today
@@ -76,6 +81,18 @@ export const STATES = [
   "voice-error-model", // the interpret call timed out
   "voice-error-limit", // the day's commands are used up
   "voice-error-device", // the browser refused the microphone
+  "join-ready", // the join prompt for a Resident with no Home
+  "join-loading", // the join prompt while the Home is read
+  "join-load-failed", // the join prompt whose Home read failed
+  "join-signed-out", // the failed Home read, retried after the stored session is gone
+  "join-ready-failed", // "Entrar neste lar" tapped with no connection
+  "join-joining", // "Entrar neste lar" tapped and not answered
+  "join-dead-not-found", // the join refused: no such Invite
+  "join-dead-used", // the join refused: already used
+  "join-dead-expired", // the join refused: expired
+  "join-warning", // the leave warning
+  "join-warning-failed", // the leave confirmed and refused
+  "join-warning-joining", // the leave confirmed and not answered
   "start-choice", // the start choice, after joining through an Invite
   "invite-rating", // the rating page, after joining through an Invite
   "leave", // the Leave Home confirm
@@ -355,7 +372,25 @@ export const SCREENS: Record<string, Entry> = {
       error: { data: "left-home", state: "left-error" },
     },
   }),
-  JoinInvite: none("Not built yet: #1143."),
+  // The artboard's default view is `ready`, which needs a Resident with no Home.
+  JoinInvite: at("/#invite=abc123", ["invite"], {
+    data: "invite-no-home",
+    state: "join-ready",
+    views: {
+      loading: { data: "invite-loading", state: "join-loading" },
+      offline: { data: "invite-offline", state: "join-load-failed" },
+      error: { data: "invite-error", state: "join-load-failed" },
+      "not-signed-in": { data: "invite-error", state: "join-signed-out" },
+      "dead-not-found": { data: "invite-no-home", state: "join-dead-not-found" },
+      "dead-used": { data: "invite-no-home", state: "join-dead-used" },
+      "dead-expired": { data: "invite-no-home", state: "join-dead-expired" },
+      "ready-failed": { data: "invite-no-home", state: "join-ready-failed" },
+      joining: { data: "invite-no-home", state: "join-joining" },
+      warning: { data: "invite-home", state: "join-warning" },
+      "warning-failed": { data: "invite-home", state: "join-warning-failed" },
+      "warning-joining": { data: "invite-home", state: "join-warning-joining" },
+    },
+  }),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes
   BottomBar: none("A part: every tab shot shows it."),

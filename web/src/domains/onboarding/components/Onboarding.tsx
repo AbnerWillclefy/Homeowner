@@ -119,7 +119,7 @@ export function Onboarding({ position, onPosition }: Props) {
       if (outcome === "already-here") {
         invite.clear();
         toast.show({ messageKey: "invite.alreadyHere", tone: "success" });
-      } else recordJoin(outcome);
+      } else recordJoin();
       void homeJoined(queryClient);
     },
   });

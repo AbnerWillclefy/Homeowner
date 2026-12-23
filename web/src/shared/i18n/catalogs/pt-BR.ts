@@ -896,11 +896,16 @@ export const ptBR: Messages = {
   "invite.join.loading": "Preparando seu convite...",
   "invite.join.submit": "Entrar neste lar",
   "invite.join.dismiss": "Agora não",
+  "invite.join.body": "Você recebeu um convite. Ao entrar, você divide os afazeres com quem mora lá.",
+  "invite.join.loadFailed": "Não deu para abrir o convite",
+  "invite.join.close": "Fechar",
+  "invite.join.pending": "Entrando...",
   "invite.leave.heading": "Entrar significa sair do seu lar",
   "invite.leave.warning":
     "Entrar neste lar significa sair do atual. Suas preferências e restrições para os afazeres dele são apagadas. Se você for o último morador, o lar e seus afazeres também são apagados.",
   "invite.leave.confirm": "Sair do meu lar e entrar neste",
   "invite.leave.cancel": "Ficar no meu lar",
+  "invite.leave.pending": "Saindo e entrando...",
   "invite.alreadyHere": "Você já mora neste lar. O convite continua valendo.",
   "invite.failure.offline":
     "O Homeowner não consegue acessar o serviço, então você ainda não entrou. Seu convite foi guardado; verifique sua conexão e tente de novo.",
@@ -908,6 +913,7 @@ export const ptBR: Messages = {
     "Algo deu errado e você ainda não entrou. Seu convite foi guardado; tente de novo em instantes.",
   "invite.failure.notSignedIn":
     "Você não está mais conectado. Entre de novo para continuar.",
+  "invite.failure.notSignedInTitle": "Entre de novo",
   "invite.failure.retry": "Tentar de novo",
   "invite.rating.heading": "Avalie os afazeres mais pesados",
   "invite.rating.joined": "Você entrou em {home}.",

@@ -137,6 +137,9 @@ export const isNewRoute = (route, mainArtboards) => !mainArtboards || !(route in
 /** The caption of a route's row: the width the heading names. Revenue has one state per route. */
 export const captionOf = (viewport) => `${viewport.width}px`;
 
+/** The message of a route that does not expose exactly one h1, null when it does. */
+export const headingFailure = (route, width, count) => (count === 1 ? null : `${route} at ${width}px: ${count} h1 exposed, expected exactly one`);
+
 /** The row of one route and width. `before` is the Before image name, `undefined` when main is not built, `null` when there is none (`note` says why). */
 export function rowOf({ route, base, prefix, viewport, before, note, artboard, measure }) {
   return {
@@ -213,6 +216,7 @@ async function main([outDir, prefix]) {
   const mainCatalog = BEFORE_DIR ? readFileSync(join(BEFORE_DIR, "revenue/src/shared/i18n/catalogs.ts"), "utf8") : CATALOG;
   const beforeText = (key) => ptBR(key, mainCatalog);
   const overflowing = [];
+  const headings = [];
   const measureMessages = [];
   const browser = await chromium.launch();
   const images = {};
@@ -244,6 +248,9 @@ async function main([outDir, prefix]) {
         if (message && OVERFLOW_EXEMPT.has(route)) console.error(`warning (exempt): ${message}`);
         else if (message) overflowing.push(message);
       }
+      // Role queries skip what assistive technology skips.
+      const heading1 = headingFailure(route, viewport.width, await page.getByRole("heading", { level: 1 }).count());
+      if (heading1) headings.push(heading1);
       const base = `auto-revenue${route.replace(/\//g, "-").replace(/-$/, "")}-${heading.toLowerCase()}`;
       // Measured before the viewport grows to the page, like the shot.
       const appBoxes = await page.evaluate(measureBoxes, roleSelectors("app"));
@@ -312,6 +319,7 @@ async function main([outDir, prefix]) {
   for (const request of mainUnmocked) console.error(`main made a request no fake answers: ${request}`);
   if (unmocked.size) throw new Error(`No fake answer in .github/scripts/revenue-fake-api.mjs for:\n${[...unmocked].join("\n")}`);
   if (overflowing.length) throw new Error(`Horizontal overflow at ${widths[0].viewport.width}px:\n${overflowing.join("\n")}`);
+  if (headings.length) throw new Error(`Page headings (h1):\n${headings.join("\n")}`);
   reportMeasureFailures(measureMessages);
   // GitHub caps a description at 65,536 characters: what is left once the old tables are out, less a margin, shared by both headings.
   const room = (DESCRIPTION_LIMIT - withScreenshots(process.env.BODY, prefix, { Mobile: [], Desktop: [] }).length - MARGIN) / widths.length;
