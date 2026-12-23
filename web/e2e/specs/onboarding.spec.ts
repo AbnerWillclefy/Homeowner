@@ -140,6 +140,27 @@ test("a new User walks the five screens with Continue and lands on Today", async
   expect(fakeApi.state.onboardingStored).toBe("done");
 });
 
+// The Home exists, so its form must not come back: a second create answers 409 and drops the typed name (#1337).
+test("after creating the Home, its address lands on the Baseline", async ({ page, fakeApi }) => {
+  await onboarding.completeHome(page, HOME);
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+
+  await page.goto("/welcome/home");
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  await expect(onboarding.heading(page, "How much can you usually handle?")).toBeVisible();
+  await expect(onboarding.heading(page, "Where do you live?")).toHaveCount(0);
+  expect(bodiesOf(fakeApi, "POST", "/home")).toHaveLength(1);
+});
+
+// No page.goBack(): the entry behind the Home step is outside the app.
+test("the Home step leaves no history entry to go back to", async ({ page }) => {
+  await expect(page).toHaveURL(/\/welcome\/home$/);
+  const before = await page.evaluate(() => history.length);
+  await onboarding.completeHome(page, HOME);
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  expect(await page.evaluate(() => history.length)).toBe(before);
+});
+
 test("a week that varies is set day by day, and no level reads as checked", async ({ page, fakeApi }) => {
   await onboarding.completeHome(page, HOME);
   await expect(page).toHaveURL(/\/welcome\/baseline$/);

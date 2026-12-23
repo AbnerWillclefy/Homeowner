@@ -152,8 +152,9 @@ export function Onboarding({ position, onPosition }: Props) {
       const stored: OnboardingPosition = result.kind === "ok" ? result.step : "baseline";
       const after = effectiveStep(steps, stored);
       moveTo(stored);
-      // Same tick as the position, like the walk's Next: the guard must see both together.
-      if (after !== "done") navigate(stepPath(after));
+      // Same tick as the position, like the walk's Next: the guard must see both together. Replaced, so the device's
+      // Back never lands on the Home step again.
+      if (after !== "done") navigate(stepPath(after), { replace: true });
     }
   }
 

@@ -27,7 +27,8 @@ export function nextStep(steps: readonly OnboardingScreen[], step: OnboardingScr
 
 /**
  * Going back is only local; it never lowers what the server has stored. It never returns to `home`: once the
- * Home exists, the Home screen there would try to make a second one (409). A joiner has no `home` screen to skip to.
+ * Home exists, the Home screen there would try to make a second one (409). The guard holds the same for the address
+ * and the device's Back. A joiner has no `home` screen to skip to.
  */
 export function previousStep(steps: readonly OnboardingScreen[], step: OnboardingScreen): OnboardingScreen | null {
   const previous = steps[steps.indexOf(step) - 1] ?? null;
