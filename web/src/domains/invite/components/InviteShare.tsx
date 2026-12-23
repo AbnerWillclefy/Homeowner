@@ -1,6 +1,7 @@
 import { Button, DescriptionList, Input, Row, Sheet } from "@homeowner/bedrock";
 import { Check, ChevronRight, Lock, Share2, UserPlus } from "lucide-react";
 import { useRef, useState } from "react";
+import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { RowTile } from "../../../shared/ui/RowTile";
 import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
@@ -29,11 +30,12 @@ const SHARED = {
  * field, and "Compartilhar link do convite" hands it to the phone's share sheet, or copies it when the browser has none.
  * "Criar um link novo" replaces it and the old link stops working; its button then says so, and the same words are
  * announced, until the Sheet closes. There is no limit state: past 10 open Invites the server retires the oldest. A failed
- * create shows an alert in the Sheet with Retry and the share button stays off. The link is built here from
+ * create shows an alert in the Sheet with Retry and the share button stays off; so does a failed Residents list, whose
+ * count the Invite waits for, and there Retry reads the list again. The link is built here from
  * the token and the app's own address. After a share the button itself says the link was copied or shared, until the
  * link is replaced or the Sheet closes; only a failed share is a toast.
  */
-export function InviteShare({ home, residents }: { home: Home; residents: number | null }) {
+export function InviteShare({ home }: { home: Home }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [renewed, setRenewed] = useState(false);
@@ -42,7 +44,10 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
   const shared = said === "renewed" ? null : said;
   const openerRef = useRef<HTMLButtonElement>(null);
   const toast = useToast();
-  const { invite, failed, retry, renew } = useHomeInvite(home.id, residents, open);
+  const { state: roster, reload } = useShell().residents;
+  const { invite, failed, retry, renew } = useHomeInvite(home.id, roster.kind === "ready" ? roster.residents.length : null, open);
+  // With no count no Invite is made, so a failed list is this Sheet's failure too.
+  const failure = roster.kind === "failed" ? "error" : failed;
   const link = invite ? inviteLink(globalThis.location.origin, invite.token) : null;
 
   const { run: onShare, pending: sharing } = useSubmitOnce(async () => {
@@ -102,17 +107,17 @@ export function InviteShare({ home, residents }: { home: Home; residents: number
         }
       >
         <div className="flex flex-col gap-4 pb-1">
-          {failed !== null && (
+          {failure !== null && (
             <div role="alert" className="flex flex-col items-start gap-2">
-              <p className="m-0 text-danger">{t(CREATE_FAILURE_KEY[failed])}</p>
-              {failed !== "none" && (
-                <Button variant="secondary" onClick={retry}>
+              <p className="m-0 text-danger">{t(CREATE_FAILURE_KEY[failure])}</p>
+              {failure !== "none" && (
+                <Button variant="secondary" onClick={roster.kind === "failed" ? reload : retry}>
                   {t("home.retry")}
                 </Button>
               )}
             </div>
           )}
-          {invite === null && failed === null && <p role="status" className="m-0 text-text-muted">{t("invite.sheet.creating")}</p>}
+          {invite === null && failure === null && <p role="status" className="m-0 text-text-muted">{t("invite.sheet.creating")}</p>}
           {invite !== null && link !== null && (
             <>
               <DescriptionList
