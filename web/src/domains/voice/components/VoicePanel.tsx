@@ -121,6 +121,8 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
   const confirmLabel = t(timer.kind === "running" ? "voice.now" : "voice.confirm", { count });
   const showWords = voice.heard !== "" && (state.kind === "working" || state.kind === "review" || state.kind === "applying" || state.kind === "results" || (state.kind === "message" && ABOUT_WORDS.includes(state.message)));
 
+  const failedCount = state.kind === "results" ? state.results.filter((r) => r.kind === "failed").length : 0;
+
   // Decided on `heard`: the hook's last transcript can be an earlier command's.
   const resend = state.kind === "message" && (state.message === "failed" || state.message === "offline") && voice.heard !== "";
 
@@ -330,8 +332,7 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
             <p role="status" className="body my-0 text-text-muted">
               {[
                 t("voice.results.done", { count: state.results.filter((r) => r.kind === "ok").length }),
-                ...(state.results.some((r) => r.kind === "failed") ? [t("voice.results.failed", { count: state.results.filter((r) => r.kind === "failed").length })] : []),
-                t("voice.results.restart"),
+                ...(failedCount > 0 ? [t("voice.results.failed", { count: failedCount }), t("voice.results.restart")] : []),
               ].join(" ")}
             </p>
           </>
