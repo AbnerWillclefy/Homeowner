@@ -39,6 +39,8 @@ jobs:
         run: for f in .github/scripts/*.sh; do bash -n "$f"; done
       - name: Test pr-risk.sh
         run: .github/scripts/pr-risk.test.sh
+      - name: Test release-order.sh
+        run: .github/scripts/release-order.test.sh
       - name: Test changed-apps.sh
         run: .github/scripts/changed-apps.test.sh
       - name: Test stale-mentions.sh

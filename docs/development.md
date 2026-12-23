@@ -170,6 +170,12 @@ ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's p
 blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
 `.github/scripts/stale-mentions.test.sh`.
 
+### Release order
+
+The `release-order` check (`.github/scripts/release-order.sh`) runs on pull requests into `production` and fails one that would
+run a destructive migration before the code it depends on is live; [infra/README.md](../infra/README.md#migrations-expand-then-contract)
+says how to split the promotion. Its tests run with `.github/scripts/release-order.test.sh`.
+
 ### Mutation check
 
 The `mutation` check changes the source lines a pull request changes, one small change (a mutant) at a time: `<` becomes `<=`, a
