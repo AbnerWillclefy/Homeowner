@@ -895,8 +895,7 @@ export const enUS = {
     "Joining this Home means leaving your current one. Your Preferences and Restrictions for its Chores are deleted. If you are its last Resident, the Home and its Chores are deleted too.",
   "invite.leave.confirm": "Leave my Home and join this one",
   "invite.leave.cancel": "Stay in my Home",
-  "invite.alreadyHere":
-    "You already live in this Home, so there was nothing to join. The Invite was not used up.",
+  "invite.alreadyHere": "You already live in this Home. The Invite still works.",
   "invite.failure.offline":
     "Homeowner cannot reach the service, so you have not joined. Your Invite is kept; check your connection and try again.",
   "invite.failure.error":

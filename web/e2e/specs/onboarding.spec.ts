@@ -300,6 +300,7 @@ for (const l of [
     baseline: "How much can you usually handle?",
     step: "Step 1 of 4",
     used: "This Invite was already used.",
+    alreadyHere: "You already live in this Home. The Invite still works.",
     offline: "Could not reach the service, so you have not joined.",
     refused: "Something went wrong and you have not joined.",
   },
@@ -315,6 +316,7 @@ for (const l of [
     baseline: "Quanto você costuma dar conta?",
     step: "Passo 1 de 4",
     used: "Este convite já foi usado.",
+    alreadyHere: "Você já mora neste lar. O convite continua valendo.",
     offline: "Sem conexão, então você ainda não entrou.",
     refused: "Algo deu errado e você ainda não entrou.",
   },
@@ -346,6 +348,12 @@ for (const l of [
       await expect(page).toHaveURL(/\/welcome\/baseline$/);
       await expect(page.getByRole("heading", { name: l.baseline, level: 1 })).toBeVisible();
       await expect(page.getByText(l.step, { exact: true })).toBeVisible();
+    });
+
+    test("one for their own Home says so in a Toast, on the step", async ({ page, fakeApi }) => {
+      fakeApi.override("POST /invites/abc123/accept", json(409, { error: "already_here" }));
+      await next(page).click();
+      await expect(page.locator('[data-slot="toast"]')).toContainText(l.alreadyHere);
     });
 
     test("a used one is explained in the field and the step stays", async ({ page, fakeApi }) => {

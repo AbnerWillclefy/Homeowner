@@ -901,8 +901,7 @@ export const ptBR: Messages = {
     "Entrar neste lar significa sair do atual. Suas preferências e restrições para os afazeres dele são apagadas. Se você for o último morador, o lar e seus afazeres também são apagados.",
   "invite.leave.confirm": "Sair do meu lar e entrar neste",
   "invite.leave.cancel": "Ficar no meu lar",
-  "invite.alreadyHere":
-    "Você já mora neste lar, então não havia o que fazer. O convite não foi gasto.",
+  "invite.alreadyHere": "Você já mora neste lar. O convite continua valendo.",
   "invite.failure.offline":
     "O Homeowner não consegue acessar o serviço, então você ainda não entrou. Seu convite foi guardado; verifique sua conexão e tente de novo.",
   "invite.failure.error":

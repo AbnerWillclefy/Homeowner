@@ -14,6 +14,8 @@ type SheetProps = {
   /** For a Sheet opened without `trigger`: focus returns to this element on close. */
   returnFocusRef?: RefObject<HTMLElement | null>;
   title: string;
+  /** The title element, for moving focus to it when an open Sheet changes what it says. Passing it makes the title focusable. */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   subtitle?: string;
   /** A small muted line above the title (a label with an icon, "Resumo da semana"). Not part of the dialog's name. */
   eyebrow?: ReactNode;
@@ -27,6 +29,11 @@ type SheetProps = {
   leading?: ReactNode;
   /** Drawn before the close button (a ⋯ `Menu`). */
   tools?: ReactNode;
+  /**
+   * `inline` puts `leading` beside the title; `stacked` puts it above and centres the title and subtitle, with `tools` and
+   * the ✕ on their own row at the top right. Default `inline`.
+   */
+  headerLayout?: "inline" | "stacked";
   /** False while a write is in flight: no drag, no Escape, no tap outside, and the close button is disabled. Default true. */
   dismissible?: boolean;
   /** False draws no ✕: a footer button is the way out. Escape and drag still close it. Default true. */
@@ -45,7 +52,7 @@ const content = "fixed z-(--z-overlay) flex flex-col bg-surface-raised text-text
  * Crossing the breakpoint while open swaps the tree, so focus restarts in the new one.
  * While open it hosts the `ToastProvider`'s viewport, between the header and the body in Tab order.
  */
-export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subtitle, eyebrow, closeLabel, children, footer, leading, tools, dismissible = true, closeButton = true, size = "auto" }: SheetProps) {
+export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titleRef, subtitle, eyebrow, closeLabel, children, footer, leading, tools, headerLayout = "inline", dismissible = true, closeButton = true, size = "auto" }: SheetProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
   const wide = useMediaQuery("(min-width: 768px)");
   const T = wide ? DialogPrimitive : Drawer;
@@ -61,6 +68,20 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
     ? "inset-y-0 right-0 w-panel max-w-full rounded-l-xl motion-safe:duration-(--duration-slow) motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-right motion-safe:data-[state=open]:ease-standard motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=closed]:ease-exit"
     : `inset-x-0 bottom-0 ${size === "full" ? "h-[92dvh] max-h-[92dvh]" : "max-h-[90dvh]"} rounded-t-xl motion-reduce:transition-none! motion-reduce:animate-none!`;
   const inset = wide ? "px-6" : "px-4";
+  const stacked = headerLayout === "stacked";
+  const actions = (
+    <>
+      {tools}
+      {closeButton && (
+        <T.Close asChild>
+          <Button variant="secondary" size="sm" className={ROUND} disabled={!dismissible}>
+            <X className="size-4" aria-hidden />
+            <span className="sr-only">{closeLabel}</span>
+          </Button>
+        </T.Close>
+      )}
+    </>
+  );
   const keep = dismissible ? {} : { onEscapeKeyDown: (event: Event) => event.preventDefault(), onInteractOutside: (event: Event) => event.preventDefault() };
 
   return (
@@ -82,22 +103,15 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
           {...keep}
           {...(subtitle ? {} : { "aria-describedby": undefined })}>
           {!wide && <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
-          <header className={`flex items-start justify-between gap-4 ${inset} pt-4 pb-2 tablet:pt-6`}>
+          <header className={`flex ${stacked ? "flex-col items-center gap-4" : "items-start justify-between gap-4"} ${inset} ${stacked ? "pt-6" : "pt-4"} pb-2 tablet:pt-6`}>
             {leading}
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className={`flex min-w-0 ${stacked ? "flex-col items-center gap-2 text-center" : "flex-1 flex-col gap-1"}`}>
               {eyebrow && <span data-slot="section-heading" className="label flex items-center gap-1 text-text-muted">{eyebrow}</span>}
-              <T.Title className="section-title m-0">{title}</T.Title>
+              <T.Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="section-title m-0">{title}</T.Title>
               {subtitle && <T.Description className="body m-0 text-text-muted">{subtitle}</T.Description>}
             </div>
-            {tools}
-            {closeButton && (
-              <T.Close asChild>
-                <Button variant="secondary" size="sm" className={ROUND} disabled={!dismissible}>
-                  <X className="size-4" aria-hidden />
-                  <span className="sr-only">{closeLabel}</span>
-                </Button>
-              </T.Close>
-            )}
+            {/* Drawn above by CSS only, so Tab and screen readers still meet the title first. */}
+            {stacked && (tools || closeButton) ? <div className="order-first flex gap-2 self-end">{actions}</div> : actions}
           </header>
           {/* vaul: a swipe on a Toast must not drag the drawer. */}
           <div ref={setToastHost} data-vaul-no-drag="" />

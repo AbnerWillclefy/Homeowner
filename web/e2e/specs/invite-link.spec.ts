@@ -23,6 +23,10 @@ const LOCALES = [
     joinNew: "Entrar neste lar",
     refuse: "Recusar Wash the dishes",
     close: "Fechar",
+    alreadyHere: "Você já mora neste lar. O convite continua valendo.",
+    today: "Hoje",
+    dismiss: "Dispensar mensagem",
+    homeTab: "Lar",
   },
   {
     locale: "en-US",
@@ -35,6 +39,10 @@ const LOCALES = [
     joinNew: "Join this Home",
     refuse: "Refuse Wash the dishes",
     close: "Close",
+    alreadyHere: "You already live in this Home. The Invite still works.",
+    today: "Today",
+    dismiss: "Dismiss message",
+    homeTab: "Home",
   },
 ] as const;
 
@@ -67,6 +75,28 @@ for (const l of LOCALES) {
       await expect(prompt(page)).toHaveCount(0);
       await openLink(page, "#invite=abc123");
       await expect(prompt(page)).toBeVisible();
+    });
+
+    test("a link to the Home the Resident lives in is said once, in a Toast", async ({ page, fakeApi }) => {
+      fakeApi.on("POST /invites/abc123/accept", () => json(409, { error: "already_here" }));
+      await openLink(page, "#invite=abc123");
+      await prompt(page).getByRole("button", { name: l.join }).click();
+      await expect(prompt(page)).toHaveCount(0);
+      const toast = page.locator('[data-slot="toast"]');
+      await expect(toast).toContainText(l.alreadyHere);
+      // Once Radix's screen reader announcement is gone, the Toast is the only place it is written.
+      await expect(page.getByText(l.alreadyHere)).toHaveCount(1);
+
+      await toast.getByRole("button", { name: l.dismiss }).click();
+      const tabs = page.getByRole("navigation");
+      await tabs.getByRole("link", { name: l.homeTab }).click();
+      await tabs.getByRole("link", { name: l.today }).click();
+      await expect(page.getByRole("button", { name: l.refuse })).toBeVisible();
+      await expect(page.getByText(l.alreadyHere)).toHaveCount(0);
+
+      await page.reload();
+      await expect(page.getByRole("button", { name: l.refuse })).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     });
 
     test("a second link over a dead one offers to join", async ({ page, fakeApi }) => {
