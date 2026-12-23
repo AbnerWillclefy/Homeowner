@@ -13,7 +13,7 @@ interface Props {
 /** The account row of Me: its Sheet says who is signed in, reassures that the data stays, and has Sign out at the foot. */
 export function AccountRow({ email, offline, onSignOut }: Props) {
   const { t } = useI18n();
-  const items: DescriptionListItem[] = [{ label: t("me.account.signedInAs"), value: email ?? t("signedIn.emailFallback") }];
+  const items: DescriptionListItem[] = [{ label: t("me.account.signedInAs"), value: <span className="body-strong">{email ?? t("signedIn.emailFallback")}</span> }];
   // The "Lar" row waits for the Home to have a name (#959): the API has none yet.
   return (
     <SheetRow
