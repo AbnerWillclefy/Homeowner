@@ -6,6 +6,7 @@ import { readVoiceConfirm } from "../../../shared/voice/confirmSetting";
 import { useUndoFlush } from "../../../shared/undo/useUndoable";
 import { choresKey } from "../../chores/api/queries";
 import { dayPlanKey } from "../../dayplan/api/queries";
+import { homeToday } from "../../dayplan/logic/markDone";
 import { residentsKey, residentsQuery } from "../../residents/api/queries";
 import { rankKey } from "../../ranks/api/queries";
 import { getVoiceAllowance, interpret, type InterpretResult, type PlainAction, type Turn, type VoiceAction } from "../api/api";
@@ -61,7 +62,7 @@ export function useVoice() {
   const { home } = useShell();
   const zone = home.state.kind === "ready" ? home.state.home.timezone : null;
   // The server counts the day in the Home's timezone; no Home yet means no gate, so the server decides.
-  const today = () => (zone ? new Date().toLocaleDateString("en-CA", { timeZone: zone }) : null);
+  const today = () => (zone ? homeToday(zone) : null);
   const queryClient = useQueryClient();
   const flushHeld = useUndoFlush();
   const [state, setState] = useState<VoiceState>({ kind: "idle" });

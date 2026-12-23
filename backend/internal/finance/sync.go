@@ -62,6 +62,9 @@ func NewSyncer(store *Store, client pluggy.Client, key *[32]byte, allow Allowlis
 // is spent. An Item that fails is logged and the run moves on: its last sync
 // does not change, so the next run tries it again. The error is only for not
 // being able to find the Items. Logs carry counts and ids, never a Transaction.
+//
+// Two overlapping runs are safe because the imports are idempotent upserts. There is
+// no advisory lock: PgBouncer's transaction mode would break one.
 func (s *Syncer) Run(ctx context.Context, now time.Time) (Summary, error) {
 	all, err := s.store.DueItems(ctx, now.Add(-staleAfter))
 	if err != nil {

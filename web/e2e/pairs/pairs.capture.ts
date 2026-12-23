@@ -72,15 +72,24 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
     fakeApi.use(catalogHandlers);
     fakeApi.use(tasksHandlers);
   }
-  if (data === "invite" || data === "signed-out-invite") {
+  if (data.startsWith("invite") || data === "signed-out-invite") {
     fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
     fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
     fakeApi.on("POST /invites/abc123/accept", (_, state) => json(200, state.home));
   }
 
+  // The join prompt is drawn over a Today that is still loading. The Shell takes the Home from GET /boot before the
+  // lazy prompt asks for it again, so the prompt's own read can answer something else.
+  const prompt = data.startsWith("invite-");
+  if (prompt) fakeApi.on("GET /boot", (_, state) => json(200, { sections: { "/home": { status: 200, body: state.home } } }));
+  if (data === "invite-no-home") fakeApi.on("GET /home", () => json(404, { error: "no home" }));
+  if (data === "invite-error") fakeApi.on("GET /home", () => json(500, { error: "internal error" }));
+  if (data === "invite-offline") await page.route(`${apiBaseUrl}/home`, (route) => route.abort("internetdisconnected"));
+  if (data === "invite-loading") void page.route(`${apiBaseUrl}/home`, () => {});
+
   // The plan comes with GET /boot, which the fake answers from inside: without it the app asks /home/day-plan, which can be held.
   if (data === "loading") fakeApi.use(withoutBoot);
-  const held = data === "loading" ? hold(page, /\/home\/day-plan/) : data === "insights-loading" ? hold(page, /\/home\/insights/) : data === "ranking-loading" ? hold(page, /\/ranking$/) : null;
+  const held = data === "loading" ? hold(page, /\/home\/day-plan/) : data === "insights-loading" ? hold(page, /\/home\/insights/) : data === "ranking-loading" ? hold(page, /\/ranking$/) : prompt ? hold(page, /\/home\/day-plan/) : null;
   await page.goto(new URL(entry.path, baseURL).toString(), { waitUntil: "load" });
   if (held) {
     // The skeleton is the state: shoot it before the read is released.
@@ -146,6 +155,11 @@ for (const { name, label, entry, view } of jobs) {
       await page.addScriptTag({ path: fileURLToPath(import.meta.resolve("axe-core/axe.min.js")) });
       const axeResults = await page.evaluate(() => (window as unknown as { axe: { run(c: Document, o: object): Promise<{ violations: { id: string; impact: string | null; nodes: { target: unknown[] }[] }[] }> } }).axe.run(document, { resultTypes: ["violations"] }));
       const axe = axeResults.violations.map((v) => ({ id: v.id, impact: v.impact, targets: v.nodes.map((n) => n.target.flat().join(" ")) }));
+      // Role queries skip what assistive technology skips. An open Sheet, Dialog or menu hides what is behind it on purpose, so the hidden headings count too.
+      const open = page.getByRole("dialog").or(page.getByRole("alertdialog")).or(page.getByRole("menu"));
+      const includeHidden = (await open.count()) > 0;
+      const inDialog = await page.getByRole("dialog", { includeHidden }).or(page.getByRole("alertdialog", { includeHidden })).getByRole("heading", { level: 1, includeHidden }).count();
+      const h1 = { count: (await page.getByRole("heading", { level: 1, includeHidden }).count()) - inDialog, inDialog };
 
       // Before and After, with the changed elements outlined. Last, after every check of the clean page above.
       let before: string | null | undefined;
@@ -200,7 +214,7 @@ for (const { name, label, entry, view } of jobs) {
       // The raw boxes land beside the PNGs, to read a gap by hand (the check's table has the differences).
       writeFileSync(join(OUT, `${base}-measure.json`), JSON.stringify({ app: appBoxes, design: designBoxes }));
 
-      const row = { artboard: label, route: entry.path, app: `${base}-app.png`, before, after: before ? `${base}-after.png` : `${base}-app.png`, note, caption: view ? `view=${view} · ${captionOf(entry)}` : captionOf(entry), design: `${base}-design.png`, measure: compareBoxes(appBoxes, designBoxes), beforeMeasure: before && beforeBoxes ? compareBoxes(beforeBoxes, designBoxes) : undefined, overflow: message, exempt: message !== null && OVERFLOW_EXEMPT.has(name), axe, axeExempt: AXE_EXEMPT.has(name) };
+      const row = { artboard: label, route: entry.path, app: `${base}-app.png`, before, after: before ? `${base}-after.png` : `${base}-app.png`, note, caption: view ? `view=${view} · ${captionOf(entry)}` : captionOf(entry), design: `${base}-design.png`, measure: compareBoxes(appBoxes, designBoxes), beforeMeasure: before && beforeBoxes ? compareBoxes(beforeBoxes, designBoxes) : undefined, overflow: message, exempt: message !== null && OVERFLOW_EXEMPT.has(name), axe, axeExempt: AXE_EXEMPT.has(name), h1 };
       writeFileSync(join(RESULTS, `${kebab(label)}.json`), JSON.stringify(row));
     });
   });

@@ -41,6 +41,7 @@ commit revenue/x;                  expect "revenue only" "$base" "$(keys revenue
 commit revenue/src/app/screens.tsx; expect "a Revenue route list runs the script tests" "$base" "$(keys revenue scripts)"
 commit docs/design/bedrock/tokens.css; expect "Bedrock tokens run the script tests" "$base" "$(keys scripts)"
 commit backend/x;                  expect "backend only" "$base" "$(keys backend)"
+commit backend/migrations/x.sql;   expect "a migration runs the script tests too" "$base" "$(keys backend scripts)"
 commit bedrock/x;                  expect "bedrock runs bedrock, revenue and web" "$base" "$(keys bedrock revenue web)"
 commit package-lock.json;          expect "root package-lock.json" "$base" "$(keys bedrock revenue web)"
 commit package.json;               expect "root package.json" "$base" "$(keys bedrock revenue web)"

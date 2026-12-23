@@ -10,7 +10,8 @@ const (
 	// queue and waits for its rescue day.
 	rescueAfter = 10
 	// rescueGuard: a Task overdue by this many days or more is rescued on the
-	// first eligible day, not the best one.
+	// first eligible day, not the best one, so a best day that keeps moving as
+	// Energy is learned cannot postpone it forever.
 	rescueGuard = 17
 	// rescueDays is how many days from today a rescue day is looked for.
 	rescueDays = 7

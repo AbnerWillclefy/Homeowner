@@ -10,6 +10,7 @@
 #   problem=<text>                  what the description is missing (one line each)
 # A pull request that changes backend/ or infra/ also needs a Mermaid block, or the line "No diagrams: <why>",
 # under ### Diagrams.
+# Every "- [ ]" line under ## Acceptance criteria needs "not checked: <why>".
 # The tiers are explained in docs/agents/pr-risk.md; floor_for below is the only list of path floors.
 set -euo pipefail
 
@@ -21,15 +22,9 @@ max_tier() { if (( $(rank "$1") >= $(rank "$2") )); then echo "$1"; else echo "$
 
 # --- Floor: the changed paths set the lowest allowed tier -------------------
 
-# Matched against all added lines joined into one, so a statement split over lines still counts
-destructive_sql='\b(drop|rename|truncate)\b|\bdelete[[:space:]]+from\b|\bupdate\b[^;]*\bset\b|\balter[[:space:]]+(column[[:space:]]+)?[a-z_"]+[[:space:]]+(set[[:space:]]+(data[[:space:]]+)?)?type\b|\bset[[:space:]]+not[[:space:]]+null\b'
-
-# Whether a migration's patch adds SQL that drops, renames or rewrites data. Reads only the Up
-# migration (goose's Down undoes it, so it always drops) and ignores SQL comments.
-adds_destructive_sql() {
-  sed -n 's/^+//p' <<<"$1" | sed '/^--[[:space:]]*+goose[[:space:]]\{1,\}Down/,$d' | sed 's/--.*//' \
-    | tr '\n' ' ' | grep -iE "$destructive_sql" >/dev/null  # no grep -q: an early exit breaks the pipe
-}
+# destructive_sql and adds_destructive_sql, shared with release-order.sh
+# shellcheck source=destructive-sql.sh
+source "$(dirname "$0")/destructive-sql.sh"
 
 # floor_for <status> <path> <patch>: prints "<tier><TAB><reason>" when the path sets a floor
 floor_for() {
@@ -122,6 +117,12 @@ fi
 if section "Acceptance criteria" | grep -iE 'artboard' | grep -iE '\b(partly|partially|not built|not met|differs?)\b' >/dev/null; then
   problems+=("meet every artboard criterion in full: match the artboard, or take the gap to the epic's refinement and change the ticket")
 fi
+
+# An unticked criterion says why in one fixed phrase, or any text would pass (#1320)
+while IFS= read -r criterion; do
+  problems+=("check or explain the acceptance criterion \"${criterion:0:80}\": tick it, or end the line with \"not checked: <why>\"")
+done < <(section "Acceptance criteria" | grep -E '^[[:space:]]*[-*][[:space:]]+\[ \]' \
+  | grep -viE 'not checked:[[:space:]]*[^[:space:]]' | sed -E 's/^[^]]*\][[:space:]]*//')
 
 effective=$(max_tier "${declared/none/low}" "$floor")
 if [[ "$declared" != none ]] && (( $(rank "$declared") < $(rank "$floor") )); then

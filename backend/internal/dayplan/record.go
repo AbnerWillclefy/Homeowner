@@ -19,6 +19,7 @@ var (
 	// ErrAlreadyRecorded: the Chore already has a Completion on that day.
 	ErrAlreadyRecorded = errors.New("chore is already completed on that day")
 	// ErrBeforeLastCompletion: the day is earlier than the Chore's latest Completion.
+	// Refused, because the next Task counts from the latest one.
 	ErrBeforeLastCompletion = errors.New("day is before the chore's last completion")
 )
 

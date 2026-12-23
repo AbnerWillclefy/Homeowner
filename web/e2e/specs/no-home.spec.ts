@@ -9,7 +9,7 @@ import { visit } from "../pages/launch";
 // What this covers, in both locales: the screen a signed-in Resident sees with no Home (NoHome.dc.html), reached by
 // leaving a Home. Its one h1 takes focus after the leave; the line saying which Home was left lasts for the session
 // (named and unnamed Home, gone after a reload); every Home tab shows it with no tab bar and an "Eu" that opens Me;
-// the invite choice stores the link and opens the join Dialog; the create choice posts a Home with no Chores, shows
+// the invite choice stores the link and opens the join Sheet; the create choice posts a Home with no Chores, shows
 // Continue busy while it is held and a danger Banner with "Tentar de novo" when it fails.
 
 const LOCALES = [
@@ -108,7 +108,7 @@ for (const l of LOCALES) {
       await expect(page.getByRole("status").filter({ hasText: l.leftUnnamed.replace(/\.$/, "") })).toHaveCount(0);
     });
 
-    test("an invite link opens the join Dialog and sends no Home; a text that is not a link is refused", async ({ page, fakeApi }) => {
+    test("an invite link opens the join Sheet and sends no Home; a text that is not a link is refused", async ({ page, fakeApi }) => {
       fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
       fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
       await leave(page);

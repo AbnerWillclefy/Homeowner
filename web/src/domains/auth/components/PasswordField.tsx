@@ -52,7 +52,7 @@ export function PasswordField(props: Props) {
         <Button
           variant="ghost"
           size="sm"
-          className="size-control-sm! shrink-0 rounded-full bg-surface-hover px-0 text-text-muted"
+          className="size-10! shrink-0 rounded-md px-0 text-text-muted"
           aria-label={t("auth.showPassword")}
           aria-pressed={shown}
           onMouseDown={(e) => e.preventDefault()}

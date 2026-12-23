@@ -157,6 +157,7 @@ type httpParty struct {
 
 // ListTransactions implements Client against GET /v2/transactions, which pages
 // by cursor: Pluggy answers "next" as a query string to send back, or null.
+// The v1 GET /transactions answers 410 (ADR 0019).
 func (h *HTTP) ListTransactions(ctx context.Context, apiKey, accountID string, from, to time.Time, cursor string) (TransactionsPage, error) {
 	var out struct {
 		Results []struct {

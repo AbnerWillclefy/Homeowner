@@ -14,7 +14,8 @@ export type JoinState =
   | { kind: "ready"; error?: FailureReason }
   /** The person lives in a Home: joining means leaving it, and they must say so. */
   | { kind: "warn"; error?: FailureReason }
-  | { kind: "joining" }
+  /** `leaving`: the join was confirmed from the leave warning. */
+  | { kind: "joining"; leaving: boolean }
   | { kind: "dead"; why: DeadInvite };
 
 export type JoinOutcome = "joined" | "already-here";

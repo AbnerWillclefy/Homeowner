@@ -1,0 +1,34 @@
+name: release-order
+
+# Fails a promotion that would run a destructive migration before the code it depends on is live
+# (infra/README.md, "Migrations: expand, then contract"). For pull requests into production only, so it
+# has a branches: filter and is not in merge-by-risk.sh's required_checks. See docs/agents/pr-risk.md.
+on:
+  pull_request:
+    branches: [production]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  release-order:
+    name: release-order
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check each destructive migration's code is live
+        shell: bash # pipefail, so tee does not hide the script's failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # What production runs, read as Deploy production reads it. A failed lookup fails the script.
+          live=$(gh run list --workflow deploy-production.yml --branch production --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty') || live=""
+          .github/scripts/release-order.sh "$BASE" "$HEAD" "$live" | tee -a "$GITHUB_STEP_SUMMARY"

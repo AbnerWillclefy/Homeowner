@@ -336,6 +336,10 @@ func (h *Handler) Commitments(w http.ResponseWriter, r *http.Request) {
 // in the horizon, the current month and every one after it also carry the Month-end balance chain
 // (see monthEnds and MonthCommitment): it starts at the latest balances of the checking Sources, so
 // it is as old as the last sync. Limits lists each Spending limit with the Usual spending.
+//
+// Known limits: a closed bill's Spending Categories may not add up to the bank's total (fees, taxes
+// and carried balances are in the total only), and a later month's card bill with no bank total holds
+// only the installments already known; the rest of that month's card spending is in planned spending.
 func (h *Handler) CommitmentsView(ctx context.Context, userID, fromMonth string) (CommitmentsResponse, error) {
 	from, _, ok := parseMonth(fromMonth)
 	if !ok {
@@ -539,6 +543,7 @@ func (h *Handler) PutIncome(w http.ResponseWriter, r *http.Request) {
 // without the other, or a day outside 1 to 31, answers 400 with the bad keys
 // under "fields". A malformed id, another User's Source and a Source that is
 // not a card all answer 404.
+// A closing day after the due day is valid: that bill is due the month after it closes.
 func (h *Handler) PutBillDays(w http.ResponseWriter, r *http.Request) {
 	var req BillDaysRequest
 	if !httpx.DecodeBody(w, r, &req, maxBodyBytes, true) {
@@ -632,7 +637,8 @@ func (h *Handler) PatchTransaction(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// PutCredentials answers PUT /me/finance/credentials.
+// PutCredentials answers PUT /me/finance/credentials. The pair is not tried
+// against Pluggy here: ConnectToken answers 422 pluggy_credentials_rejected when refused.
 func (h *Handler) PutCredentials(w http.ResponseWriter, r *http.Request) {
 	var req CredentialsRequest
 	if !httpx.DecodeBody(w, r, &req, maxBodyBytes, true) {

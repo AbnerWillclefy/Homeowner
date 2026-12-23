@@ -31,7 +31,8 @@ var moveErrors = []struct {
 
 // MoveCompletion answers PATCH /home/completions/{id}: any Resident of the Home
 // corrects a Completion's time, its Residents or both (ADR 0031) and gets their
-// own detail back.
+// own detail back. It lives here and not in dayplan because its 200 is the
+// Resident detail, which dayplan cannot render without an import cycle.
 func (h *Handler) MoveCompletion(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !chores.ValidID(id) {

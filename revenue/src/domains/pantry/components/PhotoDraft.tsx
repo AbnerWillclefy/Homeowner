@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useHiddenProps } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { MessageKey } from "../../../shared/i18n/catalogs";
-import { saoPauloDay } from "../../../shared/month/month";
+import { saoPauloToday } from "../../../shared/month/month";
 import type { ReceiptDraft } from "../api";
 import type { Step } from "../logic/addReceipt";
 import { blankLine, formOf, SUM_TOLERANCE_CENTS, sumCents, validate, type DraftForm, type DraftLineForm } from "../logic/photoDraft";
@@ -34,7 +34,7 @@ export function PhotoDraft({ step, onSave }: { step: Draft; onSave(draft: Receip
   const [form, setForm] = useState<DraftForm>(() => formOf(step.draft, locale));
   const [next, setNext] = useState(form.lines.length);
   const [local, setLocal] = useState<Record<string, string>>({});
-  const today = saoPauloDay(new Date());
+  const today = saoPauloToday();
 
   // The User's own check first; the API's marks stay until the next save.
   const marks: Record<string, string> = Object.keys(local).length > 0 ? local : Object.fromEntries(step.fields.map((f) => [f, "invalid"]));

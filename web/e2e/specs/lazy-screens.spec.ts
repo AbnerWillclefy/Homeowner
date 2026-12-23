@@ -18,9 +18,28 @@ import { tabs } from "../pages/tabs";
 // each screen offline is a manual check (docs/architecture/web.md, Navigation).
 
 const SKELETON_DELAY_MS = 300;
+/** The app's timer can start a little before the observer sees the frame. */
+const TIMER_SLACK_MS = 50;
 
 const skeleton = (page: Page) => page.getByTestId("lazy-skeleton");
 const spinner = (page: Page) => page.getByRole("progressbar");
+
+/**
+ * Times the skeleton inside the page, where a slow machine cannot blur it: ms from the frame that put its loading status
+ * (PageLoading's `role="status"`) on screen to the one that put the skeleton beside it.
+ */
+async function timeSkeleton(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const seen = new WeakMap<Element, number>();
+    new MutationObserver(() => {
+      const now = performance.now();
+      for (const status of document.querySelectorAll("[role=status]")) if (!seen.has(status)) seen.set(status, now);
+      const status = document.querySelector("[data-testid=lazy-skeleton] ~ [role=status]");
+      if (status) (window as { skeletonWait?: number }).skeletonWait ??= now - seen.get(status)!;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as { skeletonWait?: number }).skeletonWait ?? -1);
+}
 
 interface LazyScreen {
   name: string;
@@ -90,14 +109,11 @@ test.describe("a signed-in Resident", () => {
   for (const screen of SCREENS) {
     test(`${screen.name}: a held chunk shows the skeleton after 300ms, with no spinner, then the content`, async ({ page, baseURL }) => {
       const held = hold(page, screen.chunk);
-      const started = Date.now();
+      const skeletonWait = await timeSkeleton(page);
       await screen.open(page, baseURL!);
 
-      await page.waitForTimeout(150);
-      await expect(skeleton(page)).toHaveCount(0);
-
       await expect(skeleton(page)).toBeVisible();
-      expect(Date.now() - started).toBeGreaterThanOrEqual(SKELETON_DELAY_MS);
+      expect(await skeletonWait()).toBeGreaterThanOrEqual(SKELETON_DELAY_MS - TIMER_SLACK_MS);
       await expect(spinner(page)).toHaveCount(0);
 
       held.release();
@@ -168,14 +184,11 @@ test.describe("onboarding mid-walk", () => {
 
   test("a held chunk shows the gradient frame, the loading line after 300ms and no spinner, then the step", async ({ page, baseURL }) => {
     const held = hold(page, /\/assets\/Onboarding-[^/]+\.js$/);
-    const started = Date.now();
+    const skeletonWait = await timeSkeleton(page);
     await launchApp(page, baseURL!);
 
-    await page.waitForTimeout(150);
-    await expect(skeleton(page)).toHaveCount(0);
-
     await expect(skeleton(page)).toBeVisible();
-    expect(Date.now() - started).toBeGreaterThanOrEqual(SKELETON_DELAY_MS);
+    expect(await skeletonWait()).toBeGreaterThanOrEqual(SKELETON_DELAY_MS - TIMER_SLACK_MS);
     await expect(skeleton(page)).toContainText("Loading your setup");
     await expect(spinner(page)).toHaveCount(0);
 
