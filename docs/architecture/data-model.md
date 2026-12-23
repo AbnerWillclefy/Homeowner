@@ -25,7 +25,7 @@ erDiagram
     residents ||--o{ resident_chore_restrictions : "sets"
     chores ||--o{ resident_chore_preferences : "about"
     chores ||--o{ resident_chore_restrictions : "about"
-    chores ||--o| tasks : "one open at a time"
+    chores ||--o{ tasks : "one open at a time"
     tasks ||--o| completions : "recorded by"
     homes ||--o{ completions : "history of"
     completions ||--|{ completion_residents : "done by"

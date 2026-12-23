@@ -86,9 +86,12 @@ At the end of onboarding a Resident can be planned at once (`Planner.PlanResiden
 
 ```mermaid
 stateDiagram-v2
-    Pool --> Proposed: Allocation assigns it, or a Resident takes it
-    Proposed --> Pool: refused, no penalty
-    Proposed --> Done: completed
+    Pool --> Proposed: Allocation assigns it
+    Pool --> Taken: a Resident takes it
+    Proposed --> Pool: refused with no penalty, or dropped by a re-plan
+    Taken --> Pool: refused
+    Proposed --> Done: completed or recorded
+    Taken --> Done: completed or recorded
     Pool --> Done: completed from the pool, or recorded
 ```
 
