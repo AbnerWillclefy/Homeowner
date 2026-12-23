@@ -270,7 +270,7 @@ Most writes answer with the new state, so the writer puts that answer in the cac
 
 | Action | Cache update |
 |---|---|
-| Refuse, take or complete a Task; "Plan now" | Write the plan; invalidate the rank and the Residents. After a 409, only write the plan read again |
+| Refuse, take or complete a Task; "Plan now" | Write the plan; invalidate the rank and the Residents. After a 409, only write the plan read again. One sent as the page goes is noted for the tab, and the next page reads the plan and the rank again |
 | Record a Completion for others; apply voice actions | Once settled, even on failure: invalidate the Day Plan, the rank and the Residents, and for voice the Chores |
 | Correct a Completion | Write the caller's own page; invalidate the Day Plan, the rank, the history and the other Residents |
 | Create, edit or delete a Chore | Write the list; invalidate it if it was never loaded |
