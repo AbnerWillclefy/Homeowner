@@ -23,7 +23,8 @@ interface Props {
  * zone, and "Salvar", which is off until something changed and while the name is
  * over its limit (the field says so as it is typed). Saving sends one `PUT /home`, closes the Sheet and a Toast
  * offers Desfazer, which writes the old values back (`settingsChange`). The API's field errors keep the Sheet open, each
- * on its field; any other refusal is the Toast's words. Any Resident can change them.
+ * on its field; a Home that is no longer the caller's closes it and `onMoved` reads the real one; any
+ * other refusal is the Toast's words. Any Resident can change them.
  * The time zone is chosen in a step of the same Sheet (`TimezoneList`), which goes back to the form.
  */
 export function HomeSettingsRow({ home, onShow, onMoved }: Props) {

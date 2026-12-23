@@ -40,7 +40,8 @@ export function useHomeSettingsForm(home: Home, onShow: (home: Home) => void, on
     setErrors({});
     const update = (settings: HomeSettings) => updateHome(home.id, settings);
     const change = settingsChange(home, settingsOfDraft(draft), { update, show: onShow, moved: onMoved });
-    // The Toast could not be reached behind the modal Sheet, so a saved Sheet closes; a refused one stays.
+    // The Toast could not be reached behind the modal Sheet, so a saved Sheet closes, and so does one whose
+    // Home is no longer the caller's; any other refusal stays.
     await undoableChange(change);
     if (change.outcome === "ok" || change.outcome === "moved") setOpenState(false);
     else if (change.outcome === "invalid") setErrors(change.fields);
