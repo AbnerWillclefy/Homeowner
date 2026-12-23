@@ -49,7 +49,7 @@ export const ptBR: Messages = {
   "home.create.recovered":
     "Você já tem um lar, então o Homeowner o carregou. Confira os ajustes dele abaixo.",
   "home.settings.heading": "Seu lar",
-  "home.allocationTime.hint": "A cada 15 minutos. Vale a partir de amanhã; o plano de hoje não muda.",
+  "home.allocationTime.hint": "Um novo horário vale a partir de amanhã; o plano de hoje não muda.",
   "home.subtitle": "Plano todo dia às {time} · {city}",
   "home.settings.undo.saved": "Ajustes do lar salvos.",
   "home.settings.save": "Salvar",
@@ -116,13 +116,11 @@ export const ptBR: Messages = {
   "home.leave.title": "Sair deste lar?",
   "home.leave.undone": "Isto não dá para desfazer. Para voltar, alguém do lar precisa te convidar de novo.",
   "home.leave.undoneNamed": "Isto não dá para desfazer. Para voltar, {name} precisa te convidar de novo.",
-  "home.leave.undoneLast": "Isto não dá para desfazer.",
+  "home.leave.undoneLast": "Você é o último morador deste lar. Ao sair, o lar, os afazeres e o histórico são apagados de vez.",
   "home.leave.removes":
-    "Suas preferências e restrições para os afazeres dele, e seus lugares no plano do dia, são apagados.",
+    "Suas preferências e restrições para os afazeres deste lar, e seus lugares no plano do dia, são apagados.",
   "home.leave.stays":
     "Sua energia base e suas preferências e restrições gerais vão com você.",
-  "home.leave.last":
-    "Se você for o último morador, o lar e seus afazeres são apagados de vez.",
   "home.leave.cancel": "Cancelar",
   "home.leave.confirm": "Sair do lar",
   "home.leave.offline":
@@ -1104,7 +1102,7 @@ export const ptBR: Messages = {
   "onboarding.home.create.hint": "Você convida os outros depois",
   "onboarding.home.join": "Tenho um convite",
   "onboarding.home.join.hint": "Alguém do seu lar mandou um link",
-  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto. A cada 15 minutos.",
+  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto.",
   "onboarding.home.link.label": "Link do convite",
   "onboarding.home.link.placeholder": "Cole o link aqui",
   "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",

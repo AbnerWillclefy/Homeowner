@@ -45,7 +45,7 @@ export const enUS = {
   "home.create.recovered":
     "You already have a Home, so Homeowner loaded it instead. Check its settings below.",
   "home.settings.heading": "Your Home",
-  "home.allocationTime.hint": "Every 15 minutes. Takes effect tomorrow; today's plan does not change.",
+  "home.allocationTime.hint": "A new time takes effect tomorrow; today's plan does not change.",
   "home.subtitle": "Plan every day at {time} · {city}",
   "home.settings.undo.saved": "Home settings saved.",
   "home.settings.save": "Save",
@@ -103,7 +103,7 @@ export const enUS = {
   "resident.error": "Something went wrong loading this Resident. Try again in a moment.",
   "resident.offline": "Homeowner cannot reach the service. Check your connection and try again.",
   "home.timezone.label": "Time zone",
-  "home.allocationTime.label": "Allocation time",
+  "home.allocationTime.label": "Plan time",
   "home.save.offline":
     "Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",
   "home.save.error":
@@ -112,13 +112,11 @@ export const enUS = {
   "home.leave.title": "Leave this Home?",
   "home.leave.undone": "This cannot be undone. To come back, someone in the Home has to invite you again.",
   "home.leave.undoneNamed": "This cannot be undone. To come back, {name} has to invite you again.",
-  "home.leave.undoneLast": "This cannot be undone.",
+  "home.leave.undoneLast": "You are the last Resident. Leaving deletes this Home, its Chores and its history for good.",
   "home.leave.removes":
-    "Your Preferences and Restrictions for its Chores, and your places in its Day Plan, are removed.",
+    "Your Preferences and Restrictions for this Home's Chores, and your places in its Day Plan, are removed.",
   "home.leave.stays":
     "Your Baseline and general Preferences and Restrictions come with you.",
-  "home.leave.last":
-    "If you are the last Resident, the Home and its Chores are deleted for good.",
   "home.leave.cancel": "Cancel",
   "home.leave.confirm": "Leave Home",
   "home.leave.offline":
@@ -1097,7 +1095,7 @@ export const enUS = {
   "onboarding.home.create.hint": "You invite the others later",
   "onboarding.home.join": "I have an Invite",
   "onboarding.home.join.hint": "Someone in your Home sent a link",
-  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready. Every 15 minutes.",
+  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready.",
   "onboarding.home.link.label": "Invite link",
   "onboarding.home.link.placeholder": "Paste the link here",
   "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",
