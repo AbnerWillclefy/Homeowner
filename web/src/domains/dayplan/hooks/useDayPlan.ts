@@ -10,6 +10,7 @@ import {
   type DayPlan,
   type DayPlanResult,
   type Failure,
+  type KeepAlive,
   type PlanTask,
 } from "../api/api";
 import { ACTION_FAILURE_KEY, conflictMessageKey, LOAD_FAILURE_KEY } from "../logic/failureMessages";
@@ -43,7 +44,7 @@ export interface ActionNotice {
 }
 
 /** Calls the API for an action on a Task. */
-const CALLS: Record<TaskAction, (id: string) => Promise<ActionResult>> = {
+const CALLS: Record<TaskAction, (id: string, options?: KeepAlive) => Promise<ActionResult>> = {
   refuse: refuseTask,
   take: takeTask,
   done: completeTask,
@@ -151,8 +152,8 @@ export function useDayPlan() {
         apply: (data) =>
           data ? (action === "done" ? doneInPlan(data as DayPlan, task.id, completedAt) : refusedInPlan(data as DayPlan, task.id)) : data,
         failedKey: ACTION_FAILURE_KEY.error,
-        send: async (): Promise<SendResult> => {
-          const result = await CALLS[action](task.id);
+        send: async ({ keepalive }): Promise<SendResult> => {
+          const result = await CALLS[action](task.id, { keepalive });
           const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
           const { plan, notice } = outcome(result, fresh);
           if (plan) await (result.kind === "ok" ? writeAcceptedAnswer : writeActionAnswer)(queryClient, plan);
