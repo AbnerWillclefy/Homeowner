@@ -127,6 +127,7 @@ export const A11Y_EXEMPT = {
   "revenue/Pantry.dc.html": "#1389",
   "revenue/Transactions.dc.html": "#1389",
 };
+export const MAX_A11Y_EXEMPT = 75;
 
 /** The failures of the checked states ({artboard, caption, axe?, small?}): one per serious or critical axe violation and per small control. An exempt artboard gives none, and is told to leave the list when no state of it has any. */
 export function a11yFailures(checked, exempt) {

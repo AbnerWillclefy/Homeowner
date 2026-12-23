@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { a11yFailures, artboardFiles, artboardStates, declaredOnMain, queryOf, smallControls } from "./artboard-screenshots.mjs";
+import { A11Y_EXEMPT, a11yFailures, artboardFiles, artboardStates, declaredOnMain, MAX_A11Y_EXEMPT, queryOf, smallControls } from "./artboard-screenshots.mjs";
 
 const { parts } = createRequire(import.meta.url)("./dc-runtime.js");
 /** CI installs Playwright and axe-core outside the repository, locally they are the root's. */
@@ -21,6 +21,14 @@ const declared = {
   history: { editor: "boolean", default: true },
   $preview: { width: 390, height: 844 },
 };
+
+test("the accessibility exemptions name a ticket and an artboard each, and can only shrink", () => {
+  assert.equal(Object.keys(A11Y_EXEMPT).length, MAX_A11Y_EXEMPT);
+  for (const [key, ticket] of Object.entries(A11Y_EXEMPT)) {
+    assert.match(ticket, /^#\d+$/, key);
+    assert.ok(existsSync(new URL(`../../docs/design/${key}`, import.meta.url)), key);
+  }
+});
 
 test("the states are the default, then each other enum value and each flipped boolean, one prop at a time", () => {
   assert.deepEqual(artboardStates(declared), [
