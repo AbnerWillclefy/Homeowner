@@ -181,17 +181,16 @@ func strictDecode(raw json.RawMessage, v any) bool {
 // interpretCalls turns the model's tool calls into the actions to show. The
 // calls are untrusted: each is decoded strictly, its ids are checked against
 // sc (the Chores, Tasks and Residents that were sent) and its Chore goes through the same
-// chores.Validate the screens use. Anything that fails is dropped. The quotes
-// are the spans of transcript that not_understood calls named, kept only with
-// partial.
+// chores.Validate the screens use. Anything that fails is dropped, which makes
+// the answer partial when other actions are left. The quotes are the spans of
+// transcript that not_understood calls named, kept only with partial.
 func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (string, []Action, []string) {
-	proposals, notUnderstood := 0, 0
+	proposals := 0
 	var quotes []string
 	for _, c := range calls {
 		if c.Name != toolNotUnderstood {
 			proposals++
 		} else {
-			notUnderstood++
 			quotes = quoteOf(c.Input, transcript, quotes)
 		}
 	}
@@ -208,6 +207,7 @@ func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (str
 	}
 	actions := []Action{}
 	seen := map[string]bool{}
+	partial := false
 	for _, c := range calls {
 		var a *Action
 		switch c.Name {
@@ -221,6 +221,7 @@ func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (str
 			a = recordAction(c.Input, byID, sc)
 		}
 		if a == nil {
+			partial = true // not_understood calls land here too
 			continue
 		}
 		for i := range a.Candidates {
@@ -239,7 +240,7 @@ func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (str
 	if len(actions) == 0 {
 		return statusNothingUnderstood, actions, nil
 	}
-	if notUnderstood > 0 {
+	if partial {
 		return statusPartial, actions, quotes
 	}
 	return statusOK, actions, nil
