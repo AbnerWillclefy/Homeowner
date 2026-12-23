@@ -204,6 +204,19 @@ catalogs are left out. So are lines that only
 changed in the amount of whitespace, such as code re-indented by a new wrapper (`git diff --ignore-space-change`). A line that had no
 indentation and gained some still counts.
 
+StrykerJS runs vitest only, so in `web/` a second job, `mutation-web-browser`, runs what vitest left (survived or covered by no test) against
+the browser specs, and a warning is left only when neither suite catches the mutant. `web/e2e/mutation/run.ts` builds the app once with all
+of those mutants behind a switch, then:
+
+1. runs the specs with no mutant switched on, noting which mutants each test reaches. A failure here breaks the check, and a test catches a
+   mutant only if it passed in this run;
+2. runs, for each mutant, only the tests that reached it, stopping at the first that fails.
+
+The job has a deadline, `MUTATION_BROWSER_DEADLINE` (10 minutes, counted from the start of `run.ts`). A mutant it did not get to has "no
+verdict": it gives no warning, and the summary counts it, so read that number before trusting a quiet result. Code that every screen runs,
+such as `Shell.tsx`, is reached by most tests, so its mutants are the likeliest to end that way. A test with `pt-BR` in its title is left out
+when the same title exists in `en-US`, since it walks the same code again. `revenue/` and `admin/` have no browser specs in CI, so vitest alone judges them.
+
 For now it only warns. It fails when a run itself breaks, for example because the suite is red. It is not a required check, but the
 automatic merge waits for every check that is running, so a long run holds it back, and a broken one stops it.
 
@@ -213,6 +226,7 @@ What it cannot see:
 - A removed Go statement, such as a bare `cache.Invalidate()`: gremlins has no mutator for it.
 - Strings in TypeScript. That mutator is off, because it would mutate every `className` and i18n key.
 - A TypeScript mutant that does not fit inside the changed lines, such as a long object with one changed property.
+- A TypeScript file that no unit test imports: StrykerJS finds no test to run and the check breaks, even when a browser spec covers it.
 - `shared/`, `bedrock/`, `infra/` and the scripts in `.github/scripts/`.
 
 When `main` moved after the last push and changed the same file, a warning can land a few lines off, since the check reads the merge commit.
@@ -229,6 +243,11 @@ gremlins unleash --cross-package --test-selection --workers 2 --diff origin/main
 
 # in web/, revenue/ or admin/
 npx stryker run --mutate "src/path/file.ts:10-20"
+
+# web/ only, from the repository root: what vitest left, against the browser specs. It rewrites mutation.json.
+node .github/scripts/mutation-report.mjs --base origin/main --exempt .github/mutation-exempt.txt \
+  --left web=web/reports/mutation/mutation.json > web/reports/left.json
+(cd web && node e2e/mutation/run.ts reports/mutation/mutation.json reports/left.json)
 ```
 
 Stryker changes the files in place and puts them back when it ends. If it was killed, take them from `.stryker-tmp/` or `git restore` them.

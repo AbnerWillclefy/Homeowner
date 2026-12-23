@@ -213,7 +213,7 @@ Every check workflow starts on every pull request. A first job runs `.github/scr
 Some checks belong to no single app:
 
 - **`stale-mentions`** and **`word-limits`** keep the docs true and short ([development](../development.md#stale-mentions)).
-- **`mutation`** mutates the source lines a pull request changes and warns about each mutant no test catches. It is not a required check yet, and fails only when a run breaks ([development](../development.md#mutation-check)).
+- **`mutation`** mutates the source lines a pull request changes and warns about each mutant no test catches; in `web/`, the browser specs also judge what vitest left. It is not a required check yet, and fails only when a run breaks ([development](../development.md#mutation-check)).
 - **`ui-screenshots`** shoots each changed screen beside its artboard, for the reviewer and the description ([development](../development.md#the-ui-screenshots-check)).
 - **`release-order`** runs only on pull requests into `production` and stops a destructive migration from going out before the code it depends on ([expand then contract](../../infra/README.md#migrations-expand-then-contract)).
 
