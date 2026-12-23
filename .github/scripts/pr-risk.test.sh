@@ -260,6 +260,10 @@ run_case "a bound that is not a plain number is high" \
   "$(screens $screens_ts $'-export const MAX_EXEMPT = 0;\n+export const MAX_EXEMPT = Infinity;')" "$(complete_body high)" "floor=high"
 run_case "a second assignment beside an unchanged number is high" \
   "$(screens $screens_ts "$(bound MAX_EXEMPT 0 0)"$'\n+MAX_EXEMPT = 5;')" "$(complete_body high)" "floor=high"
+for opener in '/**/' '*/'; do
+  run_case "a bound raised behind $opener is code, not a comment" \
+    "$(screens $screens_ts $'+/*\n+'"$opener export const MAX_EXEMPT = 1;")" "$(complete_body high)" "floor=high"
+done
 run_case "a new SCREENS entry and a comment naming the bound set no floor" \
   "$(screens $screens_ts $'+  Bills: { path: "/bills", domains: ["bills"] },\n+ * Lowering MAX_EXEMPT proves it.')" "$(complete_body low)" "floor=low" "!problem="
 for name in MAX_EXEMPT MAX_AXE_EXEMPT; do

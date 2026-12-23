@@ -37,7 +37,7 @@ adds_destructive_sql() {
 raises_bound() {
   local name lines old new
   for name in MAX_EXEMPT MAX_AXE_EXEMPT; do
-    lines=$(grep -E '^[-+]' <<<"$1" | grep -vE '^[-+][[:space:]]*(//|/?\*)' | grep -w "$name" || true)
+    lines=$(grep -E '^[-+]' <<<"$1" | grep -vE '^[-+][[:space:]]*(//|\*[[:space:]])' | grep -w "$name" || true)
     [[ -n "$lines" ]] || continue
     old=$(sed -nE "s/^-export const $name = ([0-9]+);$/\1/p" <<<"$lines")
     new=$(sed -nE "s/^\+export const $name = ([0-9]+);$/\1/p" <<<"$lines")
