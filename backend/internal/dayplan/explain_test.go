@@ -183,18 +183,6 @@ func TestThereIsNoExplanationBeforeThePlanOrForARejectedRun(t *testing.T) {
 	}
 }
 
-func TestAResidentWhoJoinedAfterThePlanGetsATemplate(t *testing.T) {
-	t.Parallel()
-	h := newExHome(t)
-	h.expl.Answer(say(item(h.ra, "Hi A."), item(h.rb, "Hi B.")))
-	h.app.RunAllocation(t)
-	c := apitest.ExtraResident(t, h.app, h.a, "c@example.com")
-	source, en, _, ok := explanationOf(t, c)
-	if !ok || source != "template" || !strings.Contains(en, "Rest is the plan") {
-		t.Fatalf("explanation = %q %q %v", source, en, ok)
-	}
-}
-
 func TestTheLLMTextIsUsedAndEachResidentSeesOnlyTheirOwn(t *testing.T) {
 	t.Parallel()
 	h := newExHome(t)

@@ -142,3 +142,17 @@ func TestLoadStateLeavesOutAResidentAwayTodayAndGivesOthersTheirAwayDaysOfTheWee
 		t.Errorf("Away = %v, want %v", got, want)
 	}
 }
+
+// The run keeps no Energy for an Away Resident, yet their day is a rest day.
+func TestAnAwayResidentReadsARestDay(t *testing.T) {
+	t.Parallel()
+	app, a, _ := awayPair(t)
+	setAway(t, a, "2026-03-04", "2026-03-04")
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+
+	r := apitest.DayPlan(t, a)
+	if r.Body["planned"] != true || r.Body["energy"] != float64(0) || r.Body["explanation"] == nil {
+		t.Fatalf("body = %s, want Energy 0 and the rest explanation", r.Raw)
+	}
+}
