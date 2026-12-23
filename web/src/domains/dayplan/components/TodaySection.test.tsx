@@ -14,9 +14,11 @@ import type { DayPlan } from "../api/api";
 import { dayPlan, task } from "../testing/fixtures";
 import { TodaySection } from "./TodaySection";
 
+// The stand-in page titles `show` adds; afterEach removes them.
+const titles: HTMLElement[] = [];
+
 // The real Sheet needs a query client and vaul; this test is about OthersList keeping it mounted.
 // Its own state, so a remount shows as a new number.
-const titles: HTMLElement[] = [];
 const counter = vi.hoisted(() => ({ mounts: 0 }));
 vi.mock("./OtherTaskSheet", () => ({
   OtherTaskSheet: () => {
