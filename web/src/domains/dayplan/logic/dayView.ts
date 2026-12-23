@@ -5,7 +5,8 @@ export type DayView = "before" | "rescue" | "tasks" | "all-done" | "rest" | "not
 
 /**
  * What Today says of the day, from the plan alone (nothing is asked of the Resident):
- * - before: the Allocation has not run yet today, so there is no plan to show.
+ * - before: the Allocation has not run yet today, so there is no plan to show. Its time may already have passed
+ *   (`planTimePassed`), so what Today says of it depends on the Home's clock too.
  * - rescue: your Tasks are one long-overdue Task alone (reason `rescue_day`).
  * - tasks: your open Tasks.
  * - all-done: nothing left of yours and something finished today, checked before the reasons for an empty list.

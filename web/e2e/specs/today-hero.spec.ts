@@ -95,6 +95,8 @@ for (const l of LOCALES) {
       ["a day before the plan runs", { mine: [], others: [], pool: [], planned: false, energy: null }, l.before],
     ]) {
       test(`${name} says it, never 0 of 0`, async ({ page, baseURL, fakeApi }) => {
+        // 06:00 in the Home, before its 7:00 plan time.
+        await page.clock.setFixedTime("2030-01-15T06:00:00-03:00");
         fakeApi.state.dayPlan = { ...fakeApi.state.dayPlan!, ...day };
         await launchApp(page, baseURL!);
         await expect(hero(page).getByText(says[0], { exact: true })).toBeVisible();

@@ -1,9 +1,11 @@
 import { Card, ProgressBar } from "@homeowner/bedrock";
+import { useShell } from "../../../app/components/ShellContext";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import type { DayPlan } from "../api/api";
 import { dayView, type DayView } from "../logic/dayView";
 import { heroCounts } from "../logic/heroCounts";
+import { planTimePassed } from "../logic/markDone";
 
 // What the hero says of each kind of day: its figure ("N de M feitas" on a day with Tasks) and its one line.
 const FIGURE_KEYS = {
@@ -27,12 +29,13 @@ const LINE_KEYS = {
 /**
  * The card under Today's header, once the Day Plan has answered. It asks nothing of the Resident: "N de M feitas"
  * and the progress bar on a day with Tasks, or what the day is when it has none (a rest day, nothing proposed,
- * the plan not made yet), and one line under it. A rescue day says it is one Task only. When everything of yours
+ * the plan not made yet, or on its way once its time has passed in the Home), and one line under it. A rescue day says it is one Task only. When everything of yours
  * is done, the line says the points already count instead of repeating the plan. A Day Plan that
  * could not be read, or that the checker refused with no Tasks, shows no card: the plan section says so, with Retry.
  */
 export function TodayHero({ plan }: { plan: DayPlan | null }) {
   const { t, locale } = useI18n();
+  const { home } = useShell();
   if (!plan) return null;
 
   const view = dayView(plan);
@@ -41,7 +44,8 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
   const counted = view === "tasks" || view === "rescue" || view === "all-done";
   // A refused plan says so in the section below; the hero must not call it a rest or empty day.
   if (plan.rejected && !counted) return null;
-  const figure = t(FIGURE_KEYS[view], { count: total, done, total, time });
+  const soon = view === "before" && home.state.kind === "ready" && planTimePassed(home.state.home.timezone, plan.allocationTime);
+  const figure = t(soon ? "today.hero.soon" : FIGURE_KEYS[view], { count: total, done, total, time });
 
   return (
     <section aria-label={t("today.hero.label")} className="mt-0">
@@ -57,7 +61,7 @@ export function TodayHero({ plan }: { plan: DayPlan | null }) {
           </div>
         )}
         <span className="body text-text-muted">
-          {t(LINE_KEYS[view], { time })}
+          {t(soon ? "today.hero.line.soon" : LINE_KEYS[view], { time })}
         </span>
       </Card>
     </section>

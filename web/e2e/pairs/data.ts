@@ -65,7 +65,8 @@ function plan(day: Day): DayPlan {
   const proposed = day === "plan" || day === "done";
   return {
     date: "2030-01-15",
-    allocationTime: "07:00",
+    // After the capture's 10:30, so "before" still draws the time.
+    allocationTime: day === "before" ? "11:00" : "07:00",
     planned: day !== "before",
     rejected: false,
     allocator: "template",
@@ -225,6 +226,7 @@ export function pairsHome(data: Data = "default", stored?: string): FakeState {
     louca.with = [{ id: "resident-1", name: "Abner" }];
   }
   state.dayPlan = plan(data === "done" || data === "rescue" || data === "rest" || data === "empty" || data === "before" ? data : "plan");
+  if (data === "before") state.home = { ...state.home!, allocationTime: "11:00" };
   if (data === "other-task" || data === "other-task-two") withOthersTask(state, data === "other-task-two");
   withExplanation(state, "llm"); // the TaskSheet's paragraph and "Escrito pelo assistente"
   // TaskSheet.dc.html's rescue view lists Demands too, so the Home has the Chore of the rescue Task.

@@ -479,6 +479,8 @@ export const ptBR: Messages = {
   "dayplan.empty.before.title": "O plano de hoje ainda não saiu",
   "dayplan.empty.before.text":
     "Ele sai às {time}. Depois disso, as tarefas aparecem aqui.",
+  "dayplan.empty.soon.title": "O plano de hoje está a caminho",
+  "dayplan.empty.soon.text": "Ele sai em instantes, e as tarefas aparecem aqui.",
   "dayplan.others.heading": "Dos outros",
   "dayplan.others.progress": {
     one: "{name} · {done} de {total} feita",
@@ -734,6 +736,7 @@ export const ptBR: Messages = {
   "today.hero.label": "Seu dia",
   "today.hero.progress": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
   "today.hero.before": "Plano às {time}",
+  "today.hero.soon": "Plano a caminho",
   "today.hero.rest": "Dia de descanso",
   "today.hero.nothing": "Nada proposto",
   "today.hero.line.plan": "Plano das {time}, até o limite da sua energia.",
@@ -741,6 +744,7 @@ export const ptBR: Messages = {
   "today.hero.line.rest": "Nenhuma tarefa para você hoje.",
   "today.hero.line.nothing": "O plano das {time} não propôs nada.",
   "today.hero.line.before": "Até lá, o dia está livre.",
+  "today.hero.line.soon": "Ele sai em instantes.",
   "today.hero.counted": "Você fechou o plano de hoje. Seus pontos já contam.",
   "today.offline.banner": "Sem conexão. Mostrando o plano de {time}.",
   "today.offline.actions": "Sem conexão, as ações voltam quando a internet voltar.",
