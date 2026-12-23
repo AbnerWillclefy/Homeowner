@@ -12,6 +12,7 @@ const FIGURE_KEYS = {
   before: "today.hero.before",
   rest: "today.hero.rest",
   "nothing-proposed": "today.hero.nothing",
+  "without-you": "today.hero.nothing",
   rescue: "today.hero.progress",
   tasks: "today.hero.progress",
   "all-done": "today.hero.progress",
@@ -21,6 +22,7 @@ const LINE_KEYS = {
   before: "today.hero.line.before",
   rest: "today.hero.line.rest",
   "nothing-proposed": "today.hero.line.nothing",
+  "without-you": "today.hero.line.withoutYou",
   rescue: "today.hero.line.rescue",
   tasks: "today.hero.line.plan",
   "all-done": "today.hero.counted",
@@ -29,7 +31,7 @@ const LINE_KEYS = {
 /**
  * The card under Today's header, once the Day Plan has answered. It asks nothing of the Resident: "N de M feitas"
  * and the progress bar on a day with Tasks, or what the day is when it has none (a rest day, nothing proposed,
- * the plan not made yet, or on its way once its time has passed in the Home), and one line under it. A rescue day says it is one Task only. When everything of yours
+ * a plan made without you, the plan not made yet, or on its way once its time has passed in the Home), and one line under it. A rescue day says it is one Task only. When everything of yours
  * is done, the line says the points already count instead of repeating the plan. A Day Plan that
  * could not be read, or that the checker refused with no Tasks, shows no card: the plan section says so, with Retry.
  */

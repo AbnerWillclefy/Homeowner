@@ -113,6 +113,15 @@ describe.each(["pt-BR", "en-US"] as const)("TodayHero in %s", (locale) => {
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
   });
 
+  it("says the next plan includes a Resident the run did not plan, never a rest day", async () => {
+    show(locale, dayPlan({ mine: [], energy: null }));
+    expect(container.textContent).toContain(pt ? "Nada proposto" : "Nothing proposed");
+    expect(container.textContent).toContain(pt ? "O próximo plano já conta com você." : "The next plan includes you.");
+    expect(container.textContent).not.toMatch(pt ? /descanso|não propôs/ : /[Rr]est day|proposed nothing/);
+    expect(container.querySelector('[role="progressbar"]')).toBeNull();
+    await noViolations();
+  });
+
   it("says the plan is not made yet, and when it comes", () => {
     vi.setSystemTime("2030-01-15T09:59:00Z"); // 06:59 in the Home
     show(locale, dayPlan({ planned: false, mine: [], energy: null }));

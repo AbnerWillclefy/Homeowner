@@ -218,6 +218,14 @@ describe("TodaySection days with no Tasks of yours", () => {
     expect(container.querySelector("a")).toBeNull();
   });
 
+  it("says the plan was made without a Resident the run did not plan, with Pegar in the pool", () => {
+    show(dayPlan({ energy: null, pool: [task("p1")] }));
+    expect(container.textContent).toContain("Today's plan was made without you");
+    expect(container.textContent).toContain("You are in the next one. To start today, take something from Still to do.");
+    expect(container.textContent).not.toMatch(/rest day|Nothing for you today/);
+    expect(button(/^Take Chore p1/)).toBeTruthy();
+  });
+
   it("says the plan is not out yet and when it comes, with no pool and no others", () => {
     vi.setSystemTime("2030-01-15T10:29:00Z"); // 07:29 in the Home
     show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }), { timezone: "America/Fortaleza" });
