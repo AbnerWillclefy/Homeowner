@@ -252,7 +252,7 @@ The capture lives in `web/e2e/readme/`, outside the e2e suite, so CI never rewri
 
 Styling is Tailwind CSS v4 over semantic colour tokens (`bg-surface`, `text-muted`; raw
 palette classes do not compile and a test fails on them). The appearance is System,
-Light or Dark, chosen in the Settings section at the bottom of the home screen and
+Light or Dark, chosen in Me's appearance and language row or on the sign-in screens, and
 remembered on the device under `homeowner.theme`. A new screen must be checked by hand
 in both themes and at the largest text size; see
 [The React PWA](architecture/web.md#ui-layer) and
