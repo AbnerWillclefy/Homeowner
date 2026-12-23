@@ -4,21 +4,32 @@ import { cityOfZone, defaultTimezone, timezoneOptions } from "./timezones";
 const SUPPORTED = ["America/Sao_Paulo", "Europe/Lisbon", "Asia/Tokyo"];
 
 describe("timezoneOptions", () => {
-  it("lists the supported zones", () => {
-    expect(timezoneOptions(SUPPORTED)).toEqual(SUPPORTED);
-  });
-
-  it("adds the Home's current zone when the browser does not list it, keeping the list sorted", () => {
-    expect(timezoneOptions(SUPPORTED, "America/Buenos_Aires")).toEqual([
-      "America/Buenos_Aires",
-      "America/Sao_Paulo",
-      "Asia/Tokyo",
-      "Europe/Lisbon",
-    ]);
-  });
-
-  it("does not repeat a zone already listed", () => {
-    expect(timezoneOptions(SUPPORTED, "Asia/Tokyo")).toEqual(SUPPORTED);
+  const listed = ["Africa/Abidjan", "America/Bahia", "America/Sao_Paulo", "Asia/Tokyo", "Europe/Lisbon"];
+  it.each([
+    {
+      current: "Europe/Lisbon",
+      device: "Asia/Tokyo",
+      expected: ["Europe/Lisbon", "Asia/Tokyo", "America/Sao_Paulo", "America/Bahia", "Africa/Abidjan"],
+    },
+    // The same zone twice, and both of them Brazilian.
+    {
+      current: "America/Bahia",
+      device: "America/Bahia",
+      expected: ["America/Bahia", "America/Sao_Paulo", "Africa/Abidjan", "Asia/Tokyo", "Europe/Lisbon"],
+    },
+    // A saved zone the browser does not list is kept; an unlisted device zone is not added.
+    {
+      current: "America/Buenos_Aires",
+      device: "Mars/Olympus",
+      expected: ["America/Buenos_Aires", "America/Sao_Paulo", "America/Bahia", "Africa/Abidjan", "Asia/Tokyo", "Europe/Lisbon"],
+    },
+    {
+      current: undefined,
+      device: undefined,
+      expected: ["America/Sao_Paulo", "America/Bahia", "Africa/Abidjan", "Asia/Tokyo", "Europe/Lisbon"],
+    },
+  ])("lists the Home's $current, the device's $device and Brazil's zones first", ({ current, device, expected }) => {
+    expect(timezoneOptions(listed, current, device)).toEqual(expected);
   });
 });
 

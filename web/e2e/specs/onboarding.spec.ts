@@ -181,10 +181,11 @@ test("a refused Create Home shows a message, keeps what was entered, and the ret
 
 test("a Home name over the limit shows its field error and nothing is created", async ({ page, fakeApi }) => {
   await onboarding.homeName(page).fill("x".repeat(41));
-  await onboarding.next(page);
+  // Shown as it is typed, before Continue, which then sends nothing.
   await expect(page.getByText("The name can have up to 40 characters.", { exact: true })).toBeVisible();
+  await onboarding.next(page);
   await expect(page).toHaveURL(/\/welcome\/home$/);
-  expect(fakeApi.state.home).toBeNull();
+  expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([]);
 });
 
 test("'I have an Invite' with a bad link shows the field error and keeps the walk on the first screen", async ({ page, fakeApi }) => {

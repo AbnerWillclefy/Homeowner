@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
 import { useUndoable } from "../../../shared/undo/useUndoable";
+import { checkName } from "../../profile/logic/nameRules";
 import { updateHome, type FieldCodes, type Home } from "../api/api";
 import { settingsChange } from "../logic/settingsChange";
 import { draftOf, isDirty, settingsOfDraft, type Draft } from "../logic/settingsDraft";
@@ -8,7 +9,8 @@ import { draftOf, isDirty, settingsOfDraft, type Draft } from "../logic/settings
 /**
  * The state of the Home settings Sheet: a draft of the three fields, taken from the Home each time it opens. `save`
  * sends one `PUT /home` through `undoableChange` (the Toast offers Desfazer) and closes the Sheet; the API's field
- * errors keep it open, each on its field, and any other failure keeps it open with the Toast's words.
+ * errors keep it open, each on its field, and any other failure keeps it open with the Toast's words. A name over the
+ * limit is shown as typed and is not sent.
  * `onShow` puts a Home in the cache: the new values at once, the server's answer, or the old values back.
  */
 export function useHomeSettingsForm(home: Home, onShow: (home: Home) => void) {
@@ -16,6 +18,9 @@ export function useHomeSettingsForm(home: Home, onShow: (home: Home) => void) {
   const [open, setOpenState] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => draftOf(home));
   const [errors, setErrors] = useState<FieldCodes>({});
+
+  const tooLong = checkName(draft.name).kind === "too_long";
+  const canSave = isDirty(home, draft) && !tooLong;
 
   const setOpen = (next: boolean) => {
     if (next) {
@@ -30,6 +35,7 @@ export function useHomeSettingsForm(home: Home, onShow: (home: Home) => void) {
   };
 
   const { run: save, pending: saving } = useSubmitOnce(async () => {
+    if (tooLong) return;
     setErrors({});
     const change = settingsChange(home, settingsOfDraft(draft), { update: updateHome, show: onShow });
     // The Toast could not be reached behind the modal Sheet, so a saved Sheet closes; a refused one stays.
@@ -38,5 +44,5 @@ export function useHomeSettingsForm(home: Home, onShow: (home: Home) => void) {
     else if (change.outcome === "invalid") setErrors(change.fields);
   });
 
-  return { open, setOpen, draft, setField, errors, saving, dirty: isDirty(home, draft), save };
+  return { open, setOpen, draft, setField, errors: tooLong ? { ...errors, name: "too_long" } : errors, saving, canSave, save };
 }

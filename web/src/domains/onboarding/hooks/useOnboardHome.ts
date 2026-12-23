@@ -10,6 +10,7 @@ import type { JoinOutcome } from "../../invite/hooks/useJoinInvite";
 import { DEAD_INVITE_KEY, isDeadInvite } from "../../invite/logic/deadInvite";
 import { inviteTokenFromText } from "../../invite/logic/pendingInvite";
 import type { MessageKey } from "../../../shared/i18n";
+import { checkName } from "../../profile/logic/nameRules";
 import { useSubmitOnce } from "../../../shared/ui/useSubmitOnce";
 
 export type HomeStart = "create" | "join";
@@ -25,7 +26,7 @@ interface Handlers {
 /**
  * The first onboarding screen: create a Home (a name, the Allocation time, the device's zone) or paste an Invite link.
  * What was typed lives here and is never reset by a failure, so Retry sends exactly it. Creating sends no Chores:
- * suggested ones come from the Chores tab. A pasted link joins at once when `onJoined` is given (onboarding: the person
+ * suggested ones come from the Chores tab. A name over the limit shows its error as typed and nothing is created. A pasted link joins at once when `onJoined` is given (onboarding: the person
  * already chose "I have an Invite"), and only a Home to leave sends it to the join dialog; otherwise it is stored as the
  * pending Invite, and the app's route takes over.
  */
@@ -39,6 +40,8 @@ export function useOnboardHome({ onSaved, onRecovered, onJoined }: Handlers) {
   const [linkError, setLinkError] = useState<MessageKey | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldCodes>({});
   const [failed, setFailed] = useState<FailureReason | null>(null);
+
+  const tooLong = checkName(name).kind === "too_long";
 
   const { run, pending } = useSubmitOnce(async () => {
     setFailed(null);
@@ -54,6 +57,7 @@ export function useOnboardHome({ onSaved, onRecovered, onJoined }: Handlers) {
       if (isDeadInvite(result)) return setLinkError(DEAD_INVITE_KEY[result.kind]);
       return setFailed(result.kind);
     }
+    if (tooLong) return;
     const outcome = await createOrLoad({ name: name.trim(), timezone, allocationTime });
     if (outcome.kind === "ok") return onSaved(outcome.home);
     if (outcome.kind === "recovered") return onRecovered(outcome.home);
@@ -85,7 +89,7 @@ export function useOnboardHome({ onSaved, onRecovered, onJoined }: Handlers) {
       setLinkError(null);
     },
     linkError,
-    fieldErrors,
+    fieldErrors: tooLong ? { ...fieldErrors, name: "too_long" } : fieldErrors,
     failed,
     pending,
     submit: () => void run(),
