@@ -12,6 +12,7 @@ import type { MessageKey } from "../../../shared/i18n";
  * A saved value from before levels existed (any whole number 0 to 20) shows as the nearest level and is only
  * replaced when the person picks a level. Ties (6 and 11) go to the lower level, so an old value never promises more
  * Energy than it had. A legacy 0 ("nothing that day") therefore shows as Low.
+ * No level means "nothing that day", so a Resident can no longer choose it; adding one is a product decision.
  */
 const LEVELS = [
   { level: "low", points: 4, labelKey: "profile.baseline.level.low" },

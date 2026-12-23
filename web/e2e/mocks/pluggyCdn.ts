@@ -8,6 +8,7 @@ export const PLUGGY_CDN_HOST = "cdn.pluggy.test";
  * A stand-in for Pluggy Connect. `init()` does what the spec chose with `page.addInitScript`: set
  * `window.__pluggyMode` to "success" (calls onSuccess with `window.__pluggyItemId`, default "item-e2e-1"), "error",
  * or leave it unset to close the widget with nothing connected. It records what it was given on `window.__pluggyOptions`.
+ * Left over: no PWA screen loads Pluggy Connect since the bank screens moved to Revenue, and no spec asks for this fake.
  */
 export const PLUGGY_STUB = `window.PluggyConnect = class PluggyConnect {
   constructor(options) {

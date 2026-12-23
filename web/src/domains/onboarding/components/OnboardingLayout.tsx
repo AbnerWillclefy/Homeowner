@@ -37,6 +37,8 @@ interface Props {
  * scrolling body, and an action area stuck to the bottom so the buttons and any failure stay on screen at the largest
  * text size.
  * Language and appearance follow what the app already resolved; they are changed in Me.
+ * Every foot has "Entrar com outra conta": the guard keeps sign-in out of reach during the walk, so signing out is the
+ * only way to it. It works offline, since signing out is local.
  */
 export function OnboardingLayout({
   step,
