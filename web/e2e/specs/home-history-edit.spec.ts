@@ -59,14 +59,14 @@ const withEntries = () => {
   const state = signedInResident();
   state.residents!.push({ id: "resident-3", you: false, name: "Caio Lima", photoUrl: null });
   state.chores.find((chore) => chore.name === MOP)!.people = 2;
-  state.residents![0]!.completions = [{ id: "a1", choreName: DISHES, category: "kitchen", completedAt: "2030-01-15T12:15:00Z" }];
+  state.residents![0]!.completions = [{ id: "a1", choreName: DISHES, category: "kitchen", completedAt: "2030-01-15T12:15:42Z" }];
   state.residents![1]!.completions = [
-    { id: "b1", choreName: MOP, category: "floors", completedAt: "2030-01-15T11:00:00Z", with: [{ id: "resident-1", name: "resident" }] },
+    { id: "b1", choreName: MOP, category: "floors", completedAt: "2030-01-15T11:00:17Z", with: [{ id: "resident-1", name: "resident" }] },
     { id: "b3", choreName: TRASH, category: "trash", completedAt: "2029-12-01T15:00:00Z" },
   ];
   // Done by a Resident who has since left the Home: editable, with nobody to preselect.
   state.leftCompletions = [{ id: "l1", choreName: PLANTS, category: "garden", completedAt: "2030-01-14T15:00:00Z" }];
-  state.dayPlan!.doneToday = [{ id: "task-a1", choreName: DISHES, completedAt: "2030-01-15T12:15:00Z", category: "kitchen", with: [] }];
+  state.dayPlan!.doneToday = [{ id: "task-a1", choreName: DISHES, completedAt: "2030-01-15T12:15:42Z", category: "kitchen", with: [] }];
   return state;
 };
 
@@ -131,7 +131,7 @@ for (const l of LOCALES) {
 
       await undo(page).click();
       await expect(sheet.getByRole("region", { name: l.yesterday }).getByRole("listitem").filter({ hasText: DISHES })).toHaveCount(0);
-      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T21:00:00.000Z" }, { completedAt: "2030-01-15T12:15:00Z" }]);
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T21:00:00.000Z" }, { completedAt: "2030-01-15T12:15:42Z" }]);
     });
 
     test("edits who did a one-person entry, sends only the Residents, and Desfazer restores them", async ({ page, baseURL, fakeApi }) => {
@@ -183,6 +183,17 @@ for (const l of LOCALES) {
       await edit(page).getByRole("button", { name: l.save }).click();
       await expect(edit(page)).toHaveCount(0);
       expect(patches(fakeApi.requests)).toHaveLength(0);
+    });
+
+    test("a time changed and then put back is not sent", async ({ page, baseURL, fakeApi }) => {
+      const sheet = await openHistory(page, baseURL);
+      await entry(sheet, DISHES).click();
+      await edit(page).getByLabel(l.time).fill("2030-01-14T18:00");
+      await edit(page).getByLabel(l.time).fill("2030-01-15T09:15");
+      await edit(page).getByRole("radio", { name: "Caio Lima" }).check({ force: true });
+      await edit(page).getByRole("button", { name: l.save }).click();
+      await expect(toast(page, l.corrected)).toBeVisible();
+      expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-3"] }]);
     });
 
     test("a Desfazer the server refuses is the error toast, and the entry stays as the server has it", async ({ page, baseURL, fakeApi }) => {

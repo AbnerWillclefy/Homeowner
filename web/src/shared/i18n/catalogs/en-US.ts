@@ -581,7 +581,7 @@ export const enUS = {
   "dayplan.action.failed.error":
     "Something went wrong and that did not go through. Try again in a moment.",
   "dayplan.conflict.already_done":
-    "That Task was already done. It is in Done today now.",
+    "That Task was already done. See it in History.",
   "dayplan.conflict.not_proposed":
     "That Task changed since you looked. Your list is up to date.",
   "dayplan.conflict.not_in_pool":
@@ -951,7 +951,7 @@ export const enUS = {
   "settings.appearance.caption": "System follows your phone.",
   "settings.language.caption": "Changes at once, nothing to save.",
   "settings.voiceConfirm.label": "Confirm voice actions",
-  "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Confirm.",
+  "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Apply.",
 
   // Catalog: the questionnaire, the review of suggested Chores, and adding from the Catalog
   "catalog.questions.heading": "About your Home",

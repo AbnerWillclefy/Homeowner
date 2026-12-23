@@ -587,7 +587,7 @@ export const ptBR: Messages = {
   "dayplan.action.failed.error":
     "Algo deu errado e isso não foi enviado. Tente de novo daqui a pouco.",
   "dayplan.conflict.already_done":
-    "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
+    "Essa tarefa já foi concluída. Veja no Histórico.",
   "dayplan.conflict.not_proposed":
     "Essa tarefa mudou desde que você olhou. Sua lista está atualizada.",
   "dayplan.conflict.not_in_pool":
@@ -957,7 +957,7 @@ export const ptBR: Messages = {
   "settings.appearance.caption": "Sistema segue o seu celular.",
   "settings.language.caption": "Muda na hora, sem salvar.",
   "settings.voiceConfirm.label": "Confirmar comandos de voz",
-  "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Confirmar.",
+  "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Aplicar.",
 
   // Catálogo: o questionário, a revisão dos afazeres sugeridos e a adição pelo Catálogo
   "catalog.questions.heading": "Sobre o seu lar",
