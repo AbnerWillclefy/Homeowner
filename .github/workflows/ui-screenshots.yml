@@ -70,7 +70,7 @@ jobs:
           fi
 
       # Not gated on shoot: a run that takes no shots (an edit after fresh ones) still guards the spacing.
-      - name: Check the added spacing classes are on the 8px grid
+      - name: Check the added classes (8px grid, and wrapping text in Revenue)
         if: steps.find.outputs.files != ''
         env:
           UI_FILES: ${{ steps.find.outputs.files }}
