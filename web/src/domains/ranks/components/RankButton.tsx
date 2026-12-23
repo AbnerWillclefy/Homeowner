@@ -2,11 +2,19 @@ import { Button, Sheet } from "@homeowner/bedrock";
 import { TierChip } from "@homeowner/bedrock/home";
 import { useState } from "react";
 import { useI18n } from "../../../shared/i18n";
+import { useDayPlan } from "../../dayplan/hooks/useDayPlan";
+import { dayView } from "../../dayplan/logic/dayView";
 import { SkeletonPill } from "../../../shared/ui/Skeleton";
 import { useDelayedFlag } from "../../../shared/ui/useDelayedFlag";
 import type { Rank } from "../api/api";
 import { chipText } from "../logic/rankText";
 import { RankDialog } from "./RankDialog";
+
+// The Sheet's body, mounted while it is open: the day comes from Today's plan, a held Done included.
+function TierSheetBody({ rank }: { rank: Rank }) {
+  const { state } = useDayPlan();
+  return <RankDialog rank={rank} day={state.kind === "ready" ? dayView(state.plan) : null} />;
+}
 
 /**
  * The Resident's Tier as Bedrock's `TierChip` in Today's header. Tapping it opens the tier
@@ -36,7 +44,7 @@ export function RankButton({ rank, loading }: { rank: Rank | null; loading: bool
         </Button>
       }
     >
-      <RankDialog rank={rank} />
+      <TierSheetBody rank={rank} />
     </Sheet>
   );
 }
