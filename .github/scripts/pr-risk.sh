@@ -10,6 +10,7 @@
 #   problem=<text>                  what the description is missing (one line each)
 # A pull request that changes backend/ or infra/ also needs a Mermaid block, or the line "No diagrams: <why>",
 # under ### Diagrams.
+# Every "- [ ]" line under ## Acceptance criteria needs "not checked: <why>".
 # The tiers are explained in docs/agents/pr-risk.md; floor_for below is the only list of path floors.
 set -euo pipefail
 
@@ -122,6 +123,12 @@ fi
 if section "Acceptance criteria" | grep -iE 'artboard' | grep -iE '\b(partly|partially|not built|not met|differs?)\b' >/dev/null; then
   problems+=("meet every artboard criterion in full: match the artboard, or take the gap to the epic's refinement and change the ticket")
 fi
+
+# An unticked criterion says why in one fixed phrase, or any text would pass (#1320)
+while IFS= read -r criterion; do
+  problems+=("check or explain the acceptance criterion \"${criterion:0:80}\": tick it, or end the line with \"not checked: <why>\"")
+done < <(section "Acceptance criteria" | grep -E '^[[:space:]]*[-*][[:space:]]+\[ \]' \
+  | grep -viE 'not checked:[[:space:]]*[^[:space:]]' | sed -E 's/^[^]]*\][[:space:]]*//')
 
 effective=$(max_tier "${declared/none/low}" "$floor")
 if [[ "$declared" != none ]] && (( $(rank "$declared") < $(rank "$floor") )); then
