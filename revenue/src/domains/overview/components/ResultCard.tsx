@@ -51,7 +51,7 @@ export function ResultCard({ history, month, current }: { history: HistoryMonth[
         ))}
         </ul>
       ) : (
-        <List className="grid divide-y divide-border rounded-none border-0 bg-transparent">
+        <List className="grid divide-y divide-border overflow-visible rounded-none border-0 bg-transparent">
         {parts.map((p) => (
           <li key={p.key} className="flex items-center justify-between gap-2 py-2 desktop:flex-col desktop:items-start desktop:gap-1 desktop:py-0">
             <span className="caption inline-flex items-center gap-2 text-text-muted"><Swatch color={p.color} />{t(p.key)}</span>

@@ -44,7 +44,7 @@ function Detail({ category }: { category: SpendingCategory }) {
 
   return (
     <section className="flex flex-col gap-6">
-      <Link to={{ pathname: "/categories", search }} className="body-strong inline-flex min-h-11 items-center gap-1 self-start rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <Link to={{ pathname: "/categories", search }} className="body-strong inline-flex min-h-11 items-center gap-1 self-start rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("categories.back")}
       </Link>

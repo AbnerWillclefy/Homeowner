@@ -38,7 +38,7 @@ export function Energy({ level, name, label, onHero, className, type = "button",
       type={type}
       aria-label={label}
       className={cn(
-        "inline-flex h-control-md items-center gap-2 rounded-full border border-border bg-surface pr-4 pl-2 body-strong text-text cursor-pointer outline-none touch-target max-tablet:h-control-lg pointer-coarse:h-control-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "inline-flex h-control-md items-center gap-2 rounded-full border border-border bg-surface pr-4 pl-2 body-strong text-text cursor-pointer touch-target max-tablet:h-control-lg pointer-coarse:h-control-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className,
       )}
       {...props}

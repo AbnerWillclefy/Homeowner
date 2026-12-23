@@ -6,7 +6,7 @@ import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { ShoppingList } from "../api";
 import { overBy, unpricedCount } from "../logic/list";
 
-const LINK = "rounded-sm text-brand underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LINK = "rounded-sm text-brand underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The summary as a description list: the expected total, and what is left of the groceries limit (in danger once the total passes it). */
 function useSummary(list: ShoppingList) {

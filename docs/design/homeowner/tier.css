@@ -11,7 +11,7 @@
 .tc__sub { display: inline-flex; align-items: center; gap: 4px; font: 500 12px/16px var(--font-sans); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Photo frame: a tier-coloured ring around the photo, and the emblem as a badge on its corner. Decorative: the tier is read from the row. */
-.tf { position: relative; display: inline-grid; flex: none; padding: 2px; border-radius: var(--radius-full); border: 2px solid var(--tier-gold); }
+.tf { position: relative; display: inline-grid; flex: none; padding: 4px; border-radius: var(--radius-full); border: 2px solid var(--tier-gold); }
 .tf__badge { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--bg); padding: 2px; }
 .tf--sm .tf__badge, .tf--md .tf__badge { right: -8px; bottom: -8px; }
 .tf__photo { background: linear-gradient(135deg, #c9a27e, #6f4e37); color: #fff; }
