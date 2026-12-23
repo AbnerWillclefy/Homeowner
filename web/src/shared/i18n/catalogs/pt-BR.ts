@@ -116,13 +116,11 @@ export const ptBR: Messages = {
   "home.leave.title": "Sair deste lar?",
   "home.leave.undone": "Isto não dá para desfazer. Para voltar, alguém do lar precisa te convidar de novo.",
   "home.leave.undoneNamed": "Isto não dá para desfazer. Para voltar, {name} precisa te convidar de novo.",
-  "home.leave.undoneLast": "Isto não dá para desfazer.",
+  "home.leave.undoneLast": "Você é o último morador deste lar. Ao sair, o lar, os afazeres e o histórico são apagados de vez.",
   "home.leave.removes":
-    "Suas preferências e restrições para os afazeres dele, e seus lugares no plano do dia, são apagados.",
+    "Suas preferências e restrições para os afazeres deste lar, e seus lugares no plano do dia, são apagados.",
   "home.leave.stays":
     "Sua energia base e suas preferências e restrições gerais vão com você.",
-  "home.leave.last":
-    "Se você for o último morador, o lar e seus afazeres são apagados de vez.",
   "home.leave.cancel": "Cancelar",
   "home.leave.confirm": "Sair do lar",
   "home.leave.offline":

@@ -36,7 +36,7 @@ const LOCALES = [
     leaveConfirm: "Sair do lar",
     cancel: "Cancelar",
     named: "Para voltar, Bruna Souza precisa te convidar de novo.",
-    last: "Se você for o último morador, o lar e seus afazeres são apagados de vez.",
+    last: "Você é o último morador deste lar. Ao sair, o lar, os afazeres e o histórico são apagados de vez.",
     failed: "Algo deu errado e você ainda não saiu. Tente novamente em instantes.",
   },
   {
@@ -61,7 +61,7 @@ const LOCALES = [
     leaveConfirm: "Leave Home",
     cancel: "Cancel",
     named: "To come back, Bruna Souza has to invite you again.",
-    last: "If you are the last Resident, the Home and its Chores are deleted for good.",
+    last: "You are the last Resident. Leaving deletes this Home, its Chores and its history for good.",
     failed: "Something went wrong and you have not left. Try again in a moment.",
   },
 ] as const;

@@ -17,7 +17,7 @@ interface Props {
 /**
  * The "Leave this Home" Row, which asks first, in a Bedrock `Dialog`: an icon tile, what comes back and what stays, then
  * full width "Sair do lar" over "Cancelar". It says what is removed and what stays, because leaving cannot be undone,
- * and warns the last Resident that the Home goes too. Focus starts on Cancel, the safe choice, and returns to the Row on
+ * and tells the last Resident first that the Home goes too. Focus starts on Cancel, the safe choice, and returns to the Row on
  * close. While the request runs the buttons are disabled and Escape is ignored; a failure shows inside the Dialog, which
  * stays open for another try.
  */
@@ -56,7 +56,6 @@ export function LeaveHome({ onLeft, housemates }: Props) {
               <li>{t("home.leave.removes")}</li>
               <li>{t("home.leave.stays")}</li>
             </ul>
-            {wording.last && <p className="m-0 font-semibold">{t("home.leave.last")}</p>}
           </>
         }
         cancelLabel={t("home.leave.cancel")}
