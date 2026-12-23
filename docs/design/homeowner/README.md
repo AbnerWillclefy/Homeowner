@@ -45,7 +45,7 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Home | `HOME_PATH` (`/home`) | [Home](Home.dc.html) |
 | Resident | `RESIDENT_PATH` (`/home/residents/:id`) | [Resident](Resident.dc.html) |
 | Invite | `/home` (sheet) | [InviteSheet](InviteSheet.dc.html) |
-| Home settings | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) |
+| Home settings | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) (prop `zone`: `closed`, `list`, `results`, `none`). The time zone opens as a step in the same Sheet, with Back, a search and the list; choosing a city goes back. The search ignores accents, and an offset of zero reads "GMT" |
 | Home history | `/home` (sheet) | [HistorySheet](HistorySheet.dc.html) |
 | Home history, filtered | `/home` (sheet) | [HistoryFiltered](HistoryFiltered.dc.html) |
 | Home history, empty | `/home` (sheet) | [HistoryEmpty](HistoryEmpty.dc.html) |
