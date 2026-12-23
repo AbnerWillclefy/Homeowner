@@ -176,6 +176,14 @@ exist (a renumbered migration is both). It runs on every pull request. On an epi
 merges without its rows, the next pull request outside the epic fails until they are added. Its tests are
 `.github/scripts/doc-rows.test.sh`.
 
+### Word limits
+
+The `word-limits` check (`.github/scripts/word-limits.sh`) fails a pull request when the rule files (`AGENTS.md` and the
+`CLAUDE.md` of `backend/`, `web/`, `admin/`, `infra/` and `revenue/`) together hold more words than the limit in the table at
+the top of the script, so adding a rule means deleting, merging or enforcing one. Words are counted outside fenced code
+blocks. It also fails when one of those files or `REVIEW.md` cites a pull request (`#` and three or more digits). Run it
+with `.github/scripts/word-limits.sh` and its tests with `.github/scripts/word-limits.test.sh`.
+
 ### Release order
 
 The `release-order` check (`.github/scripts/release-order.sh`) runs on pull requests into `production` and fails one that would

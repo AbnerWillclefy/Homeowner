@@ -35,9 +35,11 @@ jobs:
       - name: Collect the last 30 days of review outcomes
         id: outcomes
         run: |
-          .github/scripts/review-outcomes.sh threads "$(date -u -d '30 days ago' +%F)" > "$RUNNER_TEMP/threads.json"
-          .github/scripts/review-outcomes.sh summary < "$RUNNER_TEMP/threads.json" > "$RUNNER_TEMP/summary.json"
-          echo "count=$(jq length "$RUNNER_TEMP/threads.json")" >> "$GITHUB_OUTPUT"
+          since=$(date -u -d '30 days ago' +%F)
+          .github/scripts/review-outcomes.sh threads "$since" > "$RUNNER_TEMP/threads.json"
+          .github/scripts/review-outcomes.sh prs "$since" > "$RUNNER_TEMP/prs.json"
+          .github/scripts/review-outcomes.sh summary "$RUNNER_TEMP/prs.json" < "$RUNNER_TEMP/threads.json" > "$RUNNER_TEMP/summary.json"
+          echo "count=$(jq length "$RUNNER_TEMP/prs.json")" >> "$GITHUB_OUTPUT"
 
       - if: steps.outcomes.outputs.count != '0'
         uses: anthropics/claude-code-action@v1
@@ -45,7 +47,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.AGENTS_GH_TOKEN }}
           prompt: |
-            /review-lessons The review outcomes for ${{ github.repository }} are in ${{ runner.temp }}/threads.json and the weekly summary in ${{ runner.temp }}/summary.json. Today is the date `date -u +%F` prints.
+            /review-lessons The review outcomes for ${{ github.repository }} are in ${{ runner.temp }}/threads.json, the merged pull requests in ${{ runner.temp }}/prs.json and the weekly summary in ${{ runner.temp }}/summary.json. Today is the date `date -u +%F` prints.
           claude_args: |
             --max-turns 60
             --model opus

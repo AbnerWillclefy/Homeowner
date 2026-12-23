@@ -45,6 +45,8 @@ jobs:
         run: .github/scripts/changed-apps.test.sh
       - name: Test stale-mentions.sh
         run: .github/scripts/stale-mentions.test.sh
+      - name: Test word-limits.sh
+        run: .github/scripts/word-limits.test.sh
       - name: Test doc-rows.sh
         run: .github/scripts/doc-rows.test.sh
       - name: Test merge-by-risk.sh
