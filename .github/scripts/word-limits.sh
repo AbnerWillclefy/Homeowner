@@ -12,7 +12,7 @@ set -euo pipefail
 rules="AGENTS.md backend/CLAUDE.md web/CLAUDE.md admin/CLAUDE.md infra/CLAUDE.md revenue/CLAUDE.md"
 # <limit in words> <path>...
 table="3294 $rules
-1250 docs/architecture/README.md
+1099 docs/architecture/README.md
 3000 docs/architecture/admin.md
 3000 docs/architecture/allocation.md
 32056 docs/architecture/backend.md
