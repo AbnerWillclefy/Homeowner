@@ -170,6 +170,14 @@ ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's p
 blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
 `.github/scripts/stale-mentions.test.sh`.
 
+### Word limits
+
+The `word-limits` check (`.github/scripts/word-limits.sh`) fails a pull request when the rule files (`AGENTS.md` and the
+`CLAUDE.md` of `backend/`, `web/`, `admin/`, `infra/` and `revenue/`) together hold more words than the limit in the table at
+the top of the script, so adding a rule means deleting, merging or enforcing one. Words are counted outside fenced code
+blocks. It also fails when one of those files or `REVIEW.md` cites a pull request (`#` and three or more digits). Run it
+with `.github/scripts/word-limits.sh` and its tests with `.github/scripts/word-limits.test.sh`.
+
 ### Mutation check
 
 The `mutation` check changes the source lines a pull request changes, one small change (a mutant) at a time: `<` becomes `<=`, a
