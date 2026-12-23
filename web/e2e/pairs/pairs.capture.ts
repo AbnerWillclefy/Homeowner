@@ -72,15 +72,24 @@ async function openScreen(name: string, entry: Screen, page: Page, context: Brow
     fakeApi.use(catalogHandlers);
     fakeApi.use(tasksHandlers);
   }
-  if (data === "invite" || data === "signed-out-invite") {
+  if (data.startsWith("invite") || data === "signed-out-invite") {
     fakeApi.on("GET /invites/abc123", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z" }));
     fakeApi.on("GET /home/chores/settings", () => json(200, { residents: [{ you: true, chores: {} }] }));
     fakeApi.on("POST /invites/abc123/accept", (_, state) => json(200, state.home));
   }
 
+  // The join prompt is drawn over a Today that is still loading. The Shell takes the Home from GET /boot before the
+  // lazy prompt asks for it again, so the prompt's own read can answer something else.
+  const prompt = data.startsWith("invite-");
+  if (prompt) fakeApi.on("GET /boot", (_, state) => json(200, { sections: { "/home": { status: 200, body: state.home } } }));
+  if (data === "invite-no-home") fakeApi.on("GET /home", () => json(404, { error: "no home" }));
+  if (data === "invite-error") fakeApi.on("GET /home", () => json(500, { error: "internal error" }));
+  if (data === "invite-offline") await page.route(`${apiBaseUrl}/home`, (route) => route.abort("internetdisconnected"));
+  if (data === "invite-loading") void page.route(`${apiBaseUrl}/home`, () => {});
+
   // The plan comes with GET /boot, which the fake answers from inside: without it the app asks /home/day-plan, which can be held.
   if (data === "loading") fakeApi.use(withoutBoot);
-  const held = data === "loading" ? hold(page, /\/home\/day-plan/) : data === "insights-loading" ? hold(page, /\/home\/insights/) : data === "ranking-loading" ? hold(page, /\/ranking$/) : null;
+  const held = data === "loading" ? hold(page, /\/home\/day-plan/) : data === "insights-loading" ? hold(page, /\/home\/insights/) : data === "ranking-loading" ? hold(page, /\/ranking$/) : prompt ? hold(page, /\/home\/day-plan/) : null;
   await page.goto(new URL(entry.path, baseURL).toString(), { waitUntil: "load" });
   if (held) {
     // The skeleton is the state: shoot it before the read is released.

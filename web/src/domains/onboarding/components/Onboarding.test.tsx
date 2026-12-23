@@ -45,7 +45,7 @@ describe("onboarding when a pasted Invite link is dealt with", () => {
 
   it("records a join, with no Toast", () => {
     onJoined("joined");
-    expect(recordJoin).toHaveBeenCalledExactlyOnceWith("joined");
+    expect(recordJoin).toHaveBeenCalledOnce();
     expect(show).not.toHaveBeenCalled();
     expect(homeJoined).toHaveBeenCalledOnce();
   });

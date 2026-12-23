@@ -14,7 +14,7 @@ interface Deps {
  */
 export function createJoiner({ accept, onState, onFinished }: Deps) {
   return guardOnce(async (confirmLeave: boolean) => {
-    onState({ kind: "joining" });
+    onState({ kind: "joining", leaving: confirmLeave });
     const result = await accept(confirmLeave);
     switch (result.kind) {
       case "ok":
