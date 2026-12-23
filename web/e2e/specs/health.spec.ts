@@ -52,6 +52,15 @@ test.describe("signed in with a Home", () => {
     await expect(banner(page)).toHaveCount(0);
     expect(healthCalls(fakeApi)).toHaveLength(2);
   });
+
+  test("a throttled /healthz shows no banner once Today's reads work, with no tap", async ({ page, baseURL, fakeApi }) => {
+    fakeApi.override("GET /healthz", json(429, {}));
+    await launchApp(page, baseURL!);
+    await shell.expectOnToday(page);
+    await expect.poll(() => healthCalls(fakeApi).length).toBe(1);
+    await expect(banner(page)).toHaveCount(0);
+    expect(healthCalls(fakeApi)).toHaveLength(1);
+  });
 });
 
 test.describe("mid-onboarding", () => {

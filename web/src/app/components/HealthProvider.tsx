@@ -7,7 +7,8 @@ const HealthContext = createContext<Health | null>(null);
 
 /**
  * Runs the server check once per app load. Mounted above the router in main.tsx, so no layout change of the Guard
- * can remount it: the banners of the page and onboarding layouts only read what it holds.
+ * can remount it: the banners of the page and onboarding layouts only read what it holds. It is inside
+ * QueryClientProvider, since a successful read also clears `unreachable`.
  */
 export function HealthProvider({ children }: { children: ReactNode }) {
   const { state, retry } = useHealth();
