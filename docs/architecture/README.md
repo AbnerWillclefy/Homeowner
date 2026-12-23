@@ -73,4 +73,6 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 
 ## Keeping this current
 
-A pull request that adds a module, entry point, AWS resource, data table or external service updates these pages in the same pull request, and flips "planned" to "built" where it applies.
+A pull request that adds a module, entry point, AWS resource, data table or external service updates these pages in the same pull request, and flips "planned" to "built" where it applies. On an epic, its last ticket does this for all of them.
+
+The pages hold flows, boundaries between modules, invariants, decisions and diagrams. Signatures, route bodies, per-function behaviour and test lists stay in the code, and what the code cannot say goes in a doc comment there. Each page has a [word limit](../development.md#word-limits) that only goes down.

@@ -28,13 +28,13 @@ expect "a group at its limit passes" 0 'total 5 of 5: AGENTS.md web/CLAUDE.md'
 expect "each file's count is printed" 0 '3 AGENTS.md'
 
 put web/CLAUDE.md 'four five six'
-expect "one word over fails and names the group" 1 'over its limit of 5 words by 1: AGENTS.md web/CLAUDE.md'
+expect "one word over fails and names the group" 1 'over its limit of 5 words by 1, so a trim is due (a limit only goes down): AGENTS.md web/CLAUDE.md'
 
 start '1 AGENTS.md' '1 web/CLAUDE.md'
 put AGENTS.md 'one two'
 put web/CLAUDE.md 'one two'
-expect "every group over is named, the first" 1 'over its limit of 1 words by 1: AGENTS.md'
-expect "every group over is named, the second" 1 'over its limit of 1 words by 1: web/CLAUDE.md'
+expect "every group over is named, the first" 1 'over its limit of 1 words by 1, so a trim is due (a limit only goes down): AGENTS.md'
+expect "every group over is named, the second" 1 'over its limit of 1 words by 1, so a trim is due (a limit only goes down): web/CLAUDE.md'
 
 start '2 AGENTS.md'
 put AGENTS.md "one two
@@ -48,6 +48,12 @@ put AGENTS.md "one two
 three four five"
 expect "the same words outside the block are" 1 '5 AGENTS.md'
 
+start '2 AGENTS.md'
+put AGENTS.md $'a\xc2\xa0b c'
+export LC_ALL=C.UTF-8
+expect "a no-break space splits no word, whatever the locale" 0 '2 AGENTS.md'
+unset LC_ALL
+
 start '2 AGENTS.md admin/CLAUDE.md'
 put AGENTS.md 'one two'
 expect "a missing path counts 0" 0 '0 admin/CLAUDE.md'
@@ -58,6 +64,20 @@ put agents/a.md 'one two'
 put agents/b.md 'three'
 expect "a '-' row has no limit and prints each file of a glob" 0 '2 agents/a.md'
 expect "a '-' row prints its total" 0 'total 3, no limit: agents/*.md'
+
+page=docs/architecture/web.md
+mkdir -p "$tmp/root/docs/architecture"
+put "$page" 'one two'
+no_row="$page: no word limit; add a row with its count to the table in .github/scripts/word-limits.sh"
+expect "an architecture page with no row fails" 1 "$no_row"
+echo "- $page" >"$tmp/table"
+expect "a '-' row is not a limit for an architecture page" 1 "$no_row"
+echo "9 docs/architecture/web.md.old" >"$tmp/table"
+expect "a row for a longer path is not this page's row" 1 "$no_row"
+echo "2 $page" >"$tmp/table"
+expect "an architecture page at its limit passes" 0 "total 2 of 2: $page"
+put "$page" 'one two three'
+expect "an architecture page over its limit fails" 1 "over its limit of 2 words by 1, so a trim is due (a limit only goes down): $page"
 
 start '9 AGENTS.md'
 put AGENTS.md 'see ADR 0004 and #12'

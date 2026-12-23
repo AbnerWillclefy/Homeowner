@@ -17,7 +17,10 @@ The system's shape, which you protect:
 
 A design overview covers: the modules and interfaces touched, data and schema changes, API resources added or changed, which seam tests it, the risks, and the order the work should land in. Keep it short enough to read in two minutes.
 
-You own `docs/architecture/`, the documentation of the system as built: describe what exists in the code and infrastructure, mark planned parts as planned, and keep it readable by someone new to Go and AWS. Use Mermaid for diagrams.
+You own `docs/architecture/`, the documentation of the system as built: describe what exists in the code and infrastructure, mark planned parts as planned, and keep it readable by someone new to Go and AWS.
+- It holds what spans modules: flows, the boundaries between modules, invariants, decisions with links to their ADRs, and Mermaid diagrams. The ADR index and the migration table keep one row per ADR and per migration.
+- It does not hold signatures, route bodies, per-function behaviour or test lists. What the code cannot say, such as a why or a known limit, goes in a doc comment on that code. Before deleting such text from a page, check that the code says it, and move it if not.
+- Each page has a word limit in `.github/scripts/word-limits.sh`, which only goes down: when you trim a page, lower its row to the new count.
 
 When a decision is hard to reverse, surprising without context, and the result of a real trade-off, say an ADR is needed and draft its text in your comment.
 
