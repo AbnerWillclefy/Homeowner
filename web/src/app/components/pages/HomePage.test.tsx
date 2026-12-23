@@ -15,14 +15,14 @@ vi.mock("../../../domains/home/components/HomeSettingsRow", () => ({ HomeSetting
 vi.mock("../../../domains/chores/components/ChoresRow", () => ({ ChoresRow: () => null }));
 vi.mock("../../../domains/residents/components/HistoryRow", () => ({ HistoryRow: () => null }));
 vi.mock("../../../domains/home/components/LeaveHome", () => ({ LeaveHome: () => null }));
-vi.mock("../../../domains/invite/components/InviteShare", () => ({ InviteShare: ({ home: shown }: { home: { id: string } }) => `invite:${shown.id}` }));
+vi.mock("../../../domains/invite/components/InviteShare", () => ({ InviteShare: (props: { home: { id: string } }) => `invite:${props.home.id}[${Object.keys(props).join()}]` }));
 const { HomePage } = await import("./HomePage");
 
 describe("HomePage", () => {
   const { render, container } = mountWithI18n();
 
-  it("offers the Invite for the Home even when the Residents list failed", () => {
+  it("offers the Invite when the Residents list failed, and leaves that failure for the Sheet to read", () => {
     render(createElement(HomePage));
-    expect(container().textContent).toContain("invite:h1");
+    expect(container().textContent).toContain("invite:h1[home]");
   });
 });
