@@ -1,4 +1,4 @@
-/** The longest display name, in code points. Mirrors `MaxNameLength` in backend/internal/users/name.go. */
+/** The longest display name or Home name, in code points. Mirrors `MaxNameLength` in backend/internal/users/name.go. */
 export const NAME_MAX = 40;
 
 export type NameCheck =
@@ -9,7 +9,7 @@ export type NameCheck =
   | { kind: "too_long"; count: number };
 
 /**
- * The same trim and count the server applies, so the screen can stop a name before the request. The count is in
+ * The same trim and count the server applies to a display name and to a Home's name, so the screen can stop one before the request. The count is in
  * code points (`Array.from`), like Go's `utf8.RuneCountInString`, not `.length`, which counts UTF-16 units and
  * would count an emoji twice. A letter with a combining accent counts as two, as on the server.
  *

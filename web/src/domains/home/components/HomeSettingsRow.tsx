@@ -5,7 +5,7 @@ import { useI18n } from "../../../shared/i18n";
 import { RowTile } from "../../../shared/ui/RowTile";
 import type { Home } from "../api/api";
 import { useHomeSettingsForm } from "../hooks/useHomeSettingsForm";
-import { browserTimezones } from "../logic/browserTimezones";
+import { browserTimezone, browserTimezones } from "../logic/browserTimezones";
 import { fieldErrorKey } from "../logic/fieldErrors";
 import { timezoneOptions } from "../logic/timezones";
 import { AllocationTimePicker } from "./AllocationTimePicker";
@@ -18,7 +18,8 @@ interface Props {
 
 /**
  * The "Ajustes do lar" Row of the Home tab; it opens a Sheet with a form: the Home's name, the plan time and the time
- * zone, and "Salvar", which is off until something changed. Saving sends one `PUT /home`, closes the Sheet and a Toast
+ * zone, and "Salvar", which is off until something changed and while the name is
+ * over its limit (the field says so as it is typed). Saving sends one `PUT /home`, closes the Sheet and a Toast
  * offers Desfazer, which writes the old values back (`settingsChange`). The API's field errors keep the Sheet open, each
  * on its field; any other refusal is the Toast's words. Any Resident can change them.
  */
@@ -27,7 +28,7 @@ export function HomeSettingsRow({ home, onShow }: Props) {
   const form = useHomeSettingsForm(home, onShow);
   const formId = useId();
   const openerRef = useRef<HTMLButtonElement>(null);
-  const zones = useMemo(() => timezoneOptions(browserTimezones(), home.timezone).map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") })), [home.timezone]);
+  const zones = useMemo(() => timezoneOptions(browserTimezones(), home.timezone, browserTimezone()).map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") })), [home.timezone]);
   const errorFor = (field: string) => {
     const code = form.errors[field];
     return code ? t(fieldErrorKey(field, code)) : undefined;
@@ -53,7 +54,7 @@ export function HomeSettingsRow({ home, onShow }: Props) {
         closeLabel={t("home.settings.sheet.close")}
         dismissible={!form.saving}
         footer={
-          <Button type="submit" form={formId} size="lg" className="w-full" icon={Check} loading={form.saving} disabled={!form.dirty}>
+          <Button type="submit" form={formId} size="lg" className="w-full" icon={Check} loading={form.saving} disabled={!form.canSave}>
             {t("home.settings.save")}
           </Button>
         }
@@ -64,7 +65,7 @@ export function HomeSettingsRow({ home, onShow }: Props) {
           className="flex flex-col gap-4 pb-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (form.dirty) void form.save();
+            if (form.canSave) void form.save();
           }}
         >
           <Input
