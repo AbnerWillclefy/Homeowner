@@ -61,6 +61,10 @@ type contributionRun struct {
 
 // SplitContribution says where this month's Base goes: the reserve takes its
 // share (never more than it misses), the Goals get the rest, dated Goals first.
+//
+// Known limits: dated Goals fill first from the pot, so the User's first Goal can get nothing
+// even when a dated one is far away; and the pot is spread again on every read, so reordering
+// the Goals or adding a dated one moves what each already has.
 func SplitContribution(in ContributionIn) ContributionOut {
 	r := runContribution(in, in.Base)
 	out := ContributionOut{ReserveAmount: r.reserve, Goals: r.goals, Unassigned: r.unassigned}
@@ -86,6 +90,7 @@ type ContributionExtra struct {
 // already subtracts the Base, so all of it is extra) and says how many months
 // sooner the reserve is reached, or the first unfilled Goal once the reserve is
 // full. It answers only when the leftover is above zero.
+// It assumes the leftover is saved every month, not only this one.
 func Extra(in ContributionIn, leftover int64) (ContributionExtra, bool) {
 	if leftover <= 0 {
 		return ContributionExtra{}, false

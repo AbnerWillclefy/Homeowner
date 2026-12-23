@@ -60,6 +60,10 @@ const (
 // is logged by id and recorded in llm_call_events, never returned: nothing here
 // may change the tick. Neither the prompt nor the text is logged or recorded.
 //
+// One call per Resident, never per Home: each carries that reader's own Energy
+// and Restrictions, which a housemate must not see. The claim, not a daily cap,
+// bounds the calls.
+//
 // shortcut: sequential calls within a 15 s budget, move to concurrent calls or ADR 0008's own function when a Monday stops covering every Resident
 func (j *Job) WriteDue(ctx context.Context, homes []Home, now, deadline time.Time) []Stored {
 	list, err := j.store.dueResidents(ctx, homes)

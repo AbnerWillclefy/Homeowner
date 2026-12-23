@@ -17,7 +17,8 @@ func compareCandidates(a, b Resident, leftA, leftB int, t Task) int {
 }
 
 // compareLastDone orders by the Date of the last Completion of the Chore,
-// oldest first, with never done before any Date.
+// oldest first, with never done before any Date. It counts Completions only, so
+// a Resident given a disliked Chore who never does it stays first in line.
 func compareLastDone(a, b Resident, choreID string) int {
 	da, doneA := a.LastDone[choreID]
 	db, doneB := b.LastDone[choreID]

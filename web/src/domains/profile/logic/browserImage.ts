@@ -2,7 +2,10 @@ import { ATTEMPTS, cropBox, isUsable, PHOTO_SIZE } from "./photoImage";
 
 export type PreparedPhoto =
   | { kind: "ok"; blob: Blob }
-  /** The file is not an image, or this browser cannot decode it (for example a HEIC photo outside Safari). */
+  /**
+   * The file is not an image, or this browser cannot decode it: a HEIC photo outside Safari, which v1 accepts. iPhones
+   * work, because iOS Safari hands a HEIC over as JPEG when the input accepts `image/*`.
+   */
   | { kind: "unreadable" }
   /** The browser could not make a photo within the API's limit. */
   | { kind: "failed" };

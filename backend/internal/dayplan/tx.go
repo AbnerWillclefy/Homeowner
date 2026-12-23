@@ -16,8 +16,8 @@ import (
 // commits. Any error from fn rolls everything back. Errors of its own steps are
 // wrapped with name; fn's errors are returned as they are.
 //
-// Accept, Refuse and Take use it as it is and leave the Tasks alone;
-// the planning paths use refreshedHomeTx.
+// The actions on a Day Plan (act), Record, CorrectCompletion and ReplanHome's
+// delete use it as it is; the planning paths use refreshedHomeTx.
 func (p *Planner) inHomeTx(ctx context.Context, homeID string, now time.Time, name string, fn func(tx pgx.Tx, clock homeClock) error) error {
 	tx, err := p.db.Begin(ctx)
 	if err != nil {

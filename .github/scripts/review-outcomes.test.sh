@@ -15,6 +15,7 @@ for ((i = 0; i < ${#args[@]}; i++)); do [[ "${args[i]}" == --jq ]] && filter="${
 case "$*" in
   "pr list"*) jq -r "$filter" "$FIX/prs.json" ;;
   "api graphql"*"pr=7"*) jq -r "$filter" "$FIX/threads-7.json" ;;
+  "api graphql"*"pr="[89]*) echo '[]' ;;
   *) echo "stub gh: unexpected call: $*" >&2; exit 1 ;;
 esac
 STUB
@@ -28,7 +29,9 @@ comment() { jq -n --arg a "$1" --arg b "$2" --arg t "$3" --arg c "$4" \
 # thread <path> <comment-json>...
 thread() { local path="$1"; shift; jq -n --arg p "$path" '{path: $p, comments: {nodes: $ARGS.positional}}' --jsonargs "$@"; }
 
-jq -n '[{number: 7, mergedAt: "2026-11-05T10:00:00Z"}]' >"$tmp/prs.json"
+# 7 is reviewed in W45 and merged in W46; 8 (W46) and 9 (W45) merged with no comments
+jq -n '[{number: 7, mergedAt: "2026-11-09T10:00:00Z"}, {number: 8, mergedAt: "2026-11-10T10:00:00Z"},
+        {number: 9, mergedAt: "2026-11-05T10:00:00Z"}]' >"$tmp/prs.json"
 jq -n '{data: {repository: {pullRequest: {reviewThreads: {pageInfo: {hasNextPage: false}, nodes: $ARGS.positional}}}}}' --jsonargs \
   "$(thread backend/a.go "$(comment claude '**[Finding] (correctness) Nil map write**' 2026-11-02T10:00:00Z c1)")" \
   "$(thread web/src/b.tsx "$(comment claude '**[Suggestion] (tests) No test for the empty list**' 2026-11-02T10:01:00Z c1)" \
@@ -61,18 +64,20 @@ check "a Fixed reply after a role prefix is accepted" '.[] | select(.category ==
 check "a lowercase fixed reply is accepted" '.[] | select(.category == "lint") | .outcome == "accepted"'
 check "a reply returning to refinement is deferred" '.[] | select(.category == "design") | .outcome == "deferred"'
 check "a word that only starts with Fixed is rejected" '.[] | select(.category == "naming") | .outcome == "rejected"'
-check "the week is the ISO week of the comment" '.[0].week == "2026-W45"'
 
-summary=$("$here/review-outcomes.sh" summary <<<"$out")
-if jq -e '. == [{week: "2026-W45", category: "correctness", accepted: 1, rejected: 0, deferred: 0},
-               {week: "2026-W45", category: "design", accepted: 0, rejected: 0, deferred: 1},
-               {week: "2026-W45", category: "docs", accepted: 1, rejected: 0, deferred: 0},
-               {week: "2026-W45", category: "lint", accepted: 1, rejected: 0, deferred: 0},
-               {week: "2026-W45", category: "naming", accepted: 0, rejected: 1, deferred: 0},
-               {week: "2026-W45", category: "tests", accepted: 0, rejected: 1, deferred: 0}]' <<<"$summary" >/dev/null; then
-  echo "ok   the summary counts first-round outcomes per week and category"
-else
-  echo "FAIL the summary counts first-round outcomes per week and category"; echo "$summary"; failures=$((failures + 1))
-fi
+prs=$("$here/review-outcomes.sh" prs 2026-10-08)
+out=$prs
+check "prs lists every merged pull request with the ISO week of its merge" \
+  '. == [{pr: 7, week: "2026-W46"}, {pr: 8, week: "2026-W46"}, {pr: 9, week: "2026-W45"}]'
+
+"$here/review-outcomes.sh" threads 2026-10-08 >"$tmp/out.json"
+echo "$prs" >"$tmp/merged.json"
+out=$("$here/review-outcomes.sh" summary "$tmp/merged.json" <"$tmp/out.json")
+check "the summary counts first-round outcomes in the week of the merge, not of the comment" \
+  '[.[] | select(.week == "2026-W46") | [.category, .accepted, .rejected, .deferred]]
+   == [["correctness", 1, 0, 0], ["design", 0, 0, 1], ["docs", 1, 0, 0], ["lint", 1, 0, 0], ["naming", 0, 1, 0], ["tests", 0, 1, 0]]'
+check "a pull request with no findings counts in merged" '[.[] | select(.week == "2026-W46") | .merged] == [2, 2, 2, 2, 2, 2]'
+check "a week with merges and no findings has a zero row per category" \
+  '[.[] | select(.week == "2026-W45") | [.merged, .accepted, .rejected, .deferred]] == [range(6) | [1, 0, 0, 0]]'
 
 [[ $failures -eq 0 ]] && echo "all passed" || { echo "$failures failed"; exit 1; }

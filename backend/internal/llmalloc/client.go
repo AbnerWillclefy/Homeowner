@@ -12,7 +12,7 @@
 // text, which a bank wrote and a User did not type. What is filtered, in Go and
 // not by the model: only the normalised merchant key is sent (letters only, so
 // no digits, dates or card fragments), never an amount, a date, an account name
-// or an id; and keys that start like a transfer to a person (PIX, TED, DOC,
+// or an id; and keys that hold a transfer word anywhere (PIX, TED, DOC,
 // TRANSF) are never sent, since bank descriptions of those carry the
 // counterparty's name. The answer is a closed enum by index, so the model never
 // writes text back.

@@ -1,8 +1,9 @@
 name: stale-mentions
 
 # Fails a pull request that removes a name (identifier, file, i18n key) the docs, artboards or code comments still mention,
-# or that leaves an ADR or a migration without its row in docs/architecture.
-# Rules: .github/scripts/stale-mentions.sh and doc-rows.sh. A required check (merge-by-risk.sh), so no `paths:` filter: a filtered
+# or that leaves an ADR or a migration without its row in docs/architecture. The word-limits job fails when the agents' rule files
+# or a docs/architecture page pass their word limit, or a rule file cites a pull request.
+# Rules: .github/scripts/stale-mentions.sh, doc-rows.sh and word-limits.sh. stale-mentions is a required check (merge-by-risk.sh), so no `paths:` filter: a filtered
 # workflow never reports and the merge would wait forever. See docs/agents/pr-risk.md.
 on:
   pull_request:
@@ -14,6 +15,20 @@ permissions:
   issues: read
 
 jobs:
+  # Fails when the agents' rule files or a docs/architecture page pass their word limit (.github/scripts/word-limits.sh)
+  word-limits:
+    name: word-limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Count the words
+        run: |
+          .github/scripts/word-limits.sh | tee words.txt; status=${PIPESTATUS[0]}
+          { echo "### Word limits"; echo '```'; cat words.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          exit $status
+
   stale-mentions:
     name: stale-mentions
     runs-on: ubuntu-latest

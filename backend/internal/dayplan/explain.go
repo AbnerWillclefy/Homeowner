@@ -87,7 +87,8 @@ func (r dayRun) factsFor(residentID string, open []tasks.Open) (explain.Facts, s
 // The stored summary is used only when the row exists, its fingerprint matches,
 // it has a headline (a row from before the headline columns has none and reads
 // as absent), and the day is not a day of rest: Energy 0 always reads the rest
-// summary.
+// summary. The fingerprint reads the assignments, so completing a Task keeps the
+// text, while Refuse, Take and a new plan make it stale.
 func (s *Store) explanationFor(ctx context.Context, run dayRun, residentID string, open []tasks.Open) (*Explanation, error) {
 	facts, fingerprint := run.factsFor(residentID, open)
 	template := explanationOf(sourceTemplate, explain.Template(facts))

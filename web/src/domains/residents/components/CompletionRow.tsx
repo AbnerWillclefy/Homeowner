@@ -10,7 +10,7 @@ import type { ResidentCompletion } from "../api/api";
 /**
  * One Completion as a Row of a Bedrock `List`: the Category icon, the Chore, then "Category · time" and
  * " · with <name>" for a two-person Completion. The time is in the Home's zone, never the device's. `action`
- * (only Me passes one) sits at the end of the row.
+ * sits at the end of the row; no screen passes one today.
  */
 export function CompletionRow({ completion, timeZone, action }: { completion: ResidentCompletion; timeZone: string; action?: ReactNode }) {
   const { t, locale } = useI18n();

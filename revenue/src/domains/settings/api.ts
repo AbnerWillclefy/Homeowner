@@ -2,7 +2,7 @@ import type { AxiosRequestConfig } from "axios";
 import { apiClient, NotSignedIn } from "../../api/client";
 import { send, writeResult, type WriteResult } from "../../api/write";
 import { getCommitments } from "../overview/api/api";
-import { saoPauloDay } from "../overview/logic/today";
+import { saoPauloToday } from "../../shared/month/month";
 
 export type { WriteResult } from "../../api/write";
 
@@ -10,7 +10,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 
 /** `GET /me/finance/commitments`: there is no read for the income alone. Null when none is set. */
 export async function getMonthlyIncome(): Promise<number | null> {
-  return (await getCommitments(saoPauloDay(new Date()).slice(0, 7))).monthlyIncomeCents;
+  return (await getCommitments(saoPauloToday().slice(0, 7))).monthlyIncomeCents;
 }
 
 /** `GET /me/finance`: whether Pluggy credentials are saved. Never the credentials themselves. */

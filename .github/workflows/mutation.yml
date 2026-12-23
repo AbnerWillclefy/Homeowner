@@ -1,7 +1,8 @@
 name: mutation
 
-# Mutation-tests the source lines a pull request changes and warns about each mutant no test catches
-# (docs/development.md, "Mutation check"). It never fails for a mutant, only when a run itself breaks.
+# Mutation-tests the source lines a pull request changes and warns about each mutant no test catches, in web/ neither a
+# unit test nor a browser spec (docs/development.md, "Mutation check"). It never fails for a mutant, only when a run
+# itself breaks.
 # Not a required check, but merge-by-risk.sh waits for every check that is running, so it wakes the merge too.
 on:
   pull_request:
@@ -104,8 +105,60 @@ jobs:
           path: ${{ matrix.app }}/reports/mutation/mutation.json
           if-no-files-found: error
 
+  # Runs the mutants vitest left in web/ against the browser specs, and replaces web's report with what they say.
+  mutation-web-browser:
+    needs: [mutation-changes, mutation-ts]
+    if: contains(needs.mutation-changes.outputs.ts, '"app":"web"')
+    runs-on: ubuntu-latest
+    # The control run is about as long as web-e2e, then the mutants stop at the deadline.
+    timeout-minutes: 20
+    env:
+      # Minutes from the start of the step. A mutant it does not get to has "no verdict".
+      MUTATION_BROWSER_DEADLINE: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/download-artifact@v4
+        with:
+          name: mutation-web
+          path: web/reports/mutation
+      - name: List the mutants vitest left
+        id: left
+        run: |
+          node .github/scripts/mutation-report.mjs --base "$BASE" --exempt .github/mutation-exempt.txt \
+            --left web=web/reports/mutation/mutation.json > left.json
+          echo "count=$(jq length left.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.left.outputs.count != '0'
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - if: steps.left.outputs.count != '0'
+        run: npm ci
+      - uses: actions/cache@v4
+        if: steps.left.outputs.count != '0'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.left.outputs.count != '0'
+        working-directory: web
+        run: npx playwright install chromium
+      - name: Run them against the browser specs
+        if: steps.left.outputs.count != '0'
+        working-directory: web
+        run: node e2e/mutation/run.ts reports/mutation/mutation.json ../left.json
+      - uses: actions/upload-artifact@v4
+        if: steps.left.outputs.count != '0'
+        with:
+          name: mutation-web
+          path: web/reports/mutation/mutation.json
+          if-no-files-found: error
+          overwrite: true
+
   mutation:
-    needs: [mutation-changes, mutation-backend, mutation-ts]
+    needs: [mutation-changes, mutation-backend, mutation-ts, mutation-web-browser]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

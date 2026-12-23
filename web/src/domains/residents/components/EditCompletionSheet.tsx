@@ -55,7 +55,7 @@ export function EditCompletionSheet({
       closeLabel={t("dayplan.task.sheet.close")}
       footer={<Button type="submit" form={formId} size="lg" className="w-full">{t("completion.edit.save")}</Button>}
     >
-      {/* Mounted only while open, so the bounds, the time and the choice start fresh each time. */}
+      {/* Mounted only while open, so the time and the choice start fresh each time. */}
       <EditForm id={formId} entry={entry} people={people} today={today} timeZone={timeZone} onClose={() => onOpenChange(false)} />
     </Sheet>
   );
@@ -80,7 +80,7 @@ function EditForm({
   const { correct } = useCorrectCompletion();
   const { undoableChange } = useUndoable();
   const { state: roster, reload } = useShell().residents;
-  const [bounds] = useState(() => completionBounds(new Date(), today, timeZone));
+  const bounds = completionBounds(today, timeZone);
   const [initial] = useState(() => toLocalInput(entry.completedAt));
   const [value, setValue] = useState(initial);
   // Null until a choice is made: then it is the entry's Residents who are still in the roster.
@@ -101,7 +101,7 @@ function EditForm({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     // The picker drops the seconds, so an untouched time is the entry's own, never read back from the input.
-    const picked = value === initial ? null : parsePicked(value, bounds);
+    const picked = value === initial ? null : parsePicked(value, completionBounds(today, timeZone));
     if (picked !== null && "problem" in picked) return setProblem(pickedProblemKey(picked.problem));
     // Residents are checked and sent only once "Quem fez" was touched: a time-only change keeps them, even one who left.
     if (chosen !== null && residentChoiceProblem(chosen.length, people) !== null) return setCountProblem(true);

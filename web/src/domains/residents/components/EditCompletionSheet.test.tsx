@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShellContext } from "../../../app/components/ShellContext";
 import { mountWithI18n } from "../../../shared/ui/testing";
 import type { CorrectionBody, HistoryEntry } from "../api/api";
+import { toLocalInput } from "../logic/completionTimeBounds";
 
 const correct = vi.fn(async (_change: { id: string; body: CorrectionBody }) => ({ kind: "ok" as const }));
 vi.mock("../hooks/useCorrectCompletion", () => ({ useCorrectCompletion: () => ({ correct }) }));
@@ -75,6 +76,30 @@ describe("EditCompletionSheet", () => {
 
   it("refuses a changed time that is not a time, and stays open", async () => {
     type("");
+    await save();
+    expect(correct).not.toHaveBeenCalled();
+    expect(input().getAttribute("aria-invalid")).toBe("true");
+  });
+
+  // The Sheet opened at 15:00.
+  const at = (utc: string) => new Date(`2030-01-15T${utc}:00Z`);
+
+  it("lets the picker reach a minute that passed after it opened", () => {
+    vi.setSystemTime(at("15:05"));
+    type(toLocalInput(at("15:03")));
+    expect(input().max).toBe(toLocalInput(at("15:05")));
+  });
+
+  it("sends a time that was still ahead when it was picked and has passed by Save", async () => {
+    type(toLocalInput(at("15:03")));
+    vi.setSystemTime(at("15:05"));
+    await save();
+    expect(correct.mock.calls).toEqual([[{ id: "a1", body: { completedAt: at("15:03").toISOString() } }]]);
+  });
+
+  it("still refuses a time ahead of now", async () => {
+    vi.setSystemTime(at("15:05"));
+    type(toLocalInput(at("15:06")));
     await save();
     expect(correct).not.toHaveBeenCalled();
     expect(input().getAttribute("aria-invalid")).toBe("true");
