@@ -15,7 +15,7 @@ function failuresOf(s: ServiceDay): number {
   return s.outcomes.timeout + s.outcomes.error + s.outcomes.skipped_cap;
 }
 
-/** Attempts: every outcome, skips included. The denominator of the failure share. */
+/** Attempts: every outcome, skips included. The denominator of the failure share, because a call skipped by the cap is a failure but not a call. */
 function attemptsOf(s: ServiceDay): number {
   return callsOf(s) + s.outcomes.skipped_cap + s.outcomes.skipped_budget;
 }
