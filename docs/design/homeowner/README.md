@@ -45,7 +45,7 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Home | `HOME_PATH` (`/home`) | [Home](Home.dc.html) |
 | Resident | `RESIDENT_PATH` (`/home/residents/:id`) | [Resident](Resident.dc.html) |
 | Invite | `/home` (sheet) | [InviteSheet](InviteSheet.dc.html) |
-| Home settings | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) |
+| Home settings, with the time zone as a city and its offset, "São Paulo (GMT-3)" (#1355) | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) (props `theme`, `zone`: `closed`, `list` (open, search empty, the likely zones first), `results` (search "bue"), `none` (search with no match)). Each option is the city with its offset, and a muted second line that tells two zones of one name apart. Bedrock has no searchable select: the list is a `br-menu` with a `br-search` box on top. A second "Horário de verão" line is not drawn; the caption says the offset follows daylight saving time |
 | Home history | `/home` (sheet) | [HistorySheet](HistorySheet.dc.html) |
 | Home history, filtered | `/home` (sheet) | [HistoryFiltered](HistoryFiltered.dc.html) |
 | Home history, empty | `/home` (sheet) | [HistoryEmpty](HistoryEmpty.dc.html) |

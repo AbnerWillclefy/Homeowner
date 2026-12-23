@@ -70,7 +70,6 @@ export const A11Y_EXEMPT = {
   "homeowner/HistoryFilteredEmpty.dc.html": "#1388",
   "homeowner/HistorySheet.dc.html": "#1388",
   "homeowner/HistoryToast.dc.html": "#1388",
-  "homeowner/HomeSettings.dc.html": "#1388",
   "homeowner/InviteRating.dc.html": "#1388",
   "homeowner/InviteSheet.dc.html": "#1388",
   "homeowner/LeaveDialog.dc.html": "#1388",
