@@ -9,6 +9,7 @@ import { useI18n, type MessageKey } from "../../../shared/i18n";
 import { Button as RetryButton } from "../../../shared/ui/Button";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
 import { dayView, type DayView } from "../logic/dayView";
+import { planTimePassed } from "../logic/markDone";
 import { otherRows } from "../logic/others";
 import { DoneToday } from "./DoneToday";
 import { OthersList } from "./OthersList";
@@ -121,6 +122,9 @@ const EMPTY = {
   "nothing-proposed": { icon: Sparkles, title: "dayplan.empty.nothing.title", text: "dayplan.empty.nothing.text" },
 } as const satisfies Partial<Record<DayView, { icon: LucideIcon; title: MessageKey; text: MessageKey }>>;
 
+// The "before" day once its time has passed in the Home: no clock time.
+const SOON = { icon: Clock, title: "dayplan.empty.soon.title", text: "dayplan.empty.soon.text" } as const;
+
 const emptyOf = (view: DayView) => (view === "before" || view === "rest" || view === "nothing-proposed" ? EMPTY[view] : null);
 
 function PlanView({
@@ -163,7 +167,8 @@ function PlanView({
 
   const time = formatAllocationTime(plan.allocationTime, locale);
   // A day with no Tasks of yours says why in words, in the place the Tasks would be. A refused plan says so on its own.
-  const why = plan.rejected ? null : emptyOf(view);
+  const soon = view === "before" && timeZone !== null && planTimePassed(timeZone, plan.allocationTime);
+  const why = plan.rejected ? null : soon ? SOON : emptyOf(view);
 
   return (
     <div className="flex flex-col gap-4">
