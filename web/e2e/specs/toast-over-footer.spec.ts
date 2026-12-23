@@ -118,5 +118,13 @@ for (const [width, height, text, shown] of [
     await expect(field).toBeInViewport({ ratio: shown });
     await expect(toast).toBeInViewport(text === "100%" ? { ratio: 0.99 } : {});
     expect(await tappable(panel.locator("footer button"))).toBe(true);
+
+    // Reachable by keyboard from its new place too (#1344).
+    const undo = toast.getByRole("button", { name: "Desfazer" });
+    const focused = () => undo.evaluate((button) => button === document.activeElement);
+    for (let presses = 0; presses < 20 && !(await focused()); presses++) await page.keyboard.press("Tab");
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("F8");
+    await expect(page.getByRole("region", { name: "Mensagens" }).getByRole("list")).toBeFocused();
   });
 }
