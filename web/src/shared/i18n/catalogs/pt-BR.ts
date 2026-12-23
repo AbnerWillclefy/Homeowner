@@ -587,7 +587,7 @@ export const ptBR: Messages = {
   "dayplan.action.failed.error":
     "Algo deu errado e isso não foi enviado. Tente de novo daqui a pouco.",
   "dayplan.conflict.already_done":
-    "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
+    "Essa tarefa já foi concluída. Veja no Histórico.",
   "dayplan.conflict.not_proposed":
     "Essa tarefa mudou desde que você olhou. Sua lista está atualizada.",
   "dayplan.conflict.not_in_pool":
