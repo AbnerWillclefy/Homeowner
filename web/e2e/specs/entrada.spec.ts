@@ -93,7 +93,8 @@ for (const locale of ["en-US", "pt-BR"] as const) {
       const email = uniqueEmail(info);
       await launchApp(page, baseURL!);
       await button(page, "signIn.newHereAction").click();
-      await expect(page.getByText(t("signUp.passwordLabel"), { exact: true })).toBeVisible();
+      // The heading: sign-in has the same two labels, so waiting for one of them would fill the screen that is leaving.
+      await expect(heading(page, "signUp.heading")).toBeVisible();
       await page.getByLabel(t("signUp.emailLabel")).fill(email);
       await page.getByLabel(t("signUp.passwordLabel"), { exact: true }).fill(GOOD_PASSWORD);
       await button(page, "signUp.submit").click();
