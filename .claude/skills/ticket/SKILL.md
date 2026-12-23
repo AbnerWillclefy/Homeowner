@@ -38,7 +38,7 @@ Commit each slice once its checkpoint passes.
 
 ## 4. Open the pull request
 
-Point to the test or code that meets each acceptance criterion. Open the pull request in the pipeline's format, then add a `## Concepts` section: each concept this ticket taught, in one line.
+Point to the test or code that meets each acceptance criterion, and fix anything not met. Open the pull request in the pipeline's format, then add a `## Concepts` section: each concept this ticket taught, in one line.
 
 ## 5. Apply the review
 
