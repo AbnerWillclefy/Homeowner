@@ -181,9 +181,11 @@ merges without its rows, the next pull request outside the epic fails until they
 The `word-limits` check (`.github/scripts/word-limits.sh`) fails a pull request when the rule files (`AGENTS.md` and the
 `CLAUDE.md` of `backend/`, `web/`, `admin/`, `infra/` and `revenue/`) together hold more words than the limit in the table at
 the top of the script, so adding a rule means deleting, merging or enforcing one. Words are counted outside fenced code
-blocks. A row whose limit is `-` (`REVIEW.md`, the agent briefs, `docs/design/method.md`, `docs/agents/domain.md`) is only
-printed. It also fails when one of those files or `REVIEW.md` cites a pull request (`#` and three or more digits). Run it
-with `.github/scripts/word-limits.sh` and its tests with `.github/scripts/word-limits.test.sh`.
+blocks. Each `docs/architecture/` page has its own row, set to its current count: a pull request that trims a page lowers the
+row, a page past its limit needs a trim, and a page with no row fails. A row whose limit is `-` (`REVIEW.md`, the agent
+briefs, `docs/design/method.md`, `docs/agents/domain.md`) is only printed. It also fails when one of the rule files or
+`REVIEW.md` cites a pull request (`#` and three or more digits). Run it with `.github/scripts/word-limits.sh` and its tests
+with `.github/scripts/word-limits.test.sh`.
 
 ### Release order
 
