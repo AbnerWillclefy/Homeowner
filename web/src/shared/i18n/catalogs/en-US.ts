@@ -472,6 +472,9 @@ export const enUS = {
   "dayplan.empty.nothing.title": "Nothing for you today",
   "dayplan.empty.nothing.text":
     "Nothing is due today, or nothing fit your Energy. If you have some left, see what is still to do.",
+  "dayplan.empty.withoutYou.title": "Today's plan was made without you",
+  "dayplan.empty.withoutYou.text":
+    "You are in the next one. To start today, take something from Still to do.",
   "dayplan.empty.before.title": "Today's plan is not out yet",
   "dayplan.empty.before.text":
     "It comes out at {time}. After that, the Tasks show up here.",
@@ -739,6 +742,7 @@ export const enUS = {
   "today.hero.line.rescue": "Today is a rescue day: one Task only.",
   "today.hero.line.rest": "No Tasks for you today.",
   "today.hero.line.nothing": "The {time} plan proposed nothing.",
+  "today.hero.line.withoutYou": "The next plan includes you.",
   "today.hero.line.before": "Until then, the day is free.",
   "today.hero.line.soon": "It comes out in a few minutes.",
   "today.hero.counted": "You finished today's plan. Your points already count.",

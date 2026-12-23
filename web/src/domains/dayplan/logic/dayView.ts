@@ -1,7 +1,7 @@
 import type { DayPlan } from "../api/api";
 import { RESCUE_DAY } from "./reasons";
 
-export type DayView = "before" | "rescue" | "tasks" | "all-done" | "rest" | "nothing-proposed";
+export type DayView = "before" | "rescue" | "tasks" | "all-done" | "rest" | "nothing-proposed" | "without-you";
 
 /**
  * What Today says of the day, from the plan alone (nothing is asked of the Resident):
@@ -11,11 +11,13 @@ export type DayView = "before" | "rescue" | "tasks" | "all-done" | "rest" | "not
  * - tasks: your open Tasks.
  * - all-done: nothing left of yours and something finished today, checked before the reasons for an empty list.
  * - rest: nothing proposed because your Energy for the weekday is 0, never punished.
- * - nothing-proposed: any other empty list: nothing is due, or nothing fits your Energy.
+ * - without-you: an empty list on a planned day with no Energy of yours: the run did not plan you.
+ * - nothing-proposed: any other empty list: nothing is due, nothing fits your Energy, or the plan was refused.
  */
 export function dayView(plan: Pick<DayPlan, "planned" | "rejected" | "mine" | "doneToday" | "energy">): DayView {
   if (!plan.planned && !plan.rejected) return "before";
   if (plan.mine.length > 0) return plan.mine.some((task) => task.reason === RESCUE_DAY) ? "rescue" : "tasks";
   if (plan.doneToday.length > 0) return "all-done";
+  if (plan.planned && plan.energy === null) return "without-you";
   return plan.energy === 0 ? "rest" : "nothing-proposed";
 }

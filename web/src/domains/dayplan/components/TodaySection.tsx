@@ -30,7 +30,7 @@ type Day = ReturnType<typeof useDayPlan>;
  * Today's Day Plan: your Tasks, other Residents' Tasks and the pool that remains, and what you did today. A Day
  * Plan is a proposal: you refuse, take or complete Tasks, and the plan only changes from the server's
  * answer. Rendered inside the Home section, so it only exists while the signed-in User has a Home. The owner
- * loads the plan. A day with no Tasks says why in words (a rest day, nothing proposed, or the plan not made yet); in a
+ * loads the plan. A day with no Tasks says why in words (a rest day, nothing proposed, a plan made without you, or the plan not made yet); in a
  * Home with no Chores the owner shows that instead of this section.
  */
 export function TodaySection({
@@ -120,12 +120,14 @@ const EMPTY = {
   before: { icon: Clock, title: "dayplan.empty.before.title", text: "dayplan.empty.before.text" },
   rest: { icon: Pause, title: "dayplan.empty.rest.title", text: "dayplan.empty.rest.text" },
   "nothing-proposed": { icon: Sparkles, title: "dayplan.empty.nothing.title", text: "dayplan.empty.nothing.text" },
+  "without-you": { icon: Clock, title: "dayplan.empty.withoutYou.title", text: "dayplan.empty.withoutYou.text" },
 } as const satisfies Partial<Record<DayView, { icon: LucideIcon; title: MessageKey; text: MessageKey }>>;
 
 // The "before" day once its time has passed in the Home: no clock time.
 const SOON = { icon: Clock, title: "dayplan.empty.soon.title", text: "dayplan.empty.soon.text" } as const;
 
-const emptyOf = (view: DayView) => (view === "before" || view === "rest" || view === "nothing-proposed" ? EMPTY[view] : null);
+const emptyOf = (view: DayView) =>
+  view === "before" || view === "rest" || view === "nothing-proposed" || view === "without-you" ? EMPTY[view] : null;
 
 function PlanView({
   plan,

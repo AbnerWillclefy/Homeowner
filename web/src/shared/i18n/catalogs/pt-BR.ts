@@ -476,6 +476,9 @@ export const ptBR: Messages = {
   "dayplan.empty.nothing.title": "Nada para você hoje",
   "dayplan.empty.nothing.text":
     "Nada vence hoje, ou nada coube na sua energia. Se sobrar fôlego, veja o que ainda está por fazer.",
+  "dayplan.empty.withoutYou.title": "O plano de hoje saiu sem você",
+  "dayplan.empty.withoutYou.text":
+    "Você entra no próximo. Se quiser começar hoje, pegue algo em Ainda por fazer.",
   "dayplan.empty.before.title": "O plano de hoje ainda não saiu",
   "dayplan.empty.before.text":
     "Ele sai às {time}. Depois disso, as tarefas aparecem aqui.",
@@ -745,6 +748,7 @@ export const ptBR: Messages = {
   "today.hero.line.rescue": "Hoje é dia de resgate: uma tarefa só.",
   "today.hero.line.rest": "Nenhuma tarefa para você hoje.",
   "today.hero.line.nothing": "O plano das {time} não propôs nada.",
+  "today.hero.line.withoutYou": "O próximo plano já conta com você.",
   "today.hero.line.before": "Até lá, o dia está livre.",
   "today.hero.line.soon": "Ele sai em instantes.",
   "today.hero.counted": "Você fechou o plano de hoje. Seus pontos já contam.",

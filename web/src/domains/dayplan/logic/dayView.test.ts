@@ -15,7 +15,9 @@ describe("dayView", () => {
     ["all done on an Energy 0 day", { mine: [], doneToday: [done], energy: 0 }, "all-done"],
     ["Energy 0 with nothing done", { mine: [], energy: 0 }, "rest"],
     ["Energy above 0 with nothing proposed", { mine: [], energy: 3 }, "nothing-proposed"],
-    ["no Energy known on a planned day", { mine: [], energy: null }, "nothing-proposed"],
+    ["no Energy known on a planned day: the run did not plan you", { mine: [], energy: null }, "without-you"],
+    ["no Energy with a Task you took", { mine: [task("t1")], energy: null }, "tasks"],
+    ["no Energy with something done", { mine: [], doneToday: [done], energy: null }, "all-done"],
     ["not planned yet", { planned: false, mine: [], energy: null }, "before"],
     ["a plan the checker refused", { planned: false, rejected: true, mine: [], energy: null }, "nothing-proposed"],
   ] as const)("%s", (_name, plan, expected) => {
