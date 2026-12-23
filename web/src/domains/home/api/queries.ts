@@ -50,13 +50,15 @@ export async function homeLeft(client: QueryClient): Promise<void> {
 }
 
 /**
- * The caller joined a Home: reset everything under the old one and read the new Home. A reset empties each query
- * and reads again the ones a screen is showing; `removeQueries` would leave those observers on a query that is no
- * longer in the cache, with nothing to make them read.
+ * The caller joined a Home: reset the Home and everything under it, so nothing of the old one is shown while the new
+ * one is read. A reset empties each query and reads again the ones a screen is showing; `invalidateQueries` would keep
+ * the old data on screen, and `removeQueries` would leave those observers with nothing to make them read.
  */
 export async function homeJoined(client: QueryClient): Promise<void> {
-  await client.resetQueries({ predicate: (query) => inHomeScope(query.queryKey) });
-  // A joiner's onboarding position was cached as `home` while they had no Home; the server now answers otherwise.
-  await client.resetQueries({ queryKey: onboardingKey, exact: true });
-  await client.invalidateQueries({ queryKey: homeKey, exact: true });
+  await Promise.all([
+    client.resetQueries({ queryKey: homeKey }),
+    // A joiner's onboarding position was cached as `home` while they had no Home; the server now answers otherwise.
+    // Not after the Home's reads: the rating page can be closed while they are still in flight.
+    client.resetQueries({ queryKey: onboardingKey, exact: true }),
+  ]);
 }
