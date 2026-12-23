@@ -89,7 +89,6 @@ const LOCALES = [
   },
 ] as const;
 
-// The toast sits outside the open Sheet, so the Sheet's modal hides it from the accessibility tree: find its button by markup.
 const undoButton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 const requests = (fakeApi: { requests: { method: string; path: string; body?: unknown }[] }, method: string, path: string) =>
@@ -211,6 +210,9 @@ for (const l of LOCALES) {
         await account.click();
         await expect(tabs.me.sheet(page, l.rows[5])).toBeVisible();
         // By the scrim: the Toast comes into the Sheet and can lie over its ✕.
+        // Radix listens for outside taps one task after the Sheet mounts, which a scripted click can beat.
+        await expect(page.locator('[data-slot="sheet"] [data-slot="toast"]')).toBeVisible();
+        await page.evaluate(() => new Promise((listening) => setTimeout(listening)));
         await page.mouse.click(10, 10);
         await expect(page.getByRole("dialog")).toHaveCount(0);
 
