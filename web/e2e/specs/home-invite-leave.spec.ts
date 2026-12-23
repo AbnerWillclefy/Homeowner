@@ -11,7 +11,8 @@ import { visit } from "../pages/launch";
 // is opened again, a new one from "Criar um link novo" that names the old token, says the old link no longer works and
 // goes back to its first label when the Sheet closes, and the share button that says the link was copied or shared, with
 // no Toast over it); and the Leave Dialog (its
-// text names the one other Resident, a failure shows inside it and it stays open for another try).
+// text names the one other Resident, a failure shows inside it and it stays open for another try). The Invite Sheet also
+// says when the Residents list failed, with a Retry that reads it again, and keeps saying it is creating while it loads.
 
 const LOCALES = [
   {
@@ -31,6 +32,9 @@ const LOCALES = [
     sharedStatus: "Seu convite está pronto e foi passado ao app que você escolheu.",
     shareFailed: "Não foi possível compartilhar nem copiar o link do convite. Tente de novo.",
     renew: "Criar um link novo",
+    noInvite: "Algo deu errado e nenhum convite foi criado. Tente de novo em instantes.",
+    creating: "Criando o link do convite...",
+    retry: "Tentar novamente",
     renewed: "Novo link criado. O anterior não vale mais.",
     leave: "Sair deste lar",
     leaveConfirm: "Sair do lar",
@@ -56,6 +60,9 @@ const LOCALES = [
     sharedStatus: "Your Invite is ready and was handed to the app you chose.",
     shareFailed: "The Invite link could not be shared or copied. Try again.",
     renew: "Create a new link",
+    noInvite: "Something went wrong and no Invite was made. Try again in a moment.",
+    creating: "Creating the Invite link...",
+    retry: "Try again",
     renewed: "New link created. The old one no longer works.",
     leave: "Leave this Home",
     leaveConfirm: "Leave Home",
@@ -215,6 +222,55 @@ for (const l of LOCALES) {
       await sheet.getByRole("button", { name: l.share, exact: true }).click();
       await expect(page.locator('[data-slot="toast"]')).toContainText(l.shareFailed);
       await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeVisible();
+    });
+
+    test("a failed Residents list shows an alert with Retry in the Sheet, and makes no Invite until a Retry reads it", async ({ page, fakeApi }) => {
+      // Once for the launch read, so the tap on the Sheet's Retry gets the real list.
+      fakeApi.override("GET /home/residents", json(500, { error: "internal error" }), { once: true });
+      await visit(page, "/home");
+      const sheet = await open(page, l.invite);
+      await expect(sheet.getByRole("alert")).toContainText(l.noInvite);
+      await expect(sheet.getByText(l.creating)).toHaveCount(0);
+      await expect(sheet.getByRole("button", { name: l.share, exact: true })).toBeDisabled();
+      await expect(sheet.getByRole("button", { name: l.renew, exact: true })).toBeDisabled();
+      expect(posts(fakeApi.requests)).toBe(0);
+
+      await sheet.getByRole("button", { name: l.retry }).click();
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-1$/);
+      await expect(sheet.getByRole("alert")).toHaveCount(0);
+      expect(posts(fakeApi.requests)).toBe(1);
+    });
+
+    test("a Retry that fails again brings the alert back in the Sheet", async ({ page, fakeApi }) => {
+      fakeApi.override("GET /home/residents", json(500, { error: "internal error" }));
+      await visit(page, "/home");
+      const sheet = await open(page, l.invite);
+      const reads = () => fakeApi.requests.filter((r) => r.method === "GET" && r.path === "/home/residents").length;
+      await expect(sheet.getByRole("alert")).toBeVisible();
+      const before = reads();
+
+      await sheet.getByRole("button", { name: l.retry }).click();
+      await expect.poll(reads).toBe(before + 1);
+      await expect(sheet.getByRole("alert")).toContainText(l.noInvite);
+      await expect(sheet.getByText(l.creating)).toHaveCount(0);
+      expect(posts(fakeApi.requests)).toBe(0);
+    });
+
+    test("while the Residents list is held the Sheet says it is creating, with no alert", async ({ page, fakeApi }) => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/\/home\/residents$/, async (route) => {
+        await held;
+        await route.fallback();
+      });
+      await visit(page, "/home");
+      const sheet = await open(page, l.invite);
+      await expect(sheet.getByText(l.creating)).toBeVisible();
+      await expect(sheet.getByRole("alert")).toHaveCount(0);
+      expect(posts(fakeApi.requests)).toBe(0);
+
+      release();
+      await expect(sheet.getByRole("textbox", { name: l.link })).toHaveValue(/k7Q2-1$/);
     });
 
     test("Leave names the one other Resident, and a failure shows inside the Dialog, which stays open", async ({ page, fakeApi }) => {

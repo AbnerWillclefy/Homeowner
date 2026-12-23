@@ -140,6 +140,8 @@ describe("Overview", () => {
     await heading("Você ainda pode gastar");
     const link = screen.getByRole("link", { name: /Fim do mês na conta/ });
     expect(link.getAttribute("href")).toBe("/projection");
+    // The focus colour on the hero is 1:1 in light: the ring there is the hero's own text colour.
+    expect(link.className).toContain("focus-visible:outline-on-hero");
     expect(link.textContent).toMatch(/R\$\s3\.240,00/);
     expect(link.querySelector(".text-danger")).toBeNull();
     unmount();

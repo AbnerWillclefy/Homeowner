@@ -25,8 +25,9 @@ type RowProps = Omit<ComponentProps<"li">, "title"> & {
   asChild?: boolean;
 };
 
+// Inset ring: the List clips what a row draws outside itself; the first and last rows follow its corners.
 const interactive =
-  "w-full cursor-pointer text-left outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "in-[li:first-child]:rounded-t-lg in-[li:last-child]:rounded-b-lg w-full cursor-pointer text-left motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 /** One row (`hm-item`) of a List. Only valid inside a `List`: its root is an `<li>`. Title and caption stay on one line. */
 export function Row({ leading, title, badge, caption, below, trailing, asChild, className, children, ...props }: RowProps) {

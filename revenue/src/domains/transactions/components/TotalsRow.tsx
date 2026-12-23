@@ -28,7 +28,7 @@ export function TotalsRow({ totals, reviewing, onReview }: { totals: Totals; rev
               type="button"
               aria-pressed={reviewing}
               onClick={onReview}
-              className="touch-target rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="touch-target rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Badge tone="warning">{t("tx.review")}</Badge>
             </button>
