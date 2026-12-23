@@ -16,6 +16,7 @@ report() { echo "$prefix$1"; failed=$status; }
 # check <folder> <file glob> <page> <sed script that prints the file name each row is about>
 check() {
   local files rows name
+  [ -f "$3" ] || { echo "$3 does not exist"; exit 1; }
   files=$(find "$1" -maxdepth 1 -name "$2" | sed 's|.*/||' | sort)
   rows=$(sed -nE "$4" "$3" | sort -u)
   for name in $(comm -23 <(echo "$files") <(echo "$rows")); do report "$1/$name has no row in $3"; done

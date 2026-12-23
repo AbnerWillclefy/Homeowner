@@ -59,7 +59,7 @@ expect "an epic's ticket only warns" 0 "::warning::docs/adr/0003-c.md has no row
 
 start
 rm docs/architecture/data-model.md
-expect "a missing page fails, even on an epic's ticket" 1 "" --epic
+expect "a missing page fails, even on an epic's ticket" 1 "docs/architecture/data-model.md does not exist" --epic
 
 cd "$here/../.."
 expect "this repository has every row" 0 ""
