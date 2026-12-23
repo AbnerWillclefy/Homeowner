@@ -112,13 +112,11 @@ export const enUS = {
   "home.leave.title": "Leave this Home?",
   "home.leave.undone": "This cannot be undone. To come back, someone in the Home has to invite you again.",
   "home.leave.undoneNamed": "This cannot be undone. To come back, {name} has to invite you again.",
-  "home.leave.undoneLast": "This cannot be undone.",
+  "home.leave.undoneLast": "You are the last Resident. Leaving deletes this Home, its Chores and its history for good.",
   "home.leave.removes":
-    "Your Preferences and Restrictions for its Chores, and your places in its Day Plan, are removed.",
+    "Your Preferences and Restrictions for this Home's Chores, and your places in its Day Plan, are removed.",
   "home.leave.stays":
     "Your Baseline and general Preferences and Restrictions come with you.",
-  "home.leave.last":
-    "If you are the last Resident, the Home and its Chores are deleted for good.",
   "home.leave.cancel": "Cancel",
   "home.leave.confirm": "Leave Home",
   "home.leave.offline":
