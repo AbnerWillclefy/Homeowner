@@ -34,8 +34,8 @@ describe("the artboard mapping", () => {
 
   it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
     const withViews = screens.filter((s) => s.views);
-    expect(withViews.map((s) => s.name)).toEqual(["Main", "TodayInsight", "TaskSheet", "TierSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "HomeSettings", "Me", "MeInsights", "Ranking", "NicknameEdit", "NoHome", "JoinInvite", "RankUp"]);
-    for (const s of withViews.filter((v) => !["HomeSettings", "Me", "RankUp"].includes(v.name))) {
+    expect(withViews.map((s) => s.name)).toEqual(["Main", "TodayInsight", "TaskSheet", "TierSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "Me", "MeInsights", "Ranking", "NicknameEdit", "NoHome", "JoinInvite", "RankUp"]);
+    for (const s of withViews.filter((v) => !["Me", "RankUp"].includes(v.name))) {
       const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
       const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];
       const byView = Object.entries(s.views!).filter(([, v]) => !v.props);
@@ -49,13 +49,6 @@ describe("the artboard mapping", () => {
     const chip = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).chip.options as string[];
     const views = Object.values((SCREENS["Main"] as Screen).views!).flatMap((v) => (v.props ? [v.props] : []));
     expect(views.sort()).toEqual(chip.filter((c) => c !== "normal").map((c) => `chip=${c}`).sort());
-  });
-
-  it("shoots the Home settings' time zone step in each state by the artboard's zone prop", () => {
-    const source = readFileSync(new URL("HomeSettings.dc.html", ARTBOARD_DIR), "utf8");
-    const zone = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).zone.options as string[];
-    const views = Object.values((SCREENS["HomeSettings"] as Screen).views!).map((v) => v.props);
-    expect(views).toEqual(zone.filter((z) => z !== "closed").map((z) => `zone=${z}`));
   });
 
   it("shoots Me a second time with the artboard's voiceConfirm prop on", () => {

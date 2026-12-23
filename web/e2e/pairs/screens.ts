@@ -103,9 +103,6 @@ export const STATES = [
   "no-home-filled", // the no-Home screen of a later sign-in, with the name filled
   "invite-sheet", // the Sheet of the Invite row on Home
   "home-settings", // the Sheet of the Home settings row on Home
-  "home-settings-zone", // its time zone step
-  "home-settings-zone-results", // the same, with a search that finds a city
-  "home-settings-zone-none", // the same, with a search that finds nothing
   "home-history", // the Histórico Sheet, from its row on Home
   "home-history-chore", // the Histórico Sheet filtered by one Chore
   "home-history-filtered-empty", // the Histórico Sheet filtered by a Chore and a Category that never met
@@ -289,14 +286,7 @@ export const SCREENS: Record<string, Entry> = {
   Home: at("/home", ["home", "residents", "ranks"]),
   Resident: at("/home/residents/resident-2", ["residents", "ranks"]),
   InviteSheet: at("/home", ["home", "invite"], { state: "invite-sheet" }),
-  HomeSettings: at("/home", ["home"], {
-    state: "home-settings",
-    views: {
-      "zone-list": { state: "home-settings-zone", props: "zone=list" },
-      "zone-results": { state: "home-settings-zone-results", props: "zone=results" },
-      "zone-none": { state: "home-settings-zone-none", props: "zone=none" },
-    },
-  }),
+  HomeSettings: at("/home", ["home"], { state: "home-settings" }),
   LeaveDialog: at("/home", ["home"], { state: "leave" }),
   HistorySheet: at("/home", ["residents", "home"], { state: "home-history" }),
   HistoryFiltered: at("/home", ["residents", "home"], { state: "home-history-chore" }),

@@ -95,14 +95,6 @@ const typed = (value: string) => async (page: Page) => {
   await page.mouse.move(0, 0);
 };
 
-/** The time zone step of the Home settings Sheet. */
-async function openZones(page: Page): Promise<void> {
-  await button(page, new RegExp(`^${ptBR["home.settings.card.title"]}`)).click();
-  await opened(page);
-  await dialog(page).getByRole("button", { name: ptBR["home.timezone.label"] }).click();
-  await dialog(page).getByRole("searchbox").waitFor();
-}
-
 /** The Histórico Sheet from its row on Home, once its first entries (or its empty state) are in. */
 async function openHistory(page: Page): Promise<void> {
   await button(page, new RegExp(`^${ptBR["history.title"]}`)).click();
@@ -506,15 +498,6 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "home-settings": async (page) => {
     await button(page, new RegExp(`^${ptBR["home.settings.card.title"]}`)).click();
     await opened(page);
-  },
-  "home-settings-zone": openZones,
-  "home-settings-zone-results": async (page) => {
-    await openZones(page);
-    await page.getByRole("searchbox").fill("belem");
-  },
-  "home-settings-zone-none": async (page) => {
-    await openZones(page);
-    await page.getByRole("searchbox").fill("xyzw");
   },
   "home-history": openHistory,
   "home-history-chore": async (page) => {
