@@ -97,7 +97,8 @@ jobs:
         if: steps.decide.outputs.mode != 'none'
         run: |
           version=$(jq -r '.packages["node_modules/@playwright/test"].version // .packages["web/node_modules/@playwright/test"].version' package-lock.json)
-          npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version"
+          axe=$(jq -r '.packages["node_modules/axe-core"].version' package-lock.json)
+          npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version" "axe-core@$axe"
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install chromium
           echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
 
