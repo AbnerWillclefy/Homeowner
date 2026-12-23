@@ -37,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
 });
 
 type Shell = NonNullable<ComponentProps<typeof ShellContext.Provider>["value"]>;
@@ -218,11 +219,21 @@ describe("TodaySection days with no Tasks of yours", () => {
   });
 
   it("says the plan is not out yet and when it comes, with no pool and no others", () => {
-    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }));
+    vi.setSystemTime("2030-01-15T10:29:00Z"); // 07:29 in the Home
+    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }), { timezone: "America/Fortaleza" });
     expect(container.textContent).toContain("Today's plan is not out yet");
     expect(container.textContent).toContain("It comes out at 7:30 AM");
     expect(container.textContent).not.toContain("Still to do");
     expect(button(/^Take/)).toBeUndefined();
+  });
+
+  it("says the plan is on its way, with no clock time, once the plan time has passed", () => {
+    vi.setSystemTime("2030-01-15T10:30:00Z"); // 07:30 in the Home
+    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }), { timezone: "America/Fortaleza" });
+    expect(container.textContent).toContain("Today's plan is on the way");
+    expect(container.textContent).toContain("It comes out in a few minutes, and the Tasks show up here.");
+    expect(container.textContent).not.toContain("7:30");
+    expect(container.textContent).not.toContain("Still to do");
   });
 
   it("leaves a refused plan to its own sentence, with no empty-day state", () => {

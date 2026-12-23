@@ -477,6 +477,8 @@ export const enUS = {
   "dayplan.empty.before.title": "Today's plan is not out yet",
   "dayplan.empty.before.text":
     "It comes out at {time}. After that, the Tasks show up here.",
+  "dayplan.empty.soon.title": "Today's plan is on the way",
+  "dayplan.empty.soon.text": "It comes out in a few minutes, and the Tasks show up here.",
   "dayplan.others.heading": "From others",
   "dayplan.others.progress": {
     one: "{name} · {done} of {total} done",
@@ -730,6 +732,7 @@ export const enUS = {
   "today.hero.label": "Your day",
   "today.hero.progress": { one: "{done} of {total} done", other: "{done} of {total} done" },
   "today.hero.before": "Plan at {time}",
+  "today.hero.soon": "Plan on the way",
   "today.hero.rest": "Rest day",
   "today.hero.nothing": "Nothing proposed",
   "today.hero.line.plan": "The {time} plan, up to the limit of your Energy.",
@@ -737,6 +740,7 @@ export const enUS = {
   "today.hero.line.rest": "No Tasks for you today.",
   "today.hero.line.nothing": "The {time} plan proposed nothing.",
   "today.hero.line.before": "Until then, the day is free.",
+  "today.hero.line.soon": "It comes out in a few minutes.",
   "today.hero.counted": "You finished today's plan. Your points already count.",
   "today.offline.banner": "No connection. Showing the {time} plan.",
   "today.offline.actions": "No connection, the actions return when the internet does.",

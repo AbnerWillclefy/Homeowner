@@ -4,7 +4,7 @@
 import axe from "axe-core";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { I18nContext, type I18n } from "../../../shared/i18n/context";
@@ -13,6 +13,10 @@ import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
 import type { DayPlan } from "../api/api";
 import { dayPlan, task } from "../testing/fixtures";
 import { TodayHero } from "./TodayHero";
+
+vi.mock("../../../app/components/ShellContext", () => ({
+  useShell: () => ({ home: { state: { kind: "ready", home: { timezone: "America/Fortaleza" } } } }),
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
@@ -27,6 +31,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
 });
 
 const done = (id: string) => ({ id, choreName: id, completedAt: "2026-10-11T10:00:00Z" }) as never;
@@ -109,10 +114,19 @@ describe.each(["pt-BR", "en-US"] as const)("TodayHero in %s", (locale) => {
   });
 
   it("says the plan is not made yet, and when it comes", () => {
+    vi.setSystemTime("2030-01-15T09:59:00Z"); // 06:59 in the Home
     show(locale, dayPlan({ planned: false, mine: [], energy: null }));
     expect(container.textContent).toContain(pt ? "Plano às 7:00" : "Plan at 7:00 AM");
     expect(container.textContent).toContain(pt ? "Até lá, o dia está livre." : "Until then, the day is free.");
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
+  });
+
+  it("gives no clock time once the plan time has passed with no plan", () => {
+    vi.setSystemTime("2030-01-15T10:00:00Z"); // 07:00 in the Home
+    show(locale, dayPlan({ planned: false, mine: [], energy: null }));
+    expect(container.textContent).toContain(pt ? "Plano a caminho" : "Plan on the way");
+    expect(container.textContent).toContain(pt ? "Ele sai em instantes." : "It comes out in a few minutes.");
+    expect(container.textContent).not.toContain("7:00");
   });
 
   it("draws nothing before the Day Plan has been read", () => {
