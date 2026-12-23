@@ -136,7 +136,7 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
       <div className="flex flex-col gap-4">
         {item.fixed && <Badge tone="brand" icon={Repeat} className="self-start">{t("pantry.always")}</Badge>}
         {query.isPending || gone ? (
-          <div aria-busy="true" aria-label={t("pantry.item.loading")} className="flex flex-col gap-4">
+          <div role="status" aria-busy="true" aria-label={t("pantry.item.loading")} className="flex flex-col gap-4">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-28 w-full" />
