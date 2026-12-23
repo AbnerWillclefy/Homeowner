@@ -1,7 +1,8 @@
 name: stale-mentions
 
-# Fails a pull request that removes a name (identifier, file, i18n key) the docs, artboards or code comments still mention.
-# Rules: .github/scripts/stale-mentions.sh. A required check (merge-by-risk.sh), so no `paths:` filter: a filtered
+# Fails a pull request that removes a name (identifier, file, i18n key) the docs, artboards or code comments still mention,
+# or that leaves an ADR or a migration without its row in docs/architecture.
+# Rules: .github/scripts/stale-mentions.sh and doc-rows.sh. A required check (merge-by-risk.sh), so no `paths:` filter: a filtered
 # workflow never reports and the merge would wait forever. See docs/agents/pr-risk.md.
 on:
   pull_request:
@@ -36,10 +37,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: List stale mentions
+      - name: Look up the ticket's epic
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
           # The ticket's parent carries the `epic` label; no ticket, no parent or a failed lookup means no exception
@@ -51,10 +51,20 @@ jobs:
               --jq '.data.repository.issue.parent.labels.nodes[].name' 2>/dev/null || true)
             grep -qx epic <<<"$labels" && flag=--epic
           fi
+          echo "EPIC_FLAG=$flag" >>"$GITHUB_ENV"
+
+      - name: List stale mentions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
           # no pipefail in the default shell: take the script's own status, not tee's
-          .github/scripts/stale-mentions.sh "$BASE" $flag | tee mentions.txt; status=${PIPESTATUS[0]}
+          .github/scripts/stale-mentions.sh "$BASE" $EPIC_FLAG | tee mentions.txt; status=${PIPESTATUS[0]}
           {
-            echo "### Stale mentions ${flag:+(epic: docs/architecture only listed)}"
+            echo "### Stale mentions ${EPIC_FLAG:+(epic: docs/architecture only listed)}"
             if [ -s mentions.txt ]; then echo '```'; cat mentions.txt; echo '```'; else echo "None."; fi
           } >>"$GITHUB_STEP_SUMMARY"
           exit $status
+
+      - name: Check the ADR and migration rows
+        if: ${{ !cancelled() }}
+        run: .github/scripts/doc-rows.sh $EPIC_FLAG

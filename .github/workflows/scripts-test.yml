@@ -45,6 +45,8 @@ jobs:
         run: .github/scripts/stale-mentions.test.sh
       - name: Test word-limits.sh
         run: .github/scripts/word-limits.test.sh
+      - name: Test doc-rows.sh
+        run: .github/scripts/doc-rows.test.sh
       - name: Test merge-by-risk.sh
         run: VERBOSE=1 .github/scripts/merge-by-risk.test.sh
       - name: Test review-outcomes.sh
@@ -59,5 +61,13 @@ jobs:
         run: .github/scripts/ui-screenshots-fix.test.sh
       - name: Test design-stage.sh
         run: .github/scripts/design-stage.test.sh
+      # artboard-screenshots.test.mjs renders in Chromium; the same versions as ui-screenshots.yml.
+      - name: Install Playwright Chromium and axe-core
+        run: |
+          version=$(jq -r '.packages["node_modules/@playwright/test"].version // .packages["web/node_modules/@playwright/test"].version' package-lock.json)
+          axe=$(jq -r '.packages["node_modules/axe-core"].version' package-lock.json)
+          npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version" "axe-core@$axe"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install chromium
+          echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
       - name: Test the screenshot scripts
         run: node --test .github/scripts/bedrock-screenshots.test.mjs .github/scripts/revenue-screenshots.test.mjs .github/scripts/artboards.test.mjs .github/scripts/element-diff.test.mjs .github/scripts/dc-runtime.test.mjs .github/scripts/artboard-screenshots.test.mjs .github/scripts/web-screenshots.test.mjs .github/scripts/spacing-grid.test.mjs .github/scripts/design-directions.test.mjs .github/scripts/mutation-report.test.mjs

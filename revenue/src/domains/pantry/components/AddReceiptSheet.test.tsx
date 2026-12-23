@@ -92,6 +92,13 @@ describe("choose and paste", () => {
     expect(screen.getByText("1 un")).toBeTruthy();
   });
 
+  it("announces that the receipt is being read while it waits", async () => {
+    add.mockReturnValue(new Promise(() => {}));
+    await open();
+    await paste();
+    expect(screen.getByRole("status", { name: "Reading the receipt from SEFAZ" })).toBeTruthy();
+  });
+
   it("says in pt-BR how far along the matching is", async () => {
     add.mockResolvedValue({ kind: "created", receipt: TWO });
     await open({ locale: "pt-BR" });
@@ -484,7 +491,7 @@ describe("photo draft", () => {
     read.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await open();
     await takePhoto();
-    expect(await screen.findByText("Reading the receipt photo")).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "Reading the receipt photo" })).toBeTruthy();
     expect(screen.getByText("This can take up to 20 seconds.")).toBeTruthy();
     expect(read).toHaveBeenCalledOnce();
     expect(read.mock.calls[0]![0]).toBeInstanceOf(Blob);

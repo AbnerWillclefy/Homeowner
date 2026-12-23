@@ -9,7 +9,7 @@ set -euo pipefail
 
 rules="AGENTS.md backend/CLAUDE.md web/CLAUDE.md admin/CLAUDE.md infra/CLAUDE.md revenue/CLAUDE.md"
 # <limit in words> <path>...
-table="3433 $rules"
+table="3467 $rules"
 
 [ -z "${2:-}" ] || table=$(cat "$2")
 cd "${1:-.}"

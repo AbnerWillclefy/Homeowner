@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMediaQuery } from "../../shared/useMediaQuery";
 import { useI18n } from "../../shared/i18n/I18nProvider";
-import { saoPauloDay } from "../../shared/month/month";
+import { saoPauloToday } from "../../shared/month/month";
 import { PageHeader } from "../../shared/PageHeader";
 import type { PantryItem } from "./api";
 import { AddItemForm } from "./components/AddItemForm";
@@ -57,7 +57,7 @@ export function PantryPage() {
 
   const items = data ?? [];
   const { out, stock } = groupItems(items);
-  const today = saoPauloDay(new Date());
+  const today = saoPauloToday();
   const subtitle =
     data &&
     [
@@ -100,10 +100,10 @@ export function PantryPage() {
         <div className={`${BODY_GRID} desktop:items-start`}>
           {loading ? (
             <>
-              <Card aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-5">
+              <Card role="status" aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-5">
                 {[0, 1].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
               </Card>
-              <Card aria-busy="true" aria-label={t("pantry.loading")} className="desktop:col-span-7">
+              <Card aria-hidden="true" className="desktop:col-span-7">
                 {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
               </Card>
             </>

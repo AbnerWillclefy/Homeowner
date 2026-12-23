@@ -8,6 +8,9 @@ export function saoPauloDay(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
+/** São Paulo's day of the current instant: how a screen asks what "today" is (`clock.test.ts`). */
+export const saoPauloToday = () => saoPauloDay(new Date());
+
 export function addMonths(month: Month, n: number): Month {
   const [y, m] = month.split("-").map(Number) as [number, number];
   const index = y * 12 + (m - 1) + n;

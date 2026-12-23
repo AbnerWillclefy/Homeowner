@@ -1,4 +1,4 @@
-export type FlowNotice = "rating" | "already-here";
+export type FlowNotice = "rating";
 
 export type DialogName = "join" | "start-choice";
 

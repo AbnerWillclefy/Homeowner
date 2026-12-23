@@ -81,7 +81,7 @@ export function ShoppingListPage() {
 
       <div className={`${BODY_GRID} desktop:items-start`}>
         {loading ? (
-          <Card aria-busy="true" aria-label={t("list.loading")} className="desktop:col-span-12">
+          <Card role="status" aria-busy="true" aria-label={t("list.loading")} className="desktop:col-span-12">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
           </Card>
         ) : failed || !data ? (

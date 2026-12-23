@@ -81,7 +81,7 @@ describe("the list", () => {
   it("shows a loading state", () => {
     vi.mocked(api.getList).mockReturnValue(new Promise(() => {}));
     open();
-    expect(screen.getByLabelText("Loading the list").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("status", { name: "Loading the list" }).getAttribute("aria-busy")).toBe("true");
   });
 
   it("shows an error with Retry, never the empty state, and reads again on Retry", async () => {

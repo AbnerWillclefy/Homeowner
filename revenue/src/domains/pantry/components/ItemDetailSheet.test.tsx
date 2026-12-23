@@ -285,7 +285,7 @@ describe("loading, failing and a deleted item", () => {
   it("shows a loading state while it reads", async () => {
     vi.mocked(api.getItem).mockReturnValue(new Promise(() => {}));
     const { sheet } = await openRice();
-    expect(within(sheet).getByLabelText("Loading the item")).toBeTruthy();
+    expect(within(sheet).getByRole("status", { name: "Loading the item" })).toBeTruthy();
   });
 
   it("closes on a 404 and reads the Pantry again", async () => {
