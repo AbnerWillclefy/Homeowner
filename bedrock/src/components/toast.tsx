@@ -34,6 +34,8 @@ export function ToastProvider({ label, viewportClassName, children }: ToastProvi
       className={cn(
         "fixed bottom-[calc(var(--space-16)+env(safe-area-inset-bottom))] left-1/2 z-(--z-toast) flex w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 flex-col gap-2 outline-none tablet:right-4 tablet:left-auto tablet:translate-x-0",
         viewportClassName,
+        // A Sheet with a footer: in the flow above it, wherever the app's own class would have put it.
+        "in-data-toast-dock:static in-data-toast-dock:w-auto in-data-toast-dock:max-w-none in-data-toast-dock:translate-x-0 in-data-toast-dock:px-4 in-data-toast-dock:not-empty:py-2 tablet:in-data-toast-dock:px-6",
       )}
     />
   );

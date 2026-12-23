@@ -209,7 +209,7 @@ for (const l of LOCALES) {
         expect(row.y + row.height).toBeLessThanOrEqual((await toast.boundingBox())!.y);
         await account.click();
         await expect(tabs.me.sheet(page, l.rows[5])).toBeVisible();
-        // By the scrim: the Toast comes into the Sheet and can lie over its ✕.
+        // By the scrim, with the Toast inside the Sheet.
         // Radix listens for outside taps one task after the Sheet mounts, which a scripted click can beat.
         await expect(page.locator('[data-slot="sheet"] [data-slot="toast"]')).toBeVisible();
         await page.evaluate(() => new Promise((listening) => setTimeout(listening)));
