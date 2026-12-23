@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRef, useState } from "react";
+import { createRef, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./dialog";
 import { Menu } from "./menu";
@@ -226,6 +226,68 @@ describe("Sheet slots and modes", () => {
     expect(document.activeElement).toBe(item);
     await userEvent.keyboard("{Enter}");
     expect(onSelect).toHaveBeenCalled();
+  });
+});
+
+describe("Sheet header", () => {
+  // The exact header every other Sheet of both apps draws: the opt-in props must not move a byte of it.
+  it.each([true, false])("is unchanged without headerLayout and titleRef (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Filtros" subtitle="3 itens" eyebrow="Resumo" closeLabel="Fechar" leading={<i />} tools={<b />}>
+        corpo
+      </Sheet>,
+    );
+    const header = screen.getByRole("heading", { name: "Filtros" }).closest("header")!;
+    const close = screen.getByRole("button", { name: "Fechar" }).outerHTML;
+    expect(header.outerHTML.replace(close, "<close>").replace(/ id="[^"]*"/g, "")).toBe(
+      `<header class="flex items-start justify-between gap-4 ${wide ? "px-6" : "px-4"} pt-4 pb-2 tablet:pt-6">` +
+        `<i></i><div class="flex min-w-0 flex-1 flex-col gap-1">` +
+        `<span data-slot="section-heading" class="label flex items-center gap-1 text-text-muted">Resumo</span>` +
+        `<h2 class="section-title m-0">Filtros</h2><p class="body m-0 text-text-muted">3 itens</p>` +
+        `</div><b></b><close></header>`,
+    );
+  });
+
+  it.each([true, false])('headerLayout="stacked" puts leading above a centred title block (wide: %s)', (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" subtitle="corpo" closeLabel="Fechar" closeButton={false} leading={<i data-testid="lead" />} headerLayout="stacked">
+        {null}
+      </Sheet>,
+    );
+    const title = screen.getByRole("heading", { name: "Entrar" });
+    const header = title.closest("header")!;
+    expect([...header.children]).toEqual([screen.getByTestId("lead"), title.parentElement]);
+    expect(header.className.split(" ")).toEqual(expect.arrayContaining(["flex-col", "items-center"]));
+    expect(title.parentElement!.className.split(" ")).toEqual(expect.arrayContaining(["items-center", "text-center"]));
+  });
+
+  it.each([true, false])('headerLayout="stacked" keeps tools and the close button on their own row above (wide: %s)', (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" closeLabel="Fechar" tools={<b data-testid="tool" />} headerLayout="stacked">
+        corpo
+      </Sheet>,
+    );
+    const row = screen.getByRole("button", { name: "Fechar" }).parentElement!;
+    expect(row).toBe(screen.getByTestId("tool").parentElement);
+    expect(row.className.split(" ")).toEqual(expect.arrayContaining(["order-first", "self-end"]));
+  });
+
+  it.each([true, false])("titleRef gets the title, which can then take focus (wide: %s)", async (wide) => {
+    stubViewport(wide);
+    const ref = createRef<HTMLHeadingElement>();
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" closeLabel="Fechar" titleRef={ref}>
+        corpo
+      </Sheet>,
+    );
+    const title = screen.getByRole("heading", { name: "Entrar" });
+    expect(ref.current).toBe(title);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+    act(() => ref.current!.focus());
+    expect(document.activeElement).toBe(title);
   });
 });
 
