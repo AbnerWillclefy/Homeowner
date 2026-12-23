@@ -22,7 +22,7 @@ describe("matchMutants", () => {
   });
 
   it("tells a && b from a && b && c, which start at the same place, by their end", () => {
-    const matched = matchMutants([left("7", "true", at(3, 5, 20))], [built("0", "true", 4, 8), built("1", "true", 4, 19)]);
+    const matched = matchMutants([left("7", "true", at(3, 5, 20))], [built("1", "true", 4, 19), built("0", "true", 4, 8)]);
     expect([...matched]).toEqual([["7", "1"]]);
   });
 
