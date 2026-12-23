@@ -86,7 +86,7 @@ export function JoinInvite({ token, onDismiss, onFinished }: Props) {
       ) : (
         view.failure && (
           <div className="pb-2">
-            <Banner tone="danger">{t(view.failure)}</Banner>
+            <Banner tone="danger" icon={TriangleAlert}>{t(view.failure)}</Banner>
           </div>
         )
       )}
