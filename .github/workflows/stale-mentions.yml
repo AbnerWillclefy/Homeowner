@@ -13,6 +13,20 @@ permissions:
   issues: read
 
 jobs:
+  # Fails when the agents' rule files pass their word limit (.github/scripts/word-limits.sh)
+  word-limits:
+    name: word-limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Count the rule files' words
+        run: |
+          .github/scripts/word-limits.sh | tee words.txt; status=${PIPESTATUS[0]}
+          { echo "### Word limits"; echo '```'; cat words.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          exit $status
+
   stale-mentions:
     name: stale-mentions
     runs-on: ubuntu-latest
