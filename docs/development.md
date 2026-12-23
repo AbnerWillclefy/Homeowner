@@ -261,7 +261,7 @@ The `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`) shoots every
 | only `bedrock/src` or `bedrock/showcase` | `### pt-BR`, `### English` | 390x844 | both, light | the changed showcase sections, no Before |
 | only artboards in `docs/design/` | `### pt-BR` | the artboard's `$preview` | pt-BR, dark | Before / After per state its props declare |
 
-The spacing-grid guard runs on every UI change. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule).
+The spacing-grid guard, with its Revenue wrapping rule, runs on every UI change. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule).
 
 ### Design pairs
 
@@ -339,6 +339,14 @@ leaves out for size fails too, naming the file: split the change.
 
 To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
 8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+
+### Unwrappable text in Revenue
+
+The same script fails a pull request that adds `truncate` or `whitespace-nowrap` (with or without variants such as `desktop:`, or `!`)
+under `revenue/src/`: they cut pt-BR text. To keep one on purpose, write `wrap-exempt: <why>` in a comment on the same line
+(`/* wrap-exempt: a month label is one word */` between a tag's attributes); without a reason it does not count. Only added lines are
+read, so existing uses pass, but editing a line that has one makes it an added line: remove the class or give the reason. `web/` and
+`bedrock/` are not checked, since a Bedrock row's title and caption truncate on purpose.
 
 ## Admin
 

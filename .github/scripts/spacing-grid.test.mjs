@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedLines, errorsFor, offGrid } from "./spacing-grid.mjs";
+import { addedLines, errorsFor, offGrid, unwrappable } from "./spacing-grid.mjs";
 
 const cls = (c) => `<div className="flex ${c} items-center">`;
 
@@ -47,4 +47,31 @@ test("errorsFor skips binary, renamed and removed files", () => {
     { filename: "web/src/gone.tsx", status: "removed", changes: 9000 },
   ];
   assert.deepEqual(errorsFor(files, files.map((f) => f.filename)), []);
+});
+
+test("unwrappable flags truncate and whitespace-nowrap, with variants and !", () => {
+  const bad = ["truncate", "whitespace-nowrap", "desktop:truncate", "desktop:whitespace-nowrap", "!whitespace-nowrap", "truncate!"];
+  assert.ok(bad.length);
+  for (const c of bad) assert.deepEqual(unwrappable(`<p className="body ${c}">`), [c], c);
+});
+
+test("unwrappable passes words and classes that only look like them", () => {
+  const good = ['const label = "truncated text";', '<p className="text-ellipsis line-clamp-2 text-truncate-x">', "truncate(name)"];
+  assert.ok(good.length);
+  for (const line of good) assert.deepEqual(unwrappable(line), [], line);
+});
+
+test("unwrappable lets a line through only with a reason", () => {
+  assert.deepEqual(unwrappable('<p className="truncate" /* wrap-exempt: a month label is one word */>'), []);
+  assert.deepEqual(unwrappable('const axis = "whitespace-nowrap"; // wrap-exempt: ticks'), []);
+  for (const bare of ["// wrap-exempt:", "// wrap-exempt:   ", "/* wrap-exempt: */", "{/* wrap-exempt:*/}"])
+    assert.deepEqual(unwrappable(`<p className="truncate"> ${bare}`), ["truncate"], bare);
+});
+
+test("errorsFor fails an added truncate in Revenue only", () => {
+  const added = '@@ -1,2 +1,2 @@\n <p className="truncate">\n-old\n+  <p className="truncate">';
+  const files = ["revenue/src/x.tsx", "web/src/x.tsx", "bedrock/src/x.tsx"].map((filename) => ({ filename, status: "modified", changes: 2, patch: added }));
+  assert.deepEqual(errorsFor(files, files.map((f) => f.filename)), [
+    '::error file=revenue/src/x.tsx,line=2::truncate cuts pt-BR text; let it wrap, or add "wrap-exempt: <why>" on this line (revenue/CLAUDE.md)',
+  ]);
 });
