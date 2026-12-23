@@ -80,6 +80,10 @@ export function errorsFor(files, uiFiles) {
 
 function main() {
   const uiFiles = (process.env.UI_FILES ?? "").split("\n").filter(Boolean);
+  if (!uiFiles.length) {
+    console.error("UI_FILES names no file, so nothing would be checked");
+    process.exit(1);
+  }
   const errors = errorsFor(JSON.parse(readFileSync(0, "utf8")).flat(), uiFiles);
   for (const e of errors) console.log(e);
   if (errors.length) process.exit(1);
