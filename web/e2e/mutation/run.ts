@@ -91,9 +91,7 @@ const verdicts = new Map<string, Verdict>();
 const count = { caught: 0, "not caught": 0, "with no verdict": 0, "no spec reaches": 0 };
 for (const [mutant, id] of ids) {
   const tests = selected.get(id);
-  const result = tests ? verdict(tests, statuses.get(`mutant ${id}`) ?? new Map()) : null;
-  // Only the deadline may stop a test: anything else would silence a warning without a run.
-  if (result === "Pending" && !timedOut) throw new Error(`mutant ${id}: a selected test did not run`);
+  const result = tests ? verdict(tests, statuses.get(`mutant ${id}`) ?? new Map(), timedOut) : null;
   if (result) verdicts.set(mutant, result);
   count[!tests ? "no spec reaches" : result === "Killed" ? "caught" : result === "Pending" ? "with no verdict" : "not caught"]++;
 }

@@ -59,18 +59,22 @@ describe("verdict", () => {
   const results = (...statuses: [string, string][]) => new Map(statuses);
 
   it("is killed when one of the tests fails or times out", () => {
-    expect(verdict(tests, results(["one", "failed"], ["two", "skipped"]))).toBe("Killed");
-    expect(verdict(tests, results(["one", "passed"], ["two", "timedOut"]))).toBe("Killed");
+    expect(verdict(tests, results(["one", "failed"], ["two", "skipped"]), false)).toBe("Killed");
+    expect(verdict(tests, results(["one", "passed"], ["two", "timedOut"]), false)).toBe("Killed");
   });
 
   it("is left as vitest had it only when every test ran and passed", () => {
-    expect(verdict(tests, results(["one", "passed"], ["two", "passed"]))).toBeNull();
+    expect(verdict(tests, results(["one", "passed"], ["two", "passed"]), false)).toBeNull();
   });
 
   it("has no verdict when the deadline stopped a test before it ran or while it ran", () => {
-    expect(verdict(tests, results(["one", "passed"]))).toBe("Pending");
-    expect(verdict(tests, results(["one", "passed"], ["two", "interrupted"]))).toBe("Pending");
-    expect(verdict(tests, results(["one", "passed"], ["two", "skipped"]))).toBe("Pending");
+    expect(verdict(tests, results(["one", "passed"]), true)).toBe("Pending");
+    expect(verdict(tests, results(["one", "passed"], ["two", "interrupted"]), true)).toBe("Pending");
+    expect(verdict(tests, results(["one", "passed"], ["two", "skipped"]), true)).toBe("Pending");
+  });
+
+  it("throws when a test did not run and no deadline stopped it", () => {
+    expect(() => verdict(tests, results(["one", "passed"]), false)).toThrow("did not run: two");
   });
 });
 

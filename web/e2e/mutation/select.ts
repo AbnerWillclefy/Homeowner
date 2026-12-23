@@ -53,9 +53,13 @@ export function testsFor(mutants: string[], control: Result[]): Map<string, stri
 }
 
 /** What the browser run says of a mutant, from its tests' statuses. Null: every test passed, so vitest's verdict stands. */
-export function verdict(tests: string[], statuses: Map<string, string>): Verdict | null {
+export function verdict(tests: string[], statuses: Map<string, string>, timedOut: boolean): Verdict | null {
   if (tests.some((title) => ["failed", "timedOut"].includes(statuses.get(title) ?? ""))) return "Killed";
-  return tests.every((title) => statuses.get(title) === "passed") ? null : "Pending";
+  const unfinished = tests.filter((title) => statuses.get(title) !== "passed");
+  if (unfinished.length === 0) return null;
+  // Only the deadline may stop a test: anything else would silence a warning without a run.
+  if (!timedOut) throw new Error(`a selected test did not run: ${unfinished[0]}`);
+  return "Pending";
 }
 
 export function applyVerdicts(report: { files: Record<string, { mutants: { id: string; status: string }[] }> }, verdicts: Map<string, Verdict>) {
