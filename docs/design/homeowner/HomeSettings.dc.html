@@ -18,9 +18,10 @@
 <header class="hm-head"><div class="hm-head__text"><span class="hm-title">Nosso lar</span><span class="hm-sub">Plano todo dia às 7:00 · São Paulo</span></div></header>
 <div class="hm-scroll"></div>
 <div class="hm-overlay">
-<section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="h-title">
+<section class="hm-sheet {{sheetCls}}" role="dialog" aria-modal="true" aria-labelledby="h-title">
 <span class="hm-sheet__grab" aria-hidden="true"></span>
-<div class="hm-sheet__head"><h1 id="h-title" class="hm-sheet__title">Ajustes do lar</h1><a class="br-iconbtn br-iconbtn--sm" style="width: 48px; height: 48px" href="Home.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
+<div class="hm-sheet__head" style="align-items: center"><h1 id="h-title" class="hm-sheet__title">Ajustes do lar</h1><a class="br-iconbtn br-iconbtn--sm" style="width: 48px; height: 48px" href="Home.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
 <label class="hm-field"><span class="hm-label">Nome do lar</span><input class="hm-input" value="Nosso lar" onInput="{{dirty}}"></label>
 <div class="hm-field" style="position: relative"><span class="hm-label" id="tm">Horário do plano</span>
 <button class="br-input br-select" style="height: 48px; font-size: 16px" aria-labelledby="tm tv" aria-haspopup="listbox" aria-expanded="{{listOpen}}" onClick="{{toggleList}}"><span class="hm-row"><i class="ri ri-clock" aria-hidden="true"></i><span id="tv">{{time}}</span></span><i class="ri ri-chevron-down" aria-hidden="true"></i></button>
@@ -30,39 +31,38 @@
 </div>
 </sc-if>
 <span class="hm-caption">A cada 15 minutos. Vale a partir de amanhã; o plano de hoje não muda.</span></div>
-<div class="hm-field" style="position: relative"><span class="hm-label" id="zl">Fuso horário</span>
-<button class="br-input br-select" style="height: 48px; font-size: 16px" aria-labelledby="zl zv" aria-haspopup="listbox" aria-expanded="{{zoneOpen}}" onClick="{{toggleZone}}"><span id="zv">{{zoneLabel}}</span><i class="ri ri-chevron-down" aria-hidden="true"></i></button>
-<sc-if value="{{showZone}}" hint-placeholder-val="{{ false }}">
-<div class="br-menu" style="position: absolute; left: 0; right: 0; bottom: 56px; z-index: 3; padding: 8px">
-<div class="br-search" style="margin-bottom: 8px"><label class="br-search__box" style="height: 48px"><i class="ri ri-search" aria-hidden="true"></i><input style="all: unset; flex: 1; min-width: 0; color: var(--text); font: 400 16px/24px var(--font-sans)" placeholder="Buscar cidade" value="{{q}}" onInput="{{search}}" aria-label="Buscar cidade"></label></div>
-<div role="listbox" aria-labelledby="zl" style="max-height: 168px; overflow-y: auto">
-<sc-for list="{{zones}}" as="z" hint-placeholder-count="5"><button class="br-menu__item" role="option" aria-selected="{{z.on}}" onClick="{{z.pick}}" style="border: 0; background: none; width: 100%; flex: none; height: 56px; text-align: left"><span style="display: flex; flex-direction: column; min-width: 0"><span>{{z.label}}</span><span style="font: 400 12px/16px var(--font-sans); color: var(--text-muted)">{{z.where}}</span></span><sc-if value="{{z.sel}}" hint-placeholder-val="{{ false }}"><i class="ri ri-check br-menu__check" aria-hidden="true"></i></sc-if></button></sc-for>
-</div>
-<sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 16px 8px; font: 400 14px/20px var(--font-sans); color: var(--text-muted)">Nenhuma cidade encontrada para “{{q}}”. Tente outro nome.</p></sc-if>
+<div class="hm-field"><span class="hm-label" id="zl">Fuso horário</span><button class="br-input br-select" style="height: 48px; font-size: 16px" aria-labelledby="zl zv" onClick="{{openZone}}"><span id="zv">{{zoneLabel}}</span><i class="ri ri-chevron-right" aria-hidden="true"></i></button></div>
+<div class="hm-sheet__foot"><button class="br-btn {{saveCls}} br-btn--lg br-btn--block" onClick="{{save}}" disabled="{{clean}}"><i class="ri ri-check" aria-hidden="true"></i>{{saveLabel}}</button></div>
+</sc-if>
+<sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
+<div class="hm-sheet__head" style="align-items: center"><div class="hm-row" style="gap: 8px; min-width: 0"><button class="br-iconbtn br-iconbtn--sm" style="width: 48px; height: 48px; flex: none" aria-label="Voltar" onClick="{{closeZone}}"><i class="ri ri-chevron-left" aria-hidden="true"></i></button><h1 id="h-title" class="hm-sheet__title">Fuso horário</h1></div><a class="br-iconbtn br-iconbtn--sm" style="width: 48px; height: 48px" href="Home.dc.html" aria-label="Fechar"><i class="ri ri-x" aria-hidden="true"></i></a></div>
+<div class="br-search" style="flex: none"><label class="br-search__box" style="height: 48px"><i class="ri ri-search" aria-hidden="true"></i><input style="all: unset; flex: 1; min-width: 0; color: var(--text); font: 400 16px/24px var(--font-sans)" placeholder="Buscar cidade" value="{{q}}" onInput="{{search}}" aria-label="Buscar cidade"></label></div>
+<sc-if value="{{some}}" hint-placeholder-val="{{ true }}">
+<div role="listbox" aria-labelledby="h-title" style="flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{zones}}" as="z" hint-placeholder-count="10"><button class="br-menu__item" role="option" aria-selected="{{z.on}}" onClick="{{z.pick}}" style="border: 0; background: none; width: 100%; height: auto; min-height: 48px; padding: 12px 8px; font-size: 16px; line-height: 24px; text-align: left">{{z.label}}<sc-if value="{{z.sel}}" hint-placeholder-val="{{ false }}"><i class="ri ri-check br-menu__check" aria-hidden="true"></i></sc-if></button></sc-for>
 </div>
 </sc-if>
-<span class="hm-caption">O horário de verão muda o número entre parênteses.</span></div>
-<div class="hm-sheet__foot"><button class="br-btn {{saveCls}} br-btn--lg br-btn--block" onClick="{{save}}" disabled="{{clean}}"><i class="ri ri-check" aria-hidden="true"></i>{{saveLabel}}</button></div>
+<sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 8px; font: 400 16px/24px var(--font-sans); color: var(--text-muted); overflow-wrap: anywhere">Nenhuma cidade encontrada para “{{q}}”. Tente outro nome.</p></sc-if>
+</sc-if>
 </section>
 </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"zone":{"editor":"enum","options":["closed","list","results","none"],"default":"closed"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { time: '07:00', changed: false, saved: false, open: false, zone: null, zq: null, zsel: 'sp' }; }
+constructor(props) { super(props); this.state = { time: '07:00', changed: false, saved: false, open: false, zone: null, zq: null, zsel: 'São Paulo (GMT-3)' }; }
 renderVals() {
 const s = this.state;
 const p = this.props.zone ?? 'closed';
-const zOpen = s.zone ?? p !== 'closed';
-const q = s.zq ?? (p === 'results' ? 'bue' : p === 'none' ? 'xyzw' : '');
-const all = [['sp', 'São Paulo (GMT-3)', 'Brasil · seu fuso'], ['fn', 'Fernando de Noronha (GMT-2)', 'Brasil'], ['mn', 'Manaus (GMT-4)', 'Brasil'], ['rb', 'Rio Branco (GMT-5)', 'Brasil'], ['ba', 'Argentina, Buenos Aires (GMT-3)', 'America/Argentina/Buenos Aires'], ['bo', 'Buenos Aires (GMT-3)', 'America/Buenos Aires'], ['kl', 'Kolkata (GMT+5:30)', 'Asia/Kolkata'], ['lx', 'Lisboa (GMT+0)', 'Europe/Lisbon']];
+const picking = s.zone ?? p !== 'closed';
+const q = s.zq ?? (p === 'results' ? 'belem' : p === 'none' ? 'xyzw' : '');
+const all = ['São Paulo (GMT-3)', 'Araguaína (GMT-3)', 'Bahia (GMT-3)', 'Belém (GMT-3)', 'Boa Vista (GMT-4)', 'Campo Grande (GMT-4)', 'Cuiabá (GMT-4)', 'Eirunepé (GMT-5)', 'Fortaleza (GMT-3)', 'Maceió (GMT-3)', 'Manaus (GMT-4)', 'Fernando de Noronha (GMT-2)', 'Porto Velho (GMT-4)', 'Recife (GMT-3)', 'Rio Branco (GMT-5)', 'Santarém (GMT-3)', 'Buenos Aires (GMT-3)', 'Calcutta (GMT+5:30)', 'Lisbon (GMT)'];
 const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const found = p === 'none' && s.zq === null ? [] : all.filter(([, l]) => norm(l).includes(norm(q)));
-const cur = all.find(([k]) => k === s.zsel);
+const found = all.filter((l) => norm(l).includes(norm(q)));
 return {
-zoneOpen: zOpen ? 'true' : 'false', showZone: zOpen, toggleZone: () => this.setState({ zone: !zOpen }), q, none: found.length === 0,
-search: (e) => this.setState({ zq: e.target.value }), zoneLabel: cur[1],
-zones: found.map(([k, label, where]) => ({ label, where, sel: k === s.zsel, on: k === s.zsel ? 'true' : 'false', pick: () => this.setState({ zsel: k, zone: false, zq: null, changed: true, saved: false }) })),
+editing: !picking, picking, sheetCls: picking ? 'hm-sheet--full' : '', openZone: () => this.setState({ zone: true, zq: '', open: false }), closeZone: () => this.setState({ zone: false }),
+q, search: (e) => this.setState({ zq: e.target.value }), some: found.length > 0, none: found.length === 0, zoneLabel: s.zsel,
+zones: found.map((label) => ({ label, sel: label === s.zsel, on: label === s.zsel ? 'true' : 'false', pick: () => this.setState({ zsel: label, zone: false, changed: true, saved: false }) })),
 theme: this.props.theme ?? 'dark',
 time: s.time, listOpen: s.open ? 'true' : 'false', showList: s.open, toggleList: () => this.setState({ open: !s.open }),
 times: Array.from({ length: 96 }, (_, i) => String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0')).map((label) => ({ label, sel: s.time === label, on: s.time === label ? 'true' : 'false', pick: () => this.setState({ time: label, changed: true, saved: false, open: false }) })),
