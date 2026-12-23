@@ -25,6 +25,7 @@ const LOCALES = [
     save: "Salvar",
     undo: "Desfazer",
     corrected: "Conclusão corrigida",
+    toasts: "Mensagens",
     wrongCount: "Escolha 2 moradores",
     notAResident: "Alguém que você escolheu não mora mais neste lar. Abra a lista de novo e escolha de novo.",
     you: "resident (Você)",
@@ -41,6 +42,7 @@ const LOCALES = [
     save: "Save",
     undo: "Undo",
     corrected: "Completion corrected",
+    toasts: "Messages",
     wrongCount: "Pick 2 Residents",
     notAResident: "Someone you picked no longer lives in this Home. Open the list again and pick again.",
     you: "resident (You)",
@@ -94,8 +96,7 @@ for (const l of LOCALES) {
     const entry = (sheet: ReturnType<Page["getByRole"]>, chore: string) => sheet.getByRole("button", { name: new RegExp(`^${chore}`) });
     const edit = (page: Page) => page.getByRole("dialog", { name: l.title });
     const toast = (page: Page, text: string) => page.getByText(text, { exact: true }).filter({ visible: true });
-    // By text: the open Histórico Sheet is modal, so the page behind it, toast viewport included, is aria-hidden.
-    const undo = (page: Page) => page.locator('[data-slot="toast"]').getByText(l.undo, { exact: true });
+    const undo = (page: Page) => page.getByRole("button", { name: l.undo, exact: true });
 
     test("an editable entry is a button that opens the Sheet, and focus returns to it; an old one opens nothing", async ({ page, baseURL }) => {
       const sheet = await openHistory(page, baseURL);
@@ -146,6 +147,25 @@ for (const l of LOCALES) {
       await undo(page).click();
       await expect(sheet.getByRole("listitem").filter({ hasText: DISHES })).not.toContainText("Caio Lima");
       expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-3"] }, { residentIds: ["resident-1"] }]);
+    });
+
+    test("Desfazer is reached by Tab and F8 reaches the Toasts, with the Histórico Sheet open", async ({ page, baseURL, fakeApi }) => {
+      const sheet = await openHistory(page, baseURL);
+      await entry(sheet, DISHES).click();
+      await edit(page).getByRole("radio", { name: "Caio Lima" }).check({ force: true });
+      await edit(page).getByRole("button", { name: l.save }).click();
+      await expect(edit(page)).toHaveCount(0);
+      await expect(undo(page)).toBeVisible();
+
+      const focused = () => undo(page).evaluate((button) => button === document.activeElement);
+      for (let presses = 0; presses < 20 && !(await focused()); presses++) await page.keyboard.press("Tab");
+      await expect(undo(page)).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect.poll(() => patches(fakeApi.requests).map((r) => r.body)).toEqual([{ residentIds: ["resident-3"] }, { residentIds: ["resident-1"] }]);
+      await expect(sheet).toBeVisible();
+
+      await page.keyboard.press("F8");
+      await expect(page.getByRole("region", { name: l.toasts }).getByRole("list")).toBeFocused();
     });
 
     test("edits who did a two-person entry, and says a wrong count in the Sheet without a call", async ({ page, baseURL, fakeApi }) => {

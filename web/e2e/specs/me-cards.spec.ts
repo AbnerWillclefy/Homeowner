@@ -90,7 +90,7 @@ const LOCALES = [
 ] as const;
 
 // The toast sits outside the open Sheet, so the Sheet's modal hides it from the accessibility tree: find its button by markup.
-const undoButton = (page: Page, name: string) => page.locator('[data-slot="toast"]').getByText(name, { exact: true });
+const undoButton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 const requests = (fakeApi: { requests: { method: string; path: string; body?: unknown }[] }, method: string, path: string) =>
   fakeApi.requests.filter((r) => r.method === method && r.path === path);
@@ -210,7 +210,9 @@ for (const l of LOCALES) {
         expect(row.y + row.height).toBeLessThanOrEqual((await toast.boundingBox())!.y);
         await account.click();
         await expect(tabs.me.sheet(page, l.rows[5])).toBeVisible();
-        await page.getByRole("dialog").getByRole("button", { name: l.close, exact: true }).click();
+        // By the scrim: the Toast comes into the Sheet and can lie over its ✕.
+        await page.mouse.click(10, 10);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
 
         await page.getByRole("navigation").getByRole("link").first().click();
         await expect(toast).toHaveCount(0);
