@@ -8,7 +8,7 @@ import { UndoContext, type HeldWrite, type Undo, type UndoableWrite } from "./un
 /**
  * Holds one undoable write at a time (ADR 0029). Mount once per session, inside the router (a tab change sends
  * the write and closes a change's Desfazer) and the toast provider (Desfazer is a toast). All the rules live in the pure `pendingWrite`; this
- * runs its effects: sends, error toasts, and the triggers (navigation, page hidden, sign-out).
+ * runs its effects: sends, error toasts, and the triggers (navigation, page hidden, sign-out, the write's `sendBy`).
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
@@ -106,6 +106,14 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     };
   }, [dispatch, toast]);
 
+  const held = state.held;
+  // The deadline, not the Resident closing the toast: `close` already means "send this one if it is still held".
+  useEffect(() => {
+    if (held?.sendBy === undefined) return;
+    const timer = setTimeout(() => dispatch({ type: "close", id: held.id }), Math.max(0, held.sendBy - Date.now()));
+    return () => clearTimeout(timer);
+  }, [held, dispatch]);
+
   // iOS Safari does not always fire visibilitychange when it unloads a page, so pagehide too.
   useEffect(() => {
     const hide = () => dispatch({ type: "hidden" });
@@ -121,7 +129,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   }, [dispatch]);
 
   const pending = useMemo(() => (state.held ? [...state.sending, state.held] : state.sending), [state]);
-  const held = state.held;
   const value = useMemo<Undo>(() => ({ pending, held, undo, start, flush, change }), [pending, held, undo, start, flush, change]);
   return <UndoContext.Provider value={value}>{children}</UndoContext.Provider>;
 }

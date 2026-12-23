@@ -51,8 +51,8 @@ async function settle(write: () => Promise<{ kind: string }>): Promise<boolean> 
 
 /**
  * The two undoable kinds (ADR 0029). `undoable` shows the write as done and holds the request until its toast
- * closes, another undoable starts, the Resident leaves the tab or hides the page. `undoableChange` sends at
- * once, and Desfazer sends the old value until the Resident leaves the screen.
+ * closes, another undoable starts, the Resident leaves the tab, hides the page, or its `sendBy` comes.
+ * `undoableChange` sends at once, and Desfazer sends the old value until the Resident leaves the screen.
  */
 export function useUndoable() {
   const { start, change: startChange } = useUndo();

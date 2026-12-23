@@ -88,8 +88,7 @@ export function Confirm({
     return (
       <EntryLayout
         stepKey="done"
-        celebrate
-        illustration={<EntryIllustration />}
+        illustration={<EntryIllustration done />}
         title={t("confirm.done.heading")}
         subtitle={t("confirm.done.hint")}
       >
