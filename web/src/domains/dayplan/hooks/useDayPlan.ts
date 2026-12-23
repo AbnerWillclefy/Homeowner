@@ -17,6 +17,7 @@ import { ACTION_FAILURE_KEY, conflictMessageKey, LOAD_FAILURE_KEY } from "../log
 import { dayPlanQuery } from "../api/queries";
 import { dayPlanStateOf } from "../logic/dayPlanState";
 import { doneInPlan, refusedInPlan } from "../logic/planOverlay";
+import { nextDayStart } from "../../residents/logic/completionTimeBounds";
 import { writeAcceptedAnswer, writeActionAnswer } from "../logic/planCache";
 import { viewOf } from "../../../shared/query/view";
 import type { MessageKey } from "../../../shared/i18n";
@@ -25,6 +26,9 @@ import { useUndoable, useUndoFlush, useUndoOverlay } from "../../../shared/undo/
 
 /** The overlay scope of the Day Plan: its held and sending writes (ADR 0029). */
 const SCOPE = "dayplan";
+
+/** How long before the Home's midnight a held Recusar or Concluir is sent: room for a cold start and a token refresh. */
+const SEND_MARGIN_MS = 5_000;
 
 /** The two Task actions that are held for Desfazer; take is sent at once, with nothing to undo. */
 type HeldAction = Extract<TaskAction, "refuse" | "done">;
@@ -74,14 +78,15 @@ export function outcome(
  *
  * `run` performs an action (refuse, take, complete) and shows the plan the server answers with, which is written straight into the cache, so an action sends no new read of the
  * plan. Refuse and Done are the exception (ADR 0029): they show as done at once through an overlay on the cached
- * plan and are sent when their Desfazer toast closes; the cache keeps the server's plan, so a refetch cannot undo
+ * plan and are sent when their Desfazer toast closes, and by the Home's midnight at the latest (`timeZone`: the
+ * server dates them by arrival); the cache keeps the server's plan, so a refetch cannot undo
  * them and Desfazer is dropping the overlay. One action runs at a time for
  * the whole section (a held write is not running, so it disables nothing); `acting` says which (the Task and the
  * action), so every button is disabled and only the pressed one shows its spinner. After a 409 the screen was stale, so the plan is read once more,
  * in place, and a message says what happened. `changed` counts the actions that changed the plan, for moving
  * focus.
  */
-export function useDayPlan() {
+export function useDayPlan(timeZone: string | null = null) {
   const queryClient = useQueryClient();
   const query = useQuery(dayPlanQuery);
   const { state: viewState, refreshing } = viewOf(query);
@@ -137,7 +142,9 @@ export function useDayPlan() {
   }, [queryClient, flushHeld]);
 
   /**
-   * Shows a refuse or a done at once and holds the call until its toast closes. The send is the same call and
+   * Shows a refuse or a done at once and holds the call until its toast closes, or until `SEND_MARGIN_MS` before
+   * the Home's midnight: after it, a Concluir no longer counts for the day it was tapped, and a Recusar leaves that
+   * day's Task Proposed, which Ranks reads as a day with work. The send is the same call and
    * the same answer handling as `act`; a 409 at send time reads the plan again and says why in an error toast.
    */
   const hold = useCallback(
@@ -148,6 +155,7 @@ export function useDayPlan() {
       undoable({
         scope: SCOPE,
         key: `${action}:${task.id}`,
+        sendBy: timeZone === null ? undefined : nextDayStart(new Date(), timeZone).getTime() - SEND_MARGIN_MS,
         titleKey: action === "done" ? "dayplan.undo.done" : "dayplan.undo.refuse",
         apply: (data) =>
           data ? (action === "done" ? doneInPlan(data as DayPlan, task.id, completedAt) : refusedInPlan(data as DayPlan, task.id)) : data,
@@ -162,7 +170,7 @@ export function useDayPlan() {
         },
       });
     },
-    [undoable, queryClient],
+    [undoable, queryClient, timeZone],
   );
 
   const run = useCallback(

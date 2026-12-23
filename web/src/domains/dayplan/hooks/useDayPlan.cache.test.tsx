@@ -32,9 +32,10 @@ describe("useDayPlan over the query cache", () => {
   let rendered: Rendered | undefined;
   let day!: ReturnType<typeof useDayPlan>;
   let row!: ReturnType<typeof useHeldWrite>;
+  let zone: string | null = null;
   const Probe = () => {
     row = useHeldWrite();
-    day = useDayPlan();
+    day = useDayPlan(zone);
     return null;
   };
   let harness = undoHarness();
@@ -46,6 +47,7 @@ describe("useDayPlan over the query cache", () => {
   };
   beforeEach(() => {
     harness = undoHarness();
+    zone = null;
     getDayPlan.mockReset();
     takeTask.mockReset();
     refuseTask.mockReset();
@@ -289,6 +291,62 @@ describe("useDayPlan over the query cache", () => {
       await settle();
       expect(takeTask).toHaveBeenCalledTimes(1);
       expect(harness.toasts).toHaveLength(0);
+    });
+  });
+
+  describe("a held write near the Home's midnight", () => {
+    const A = task("a");
+    const WITH_A = dayPlan({ mine: [A] });
+    // 23:59:50 in Sao Paulo (UTC-3); the device's zone would put midnight hours away.
+    const NOW = new Date("2026-12-07T02:59:50Z");
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const advanceTo = (iso: string) => advance(new Date(iso).getTime() - Date.now());
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: NOW });
+      zone = "America/Sao_Paulo";
+      refuseTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+      completeTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ["refuse", refuseTask],
+      ["done", completeTask],
+    ] as const)("sends a held %s before midnight, and closes its toast", async (action, call) => {
+      mount(WITH_A);
+      await act(async () => day.run(action, A));
+      await advance(4_000);
+      expect(call).not.toHaveBeenCalled();
+      await advanceTo("2026-12-07T02:59:59.900Z");
+      expect(call.mock.calls).toEqual([["a", { keepalive: false }]]);
+      expect(harness.toasts[0]!.dismissed).toBe(true);
+    });
+
+    it("sends nothing after a Desfazer made before then", async () => {
+      mount(WITH_A);
+      await act(async () => day.run("done", A));
+      await advance(2_000);
+      await act(async () => harness.undo(0));
+      await advanceTo("2026-12-07T03:00:30Z");
+      expect(completeTask).not.toHaveBeenCalled();
+      expect(day.state.kind === "ready" && day.state.plan.mine).toEqual([A]);
+    });
+
+    it("counts from the tap, not from when Today opened", async () => {
+      mount(WITH_A);
+      await advanceTo("2026-12-07T03:00:10Z");
+      await act(async () => day.run("done", A));
+      await advance(10_000);
+      expect(completeTask).not.toHaveBeenCalled();
+    });
+
+    it("sets no deadline while the Home's zone is unknown", async () => {
+      zone = null;
+      mount(WITH_A);
+      await act(async () => day.run("done", A));
+      await advanceTo("2026-12-07T03:00:30Z");
+      expect(completeTask).not.toHaveBeenCalled();
     });
   });
 });

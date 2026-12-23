@@ -9,7 +9,10 @@ Bedrock's rule of easy reversal ([ADR 0022](0022-a-shared-bedrock-design-system-
   - its Toast closes for any reason other than Desfazer (the close button, a swipe, Escape);
   - another undoable action starts;
   - the Resident navigates to another tab;
-  - the page becomes hidden (`visibilitychange` to `hidden`).
+  - the page becomes hidden (`visibilitychange` to `hidden`);
+  - a few seconds before the Home's local midnight (Recusar and Concluir only, #1013).
+
+  The server dates these two by the request's arrival, so one held past midnight is lost to the day it was tapped: a Concluir earns none of that day's Points, and a Recusar leaves the Task Proposed, which Ranks counts as a day with a proposal.
 - **Desfazer drops the request and restores the cache**, so the screen shows the data as it was.
 - **One pending write at a time.** Starting a second undoable action sends the first.
 - **A failed send restores the cache** and shows the usual error Toast.
