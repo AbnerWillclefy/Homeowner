@@ -22,6 +22,18 @@ export function HomePage() {
   const { recovered, setRecovered, setLeftHome } = useSession();
   const { home, residents } = useShell();
   const { t, locale } = useI18n();
+  // A write was refused because the Home on screen is not the caller's any more. The screen is drawn anew, so focus,
+  // whose opener is gone with it, goes to the new heading.
+  const showRealHome = () => {
+    setRecovered("no");
+    void home.readMovedHome().then(() =>
+      requestAnimationFrame(() => {
+        const heading = document.querySelector("h1");
+        heading?.setAttribute("tabindex", "-1");
+        heading?.focus();
+      }),
+    );
+  };
   return (
     <PageLoading message={t("home.loading")}>
       <HomeGate skeleton={<HomeSkeleton />}>
@@ -47,6 +59,7 @@ export function HomePage() {
                   <HomeSettingsRow
                     key={current.id}
                     home={current}
+                    onMoved={showRealHome}
                     onShow={(shown: Home) => {
                       setRecovered("no");
                       void home.setHome(shown);
@@ -57,6 +70,8 @@ export function HomePage() {
                 </List>
               </section>
               <LeaveHome
+                homeId={current.id}
+                onMoved={showRealHome}
                 housemates={residents.state.kind === "ready" ? residents.state.residents.filter((resident) => !resident.you) : null}
                 onLeft={() => {
                   setRecovered("no");

@@ -29,7 +29,7 @@ afterEach(() => {
 
 /** The paragraphs of the open Dialog's description, in reading order. */
 const paragraphs = (housemates: { name: string }[]) => {
-  act(() => root.render(createElement(I18nContext.Provider, { value: i18n }, createElement(LeaveHome, { onLeft: () => {}, housemates }))));
+  act(() => root.render(createElement(I18nContext.Provider, { value: i18n }, createElement(LeaveHome, { homeId: "h1", onLeft: () => {}, onMoved: () => {}, housemates }))));
   return [...document.querySelectorAll('[data-slot="dialog"] p')].map((p) => p.textContent);
 };
 

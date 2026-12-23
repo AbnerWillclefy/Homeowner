@@ -8,8 +8,12 @@ import { LEAVE_FAILURE_KEY } from "../logic/failureMessages";
 import { leaveWording } from "../logic/leaveWording";
 
 interface Props {
+  /** The Home on screen, the one being left. */
+  homeId: string;
   /** The Resident is out of the Home: the screen falls back to the create form. */
   onLeft(): void;
+  /** The Home on screen is no longer the caller's: read the real one. */
+  onMoved(): void;
   /** The other Residents, or null while the list is not known: it decides whether the Dialog names who can invite them back. */
   housemates: readonly { name: string }[] | null;
 }
@@ -21,9 +25,9 @@ interface Props {
  * close. While the request runs the buttons are disabled and Escape is ignored; a failure shows inside the Dialog, which
  * stays open for another try.
  */
-export function LeaveHome({ onLeft, housemates }: Props) {
+export function LeaveHome({ homeId, onLeft, onMoved, housemates }: Props) {
   const { t } = useI18n();
-  const { state, open, cancel, confirm } = useLeaveHome(onLeft);
+  const { state, open, cancel, confirm } = useLeaveHome(homeId, onLeft, onMoved);
   const openerRef = useRef<HTMLButtonElement>(null);
   const wording = leaveWording(housemates);
 

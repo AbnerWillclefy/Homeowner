@@ -14,6 +14,8 @@ interface Props {
   home: Home;
   /** Puts a Home in the cache: the new value at once, the server's answer, or the old value back. */
   onShow(home: Home): void;
+  /** The Home on screen is no longer the caller's: read the real one. */
+  onMoved(): void;
 }
 
 /**
@@ -24,9 +26,9 @@ interface Props {
  * on its field; any other refusal is the Toast's words. Any Resident can change them.
  * The time zone is chosen in a step of the same Sheet (`TimezoneList`), which goes back to the form.
  */
-export function HomeSettingsRow({ home, onShow }: Props) {
+export function HomeSettingsRow({ home, onShow, onMoved }: Props) {
   const { t, locale } = useI18n();
-  const form = useHomeSettingsForm(home, onShow);
+  const form = useHomeSettingsForm(home, onShow, onMoved);
   const formId = useId();
   const openerRef = useRef<HTMLButtonElement>(null);
   // "back" is the form again after the zone step: focus returns to the zone field.
