@@ -26,7 +26,7 @@ type StepperProps = {
 const round = (n: number) => Number(n.toFixed(10));
 
 const button =
-  "touch-target inline-grid size-control-md shrink-0 cursor-pointer place-items-center rounded-full border border-border bg-surface text-text outline-none motion-safe:transition-colors duration-(--duration-fast) hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled)";
+  "touch-target inline-grid size-control-md shrink-0 cursor-pointer place-items-center rounded-full border border-border bg-surface text-text motion-safe:transition-colors duration-(--duration-fast) hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled)";
 
 export function Stepper({ label, decrementLabel, incrementLabel, value, onValueChange, min, max, step = 1, showLabel, format, disabled, className }: StepperProps) {
   const id = useId();

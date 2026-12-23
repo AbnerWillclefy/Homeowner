@@ -93,7 +93,7 @@ Every interactive component has these states, and its guideline says how each on
 |---|---|
 | Hover | The variant's hover token (`brand-hover`, `surface-hover`). Only with a pointer: touch has no hover. |
 | Pressed | The same token as hover, so a tap gives feedback on touch. |
-| Focus | The `focus` ring, 2px with a 2px offset, on `:focus-visible` only. |
+| Focus | The `focus` ring, 2px with a 2px offset, on `:focus-visible` only. A `List` and a sideways strip of chips clip, so rows and chips draw the ring inside (−2px offset). On `hero`, where `focus` does not reach 3:1, a control rings in `on-hero`. |
 | Disabled | `opacity-disabled`, no pointer events, label kept. Prefer saying why an action is unavailable over disabling it silently. |
 | Loading | Keeps its size and label, shows a spinner in place of its icon, sets `aria-busy` and ignores clicks. Only when the action takes over 300ms. |
 | Selected | `brand-soft` with `brand` text, or the control's own checked look. |
