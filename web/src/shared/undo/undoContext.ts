@@ -18,6 +18,8 @@ export interface UndoableWrite {
   send(options: { keepalive: boolean }): Promise<SendResult>;
   /** Says a failed send, when `send` threw. */
   failedKey: MessageKey;
+  /** Epoch ms by which the held request is sent even with its toast open; absent when arriving late changes nothing. */
+  sendBy?: number;
   /** Runs after the server answered 409, so the screen reads the plan again. */
   refresh?(): void;
 }

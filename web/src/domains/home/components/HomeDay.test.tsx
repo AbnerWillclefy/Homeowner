@@ -19,7 +19,8 @@ const day = vi.hoisted(() => ({ mineHeading: true, state: { kind: "ready" } as {
 const { listChores, navigate } = vi.hoisted(() => ({ listChores: vi.fn(), navigate: vi.fn() }));
 vi.mock("../../chores/api/api", () => ({ listChores }));
 vi.mock("react-router", () => ({ useNavigate: () => navigate }));
-vi.mock("../../dayplan/hooks/useDayPlan", () => ({ useDayPlan: () => ({ state: day.state, refreshing: false, updatedAt: 0 }) }));
+const useDayPlan = vi.hoisted(() => vi.fn());
+vi.mock("../../dayplan/hooks/useDayPlan", () => ({ useDayPlan }));
 vi.mock("../../dayplan/components/TodayHero", () => ({ TodayHero: () => createElement("div", { "data-testid": "hero" }) }));
 vi.mock("../../dayplan/components/TodaySection", () => ({
   MINE_HEADING_ID: "today-mine-heading",
@@ -53,6 +54,7 @@ beforeEach(() => {
   root = createRoot(container);
   day.mineHeading = true;
   day.state = { kind: "ready", plan: PLAN };
+  useDayPlan.mockReset().mockImplementation(() => ({ state: day.state, refreshing: false, updatedAt: 0 }));
   listChores.mockReset();
   navigate.mockReset();
   dismissInsight.mockReset();
@@ -117,6 +119,13 @@ describe("HomeDay and the weekly insight", () => {
     await show(INSIGHT);
     await act(async () => container.querySelector("button")!.click());
     expect(document.activeElement?.id).toBe("today-heading");
+  });
+});
+
+describe("HomeDay and the Home's midnight", () => {
+  it("gives the Day Plan the Home's zone, which its held writes are sent by", async () => {
+    await show(null);
+    expect(useDayPlan).toHaveBeenLastCalledWith("America/Sao_Paulo");
   });
 });
 
