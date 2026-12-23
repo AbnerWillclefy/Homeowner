@@ -532,7 +532,7 @@ The route table in `backend/internal/server/server.go` is the list, with the fin
 | `/home/insights…` | `insight` | `requireResident` |
 | `/home/voice…` | `voice` | configured, then `requireResident` |
 | `POST /home/invites` | `invites` | `requireResident` |
-| `GET /invites/{token}` | `invites` | none: the token is the credential, and the answer names no Home or person |
+| `GET /invites/{token}` | `invites` | none needed: the token is the credential, and the answer names no Home or person; with a session, `requireUser`, and it says if the caller lives in the Invite's Home |
 | `POST /invites/{token}/accept` | `invites` | `requireUser` |
 | `GET /push/vapid-public-key` | `push` | configured |
 | `/push/subscription`, `/push/test` | `push` | configured, then `requireUser` |

@@ -22,7 +22,7 @@ export interface JoinView {
   busy: boolean;
 }
 
-/** Which view of JoinInvite.dc.html a state is. */
+/** Which view of JoinInvite.dc.html a state is (`already-here` has no artboard). */
 export function joinView(state: JoinState): JoinView {
   const notNow = { label: "invite.join.dismiss", variant: "ghost" } as const;
   switch (state.kind) {
@@ -39,6 +39,9 @@ export function joinView(state: JoinState): JoinView {
             second: { label: "invite.join.close", variant: "ghost" },
             busy: false,
           };
+    // No artboard draws this one: it is the dead Invite's layout, on the Home tile.
+    case "already-here":
+      return { tile: "home", title: "invite.alreadyHere", primary: { label: "invite.dead.continue", action: "dismiss" }, busy: false };
     case "dead":
       return { tile: "dead", title: "invite.dead.heading", body: DEAD_INVITE_KEY[state.why], primary: { label: "invite.dead.continue", action: "dismiss" }, busy: false };
     default: {
