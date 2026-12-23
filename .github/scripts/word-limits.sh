@@ -15,7 +15,7 @@ table="3294 $rules
 1099 docs/architecture/README.md
 3480 docs/architecture/admin.md
 6735 docs/architecture/allocation.md
-32056 docs/architecture/backend.md
+4898 docs/architecture/backend.md
 2769 docs/architecture/bedrock.md
 8744 docs/architecture/data-model.md
 5029 docs/architecture/infrastructure.md
