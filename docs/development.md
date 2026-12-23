@@ -185,6 +185,12 @@ blocks. A row whose limit is `-` (`REVIEW.md`, the agent briefs, `docs/design/me
 printed. It also fails when one of those files or `REVIEW.md` cites a pull request (`#` and three or more digits). Run it
 with `.github/scripts/word-limits.sh` and its tests with `.github/scripts/word-limits.test.sh`.
 
+### Release order
+
+The `release-order` check (`.github/scripts/release-order.sh`) runs on pull requests into `production` and fails one that would
+run a destructive migration before the code it depends on is live; [infra/README.md](../infra/README.md#migrations-expand-then-contract)
+says how to split the promotion. Its tests run with `.github/scripts/release-order.test.sh`.
+
 ### Mutation check
 
 The `mutation` check changes the source lines a pull request changes, one small change (a mutant) at a time: `<` becomes `<=`, a

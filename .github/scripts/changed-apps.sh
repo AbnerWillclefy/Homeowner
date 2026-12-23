@@ -15,6 +15,7 @@ mark() { local a; for a in "$@"; do hit[$a]=true; done; }
 map_path() {
   case "$1" in
     .github/workflows/* | .github/scripts/*) mark "${areas[@]}" ;;
+    backend/migrations/*) mark backend scripts ;; # release-order.test.sh replays real ones
     backend/*) mark backend ;;
     web/*) mark web ;;
     docs/design/homeowner/*) mark web scripts ;;

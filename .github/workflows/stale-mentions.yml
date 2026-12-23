@@ -1,8 +1,9 @@
 name: stale-mentions
 
 # Fails a pull request that removes a name (identifier, file, i18n key) the docs, artboards or code comments still mention,
-# or that leaves an ADR or a migration without its row in docs/architecture.
-# Rules: .github/scripts/stale-mentions.sh and doc-rows.sh. A required check (merge-by-risk.sh), so no `paths:` filter: a filtered
+# or that leaves an ADR or a migration without its row in docs/architecture. The word-limits job fails when the agents' rule files
+# pass their word limit or cite a pull request.
+# Rules: .github/scripts/stale-mentions.sh, doc-rows.sh and word-limits.sh. stale-mentions is a required check (merge-by-risk.sh), so no `paths:` filter: a filtered
 # workflow never reports and the merge would wait forever. See docs/agents/pr-risk.md.
 on:
   pull_request:
