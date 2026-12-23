@@ -45,6 +45,7 @@ Playwright (Chromium) drives the built app with the server faked in the browser:
 | `e2e/pages/` | Page actions and locators only. They import nothing of the fakes, so a run against a real deployment could reuse them. |
 | `e2e/mocks/` | The fakes: a router over every request that leaves the app, a stateful fake API with one group of handlers per domain, and the fake Cognito, photo storage and session. |
 | `e2e/pairs/` | The design pairs (below). |
+| `e2e/mutation/` | The browser half of the [mutation check](../development.md#mutation-check): it runs the specs against the mutants vitest left. |
 
 - **An unmocked request fails the test.** A screen that starts reading something new breaks its specs until a handler exists. A spec that opens Today with a session needs the handlers of every [launch read](#launch-reads), with or without a Home.
 - **Playwright does not build.** Rebuild with `npm run build:e2e` after changing `src/`.

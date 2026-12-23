@@ -172,6 +172,23 @@ test("--targets gives the changed line ranges of each app's source, and says whe
   assert.match(execFileSync(process.execPath, [SCRIPT, "--base", "HEAD", "--targets"], { cwd: repo, encoding: "utf8" }), /^backend=false\nts=\[\]\n$/);
 });
 
+test("--left prints exactly the mutants the report would warn about, with what finds them again", () => {
+  const mutant = (id, line, status) => ({ id, status, mutatorName: "EqualityOperator", replacement: `a > ${id}`, location: { start: { line, column: 3 }, end: { line, column: 8 } } });
+  const json = { files: { "src/a.ts": { mutants: [mutant("1", 1, "Survived"), mutant("2", 2, "Survived"), mutant("3", 2, "Killed"), mutant("4", 4, "NoCoverage"), mutant("5", 5, "Survived")] } } };
+  const { stdout, status } = run({ web: json }, { exempt: "web/src/a.ts:5 equivalent\n", flags: ["--left"] });
+  assert.equal(status, 0);
+  assert.deepEqual(JSON.parse(stdout), [
+    { path: "web/src/a.ts", id: "2", mutatorName: "EqualityOperator", replacement: "a > 2", location: { start: { line: 2, column: 3 }, end: { line: 2, column: 8 } } },
+    { path: "web/src/a.ts", id: "4", mutatorName: "EqualityOperator", replacement: "a > 4", location: { start: { line: 4, column: 3 }, end: { line: 4, column: 8 } } },
+  ]);
+});
+
+test("a mutant the browser step did not get to has no verdict and gives no warning", () => {
+  const { warnings, stdout } = run({ web: stryker("src/a.ts", [2, "Pending"], [4, "Survived"]) });
+  assert.deepEqual(warnings, ["web/src/a.ts:4"]);
+  assert.match(stdout, /2 tested, 1 survived, 0 no coverage, 1 no verdict/);
+});
+
 test("with nothing to mutate the summary says so", () => {
   assert.match(run({}).stdout, /^No changed source line to mutate\.$/m);
 });
