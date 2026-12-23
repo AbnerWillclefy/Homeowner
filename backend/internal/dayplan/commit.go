@@ -166,6 +166,15 @@ func (p *Planner) Refuse(ctx context.Context, homeID, residentID, taskID string,
 		if _, err := a.lockProposed(ctx, residentID, taskID); err != nil {
 			return err
 		}
+		var reason string
+		if err := a.tx.QueryRow(ctx, `SELECT reason FROM day_plan_assignments WHERE run_id = $1 AND task_id = $2 AND resident_id = $3`,
+			a.run.id, taskID, residentID).Scan(&reason); err != nil {
+			return fmt.Errorf("refuse: %w", err)
+		}
+		if a.run.reasons.Refused == nil {
+			a.run.reasons.Refused = map[string]bool{}
+		}
+		a.run.reasons.Refused[residentID] = reason == string(allocation.ReasonRescueDay)
 		// A two-person Task is refused while both partners hold it, and it frees both.
 		if _, err := a.tx.Exec(ctx, `DELETE FROM day_plan_assignments WHERE run_id = $1 AND task_id = $2`, a.run.id, taskID); err != nil {
 			return fmt.Errorf("refuse: %w", err)

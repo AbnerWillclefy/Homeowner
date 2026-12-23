@@ -35,6 +35,7 @@ export function tasksHandlers(api: FakeApi): void {
       const task = takeOut(plan.mine, id);
       if (!task) return notFound();
       plan.pool.push({ ...task, reason: "refused" });
+      plan.refused = task.reason === "rescue_day" ? "rescue" : "task";
     }),
   );
 

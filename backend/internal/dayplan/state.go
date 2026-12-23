@@ -275,10 +275,12 @@ func loadChoreRestrictions(ctx context.Context, q pgx.Tx, homeID string) (map[st
 // reasons is the jsonb stored on the run: what cannot be recomputed later
 // because Energy and Restrictions change. All values are stable ids.
 type reasons struct {
-	Pool       []pooled       `json:"pool"`
-	Energy     map[string]int `json:"energy"`
-	Violations []violation    `json:"violations,omitempty"`
-	Error      string         `json:"error,omitempty"`
+	Pool   []pooled       `json:"pool"`
+	Energy map[string]int `json:"energy"`
+	// Refused is who refused a Task in this run, by Resident id: true when it was their rescue-day Task.
+	Refused    map[string]bool `json:"refused,omitempty"`
+	Violations []violation     `json:"violations,omitempty"`
+	Error      string          `json:"error,omitempty"`
 }
 
 // add appends the pool of a proposal. It is the one place that turns an

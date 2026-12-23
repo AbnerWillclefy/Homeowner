@@ -121,6 +121,9 @@ type View struct {
 	// run did not plan them (they joined after it, or another Resident's "right
 	// away" started it).
 	Energy *int `json:"energy"`
+	// Refused says the caller refused a Task of today's plan: "rescue" when it
+	// was their rescue-day Task, else "task". Absent when they refused none.
+	Refused string `json:"refused,omitempty"`
 	// Mine are the caller's Tasks; Others lists the other Residents with Tasks
 	// or with Completions today.
 	Mine   []TaskView      `json:"mine"`
@@ -225,6 +228,12 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 	}
 	if known {
 		v.Energy = &energy
+	}
+	if rescue, refused := rs.Refused[residentID]; refused {
+		v.Refused = "task"
+		if rescue {
+			v.Refused = "rescue"
+		}
 	}
 	poolReason := map[string]string{}
 	for _, p := range rs.Pool {
