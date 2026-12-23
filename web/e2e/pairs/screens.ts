@@ -107,7 +107,7 @@ export const STATES = [
   "me-baseline", // the Baseline Sheet, from its row on Me
   "me-preferences", // the Preferences Sheet
   "me-restrictions", // the Restrictions Sheet
-  "me-appearance", // the Appearance and language Sheet
+  "me-appearance", // the Theme and language Sheet
   "me-voice-confirm", // the "Confirmar comandos de voz" switch, turned on
   "me-insight-read", // the first week of Resumos da semana, read in its Sheet
   "me-account", // the Account Sheet, with Sign out

@@ -46,21 +46,21 @@ const LOCALES = [
     added: "Restrição adicionada. As responsabilidades removidas não voltam.",
     dark: "Escuro",
     otherLanguage: "English",
-    otherLanguageRow: "Appearance and language",
+    otherLanguageRow: "Theme and language",
     ownLanguage: "Português",
   },
   {
     locale: "en-US",
     me: "Me",
-    rows: ["Baseline", "Preferences", "Restrictions", "Appearance and language", "Reminders", "Account"],
+    rows: ["Baseline", "Preferences", "Restrictions", "Theme and language", "Reminders", "Account"],
     baseline: "Baseline",
     restrictions: "Restrictions",
     preferences: "Preferences",
-    appearance: "Appearance and language",
+    appearance: "Theme and language",
     theme: "Appearance",
     language: "Language",
     reminders: "Reminders",
-    captions: { Baseline: "Varies by day", Preferences: "Likes Kitchen", Restrictions: "Bending", "Appearance and language": "System · English" },
+    captions: { Baseline: "Varies by day", Preferences: "Likes Kitchen", Restrictions: "Bending", "Theme and language": "System · English" },
     noChoreCaption: "No Chore needs this",
     bendingCaption: "1 Chore needs this",
     remindersOff: "Off",
@@ -162,6 +162,15 @@ for (const l of LOCALES) {
       const monday = tabs.me.day(page, l.monday);
       await expect(monday.getByRole("radio")).toHaveCount(3);
       expect(await monday.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
+    test("at 320px every row's title shows whole", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      expect(l.rows).toHaveLength(6);
+      for (const name of l.rows) {
+        const title = tabs.me.row(page, name).getByText(name, { exact: true });
+        expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true);
+      }
     });
 
     test("a Baseline day is sent at once and Desfazer sends the old value back for that day only", async ({ page, fakeApi }) => {

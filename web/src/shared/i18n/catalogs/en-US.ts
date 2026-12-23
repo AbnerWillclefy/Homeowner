@@ -943,7 +943,7 @@ export const enUS = {
   "settings.appearance.light": "Light",
   "settings.appearance.dark": "Dark",
   "settings.language.label": "Language",
-  "settings.appearanceLanguage.label": "Appearance and language",
+  "settings.appearanceLanguage.label": "Theme and language",
   "settings.appearance.caption": "System follows your phone.",
   "settings.language.caption": "Changes at once, nothing to save.",
   "settings.voiceConfirm.label": "Confirm voice actions",
