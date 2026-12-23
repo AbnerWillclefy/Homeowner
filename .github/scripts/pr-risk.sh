@@ -22,15 +22,9 @@ max_tier() { if (( $(rank "$1") >= $(rank "$2") )); then echo "$1"; else echo "$
 
 # --- Floor: the changed paths set the lowest allowed tier -------------------
 
-# Matched against all added lines joined into one, so a statement split over lines still counts
-destructive_sql='\b(drop|rename|truncate)\b|\bdelete[[:space:]]+from\b|\bupdate\b[^;]*\bset\b|\balter[[:space:]]+(column[[:space:]]+)?[a-z_"]+[[:space:]]+(set[[:space:]]+(data[[:space:]]+)?)?type\b|\bset[[:space:]]+not[[:space:]]+null\b'
-
-# Whether a migration's patch adds SQL that drops, renames or rewrites data. Reads only the Up
-# migration (goose's Down undoes it, so it always drops) and ignores SQL comments.
-adds_destructive_sql() {
-  sed -n 's/^+//p' <<<"$1" | sed '/^--[[:space:]]*+goose[[:space:]]\{1,\}Down/,$d' | sed 's/--.*//' \
-    | tr '\n' ' ' | grep -iE "$destructive_sql" >/dev/null  # no grep -q: an early exit breaks the pipe
-}
+# destructive_sql and adds_destructive_sql, shared with release-order.sh
+# shellcheck source=destructive-sql.sh
+source "$(dirname "$0")/destructive-sql.sh"
 
 # floor_for <status> <path> <patch>: prints "<tier><TAB><reason>" when the path sets a floor
 floor_for() {
