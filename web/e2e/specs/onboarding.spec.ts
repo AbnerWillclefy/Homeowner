@@ -469,6 +469,55 @@ for (const l of [
   }
 }
 
+// The failed report's message and Retry sit in the sticky foot, on screen even with the seven days open (#1336).
+for (const l of [
+  { locale: "pt-BR", next: "Continuar", retry: "Tentar de novo", sunday: "domingo" },
+  { locale: "en-US", next: "Continue", retry: "Try again", sunday: "Sunday" },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a Baseline report that fails with the week open, ${l.locale} at ${viewport.width}px`, () => {
+      const state = signedInResident();
+      state.profile.baseline = { ...state.profile.baseline, monday: 4, tuesday: 14 };
+      test.use({ locale: l.locale, viewport, fakeState: { ...state, onboardingStored: "home", joined: true } });
+
+      test("the failure and Retry are on screen, and Retry goes on", async ({ page, fakeApi }) => {
+        fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }), { once: true });
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+        const retry = page.getByRole("button", { name: l.retry, exact: true });
+        await expect(retry).toBeInViewport({ ratio: 1 });
+        await retry.click();
+        await expect(page).toHaveURL(/\/welcome\/restrictions$/);
+      });
+
+      test("offline, the failure is on screen too", async ({ page }) => {
+        await page.route(/\/me\/onboarding$/, (route) => (route.request().method() === "PUT" ? route.abort("internetdisconnected") : route.fallback()));
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+      });
+
+      // At 200% text the foot with a failure is taller than a small screen: it must scroll, not hide the step.
+      test("at 200% text the fields still scroll clear of the foot", async ({ page, fakeApi }) => {
+        fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
+        await page.addStyleTag({ content: "html { font-size: 200% }" });
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page.getByRole("alert")).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const last = (await page.getByRole("radiogroup", { name: l.sunday, exact: true }).boundingBox())!;
+        const foot = (await page.locator('[data-slot="onboarding-foot"]').boundingBox())!;
+        expect(last.y + last.height).toBeGreaterThan(0);
+        expect(last.y + last.height).toBeLessThanOrEqual(foot.y);
+        // The Toast's lift stops at the foot's cap, so it is not pushed off the screen.
+        await page.getByRole("radiogroup", { name: l.sunday, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+        await expect(page.locator('[data-slot="toast"]')).toBeInViewport();
+      });
+    });
+  }
+}
+
 // A new Home has no Chores: Today says so and leads to the Catalog, and the start choice waits for them (#1242).
 for (const l of [
   {
@@ -567,8 +616,8 @@ test.describe("an empty day in a Home with Chores", () => {
 
 // Desfazer is for the change just made: its Toast closes with the screen it was made on, so none covers the start choice.
 for (const l of [
-  { locale: "pt-BR", next: "Continuar", high: /^Alta/, saved: "Salvo.", none: "Nenhuma, continuar", notNow: "Agora não", saturday: "sábado", sunday: "domingo" },
-  { locale: "en-US", next: "Continue", high: /^High/, saved: "Saved.", none: "None, continue", notNow: "Not now", saturday: "Saturday", sunday: "Sunday" },
+  { locale: "pt-BR", next: "Continuar", high: /^Alta/, saved: "Salvo.", undo: "Desfazer", some: "Escolha um nível para os dias que faltam.", none: "Nenhuma, continuar", notNow: "Agora não", saturday: "sábado", sunday: "domingo" },
+  { locale: "en-US", next: "Continue", high: /^High/, saved: "Saved.", undo: "Undo", some: "Pick a level for the remaining days.", none: "None, continue", notNow: "Not now", saturday: "Saturday", sunday: "Sunday" },
 ] as const) {
   for (const viewport of [
     { width: 390, height: 844 },
@@ -618,6 +667,28 @@ for (const l of [
           const last = await box(page.getByRole("radiogroup", { name: l.sunday, exact: true }));
           expect(over.y + over.height).toBeLessThanOrEqual((await box(alert)).y);
           expect(last.y + last.height).toBeLessThanOrEqual(over.y);
+        });
+
+        test("covers no failure message either", async ({ page, fakeApi }) => {
+          fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
+          for (const day of [l.saturday, l.sunday]) await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          const alert = page.getByRole("alert");
+          await expect(alert).toBeVisible();
+          const over = (await page.locator('[data-slot="toast"]').boundingBox())!;
+          expect(over.y + over.height).toBeLessThanOrEqual((await alert.boundingBox())!.y);
+        });
+
+        test("a failure gives way to the days message: one alert", async ({ page, fakeApi }) => {
+          fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
+          for (const day of [l.saturday, l.sunday]) await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          await expect(page.getByRole("alert")).toBeVisible();
+          // Desfazer is how a picked day is cleared.
+          await page.getByRole("button", { name: l.undo, exact: true }).click();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          await expect(page.getByRole("alert")).toHaveCount(1);
+          await expect(page.getByRole("alert")).toHaveText(l.some);
         });
       });
     });

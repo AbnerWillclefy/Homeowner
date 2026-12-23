@@ -260,9 +260,11 @@ export function Onboarding({ position, onPosition }: Props) {
   const failed = walk.advance.kind === "failed" ? walk.advance : null;
   const homeFailed = current === "home" ? homeForm.failed : null;
   const homeFailureKey = homeForm.mode === "join" ? JOIN_FAILED_KEY : SAVE_FAILURE_KEY;
+  const daysRefused = current === "baseline" && baselineRefused && missingKey !== null;
   const failure = homeFailed
     ? { message: t(homeFailureKey[homeFailed]), onRetry: homeForm.submit }
-    : failed
+    : // One alert at a time: a day cleared after a failed report leaves only the days message.
+      failed && !daysRefused
       ? { message: t(ADVANCE_FAILED_KEY[failed.problem]), onRetry: next?.onClick ?? goNext }
       : undefined;
   const homeTime = home.state.kind === "ready" ? formatAllocationTime(home.state.home.allocationTime, locale) : null;
@@ -288,7 +290,7 @@ export function Onboarding({ position, onPosition }: Props) {
       failure={failure}
       actions={
         <>
-          {current === "baseline" && baselineRefused && missingKey !== null && (
+          {daysRefused && (
             <p role="alert" className="my-0 text-danger">
               {t(missingKey)}
             </p>
