@@ -337,7 +337,10 @@ describe("Sheet hosts the Toasts", () => {
     expect(hostedBy()).toBe("Histórico");
   });
 
-  it("follows the Sheet across the tablet breakpoint", () => {
+  it.each([
+    ["one Sheet", undefined, "Histórico"],
+    ["a Sheet in a Sheet", true, "Corrigir"],
+  ])("follows %s across the tablet breakpoint", (_name, inner, top) => {
     let matches = true;
     const listeners = new Set<() => void>();
     vi.stubGlobal("matchMedia", () => ({
@@ -347,12 +350,13 @@ describe("Sheet hosts the Toasts", () => {
       addEventListener: (_: string, l: () => void) => listeners.add(l),
       removeEventListener: (_: string, l: () => void) => listeners.delete(l),
     }));
-    render(<Toasted />);
+    render(<Toasted inner={inner} />);
+    expect(hostedBy()).toBe(top);
     act(() => {
       matches = false;
       listeners.forEach((l) => l());
     });
     expect(drawer()).not.toBeNull();
-    expect(hostedBy()).toBe("Histórico");
+    expect(hostedBy()).toBe(top);
   });
 });
