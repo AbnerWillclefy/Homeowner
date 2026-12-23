@@ -21,7 +21,7 @@ table="3294 $rules
 5046 docs/architecture/infrastructure.md
 8559 docs/architecture/revenue.md
 3337 docs/architecture/system-context.md
-29289 docs/architecture/web.md
+6000 docs/architecture/web.md
 - REVIEW.md .claude/agents/*.md docs/design/method.md docs/agents/domain.md"
 
 [ -z "${2:-}" ] || table=$(cat "$2")

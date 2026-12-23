@@ -37,7 +37,7 @@ function previewOf(state: PhotoState): { blob: Blob; previewUrl: string } | null
  * the name. `save` answers true when no photo is left pending (nothing was picked, or it is now confirmed) and false
  * when a step failed or a save is already in flight. It asks for an upload, puts the photo in
  * storage and confirms it; the current photo changes only when the confirm answers 200, so a failure at any step
- * leaves `me` as it was. On success the `me` cache gets the new URL via `savePhoto` (the Me header and Today change
+ * leaves `me` as it was (an upload never confirmed expires in storage by itself). On success the `me` cache gets the new URL via `savePhoto` (the Me header and Today change
  * with no reload) and the Residents are marked stale. Preview URLs are revoked when they are replaced and on
  * unmount.
  */
