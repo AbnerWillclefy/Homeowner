@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { RecoveredNotice } from "../../domains/home/logic/recovered";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
-import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
 import { stepsFor } from "../../domains/onboarding/logic/steps";
 import { useOnboarding } from "../../domains/onboarding/hooks/useOnboarding";
 import { usePush } from "../../domains/push/hooks/usePush";
@@ -27,7 +26,7 @@ interface Session {
   leftHome: { name: string } | null;
   setLeftHome(left: { name: string } | null): void;
   /** State only: drops the pending Invite and notes what to show next. The Shell finishes the join. */
-  recordJoin(outcome: JoinOutcome): void;
+  recordJoin(): void;
   closeRating(): void;
   decide(): void;
   /** The onboarding walk ended; `notice` is what the Home step recovered, if anything. */
@@ -59,17 +58,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [leftHome, setLeftHome] = useState<{ name: string } | null>(null);
   const { clear: clearInvite } = invite;
 
-  const recordJoin = useCallback(
-    (outcome: JoinOutcome) => {
-      clearInvite();
-      if (outcome === "joined") {
-        setJoined(true);
-        setLeftHome(null);
-      }
-      setAfter(outcome === "joined" ? "rating" : "already-here");
-    },
-    [clearInvite],
-  );
+  const recordJoin = useCallback(() => {
+    clearInvite();
+    setJoined(true);
+    setLeftHome(null);
+    setAfter("rating");
+  }, [clearInvite]);
   const closeRating = useCallback(() => {
     setAfter(null);
     setChoosing(true);

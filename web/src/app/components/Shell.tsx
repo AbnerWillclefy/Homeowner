@@ -57,7 +57,7 @@ export function Shell() {
       if (outcome === "already-here") {
         invite.clear();
         toast.show({ messageKey: "invite.alreadyHere", tone: "success" });
-      } else session.recordJoin(outcome);
+      } else session.recordJoin();
       // What the Shell cached behind the dialog (the Home and everything under it) is out of date, and the
       // children may belong to another Home: they are reset, not only marked stale, and read again.
       void homeJoined(queryClient);
