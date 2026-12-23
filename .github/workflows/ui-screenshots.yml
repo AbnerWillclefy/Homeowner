@@ -8,8 +8,8 @@ name: ui-screenshots
 # artboards under "### pt-BR" as Before (main's copy) and After of each state its props declare. The implement runner has no browser,
 # so agent pull requests arrived without them.
 # The shots also measure each pair's elements against the artboard on both sides (main's app and this pull request's, ADR 0030, ADR 0037):
-# a difference over 4px that is new or worse than on main fails the check, after the description is written. Overflow, axe and a fake
-# without an answer still stop the shots early.
+# a difference over 4px that is new or worse than on main fails the check, after the description is written. Overflow, a state without one
+# `h1`, axe and a fake without an answer still stop the shots early.
 # When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
 # names below by prefix: rename a step only together with .github/scripts/ui-screenshots-fix.sh.
 on:
