@@ -4,7 +4,7 @@ import type { BootSections } from "../logic/boot";
 /**
  * `GET /boot`: the launch reads in one answer, `{ sections: { "<path>": { status, body } } }`. Null when the
  * boot failed in any way (no session, not 200, offline, a body of another shape); every read then goes to its own
- * endpoint.
+ * endpoint. For a User on the finance allowlist the server adds Revenue's sections; no read here asks for them.
  */
 export async function getBoot(): Promise<BootSections | null> {
   try {
