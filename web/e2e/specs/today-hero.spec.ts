@@ -22,6 +22,13 @@ const LOCALES = [
     rest: ["Dia de descanso", "Nenhuma tarefa para você hoje."],
     nothing: ["Nada proposto", "O plano das 7:00 não propôs nada."],
     before: ["Plano às 7:00", "Até lá, o dia está livre."],
+    withoutYou: {
+      hero: ["Nada proposto", "O próximo plano já conta com você."],
+      title: "O plano de hoje saiu sem você",
+      text: "Você entra no próximo. Se quiser começar hoje, pegue algo em Ainda por fazer.",
+      take: /^Pegar /,
+      rest: /descanso/i,
+    },
     chip: /^Nível /,
     energy: /^Energia: /,
   },
@@ -34,6 +41,13 @@ const LOCALES = [
     rest: ["Rest day", "No Tasks for you today."],
     nothing: ["Nothing proposed", "The 7:00 AM plan proposed nothing."],
     before: ["Plan at 7:00 AM", "Until then, the day is free."],
+    withoutYou: {
+      hero: ["Nothing proposed", "The next plan includes you."],
+      title: "Today's plan was made without you",
+      text: "You are in the next one. To start today, take something from Still to do.",
+      take: /^Take /,
+      rest: /rest day/i,
+    },
     chip: /^Tier /,
     energy: /^Energy: /,
   },
@@ -88,6 +102,22 @@ for (const l of LOCALES) {
       await expect(hero(page).getByText(l.rescue, { exact: true })).toBeVisible();
       await expect(hero(page).getByText(l.line, { exact: true })).toHaveCount(0);
     });
+
+    for (const width of [390, 320]) {
+      test(`a Resident the run did not plan reads so and can take from the pool, at ${width}px`, async ({ page, baseURL, fakeApi }, testInfo) => {
+        await page.setViewportSize({ width, height: 844 });
+        fakeApi.state.dayPlan = { ...fakeApi.state.dayPlan!, mine: [], doneToday: [], energy: null, explanation: undefined };
+        await launchApp(page, baseURL!);
+        for (const words of l.withoutYou.hero) await expect(hero(page).getByText(words, { exact: true })).toBeVisible();
+        await expect(hero(page).getByRole("progressbar")).toHaveCount(0);
+        await expect(page.getByText(l.withoutYou.title, { exact: true })).toBeVisible();
+        await expect(page.getByText(l.withoutYou.text, { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: l.withoutYou.take }).first()).toBeVisible();
+        await expect(page.getByRole("main")).not.toContainText(l.withoutYou.rest);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: testInfo.outputPath(`without-you-${l.locale}-${width}.png`), fullPage: true });
+      });
+    }
 
     for (const [name, day, says] of <[string, Partial<DayPlan>, readonly [string, string]][]>[
       ["a rest day", { mine: [], energy: 0 }, l.rest],
