@@ -240,3 +240,29 @@ describe("confirmForgotPassword", () => {
     expect(await resendCode("a@example.com")).toEqual({ kind: "error" });
   });
 });
+
+// The user pool tells "Ana@" from "ana@", so one address could hold two accounts.
+describe("an email typed with capitals", () => {
+  const TYPED = "Ana@Example.com";
+  it.each<[string, () => Promise<unknown>]>([
+    ["SignUp", () => signUp(TYPED, "Passw0rd!")],
+    ["ConfirmSignUp", () => confirmSignUp(TYPED, "123456")],
+    ["ResendConfirmationCode", () => resendCode(TYPED)],
+    ["InitiateAuth", () => signIn(TYPED, "Passw0rd!")],
+    ["ForgotPassword", () => forgotPassword(TYPED)],
+    ["ConfirmForgotPassword", () => confirmForgotPassword(TYPED, "123456", "Passw0rd!")],
+  ])("%s sends it in lowercase", async (_, call) => {
+    const fetch = stubFetch(Response.json({}));
+    await call();
+    const body = JSON.stringify(sentBody(fetch));
+    expect(body).toContain("ana@example.com");
+    expect(body).not.toContain("Ana@");
+    expect(body).not.toContain("Example");
+  });
+
+  it("leaves the password as typed", async () => {
+    const fetch = stubFetch(Response.json({}));
+    await signIn(TYPED, "Passw0rd!");
+    expect(sentBody(fetch)).toMatchObject({ AuthParameters: { USERNAME: "ana@example.com", PASSWORD: "Passw0rd!" } });
+  });
+});
