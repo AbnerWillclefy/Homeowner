@@ -18,6 +18,7 @@ import { dayPlanQuery } from "../api/queries";
 import { dayPlanStateOf } from "../logic/dayPlanState";
 import { doneInPlan, refusedInPlan } from "../logic/planOverlay";
 import { nextDayStart } from "../../residents/logic/completionTimeBounds";
+import { forgetLeftWrite, noteLeftWrite } from "../logic/leftWrite";
 import { writeAcceptedAnswer, writeActionAnswer } from "../logic/planCache";
 import { viewOf } from "../../../shared/query/view";
 import type { MessageKey } from "../../../shared/i18n";
@@ -161,7 +162,10 @@ export function useDayPlan(timeZone: string | null = null) {
           data ? (action === "done" ? doneInPlan(data as DayPlan, task.id, completedAt) : refusedInPlan(data as DayPlan, task.id)) : data,
         failedKey: ACTION_FAILURE_KEY.error,
         send: async ({ keepalive }): Promise<SendResult> => {
+          // The page may be going: the note outlives it. Only an answer clears it (see `leftWrite`).
+          if (keepalive) noteLeftWrite();
           const result = await CALLS[action](task.id, { keepalive });
+          if (result.kind === "ok") forgetLeftWrite();
           const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
           const { plan, notice } = outcome(result, fresh);
           if (plan) await (result.kind === "ok" ? writeAcceptedAnswer : writeActionAnswer)(queryClient, plan);
