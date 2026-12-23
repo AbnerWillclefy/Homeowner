@@ -110,7 +110,7 @@ export function ShoppingRows({ rows, checked, busy, desktop, onCheck, onEdit, on
               aria-label={t("list.editQty", { name: item.name })}
               disabled={busy.has(item.itemId)}
               onClick={() => onEdit(item.itemId)}
-              className="flex min-h-12 min-w-0 cursor-pointer flex-col justify-center rounded-sm py-2 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-12 min-w-0 cursor-pointer flex-col justify-center rounded-sm py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
             >
               {name}
               <span className="caption truncate text-text-muted">{phoneMeta}</span>

@@ -13,7 +13,7 @@ export function CardHead({ label, to, name }: { label: ReactNode; to?: string; n
         <Link
           to={to}
           aria-label={t("overview.open", { name: name ?? "" })}
-          className="-m-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="-m-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <ArrowUpRight className="size-4" aria-hidden />
         </Link>
