@@ -105,7 +105,7 @@ export function SignIn({
               <button
                 type="button"
                 onClick={(event) => onForgotPassword(String(new FormData(event.currentTarget.form!).get("email") ?? "").trim())}
-                className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {t("signIn.forgotPassword")}
               </button>

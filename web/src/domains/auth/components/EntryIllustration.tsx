@@ -67,7 +67,7 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
           onClick={back.onClick}
           disabled={back.disabled}
           aria-label={back.label}
-          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-hero disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ArrowLeft aria-hidden="true" size={20} />
         </button>
