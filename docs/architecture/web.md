@@ -32,7 +32,7 @@ Boundaries:
 
 - Nothing in `shared/` imports a domain. A domain may import another's `api/` or `logic/`: Ranks' Tier names are drawn by Residents and Profile.
 - Every domain, and `src/app/`, splits into the same layers ([ADR 0011](../adr/0011-split-each-domain-into-layer-folders.md)): `components/`, `hooks/`, `api/` (HTTP and cache keys) and `logic/` (pure functions, no React). Rules live in `logic/`, where a test needs no browser. A test sits next to its file.
-- The Cognito calls and the password policy are in the repository's `shared/auth/`, used by the PWA and [Revenue](revenue.md). `domains/auth/api/cognito.ts` only passes this build's region and client id.
+- The Cognito calls and the password policy are in the repository's `shared/auth/`, used by the PWA and [Revenue](revenue.md). `domains/auth/api/cognito.ts` only passes this build's region and client id. Every email goes to Cognito in lowercase, because the pool's usernames are case sensitive; the screens show it as typed.
 - Bank data is not here: the bank screens moved to Revenue.
 
 ## End-to-end tests
