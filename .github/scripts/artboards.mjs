@@ -82,8 +82,9 @@ export function undersized(declared, rendered) {
   return rendered === 0 || rendered < declared - 0.5;
 }
 
-/** Artboards ("<app dir>/<file>" → reason) that render shorter than they declare and cannot be fixed. It may only shrink: an entry that renders clean fails. */
+/** Artboards ("<app dir>/<file>" → reason) that render shorter than they declare and cannot be fixed. It may only shrink: at most MAX_HEIGHT_EXEMPT entries, and an entry that renders clean fails. */
 export const HEIGHT_EXEMPT = {};
+export const MAX_HEIGHT_EXEMPT = 0;
 
 /** The messages for the undersized elements `found` ({description, declared, rendered}) of `key`; an exempt key gives none, and gives a "remove it" message when it found nothing. */
 export function heightFailures(key, found, exempt) {
@@ -232,7 +233,7 @@ export function compareBoxes(app, design, threshold = 4) {
 /** Most rows of one pair's table: GitHub caps a description at 65,536 characters, and a drifted frame can differ everywhere. The failure file keeps them all. */
 export const MAX_TABLE_ROWS = 20;
 
-/** Differences over 4px that cannot be fixed in the pull request that meets them, each naming its ticket. The key is `<app> <pair> <role> <prop>` (`web Today page-header x`); `*` for the pair is a gap every pair of the app shows. It may only shrink (MAX_MEASURE_EXEMPT): a concrete entry whose pair measures clean fails with "remove it". Never add to it to get a pull request through: fix the code, or have the artboard changed by a design ticket first. */
+/** Differences over 4px that cannot be fixed in the pull request that meets them, each naming its ticket. The key is `<app> <pair> <role> <prop>` (`web Today page-header x`); `*` for the pair is a gap every pair of the app shows. It may only shrink (MAX_MEASURE_EXEMPT): a concrete entry whose pair measures clean fails with "remove it". Fix the code, or have the artboard changed by a design ticket first: adding an entry needs the maintainer (`.github/` is a `high` floor). */
 export const MEASURE_EXEMPT = {};
 export const MAX_MEASURE_EXEMPT = 0;
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { artboardPath, compareBoxes, heightFailures, leftoversIn, MAX_MEASURE_EXEMPT, MEASURE_EXEMPT, measureBoxes, measureFailures, overflowOf, reportMeasureFailures, MAX_TABLE_ROWS, pairsMarkdown, roleSelectors, ROLES, serveArtboard, undersized } from "./artboards.mjs";
+import { artboardPath, compareBoxes, HEIGHT_EXEMPT, heightFailures, leftoversIn, MAX_HEIGHT_EXEMPT, MAX_MEASURE_EXEMPT, MEASURE_EXEMPT, measureBoxes, measureFailures, overflowOf, reportMeasureFailures, MAX_TABLE_ROWS, pairsMarkdown, roleSelectors, ROLES, serveArtboard, undersized } from "./artboards.mjs";
 
 const prefix = "https://example.test/";
 const images = {
@@ -362,6 +362,10 @@ test("with no Before (null or undefined) every difference over 4px fails", () =>
 
 test("a pair measured clean fails nothing and keeps its small count", () => {
   assert.deepEqual(check({ diffs: [], small: 3 }, null), { diffs: [], small: 3, failures: [] });
+});
+
+test("the height exemptions can only shrink", () => {
+  assert.equal(Object.keys(HEIGHT_EXEMPT).length, MAX_HEIGHT_EXEMPT);
 });
 
 test("the exemptions name a ticket each and can only shrink", () => {

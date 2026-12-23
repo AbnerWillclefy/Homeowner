@@ -127,9 +127,10 @@ export async function openRoute(page, baseUrl, route, apiUrl, text = ptBR) {
 /** Screens that live in a domain folder besides its own route: a change to the folder shoots them too. */
 const EXTRA_ROUTES = { pantry: ["/pantry/list"] };
 
-/** Routes that overflow the phone today. Each entry is removed by its screen ticket; the list only shrinks. */
+/** Routes that overflow the phone today. Each entry is removed by its screen ticket; the list only shrinks (MAX_OVERFLOW_EXEMPT). */
 // /goals: its Aporte row ends at 387px; the ticket that reworks the Goals screen removes this entry.
-const OVERFLOW_EXEMPT = new Set(["/goals"]);
+export const OVERFLOW_EXEMPT = new Set(["/goals"]);
+export const MAX_OVERFLOW_EXEMPT = 1;
 
 /** True when main has no screen for `route`: it is missing from main's ARTBOARDS (null when main has no such map). Decided before main is opened, because its preview answers any path with index.html. */
 export const isNewRoute = (route, mainArtboards) => !mainArtboards || !(route in mainArtboards);

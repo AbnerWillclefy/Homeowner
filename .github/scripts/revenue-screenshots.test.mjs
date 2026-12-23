@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { answer, cognitoAnswer, TODAY } from "./revenue-fake-api.mjs";
 import { diffElements } from "./element-diff.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTBOARDS, forbid403, captionOf, changedScreens, FIXED_TIME, isNewRoute, Missing, openRoute, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
+import { ARTBOARDS, forbid403, captionOf, changedScreens, FIXED_TIME, isNewRoute, MAX_OVERFLOW_EXEMPT, Missing, openRoute, OVERFLOW_EXEMPT, ptBR, rowOf, STATES, TIMEZONE, widths } from "./revenue-screenshots.mjs";
 
 const MONTH = TODAY.slice(0, 7);
 const read = (path, today) => answer("GET", new URL(`http://api${path}`), today);
@@ -321,4 +321,8 @@ test("the sign-up openers fill the real screens' fields and wait for the step th
   await openRoute(done, "http://app", "/sign-up/done", "http://api");
   assert.deepEqual(done.calls.filter(([k]) => k === "fill").at(-1), ["fill", ptBR("auth.code")]);
   assert.deepEqual(done.calls.at(-1), ["waitFor"]);
+});
+
+test("the overflow exemptions can only shrink", () => {
+  assert.equal(OVERFLOW_EXEMPT.size, MAX_OVERFLOW_EXEMPT);
 });
