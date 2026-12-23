@@ -6,7 +6,7 @@ import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts"
 import { useMediaQuery } from "../../../shared/useMediaQuery";
 import { useHiddenProps, useHideValues } from "../../../shared/HideValues";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
-import { formatDay, saoPauloDay } from "../../../shared/month/month";
+import { formatDay, saoPauloToday } from "../../../shared/month/month";
 import type { PantryItem, UnitKind } from "../api";
 import { useCorrectAmount } from "../hooks/useCorrectAmount";
 import { useItem } from "../hooks/useItem";
@@ -81,7 +81,7 @@ export function ItemDetailSheet({ item, busy, onRanOut, onRanOutOn, onKind, onEd
   }, [dateOpen, item.state]);
   const closeDate = (changed: boolean) => { refocus.current = changed ? item.state : null; setDateOpen(false); };
   // The detail's purchases set the first valid day, so nothing is offered until it is read; a purchase today leaves no valid day.
-  const bounds = read?.kind === "ok" ? ranOutBounds(read.detail.prices, saoPauloDay(new Date())) : null;
+  const bounds = read?.kind === "ok" ? ranOutBounds(read.detail.prices, saoPauloToday()) : null;
   const canPickDay = bounds?.any === true;
 
   // The kind being written. It stays on screen until the read after the write lands, because the duration and amounts change with it, server-side.

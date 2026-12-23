@@ -7,6 +7,7 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import { useMonthParam } from "../../shared/month/useMonthParam";
 import { PageHeader } from "../../shared/PageHeader";
 import { timeAgo } from "../../shared/timeAgo";
+import { useNow } from "../../shared/useNow";
 import type { Investment } from "../goals/api";
 import { InvestmentFormSheet } from "./components/InvestmentFormSheet";
 import { InvestmentsSection } from "./components/InvestmentsSection";
@@ -37,7 +38,7 @@ export function SourcesPage() {
   const { connect, connecting, problem, closed } = useConnectBanks();
   const savings = useSavings();
   const commitments = useCommitments(thisMonth);
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const [form, setForm] = useState<{ investment: Investment | null } | null>(null);
   const [deleting, setDeleting] = useState<Investment | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
