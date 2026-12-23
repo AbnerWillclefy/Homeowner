@@ -473,12 +473,12 @@ for (const l of [
   {
     locale: "pt-BR", notNow: "Agora não", today: "Hoje", title: "Seu lar ainda não tem afazeres", suggest: "Sugerir afazeres", add: "Adicionar 4 afazeres",
     saved: "4 afazeres adicionados. Ver lista", ask: "Quando você quer as suas tarefas?", now: "Receber minhas tarefas agora", close: "Entendi", ready: "As suas tarefas de hoje estão prontas.",
-    chore: /Trocar a roupa de cama/, wrong: /Aproveite o dia|Tudo está planejado ou feito|Nada para você hoje|ainda não saiu/,
+    chore: /Trocar a roupa de cama/, wrong: /Aproveite o dia|Tudo está planejado ou feito|Nada para você hoje|ainda não saiu|a caminho/,
   },
   {
     locale: "en-US", notNow: "Not now", today: "Today", title: "Your Home has no Chores yet", suggest: "Suggest Chores", add: "Add 4 Chores",
     saved: "4 Chores added. See the list", ask: "When do you want your Tasks?", now: "Get my tasks right away", close: "Got it", ready: "Your Tasks for today are ready.",
-    chore: /Change the bed linen/, wrong: /Enjoy the day|Everything is planned or done|Nothing for you today|not out yet/,
+    chore: /Change the bed linen/, wrong: /Enjoy the day|Everything is planned or done|Nothing for you today|not out yet|on the way/,
   },
 ] as const) {
   for (const viewport of [
@@ -531,6 +531,8 @@ for (const l of [
 
 test.describe("the Chores read at the end of onboarding", () => {
   test.use({ fakeState: { ...signedInResident(), chores: [], dayPlan: undefined, onboardingStored: "preferences" } });
+  // 06:00 in the Home, before its 7:00 plan time, so "not out yet" is what Today would say.
+  test.beforeEach(({ page }) => page.clock.setFixedTime("2030-01-15T06:00:00-03:00"));
 
   test("shows the skeleton and no start choice until it answers", async ({ page }) => {
     const reading = hold(page, /\/home\/chores$/);
