@@ -32,6 +32,9 @@ m60=$(merge_migration 0060_completion_home_contract.sql)
 c64=$(commit "stop reading check-ins")
 m64=$(merge_migration 0064_drop_checkins_commitments.sql)
 m65=$(merge_migration 0065_additive.sql)
+c66=$(commit "stop reading demands")
+git mv backend/migrations/0064_drop_checkins_commitments.sql backend/migrations/0066_drop_checkins_commitments.sql
+m66=$(commit "renumber 0064")
 # A release as GitHub merges it: a commit on production that is not on main
 released() { git commit-tree -p "$base" -p "$1" -m "release $1" "$1^{tree}"; }
 
@@ -61,6 +64,8 @@ run_case "0064 after its code change is released passes" "$m60" "$m64" "$(releas
 run_case "one promotion of both names both" "$base" "$m65" "$base" 1 "0060_" "0064_"
 run_case "a release merged but not deployed is not live" "$(released "$c64")" "$m64" "$(released "$c60")" 1 "0064_"
 run_case "an additive migration passes with any live commit" "$m64" "$m65" "$base" 0 "!drops"
+run_case "a renumbered migration counts as a new one" "$m65" "$m66" "$(released "$m65")" 1 \
+  "0066_drop_checkins_commitments.sql drops" "$(promote "$c66" "stop reading demands")"
 run_case "no live commit fails closed" "$m64" "$m65" "" 1 "cannot tell what production runs"
 run_case "a live commit this clone lacks fails closed" "$m64" "$m65" 0123456789012345678901234567890123456789 1 \
   "cannot tell what production runs"

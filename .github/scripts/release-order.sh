@@ -23,7 +23,7 @@ while IFS= read -r file; do
   sql=$(git show "$head:$file" | sed 's/^/+/')
   adds_destructive_sql "$sql" || continue
   # The merge that brought it to main; its first parent is main just before
-  merge=$(git log --first-parent --no-renames --diff-filter=A --format=%H "$head" -- ":(top)$file" | tail -n1)
+  merge=$(git log --first-parent --diff-filter=A --format=%H "$head" -- ":(top)$file" | tail -n1)
   before=$(git rev-parse --verify "$merge^1")
   git merge-base --is-ancestor "$before" "$live" && continue
   echo "${file##*/} drops, renames or rewrites data. Promote $(git log -1 --format='%h ("%s")' "$before") first and let Deploy production finish, then promote this."
