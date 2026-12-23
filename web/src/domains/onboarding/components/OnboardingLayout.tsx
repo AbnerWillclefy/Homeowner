@@ -73,7 +73,7 @@ export function OnboardingLayout({
                 type="button"
                 disabled={disabled}
                 onClick={onBack}
-                className="body -ms-1 inline-flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent pe-2 font-medium text-text-muted outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
+                className="body -ms-1 inline-flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent pe-2 font-medium text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
               >
                 <ChevronLeft aria-hidden="true" size={20} className="shrink-0" />
                 {t("onboarding.back")}

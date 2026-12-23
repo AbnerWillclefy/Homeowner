@@ -89,7 +89,7 @@ export function BillsAlert({ bills, today, setPaid, notice }: Props) {
       trigger={
         <button
           type="button"
-          className="flex min-h-11 w-full items-center gap-4 rounded-lg border border-border bg-surface p-4 text-left text-text outline-none motion-safe:transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="flex min-h-11 w-full items-center gap-4 rounded-lg border border-border bg-surface p-4 text-left text-text motion-safe:transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {alert.categories.length === 0 ? neutralTile : (
             // Overlap and ring as `.br-alert__icons` in the Bedrock bundle.

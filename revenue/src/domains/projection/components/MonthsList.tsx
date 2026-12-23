@@ -23,7 +23,7 @@ export function MonthsList({ rows, from, series, selected, onSelect }: { rows: P
           const cents = seriesCents(r, series);
           return (
             <li key={r.month}>
-              <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className={`grid min-h-12 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md py-2 text-left text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${r.month === selected ? "bg-surface-hover" : ""}`}>
+              <button type="button" aria-pressed={r.month === selected} onClick={() => onSelect(r.month)} className={`grid min-h-12 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md py-2 text-left text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${r.month === selected ? "bg-surface-hover" : ""}`}>
                 <span className="flex min-w-0 flex-col">
                   <span className="body-strong">{monthLabel(r.month, locale)}{r.month === from && <span className="caption ms-2 font-normal text-text-muted">{t("projection.thisMonth")}</span>}</span>
                   {r.incomeCents !== null && <span className="caption text-text-muted">{t(r.incomeReceived ? "projection.metaReceived" : "projection.metaExpected", { amount: money(r.incomeCents) })}</span>}

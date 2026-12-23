@@ -29,7 +29,7 @@ export function ProjectionChart({ months, values, series, onSeries, selected, on
         {bars.map((b, i) => {
           const chosen = months[i] === selected;
           return (
-            <button key={months[i]} type="button" aria-pressed={chosen} aria-label={t("projection.barName", { month: monthLabel(months[i]!, locale), amount: money(values[i]!) })} onClick={() => onSelect(months[i]!)} className="grid cursor-pointer border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" style={{ gridTemplateRows: rows }}>
+            <button key={months[i]} type="button" aria-pressed={chosen} aria-label={t("projection.barName", { month: monthLabel(months[i]!, locale), amount: money(values[i]!) })} onClick={() => onSelect(months[i]!)} className="grid cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" style={{ gridTemplateRows: rows }}>
               <span className="flex flex-col justify-end">
                 {b.up !== null && <span className={`block min-h-0.5 w-full rounded-t-sm ${chosen ? "bg-text" : "bg-brand"}`} style={{ height: `${b.up}%` }} />}
               </span>

@@ -64,7 +64,7 @@ export function TableHead({ align, sort, onSort, className, children, ...props }
           type="button"
           onClick={onSort}
           className={cn(
-            "touch-target inline-flex items-center gap-1 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+            "touch-target inline-flex items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
             align === "end" && "flex-row-reverse",
           )}
         >

@@ -28,7 +28,7 @@ function useMeta(withCategory: boolean) {
 }
 
 const rowButton =
-  "text-left body-strong [overflow-wrap:anywhere] min-h-11 cursor-pointer rounded-sm outline-none after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "text-left body-strong [overflow-wrap:anywhere] min-h-11 cursor-pointer rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** Desktop width: a real table, one `<tbody>` per day under a row-group heading. Scrolls inside its box, never the page. */
 export function TransactionsTable({ rows, caption, onEdit }: RowsProps) {
@@ -101,7 +101,7 @@ export function TransactionsList({ rows, caption, onEdit }: RowsProps) {
                     type="button"
                     aria-haspopup="dialog"
                     onClick={() => onEdit(tx)}
-                    className="grid min-h-control-lg w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-md py-2 text-left text-text outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="grid min-h-control-lg w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-md py-2 text-left text-text hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="flex"><RowIcon tx={tx} /></span>
                     <span className="flex min-w-0 flex-col">

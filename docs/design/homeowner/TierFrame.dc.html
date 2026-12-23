@@ -21,7 +21,7 @@
 </span>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"tier":{"editor":"enum","options":["bronze","silver","gold","platinum","diamond"],"default":"gold"},"size":{"editor":"enum","options":["sm","md","lg"],"default":"md"},"photo":{"editor":"boolean","default":false},"$preview":{"width":96,"height":96}}'>
-// A decorative frame, aria-hidden by its row: the row or the header says the tier in words. The ring is 2px, then 2px of the surface, then the photo.
+// A decorative frame, aria-hidden by its row: the row or the header says the tier in words. The ring is 2px, then 4px of the surface, then the photo.
 // sm 32px (lists of people), md 40px (the Housemates list), lg 72px (Me, Resident). The badge is the flat emblem at 16, 16 and 24px.
 // With no photo the initials fall back inside the same frame (Bedrock's Avatar).
 const on = (v) => v === true || v === 'true';

@@ -152,7 +152,7 @@ export function MatchLine({ step, match, onBusy }: { step: Matching; match(recei
                     disabled={saving}
                     aria-label={t("receipt.pickAlt", { name: item.preferredBrand ? `${item.name}, ${item.preferredBrand}` : item.name })}
                     onClick={() => pick(item)}
-                    className="flex min-h-12 w-full items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-surface-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="flex min-h-12 w-full items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-surface-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="min-w-0">
                       <span className="body-strong block break-words">{item.name}</span>

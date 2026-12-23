@@ -28,7 +28,7 @@ export function CardBillsCard({ data }: { data: CommitmentMonth }) {
       ) : (
         <>
           <Amount cents={data.cards.reduce((n, c) => n + c.amountCents, 0)} size="md" locale={locale} {...hidden} />
-          <List className="rounded-none border-0 bg-transparent">
+          <List className="overflow-visible rounded-none border-0 bg-transparent">
             {data.cards.map((c) => (
               <li key={c.sourceId}>
                 <ListRow

@@ -36,7 +36,7 @@ export function CategoryRows({ rows, search, previous }: { rows: CategoryRow[]; 
         return (
           <li key={category} className="flex flex-col gap-2 py-2">
             <div className="flex items-center justify-between gap-4">
-              <Link to={{ pathname: `/categories/${category}`, search }} className="flex min-h-11 min-w-0 items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [overflow-wrap:anywhere]">
+              <Link to={{ pathname: `/categories/${category}`, search }} className="flex min-h-11 min-w-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [overflow-wrap:anywhere]">
                 <CategoryTag category={tagOf(category)} label={name} />
               </Link>
               <Amount cents={spentCents} size="sm" locale={locale} {...hidden} />

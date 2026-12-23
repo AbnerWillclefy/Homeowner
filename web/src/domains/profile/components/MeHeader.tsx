@@ -21,7 +21,7 @@ function Loaded({ me, tier }: { me: Me; tier: Tier | null }) {
   const { t } = useI18n();
   return (
     <div className="relative">
-      <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} className={`${ROW} rounded-md text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
+      <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} className={`${ROW} rounded-md text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
         <Avatar size="lg" resident={me} tier={tier} />
         <span className="flex min-w-0 flex-1 flex-col">
           <h1 className="page-title my-0 truncate">{me.name}</h1>

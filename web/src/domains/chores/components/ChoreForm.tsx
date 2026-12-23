@@ -344,7 +344,7 @@ export function ChoreForm({
           </div>
 
           <details open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
-            <summary ref={moreRef} className="body-strong flex min-h-control-lg cursor-pointer list-none items-center justify-between gap-2 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+            <summary ref={moreRef} className="body-strong flex min-h-control-lg cursor-pointer list-none items-center justify-between gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
               {t("chores.form.more")}
               <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted motion-safe:transition-transform group-open:rotate-180" />
             </summary>
