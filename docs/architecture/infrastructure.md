@@ -31,7 +31,7 @@ flowchart TB
     nstg[("Neon project homeowner: staging branch")]
     nprod[("Neon project homeowner-production: production branch")]
     main(["push to main"]) -- "OIDC sub ref:refs/heads/main" --> oidc --> rstg --> stgset
-    pbranch(["push to production"]) -- "OIDC sub ref:refs/heads/production" --> oidc --> rprod --> prodset
+    pbranch(["push to production"]) -- "OIDC sub ref:refs/heads/production or environment:production" --> oidc --> rprod --> prodset
     stgset --> nstg
     prodset --> nprod
 ```
@@ -224,7 +224,7 @@ Some checks belong to no single app:
 The deploy's `changes` job runs the same script against the last **successful** deploy, not the previous commit, so what a failed run left out deploys next time. A manual run deploys everything. A change to `infra/` deploys every front end, because Terraform outputs are baked into the bundles. Repository variables that feed Terraform apply only on a deploy that runs `api`.
 
 - **Order.** The `api` job applies Terraform, builds the image, runs the migrations and only then swaps the function, so every migration must work with the previous release. The front ends follow, each built against the API already live and smoke tested.
-- **Access.** GitHub assumes an AWS role through OIDC, with no stored keys. The production role trusts only the `production` branch, and a ruleset there requires the maintainer's approval, so agents that can deploy staging cannot deploy production.
+- **Access.** GitHub assumes an AWS role through OIDC, with no stored keys. The production role trusts the `production` branch and the GitHub Environment of the same name, which accepts only that branch, and a ruleset there requires the maintainer's approval, so agents that can deploy staging cannot deploy production.
 - **Telling them apart.** Staging builds carry an amber icon, "Staging" in the name and a badge on every screen.
 
 The remaining workflows (`agent-*.yml`, `claude*.yml`, `pr-risk.yml`, `merge-by-risk.yml` and others) run the team's pipeline, described in `CLAUDE.md` ([ADR 0015](../adr/0015-merge-agent-pull-requests-by-risk-tier.md), [risk tiers](../agents/pr-risk.md)).

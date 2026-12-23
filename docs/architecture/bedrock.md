@@ -71,7 +71,7 @@ flowchart LR
 
 ## The showcase
 
-`bedrock/showcase/` is a small Vite app, the package's only build. It renders one section per component, with a theme and a language switch, and is not deployed. The tests run axe over the whole showcase in both themes and languages, with each overlay opened in turn. Its stylesheet is the CSS an adopting app adds.
+`bedrock/showcase/` is a small Vite app, the package's only build. It renders one section per component, with a theme and a language switch, and is not deployed. The tests run axe over the whole showcase in both themes and languages, then with each overlay opened in turn, in dark and English, on a wide and a narrow screen. Its stylesheet is the CSS an adopting app adds.
 
 ## CI
 

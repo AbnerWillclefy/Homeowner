@@ -19,7 +19,7 @@ The admin dashboard is how the maintainer sees whether Homeowner is working: how
 | AI usage | `/ai` | `GET /admin/ai` | How do the LLM services behave, and what do they cost? |
 | Flow | `/flow` | `GET /admin/flow` | Where does the daily pipeline lose Homes? |
 
-The two Overview queries load and fail independently. The range lives in the URL (`?range=7d` or `30d`), so a reload, a shared link and the environment switch keep it. The server sends counts only and the page divides, guarding zero (`headline.ts` in each domain).
+The two Overview queries load and fail independently. The range lives in the URL (`?range=7d` or `30d`), so a reload, a shared link and the environment switch keep it. The server sends counts only and the page divides, guarding zero (`headline.ts` in Overview and AI usage, `funnel.ts` in Flow).
 
 ## How it is built and deployed
 
