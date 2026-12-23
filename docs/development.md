@@ -321,7 +321,10 @@ A pull request that changes only `docs/design/homeowner/` or `docs/design/revenu
 in pt-BR and dark mode at the artboard's `$preview` size, with the changed elements outlined in red. Each artboard is shot in its default state, then once per
 other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
 (`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
-An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
+An artboard that fails to render fails the check; a visual difference never does. Each state also fails on a serious or critical axe violation, in dark and
+in light, and on a control under 48px when the artboard is narrower than 768px (Bedrock's exceptions: `SMALL_BY_DESIGN` in the script). Those are listed
+after the description is written. An artboard that fails today is in `A11Y_EXEMPT` with its ticket; the list only shrinks. To shoot them yourself, see the
+usage at the top of the script.
 
 ### Revenue screens
 

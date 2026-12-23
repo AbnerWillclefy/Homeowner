@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { Route, Routes } from "react-router";
@@ -710,6 +710,16 @@ describe("hiding values", () => {
 });
 
 describe("states", () => {
+  it("keeps counting how long ago the banks were updated while the page stays open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-11-08T13:08:00Z"));
+    open();
+    expect(await screen.findByText(/updated 3m ago/i)).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByText(/updated 4m ago/i)).toBeTruthy();
+    vi.useRealTimers();
+  });
+
   it("invites the first connection when there are no Sources", async () => {
     vi.mocked(api.getSources).mockResolvedValue(status([], { lastSyncedAt: null }));
     open();

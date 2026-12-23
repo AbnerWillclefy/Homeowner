@@ -6,7 +6,7 @@ const SAO_PAULO = "America/Sao_Paulo"; // UTC-3 all year since 2019
 describe("completionBounds", () => {
   it("ends at now and starts at the first instant of today-29 in the Home's zone", () => {
     const now = new Date("2030-01-15T15:00:00Z");
-    const { min, max } = completionBounds(now, "2030-01-15", SAO_PAULO);
+    const { min, max } = completionBounds("2030-01-15", SAO_PAULO, now);
     expect(max).toEqual(now);
     // 2029-12-17 00:00 in Sao Paulo
     expect(min.toISOString()).toBe("2029-12-17T03:00:00.000Z");
@@ -15,19 +15,19 @@ describe("completionBounds", () => {
   it("counts the Home's day, not the device's, at a day boundary", () => {
     // 01:00 UTC on the 16th is still the 15th (22:00) in Sao Paulo, so the window starts on 2029-12-17, not 12-18.
     const now = new Date("2030-01-16T01:00:00Z");
-    const { min } = completionBounds(now, "2030-01-15", SAO_PAULO);
+    const { min } = completionBounds("2030-01-15", SAO_PAULO, now);
     expect(min.toISOString()).toBe("2029-12-17T03:00:00.000Z");
   });
 
   it("reaches back across a month and a year end", () => {
-    expect(completionBounds(new Date("2030-02-10T12:00:00Z"), "2030-02-10", "UTC").min.toISOString()).toBe("2030-01-12T00:00:00.000Z");
-    expect(completionBounds(new Date("2030-01-10T12:00:00Z"), "2030-01-10", "UTC").min.toISOString()).toBe("2029-12-12T00:00:00.000Z");
+    expect(completionBounds("2030-02-10", "UTC", new Date("2030-02-10T12:00:00Z")).min.toISOString()).toBe("2030-01-12T00:00:00.000Z");
+    expect(completionBounds("2030-01-10", "UTC", new Date("2030-01-10T12:00:00Z")).min.toISOString()).toBe("2029-12-12T00:00:00.000Z");
   });
 });
 
 describe("pickedProblem", () => {
   const now = new Date("2030-01-15T15:00:00Z");
-  const bounds = completionBounds(now, "2030-01-15", SAO_PAULO);
+  const bounds = completionBounds("2030-01-15", SAO_PAULO, now);
 
   it("accepts exactly now and exactly the start", () => {
     expect(pickedProblem("2030-01-15T12:00", bounds, SAO_PAULO)).toBeNull();
