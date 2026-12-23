@@ -96,14 +96,14 @@ function Flow({ onBusy, onDrafting, onClose }: { onBusy(busy: boolean): void; on
       )}
 
       {step.kind === "saving" && (
-        <div aria-busy="true" aria-label={t("receipt.loading")} className="flex flex-col gap-4">
+        <div role="status" aria-busy="true" aria-label={t("receipt.loading")} className="flex flex-col gap-4">
           <p className="body text-text-muted">{t("receipt.loading")}</p>
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full" />)}
         </div>
       )}
 
       {step.kind === "reading" && (
-        <div aria-busy="true" aria-label={t("receipt.reading")} className="flex flex-col gap-4">
+        <div role="status" aria-busy="true" aria-label={t("receipt.reading")} className="flex flex-col gap-4">
           <p className="body text-text-muted">{t("receipt.reading")}</p>
           <p className="caption text-text-muted">{t("receipt.readingHint")}</p>
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full" />)}

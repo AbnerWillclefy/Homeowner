@@ -170,6 +170,12 @@ ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's p
 blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
 `.github/scripts/stale-mentions.test.sh`.
 
+The check's second step, `.github/scripts/doc-rows.sh`, fails when an ADR has no row in the "Decisions" table of
+`docs/architecture/README.md` or a migration has no row in `docs/architecture/data-model.md`, and when a row names a file that does not
+exist (a renumbered migration is both). It runs on every pull request. On an epic's ticket it only warns, so after an epic ticket
+merges without its rows, the next pull request outside the epic fails until they are added. Its tests are
+`.github/scripts/doc-rows.test.sh`.
+
 ### Mutation check
 
 The `mutation` check changes the source lines a pull request changes, one small change (a mutant) at a time: `<` becomes `<=`, a
@@ -177,7 +183,9 @@ condition becomes `true`, an object becomes `{}`. It then runs the tests that re
 not really tested. Each one becomes a warning on its line, at most 10; the full list and the run times are in the run's summary.
 [gremlins](https://github.com/go-gremlins/gremlins) mutates `backend/`, [StrykerJS](https://stryker-mutator.io/) mutates `web/`, `revenue/` and
 `admin/`, and `.github/scripts/mutation-report.mjs` picks the lines and writes the report. Tests, generated Go, type declarations and the i18n
-catalogs are left out.
+catalogs are left out. So are lines that only
+changed in the amount of whitespace, such as code re-indented by a new wrapper (`git diff --ignore-space-change`). A line that had no
+indentation and gained some still counts.
 
 For now it only warns. It fails when a run itself breaks, for example because the suite is red. It is not a required check, but the
 automatic merge waits for every check that is running, so a long run holds it back, and a broken one stops it.

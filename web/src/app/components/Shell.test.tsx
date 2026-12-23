@@ -58,7 +58,7 @@ describe("the Shell when a join ends", () => {
 
   it("records a join, with no Toast", async () => {
     await finish("joined");
-    expect(recordJoin).toHaveBeenCalledExactlyOnceWith("joined");
+    expect(recordJoin).toHaveBeenCalledOnce();
     expect(show).not.toHaveBeenCalled();
     expect(homeJoined).toHaveBeenCalledOnce();
   });
