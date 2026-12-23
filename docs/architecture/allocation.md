@@ -70,7 +70,7 @@ Energy is learned from what a Resident did, not declared ([ADR 0040](../adr/0040
 
 ### Rescue days
 
-A Task more than 10 days overdue leaves the daily queue. It is proposed alone on its rescue day, the day in the next 7 on which its Resident has the most Energy, even when it costs more than that Energy: the one exception `Check` allows. Nothing is stored; the day is worked out afresh each time (`allocation/rescue.go`).
+A Task more than 10 days overdue leaves the daily queue. It is proposed alone on its rescue day, the day in the next 7 on which its Resident has the most Energy (the first possible day from 17 days overdue, so a best day that keeps moving cannot postpone it forever), even when it costs more than that Energy: the one exception `Check` allows. Nothing is stored; the day is worked out afresh each time (`allocation/rescue.go`).
 
 ### Away periods (built)
 
