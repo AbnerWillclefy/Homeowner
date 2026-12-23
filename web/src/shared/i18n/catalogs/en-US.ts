@@ -581,7 +581,7 @@ export const enUS = {
   "dayplan.action.failed.error":
     "Something went wrong and that did not go through. Try again in a moment.",
   "dayplan.conflict.already_done":
-    "That Task was already done. It is in Done today now.",
+    "That Task was already done. See it in History.",
   "dayplan.conflict.not_proposed":
     "That Task changed since you looked. Your list is up to date.",
   "dayplan.conflict.not_in_pool":

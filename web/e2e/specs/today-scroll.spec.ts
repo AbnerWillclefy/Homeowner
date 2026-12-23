@@ -25,7 +25,7 @@ const LOCALES = [
     doneHeading: "Concluídas hoje",
     stale: /As tarefas mudaram/,
     closeToast: "Dispensar mensagem",
-    alreadyDone: "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
+    alreadyDone: "Essa tarefa já foi concluída. Veja no Histórico.",
   },
 ] as const;
 
