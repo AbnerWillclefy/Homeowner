@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: an open `Sheet` hosts the `ToastProvider`'s toasts, so their actions can be reached by keyboard and screen reader over the modal panel. No new prop; a toast already on screen replays its entrance when a Sheet opens or closes, and is then above it, so `Esc` dismisses it first (#1344).
+
 - Core: a `DescriptionList` label is never narrower than its longest word, and a long value (an email) wraps instead of squeezing it; `Amount` values still never break (#1333).
 
 - Core: a `block` `SegmentedControl` keeps at least 8px at the sides of each item (it was 16px), as the Homeowner artboards draw it, so three words fit at 320px (#1245).

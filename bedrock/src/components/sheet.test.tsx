@@ -5,13 +5,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./dialog";
 import { Menu } from "./menu";
 import { Sheet } from "./sheet";
+import { Toast, ToastProvider } from "./toast";
 
 // Stands in for (min-width: 768px), the value of --bp-tablet.
 function stubViewport(wide: boolean) {
   vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const drawer = () => document.querySelector("[data-vaul-drawer]");
 
@@ -263,5 +267,92 @@ describe("scrim", () => {
     render(<Dialog open onOpenChange={() => {}} title="Excluir?" description="d" cancelLabel="n" confirmLabel="s" onConfirm={() => {}} />);
     expect(scrim()!.className).toContain("bg-scrim");
     expect(scrim()!.className).not.toContain("bg-text/");
+  });
+});
+
+describe("Sheet hosts the Toasts", () => {
+  type Props = { open?: boolean; inner?: boolean };
+
+  function Toasted({ open = true, inner }: Props) {
+    return (
+      <ToastProvider label="Notificações">
+        <Sheet open={open} onOpenChange={() => {}} title="Histórico" closeLabel="Fechar">
+          corpo
+          {inner !== undefined && (
+            <Sheet open={inner} onOpenChange={() => {}} title="Corrigir" closeLabel="Fechar">
+              corpo
+            </Sheet>
+          )}
+        </Sheet>
+        <Toast open onOpenChange={() => {}} tone="positive" title="Salvo" closeLabel="Dispensar" action={{ label: "Desfazer", altText: "Desfazer", onClick: () => {} }} />
+      </ToastProvider>
+    );
+  }
+
+  // getByRole skips what an open modal hides from assistive technology.
+  const undo = () => screen.getByRole("button", { name: "Desfazer" });
+  const hostedBy = () => undo().closest('[data-slot="sheet"]')?.querySelector("h2")?.textContent ?? null;
+
+  it.each([true, false])("keeps the Toast's action reachable inside an open Sheet (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(<Toasted />);
+    expect(hostedBy()).toBe("Histórico");
+  });
+
+  it.each([true, false])("gives the Toast back to the page when it closes (wide: %s)", (wide) => {
+    stubViewport(wide);
+    const { rerender } = render(<Toasted />);
+    rerender(<Toasted open={false} />);
+    expect(undo().closest('[data-slot="sheet"]')).toBeNull();
+  });
+
+  // vaul drags the drawer from anything inside it that does not opt out, so a swipe on the Toast would move the Sheet.
+  it("keeps a drag on the Toast from dragging the drawer", () => {
+    stubViewport(false);
+    render(<Toasted />);
+    expect(undo().closest("[data-vaul-no-drag]")).not.toBeNull();
+  });
+
+  it("lets go of the Toast while it is still leaving the screen", () => {
+    stubViewport(true);
+    const real = window.getComputedStyle;
+    // Radix keeps the panel mounted while its animation name changes on close; jsdom has no animations.
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+      const style = real(element);
+      return Object.defineProperty(style, "animationName", { get: () => (element.getAttribute("data-state") === "closed" ? "out" : "in") });
+    });
+    const { rerender } = render(<Toasted />);
+    rerender(<Toasted open={false} />);
+    expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    // The closing panel still hides the page, so the role query has to look past that.
+    expect(screen.getByRole("button", { name: "Desfazer", hidden: true }).closest('[data-slot="sheet"]')).toBeNull();
+  });
+
+  it.each([true, false])("hands the Toast from an inner Sheet back to the outer one (wide: %s)", (wide) => {
+    stubViewport(wide);
+    const { rerender } = render(<Toasted inner={false} />);
+    rerender(<Toasted inner />);
+    expect(hostedBy()).toBe("Corrigir");
+    rerender(<Toasted inner={false} />);
+    expect(hostedBy()).toBe("Histórico");
+  });
+
+  it("follows the Sheet across the tablet breakpoint", () => {
+    let matches = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return matches;
+      },
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    }));
+    render(<Toasted />);
+    act(() => {
+      matches = false;
+      listeners.forEach((l) => l());
+    });
+    expect(drawer()).not.toBeNull();
+    expect(hostedBy()).toBe("Histórico");
   });
 });
