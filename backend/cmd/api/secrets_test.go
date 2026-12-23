@@ -8,24 +8,34 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/aws/aws-sdk-go-v2/service/ssm/types"
+	"github.com/aws/smithy-go"
 )
 
 type fakeSSM struct {
 	params map[string]string
-	calls  []string
+	err    error
+	calls  [][]string
 }
 
-func (f *fakeSSM) GetParameter(_ context.Context, in *ssm.GetParameterInput, _ ...func(*ssm.Options)) (*ssm.GetParameterOutput, error) {
-	name := *in.Name
-	f.calls = append(f.calls, name)
+// GetParameters answers as SSM does: a name that does not exist is listed in
+// InvalidParameters, and a refused call returns nothing at all.
+func (f *fakeSSM) GetParameters(_ context.Context, in *ssm.GetParametersInput, _ ...func(*ssm.Options)) (*ssm.GetParametersOutput, error) {
+	f.calls = append(f.calls, in.Names)
 	if in.WithDecryption == nil || !*in.WithDecryption {
 		return nil, errors.New("fake: decryption not requested")
 	}
-	v, ok := f.params[name]
-	if !ok {
-		return nil, &types.ParameterNotFound{}
+	if f.err != nil {
+		return nil, f.err
 	}
-	return &ssm.GetParameterOutput{Parameter: &types.Parameter{Value: &v}}, nil
+	out := &ssm.GetParametersOutput{}
+	for _, name := range in.Names {
+		if v, ok := f.params[name]; ok {
+			out.Parameters = append(out.Parameters, types.Parameter{Name: &name, Value: &v})
+		} else {
+			out.InvalidParameters = append(out.InvalidParameters, name)
+		}
+	}
+	return out, nil
 }
 
 func envOf(m map[string]string) func(string) string {
@@ -56,6 +66,28 @@ func TestSecretsResolvedFromSSMWhenParameterNamesAreSet(t *testing.T) {
 	}
 }
 
+func TestEveryNamedParameterIsReadInOneCall(t *testing.T) {
+	env := map[string]string{}
+	fake := &fakeSSM{params: map[string]string{}}
+	plains := []string{"DATABASE_URL", "MIGRATE_DATABASE_URL", "VAPID_PRIVATE_KEY", "ANTHROPIC_API_KEY", "FINANCE_ALLOWLIST", "FINANCE_ENCRYPTION_KEY"}
+	for _, plain := range plains {
+		env[plain+"_SSM_PARAM"] = "/p/" + plain
+		fake.params["/p/"+plain] = "value of " + plain
+	}
+	getenv, err := withSSMSecrets(context.Background(), fake, envOf(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.calls) != 1 || len(fake.calls[0]) != len(plains) {
+		t.Fatalf("want one call with %d names, got %v", len(plains), fake.calls)
+	}
+	for _, plain := range plains {
+		if got := getenv(plain); got != "value of "+plain {
+			t.Errorf("%s = %q", plain, got)
+		}
+	}
+}
+
 func TestOptionalFinanceKeyMissingDoesNotStopStartup(t *testing.T) {
 	fake := &fakeSSM{params: map[string]string{"/p/db": "postgres://pooled"}}
 	env := map[string]string{
@@ -73,6 +105,45 @@ func TestOptionalFinanceKeyMissingDoesNotStopStartup(t *testing.T) {
 	fake.params["/p/key"] = "a2V5"
 	getenv, _ = withSSMSecrets(context.Background(), fake, envOf(env))
 	if got := getenv("FINANCE_ENCRYPTION_KEY"); got != "a2V5" {
+		t.Errorf("FINANCE_ENCRYPTION_KEY = %q", got)
+	}
+}
+
+func TestFailedCallStopsStartupAndNeverTurnsFinancesOff(t *testing.T) {
+	for label, failure := range map[string]error{
+		"throttled":     &smithy.GenericAPIError{Code: "ThrottlingException", Message: "Rate exceeded"},
+		"access denied": &smithy.GenericAPIError{Code: "AccessDeniedException", Message: "not authorized"},
+		"network error": errors.New("dial tcp: i/o timeout"),
+	} {
+		t.Run(label, func(t *testing.T) {
+			// Only the optional key is read, so nothing else can be what stops the start.
+			_, err := withSSMSecrets(context.Background(), &fakeSSM{err: failure}, envOf(map[string]string{
+				"FINANCE_ENCRYPTION_KEY_SSM_PARAM": "/p/key",
+			}))
+			if !errors.Is(err, failure) || !strings.Contains(err.Error(), "/p/key") {
+				t.Errorf("want an error naming /p/key and wrapping %v, got %v", failure, err)
+			}
+		})
+	}
+}
+
+func TestEmptyParameterStopsStartupOnlyWhenRequired(t *testing.T) {
+	fake := &fakeSSM{params: map[string]string{"/p/db": "", "/p/key": "", "/p/migrate": "postgres://secret-direct"}}
+	_, err := withSSMSecrets(context.Background(), fake, envOf(map[string]string{
+		"DATABASE_URL_SSM_PARAM":         "/p/db",
+		"MIGRATE_DATABASE_URL_SSM_PARAM": "/p/migrate",
+	}))
+	if err == nil || !strings.Contains(err.Error(), "/p/db") || strings.Contains(err.Error(), "secret-direct") {
+		t.Errorf("want an error naming /p/db and no value, got %v", err)
+	}
+
+	getenv, err := withSSMSecrets(context.Background(), fake, envOf(map[string]string{
+		"FINANCE_ENCRYPTION_KEY_SSM_PARAM": "/p/key",
+	}))
+	if err != nil {
+		t.Fatalf("an empty optional parameter must not fail: %v", err)
+	}
+	if got := getenv("FINANCE_ENCRYPTION_KEY"); got != "" {
 		t.Errorf("FINANCE_ENCRYPTION_KEY = %q", got)
 	}
 }

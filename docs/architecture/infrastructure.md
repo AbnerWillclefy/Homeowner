@@ -138,7 +138,7 @@ flowchart LR
 
 ### Secrets and settings
 
-Secrets are SSM `SecureString`s. A human creates the VAPID private key, the Anthropic key and the finance encryption key with the AWS CLI, **so their values never enter Terraform's state**. The database URLs are different: Terraform writes the ones Neon gives it, so the state holds them, in a private, encrypted bucket. A function gets the parameter's name and reads it at cold start. What happens without one:
+Secrets are SSM `SecureString`s. A human creates the VAPID private key, the Anthropic key and the finance encryption key with the AWS CLI, **so their values never enter Terraform's state**. The database URLs are different: Terraform writes the ones Neon gives it, so the state holds them, in a private, encrypted bucket. A function gets the parameters' names and reads them all in one call at cold start. A call that fails stops the start. What happens without one:
 
 | Parameter (`/homeowner/<env>/...`) | Read by | Without it |
 |---|---|---|
