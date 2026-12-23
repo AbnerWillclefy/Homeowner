@@ -2,7 +2,7 @@ import type { Proposal } from "../api/api";
 import type { Chore, ChoreInput, ChoreWire } from "../../chores/api/api";
 import type { Translate } from "../../../shared/i18n";
 import { formFromChore, toChoreInput, type ChoreFormState } from "../../chores/logic/form";
-import { catalogName } from "./name";
+import { catalogName, catalogNamesInEveryLanguage } from "./name";
 
 /** A suggested Chore under review. Unchecking is local; only the checked ones are created. */
 export interface ReviewItem {
@@ -13,7 +13,7 @@ export interface ReviewItem {
   form: ChoreFormState;
   /** Whether the Resident keeps it; the Chore is created only when it is. */
   checked: boolean;
-  /** The Home already has a Chore with this name and Category, so it starts unchecked. */
+  /** The Home already has a Chore with this Category and name, in any of the app's languages, so it starts unchecked. */
   existing: boolean;
 }
 
@@ -26,13 +26,16 @@ const sameChore = (name: string, category: string) => `${category}\n${name.trim(
 
 /**
  * The review list for the proposals, with each name built in the app's language. A proposal the Home already has
- * (same name and Category as one of `existing`) is marked and starts unchecked, so saving adds no duplicate.
+ * (same Category as one of `existing`, and its name in any of the app's languages) is marked and starts unchecked,
+ * so saving adds no duplicate.
  */
 export function itemsFromProposals(proposals: readonly Proposal[], t: Translate, existing: readonly Chore[] = []): ReviewItem[] {
   const have = new Set(existing.map((chore) => sameChore(chore.name, chore.category)));
   return proposals.map((proposal, key) => {
     const name = catalogName(proposal.catalogId, proposal.instance, proposal.name, t);
-    const dupe = have.has(sameChore(name, proposal.category));
+    const dupe = catalogNamesInEveryLanguage(proposal.catalogId, proposal.instance, proposal.name).some((each) =>
+      have.has(sameChore(each, proposal.category)),
+    );
     return {
       key,
       catalogId: proposal.catalogId,
