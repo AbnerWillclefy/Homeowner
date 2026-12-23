@@ -8,8 +8,6 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 - Core, Finance, Home: controls show their focus ring again. `outline-none` cancelled `focus-visible:outline-2` in Tailwind 4, so `Button`, `Card`, `Checkbox`, `Row`, the menu button items, `Stepper`, `Switch`, the `Table` sort header, `ListRow`, `Energy` and `TierChip` had none. A `Row` draws its ring inside its `List`, which clips (#1354).
 
-- Core: `Sheet` takes `headerLayout` (`stacked` puts `leading` above a centred title and subtitle, with `tools` and the ✕ on their own row at the top right) and `titleRef` (the title, focusable only when it is passed), for the join prompt. Without them nothing changes (#1143).
-
 - Core: an open `Sheet` hosts the `ToastProvider`'s toasts, so their actions can be reached by keyboard and screen reader over the modal panel. No new prop; a toast already on screen replays its entrance when a Sheet opens or closes, and is then above it, so `Esc` dismisses it first (#1344).
 
 - Core: a `DescriptionList` label is never narrower than its longest word, and a long value (an email) wraps instead of squeezing it; `Amount` values still never break (#1333).
