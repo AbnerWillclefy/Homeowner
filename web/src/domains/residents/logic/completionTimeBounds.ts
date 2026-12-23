@@ -41,7 +41,7 @@ function instantIn(wallAsUtc: number, timeZone: string): Date {
  * The window a Completion can move within: from the first instant of `today - 29` in the Home's zone to now. `today`
  * is the Home's date (YYYY-MM-DD) and `timeZone` the Home's zone, never the device's, so it agrees with the server.
  */
-export function completionBounds(now: Date, today: string, timeZone: string): TimeBounds {
+export function completionBounds(today: string, timeZone: string, now = new Date()): TimeBounds {
   const [y, m, d] = today.split("-").map(Number) as [number, number, number];
   return { min: instantIn(Date.UTC(y, m - 1, d - BACK_DAYS), timeZone), max: now };
 }
