@@ -2,8 +2,11 @@ package voice
 
 import (
 	"encoding/json"
+	"regexp"
 	"slices"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/allocation"
 	"github.com/AbnerWillclefy/Homeowner/backend/internal/chores"
@@ -54,9 +57,46 @@ type recordBody struct {
 	ResidentIDs []string `json:"residentIds"`
 }
 
-// recordAction turns a record_completion call into an action. days_ago outside
-// 0..29 and Chores that were not sent drop it; several Chores left become
-// candidates.
+// The time words that put a day out of reach or leave it vague, over the words
+// of a transcript as spaces join them.
+var (
+	monthsOrYears = regexp.MustCompile(` (há|faz) (\S+ ){1,2}(mês|meses|ano|anos) ` +
+		`| (mês|meses|ano|anos) (atrás|passado) ` +
+		`| (months?|years?) ago | last (month|year) `)
+	namedMonth = regexp.MustCompile(` (?:em|de|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
+		`|january|february|march|april|may|june|july|august|september|october|november|december) `)
+	months = map[string]time.Month{"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6,
+		"julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
+		"january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+		"july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12}
+)
+
+// namesUnrecordableDay reports whether the transcript puts its time in months
+// or years, or names a month none of whose days days_ago can reach. The model
+// clamps such a day into range (#1455), so this does not rest on its answer.
+// shortcut: these phrases only, in any part of the command; a day said another
+// way ("há 8 semanas") rests on the model giving the real number or null.
+func namesUnrecordableDay(transcript string, today allocation.Date) bool {
+	words := strings.FieldsFunc(strings.ToLower(transcript), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	text := " " + strings.Join(words, " ") + " "
+	if monthsOrYears.MatchString(text) {
+		return true
+	}
+	for _, m := range namedMonth.FindAllStringSubmatch(text, -1) {
+		reachable := false
+		for d := today - maxDaysAgo; d <= today; d++ {
+			reachable = reachable || d.Time().Month() == months[m[1]]
+		}
+		if !reachable {
+			return true
+		}
+	}
+	return false
+}
+
+// recordAction turns a record_completion call into an action. days_ago null or
+// outside 0..29 and Chores that were not sent drop it; several Chores left
+// become candidates.
 func recordAction(raw json.RawMessage, byID map[string]chores.Chore, sc scene) *Action {
 	var in recordInput
 	if !strictDecode(raw, &in) || in.DaysAgo == nil || *in.DaysAgo < 0 || *in.DaysAgo > maxDaysAgo {

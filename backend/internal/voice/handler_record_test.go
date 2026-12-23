@@ -1,6 +1,7 @@
 package voice_test
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"slices"
@@ -315,5 +316,71 @@ func TestChoreCandidatesCarryTheirLastCompletion(t *testing.T) {
 		if _, has := b["lastDone"]; b["choreId"] != never || has {
 			t.Errorf("%s never-done candidate = %v, want no lastDone", tool, b)
 		}
+	}
+}
+
+// A day the app cannot record is never written on another one (#1455): whatever
+// days_ago the model sends, a time the Resident put in months or years drops it.
+func TestADayNamedInMonthsOrYearsIsNeverRecordedOnAnotherDay(t *testing.T) {
+	app, me := setup(t)
+	id := chore(t, me, "Dishes", 1)
+	self := apitest.ResidentID(t, me)
+	app.Clock.Set(time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)) // days_ago reaches back to 24 November
+	for _, tc := range []struct {
+		said    string
+		days    int
+		dropped bool
+	}{
+		{"Lavei a louça há dois meses", 29, true},
+		{"Lavei a louça em setembro", 29, true},
+		{"Lavei a louça em setembro", 0, true},
+		{"Faz 3 meses que lavei a louça", 29, true},
+		{"Há um mês lavei a louça", 29, true},
+		{"Lavei a louça dois meses atrás", 29, true},
+		{"Lavei a louça no mês passado", 29, true},
+		{"Lavei a louça no ano passado", 29, true},
+		{"Lavei a louça dia 3 de março", 29, true},
+		{"I did the dishes two months ago", 29, true},
+		{"I did the dishes a year ago", 29, true},
+		{"I did the dishes last year", 29, true},
+		{"I did the dishes last September", 29, true},
+		{"Last month I did the dishes", 29, true},
+		{"I did the dishes in September", 29, true},
+		{"I did the dishes on March 3rd", 29, true},
+		{"Lavei a louça há 29 dias", 29, false},
+		{"Lavei a louça dia 24 de novembro", 29, false},
+		{"I did the dishes in December", 3, false},
+		{"Troquei o filtro do mês", 0, false},
+		{"Fiz a limpeza do ano", 0, false},
+		{"I may have done the dishes", 1, false},
+	} {
+		resetCalls(t, app) // the table is longer than the daily limit
+		say(app, rec([]string{id}, tc.days, []string{self}))
+		r := interpretWith(me, tc.said)
+		if got := r.Body["status"] == "nothing_understood"; got != tc.dropped {
+			t.Errorf("%q with days_ago %d = %s, want dropped %v", tc.said, tc.days, r.Raw, tc.dropped)
+		}
+	}
+}
+
+// days_ago null is the model saying the day is vague or out of range.
+func TestANullDaysAgoIsNotUnderstoodBesideTheRest(t *testing.T) {
+	app, me := setup(t)
+	id := chore(t, me, "Dishes", 1)
+	vague := call{"record_completion", map[string]any{"chore_ids": []string{id}, "days_ago": nil, "people": [][]string{}}}
+	say(app, vague)
+	if r := interpret(me, "I did the dishes a while back"); r.Body["status"] != "nothing_understood" {
+		t.Fatalf("alone = %s", r.Raw)
+	}
+	say(app, vague, create(trash()))
+	if r := interpret(me, "I did the dishes a while back, add trash"); r.Body["status"] != "partial" || len(actions(t, r)) != 1 {
+		t.Fatalf("beside another = %s", r.Raw)
+	}
+}
+
+func resetCalls(t *testing.T, app *apitest.App) {
+	t.Helper()
+	if _, err := app.DB.Exec(context.Background(), `DELETE FROM voice_calls`); err != nil {
+		t.Fatal(err)
 	}
 }
