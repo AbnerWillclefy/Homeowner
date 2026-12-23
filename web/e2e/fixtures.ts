@@ -4,8 +4,11 @@ import { createFakeCognito, type FakeCognito } from "./mocks/cognito";
 import { createFakeApi, initialState, type FakeApi, type FakeState } from "./mocks/api";
 import { createFakePluggyCdn, type FakePluggyCdn } from "./mocks/pluggyCdn";
 import { createRouter, type Router } from "./mocks/router";
+import { mutationFixture } from "./mutation/fixture";
 
 interface Fixtures {
+  /** Does nothing outside the mutation check's browser run (mutation/fixture.ts). First, so it is torn down last. */
+  mutation: void;
   /** Routes every non-app request to the registered fakes; fails the test on any request nothing covered. */
   router: Router;
   /** The stateful fake API, started for every test (every screen calls /healthz). Destructure it to read the state or request log. */
@@ -23,6 +26,8 @@ interface Options {
 
 export const test = base.extend<Fixtures & Options>({
   fakeState: [{}, { option: true }],
+
+  mutation: [mutationFixture, { auto: true }],
 
   router: [
     async ({ page, baseURL }, use) => {
