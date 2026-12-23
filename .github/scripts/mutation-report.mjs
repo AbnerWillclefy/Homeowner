@@ -17,11 +17,14 @@ const SOURCE = { backend: /\.go$/, web: /^web\/src\/.*\.tsx?$/, revenue: /^reven
 
 const git = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
 
-/** The new side's changed lines of each file: Map(path -> [[first, last]]). A moved file counts only its edited lines. */
+/**
+ * The new side's changed lines of each file: Map(path -> [[first, last]]). A moved file counts only its edited lines.
+ * --ignore-space-change drops re-indented lines. Not -w, which would also drop "a b" -> "ab" inside a string.
+ */
 export function changedLines(base) {
   const files = new Map();
   let ranges = [];
-  for (const text of git("diff", "--no-ext-diff", "-U0", "-M", base, "HEAD").split("\n")) {
+  for (const text of git("diff", "--no-ext-diff", "-U0", "-M", "--ignore-space-change", base, "HEAD").split("\n")) {
     if (text.startsWith("+++ ")) {
       ranges = [];
       // A deleted file is "+++ /dev/null": it has no new side.

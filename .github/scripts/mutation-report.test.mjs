@@ -37,6 +37,7 @@ for (const path of EDITED) put(path, OLD);
 put("backend/internal/gen/gen.go", GENERATED + OLD);
 put("web/src/old.ts", OLD);
 put("web/src/gone.ts", OLD);
+put("web/src/wrapped.ts", "f(() => {\n  one();\n  two();\n});\n");
 git("add", "-A");
 git("commit", "-qm", "base");
 for (const path of EDITED) put(path, NEW);
@@ -44,6 +45,8 @@ put("backend/internal/gen/gen.go", GENERATED + NEW);
 git("mv", "web/src/old.ts", "web/src/moved.ts");
 put("web/src/moved.ts", OLD.replace("ten", "TEN"));
 git("rm", "-q", "web/src/gone.ts");
+// Lines 3 and 4 are only re-indented, inside the new wrapper on lines 2 and 5.
+put("web/src/wrapped.ts", "f(() => {\n  if (on) {\n    one();\n    two();\n  }\n});\n");
 git("add", "-A");
 git("commit", "-qm", "change");
 
@@ -86,6 +89,11 @@ test("a survivor on a line the pull request did not change is left out", () => {
 test("a moved file counts only the lines edited in it", () => {
   const { warnings } = run({ web: stryker("src/moved.ts", [2, "Survived"], [8, "Survived"]) });
   assert.deepEqual(warnings, ["web/src/moved.ts:8"]);
+});
+
+test("a line whose only change is whitespace is left out, and the lines of its new wrapper are not", () => {
+  const { warnings } = run({ web: stryker("src/wrapped.ts", [2, "Survived"], [3, "Survived"], [4, "Survived"], [5, "Survived"]) });
+  assert.deepEqual(warnings, ["web/src/wrapped.ts:2", "web/src/wrapped.ts:5"]);
 });
 
 test("a line no test runs has its own message, and caught or untested mutants are not reported", () => {
@@ -158,7 +166,7 @@ test("--targets gives the changed line ranges of each app's source, and says whe
   const [backend, ts] = output.split("\n");
   assert.equal(backend, "backend=true");
   assert.deepEqual(JSON.parse(ts.replace(/^ts=/, "")), [
-    { app: "web", mutate: "src/a.ts:2-2,src/a.ts:4-5,src/moved.ts:8-8" },
+    { app: "web", mutate: "src/a.ts:2-2,src/a.ts:4-5,src/moved.ts:8-8,src/wrapped.ts:2-2,src/wrapped.ts:5-5" },
     { app: "admin", mutate: "src/b.tsx:2-2,src/b.tsx:4-5" },
   ]);
   assert.match(execFileSync(process.execPath, [SCRIPT, "--base", "HEAD", "--targets"], { cwd: repo, encoding: "utf8" }), /^backend=false\nts=\[\]\n$/);
