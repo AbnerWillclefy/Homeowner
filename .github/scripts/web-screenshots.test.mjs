@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { pairsMarkdown } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
-import { axeFailures, rowsFrom } from "./web-screenshots.mjs";
+import { axeFailures, headingFailures, rowsFrom } from "./web-screenshots.mjs";
 
 const prefix = "https://example.test/";
 const row = (artboard, route, extra = {}) => ({ artboard, route, app: `auto-web-${artboard.toLowerCase()}-mobile-app.png`, design: `auto-web-${artboard.toLowerCase()}-mobile-design.png`, overflow: null, exempt: false, ...extra });
@@ -97,4 +102,29 @@ test("a budget that fits two of five rows lists two and says 3 more; a large one
   const [all] = pairsMarkdown({ "pt-BR": rows }, 1e6)["pt-BR"];
   assert.equal(all.split("<img").length - 1, 5 * 3);
   assert.doesNotMatch(all, /more state/);
+});
+
+const headed = (count, inDialog = 0) => row("Main", "/", { caption: "home · offline", h1: { count, inDialog } });
+
+test("a state without exactly one h1 fails, naming the screen and the state", () => {
+  assert.deepEqual(headingFailures([headed(0)]), ["Main (home · offline): 0 h1 exposed, expected exactly one"]);
+  assert.deepEqual(headingFailures([headed(2)]), ["Main (home · offline): 2 h1 exposed, expected exactly one"]);
+  assert.deepEqual(headingFailures([headed(1)]), []);
+});
+
+test("an open dialog with an h1 fails, and one h1 behind it passes", () => {
+  assert.deepEqual(headingFailures([headed(1, 1)]), ["Main (home · offline): the open dialog has an h1; its title is the h2"]);
+  assert.deepEqual(headingFailures([headed(1, 0)]), []);
+});
+
+test("a row a capture without the count wrote passes", () => {
+  assert.deepEqual(headingFailures([row("Main", "/")]), []);
+});
+
+test("the script fails on a state without one h1", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pairs-"));
+  writeFileSync(join(dir, "main.json"), JSON.stringify(headed(0)));
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL("./web-screenshots.mjs", import.meta.url)), prefix], { env: { ...process.env, PAIRS_RESULTS: dir, BODY: "" }, encoding: "utf8" });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /Main \(home · offline\): 0 h1 exposed/);
 });
