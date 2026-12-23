@@ -442,7 +442,7 @@ flowchart TD
     HD --> TH["TabHeader: Hoje, date, TodayTools"]
     HD --> UD["useDayPlan: GET /home/day-plan, run an action"]
     HD --> HERO["TodayHero: N de M feitas, or what the day is"]
-    HERO --> DV["dayView.ts: before, rescue, tasks, all-done, rest, nothing-proposed, without-you"]
+    HERO --> DV["dayView.ts: before, rescue, tasks, all-done, refused, rescue-refused, rest, nothing-proposed, without-you"]
     HD --> TS["TodaySection: labelled by the header"]
     TS --> PV["PlanView: rejected line, empty state, Suas tarefas, Concluídas hoje, Dos outros, Ainda por fazer"]
     PV --> DV
