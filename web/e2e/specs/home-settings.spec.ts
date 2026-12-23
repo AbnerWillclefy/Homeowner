@@ -92,6 +92,9 @@ for (const l of LOCALES) {
       await search.fill("xyzw");
       await expect(sheet.getByRole("status")).toHaveText(l.none);
       await expect(sheet.getByRole("listitem")).toHaveCount(0);
+      await search.press("Escape");
+      await expect(search).toHaveValue("");
+      await expect(sheet).toBeVisible();
       await search.fill("belem");
       await expect(sheet.getByRole("listitem")).toHaveText(["Belém (GMT-3)"]);
       // The search does not move while the list changes under it.

@@ -4,6 +4,7 @@ import { createRef, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./dialog";
 import { Menu } from "./menu";
+import { SearchField } from "./search-field";
 import { Sheet } from "./sheet";
 import { Toast, ToastProvider } from "./toast";
 
@@ -75,6 +76,27 @@ describe("Sheet", () => {
       </>,
     );
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Filtros" })));
+  });
+
+  it.each([true, false])("Escape clears a search with text, and closes the Sheet once it is empty (wide: %s)", async (wide) => {
+    stubViewport(wide);
+    const onOpenChange = vi.fn();
+    function Search() {
+      const [query, setQuery] = useState("");
+      return <SearchField label="Buscar" clearLabel="Limpar" value={query} onValueChange={setQuery} />;
+    }
+    render(
+      <Sheet open onOpenChange={onOpenChange} title="Fuso" closeLabel="Fechar">
+        <Search />
+      </Sheet>,
+    );
+    const field = screen.getByRole<HTMLInputElement>("searchbox");
+    await userEvent.type(field, "belem");
+    await userEvent.keyboard("{Escape}");
+    expect(field.value).toBe("");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("swaps panel for drawer when the viewport crosses the breakpoint, staying open", () => {

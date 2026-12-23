@@ -6,6 +6,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 - Core: exports `fieldClass`, the look of a field, for a button drawn as one inside `Field` (#1413).
 
+- Core: in a `Sheet`, `Esc` on a `SearchField` with text clears the text; it closed the Sheet (#1413).
+
 - Core: `Sheet` takes `headerLayout` (`stacked` puts `leading` above a centred title and subtitle, with `tools` and the ✕ on their own row at the top right; the header scrolls with the body and the footer, so a long subtitle keeps the footer reachable) and `titleRef` (the title, focusable only when it is passed), for the join prompt. Without them nothing changes (#1143).
 
 - Core, Finance, Home: controls show their focus ring again. `outline-none` cancelled `focus-visible:outline-2` in Tailwind 4, so `Button`, `Card`, `Checkbox`, `Row`, the menu button items, `Stepper`, `Switch`, the `Table` sort header, `ListRow`, `Energy` and `TierChip` had none. A `Row` draws its ring inside its `List`, which clips (#1354).
