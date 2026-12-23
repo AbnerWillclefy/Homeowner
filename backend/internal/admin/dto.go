@@ -226,7 +226,7 @@ type FlowStep struct {
 // WorthResponse is GET /admin/worth: the counts behind the headline
 // measures (outcome and explanations) for the range, for the N
 // days before it, and per day. It returns counts only; the page divides,
-// guarding zero. The definitions are in docs/architecture/admin.md.
+// guarding zero. The definitions are on the types below.
 //
 // Every number is a sum of per-day counts, so the days add up to Current.
 type WorthResponse struct {
@@ -263,7 +263,9 @@ type WorthCounts struct {
 // Task) pairs the plan kept (a Task taken from the pool is not one) plus the
 // Tasks it refused; Completed is the proposed Tasks with a Completion on the
 // plan date; Refused is the refused entries still in the pool, a lower bound
-// because a refused Task later Taken leaves it.
+// because a refused Task later Taken leaves it. A two-person Task counts once.
+// An old assignment with the reason "swapped" counts as proposed, and runs the
+// LLM allocator planned (before ADR 0040) are not told apart.
 type ArmOutcome struct {
 	Proposed  int `json:"proposed"`
 	Completed int `json:"completed"`
