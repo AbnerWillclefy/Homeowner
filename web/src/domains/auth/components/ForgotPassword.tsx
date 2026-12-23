@@ -11,7 +11,7 @@ import { useFieldCheck } from "../hooks/useFieldCheck";
 import { EMAIL_MARKER, splitAtEmail } from "../logic/emailMarker";
 import { fieldMessage, formMessage } from "../logic/failureText";
 import { createConfirmSubmitter, createStepSubmitter, type ConfirmAction } from "../logic/authSubmit";
-import { weakPasswordMessage } from "../logic/newPassword";
+import { newPasswordMessage } from "../logic/newPassword";
 import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { EntryFoot } from "./EntryFoot";
 import { EntryIllustration } from "./EntryIllustration";
@@ -42,7 +42,7 @@ interface Props {
 
 /**
  * Two steps in local state: ask for a code by email, then trade the code for a new password. A new password that
- * breaks the policy is answered on the field, from the policy itself, and no request is sent.
+ * breaks the policy, or has a space at an end, is answered on the field and no request is sent.
  */
 export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }: Props) {
   const { t } = useI18n();
@@ -57,7 +57,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
   const fields = useFieldCheck();
   // Which button of step 2 was pressed last, so a rate limit is worded for what it limited.
   const [lastAction, setLastAction] = useState<ConfirmAction>("submit");
-  // Once a save was tried with a weak password the rule error shows, and follows the field as it is edited.
+  // Once a save was tried the new password's error shows, and follows the field as it is edited.
   const [tried, setTried] = useState(false);
   const [password, setPassword] = useState("");
 
@@ -116,8 +116,10 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
     setTried(true);
     if (!fields.check(event.currentTarget)) return setProblem(null);
     // Cognito would refuse it anyway: say why on the field now, and send nothing.
-    if (weakPasswordMessage(t, config.passwordPolicy, newPassword) !== null)
-      return;
+    if (newPasswordMessage(t, config.passwordPolicy, newPassword) !== null) {
+      setProblem(null);
+      return (event.currentTarget.elements.namedItem("password") as HTMLInputElement).focus();
+    }
     setLastAction("submit");
     void code.submit(at.email, String(form.get("code") ?? "").trim(), newPassword);
   }
@@ -203,7 +205,7 @@ export function ForgotPassword({ initialEmail, request, reset, onReset, onBack }
   // Rate limit and a lost connection are about the request, not a field: a banner above the buttons, as drawn.
   const banner = problem?.kind === "rate-limited" || problem?.kind === "network" ? problem.kind : null;
   const passwordError =
-    (tried ? weakPasswordMessage(t, config.passwordPolicy, password) : null) ??
+    (tried ? newPasswordMessage(t, config.passwordPolicy, password) : null) ??
     fieldMessage(t, problem, "password", config.passwordPolicy);
   return (
     <EntryLayout

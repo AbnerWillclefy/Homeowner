@@ -832,6 +832,7 @@ export const ptBR: Messages = {
 
   "auth.failure.alreadyRegistered":
     "Esse e-mail já está cadastrado. Entre com ele ou, se você nunca digitou o código, confirme-o.",
+  "auth.passwordEdgeSpace": "Tire o espaço no começo ou no fim.",
   "auth.failure.invalidPassword":
     "Essa senha não é forte o bastante. Escolha outra senha. {rules}",
   "auth.failure.invalidInput":

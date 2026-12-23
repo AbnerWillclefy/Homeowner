@@ -826,6 +826,7 @@ export const enUS = {
 
   "auth.failure.alreadyRegistered":
     "That email is already signed up. Sign in instead, or confirm it if you never entered the code.",
+  "auth.passwordEdgeSpace": "Remove the space at the start or end.",
   "auth.failure.invalidPassword":
     "That password is not strong enough. Choose a different password. {rules}",
   "auth.failure.invalidInput":
