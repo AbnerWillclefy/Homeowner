@@ -7,7 +7,7 @@ The schema is the SQL files in `backend/migrations/`, applied in order by `goose
 ## The rules every table follows
 
 - **Dates are the Home's.** A day (`plan_date`, `completed_on`, `local_date`) is a date in the Home's time zone, never the UTC one. Finance days are São Paulo's. A daily row is simply not read the next day, so nothing is cleaned up.
-- **Timestamps come from the app's clock**, not from `now()` in SQL, so tests can set the time.
+- **Timestamps the code reads come from the app's clock**, not from `now()` in SQL, so tests can set the time.
 - **Lists that grow are checked in Go.** Category, Demand and Importance ids and the onboarding steps have no `CHECK`, so adding one needs no migration. A `CHECK` covers what never changes, as the last guard behind Go's validation.
 - **Expand, then contract.** Migrations run before the new code is live, so a migration only adds. What the old code still uses is dropped in a later migration, promoted to production separately, after the code that stopped using it.
 - **A claim is a row written before the act.** Pushes (`nudges`, `finance_bill_reminders`) and the weekly insight insert their row first, so a crash loses one and never sends two. The daily caps (`llm_calls`, `voice_calls` and the `finance_*_calls` tables) count a call before it is made, because a failed call was paid for.
