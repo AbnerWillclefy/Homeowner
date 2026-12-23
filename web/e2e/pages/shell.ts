@@ -17,9 +17,10 @@ export const shell = {
   title: (page: Page, name: string | RegExp) => page.getByRole("heading", { level: 1, name }),
   tab: (page: Page, name: Tab) => shell.nav(page).getByRole("link", { name, exact: true }),
 
-  /** Clicks a tab in the Main bar. */
+  /** Clicks a tab in the Main bar and waits until it is the current one: until then the tab before is still on screen. */
   async openTab(page: Page, name: Tab): Promise<void> {
     await shell.tab(page, name).click();
+    await shell.expectOnTab(page, name);
   },
 
   /** The tab is the current one: its link is marked and the address is its path. */
