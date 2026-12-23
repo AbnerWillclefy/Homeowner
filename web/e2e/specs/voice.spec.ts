@@ -814,7 +814,7 @@ test.describe("apply timer (pt-BR)", () => {
     await launchApp(page, baseURL!);
     await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Eu", exact: true }).click();
     const toggle = page.getByRole("switch", { name: "Confirmar comandos de voz" });
-    await expect(page.getByText("Sem contagem: nada muda até você tocar em Confirmar.")).toBeVisible();
+    await expect(page.getByText("Sem contagem: nada muda até você tocar em Aplicar.")).toBeVisible();
     await expect(toggle).not.toBeChecked();
     await toggle.click();
     await expect(toggle).toBeChecked();
