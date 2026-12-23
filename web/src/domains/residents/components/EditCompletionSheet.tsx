@@ -20,8 +20,8 @@ import { ResidentsError } from "./ResidentsError";
  * them. Saving closes the Sheet and sends at once, only the fields that changed; a toast says it and Desfazer
  * writes the old values of those fields back in one request (`undoableChange`, ADR 0029). A server refusal,
  * including Desfazer landing on a Resident who left meanwhile, is the usual error toast, and the entry shows what
- * the server has once the history is read again. iOS Safari ignores `min` and `max`, so Save checks the bounds and
- * the count itself and says a problem in the Sheet, which stays open.
+ * the server has once the history is read again. iOS Safari ignores `min` and `max`, so Save checks a changed time against the
+ * bounds, and the count, itself and says a problem in the Sheet, which stays open.
  */
 export function EditCompletionSheet({
   entry,
@@ -81,7 +81,8 @@ function EditForm({
   const { undoableChange } = useUndoable();
   const { state: roster, reload } = useShell().residents;
   const [bounds] = useState(() => completionBounds(new Date(), today, timeZone));
-  const [value, setValue] = useState(() => toLocalInput(entry.completedAt));
+  const [initial] = useState(() => toLocalInput(entry.completedAt));
+  const [value, setValue] = useState(initial);
   // Null until a choice is made: then it is the entry's Residents who are still in the roster.
   const [chosen, setChosen] = useState<string[] | null>(null);
   const [problem, setProblem] = useState<MessageKey | null>(null);
@@ -99,11 +100,13 @@ function EditForm({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const picked = parsePicked(value, bounds);
-    if ("problem" in picked) return setProblem(pickedProblemKey(picked.problem));
+    // The picker drops the seconds, so an untouched time is the entry's own, never read back from the input.
+    const picked = value === initial ? null : parsePicked(value, bounds);
+    if (picked !== null && "problem" in picked) return setProblem(pickedProblemKey(picked.problem));
     // Residents are checked and sent only once "Quem fez" was touched: a time-only change keeps them, even one who left.
     if (chosen !== null && residentChoiceProblem(chosen.length, people) !== null) return setCountProblem(true);
-    const body = correctionBody(before, { completedAt: picked.date.toISOString(), residentIds: chosen ?? before.residentIds });
+    const completedAt = picked === null ? before.completedAt : picked.date.toISOString();
+    const body = correctionBody(before, { completedAt, residentIds: chosen ?? before.residentIds });
     onClose();
     if (body === null) return;
     let refusal: MessageKey = "completion.edit.error";
