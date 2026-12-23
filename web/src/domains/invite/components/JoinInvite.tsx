@@ -15,7 +15,7 @@ const TILES: Record<JoinView["tile"], { icon: LucideIcon; tone: string }> = {
 
 interface Props {
   token: string;
-  /** Forget the Invite without joining. Escape and a drag down do the same. */
+  /** Forget the Invite without joining. Escape, a tap outside and a drag down do the same. */
   onDismiss(): void;
   /** The Invite is spent (joined) or pointless (already in that Home). */
   onFinished(outcome: JoinOutcome): void;
