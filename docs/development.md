@@ -177,7 +177,9 @@ condition becomes `true`, an object becomes `{}`. It then runs the tests that re
 not really tested. Each one becomes a warning on its line, at most 10; the full list and the run times are in the run's summary.
 [gremlins](https://github.com/go-gremlins/gremlins) mutates `backend/`, [StrykerJS](https://stryker-mutator.io/) mutates `web/`, `revenue/` and
 `admin/`, and `.github/scripts/mutation-report.mjs` picks the lines and writes the report. Tests, generated Go, type declarations and the i18n
-catalogs are left out.
+catalogs are left out. So are lines that only
+changed in the amount of whitespace, such as code re-indented by a new wrapper (`git diff --ignore-space-change`). A line that had no
+indentation and gained some still counts.
 
 For now it only warns. It fails when a run itself breaks, for example because the suite is red. It is not a required check, but the
 automatic merge waits for every check that is running, so a long run holds it back, and a broken one stops it.
