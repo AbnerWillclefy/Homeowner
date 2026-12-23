@@ -24,6 +24,9 @@ func (f *fakeSSM) GetParameters(_ context.Context, in *ssm.GetParametersInput, _
 	if in.WithDecryption == nil || !*in.WithDecryption {
 		return nil, errors.New("fake: decryption not requested")
 	}
+	if len(in.Names) > 10 {
+		return nil, errors.New("fake: GetParameters takes at most 10 names")
+	}
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -69,21 +72,20 @@ func TestSecretsResolvedFromSSMWhenParameterNamesAreSet(t *testing.T) {
 func TestEveryNamedParameterIsReadInOneCall(t *testing.T) {
 	env := map[string]string{}
 	fake := &fakeSSM{params: map[string]string{}}
-	plains := []string{"DATABASE_URL", "MIGRATE_DATABASE_URL", "VAPID_PRIVATE_KEY", "ANTHROPIC_API_KEY", "FINANCE_ALLOWLIST", "FINANCE_ENCRYPTION_KEY"}
-	for _, plain := range plains {
-		env[plain+"_SSM_PARAM"] = "/p/" + plain
-		fake.params["/p/"+plain] = "value of " + plain
+	for _, s := range secretParams {
+		env[s.param] = "/p/" + s.plain
+		fake.params["/p/"+s.plain] = "value of " + s.plain
 	}
 	getenv, err := withSSMSecrets(context.Background(), fake, envOf(env))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(fake.calls) != 1 || len(fake.calls[0]) != len(plains) {
-		t.Fatalf("want one call with %d names, got %v", len(plains), fake.calls)
+	if len(secretParams) == 0 || len(fake.calls) != 1 || len(fake.calls[0]) != len(secretParams) {
+		t.Fatalf("want one call with %d names, got %v", len(secretParams), fake.calls)
 	}
-	for _, plain := range plains {
-		if got := getenv(plain); got != "value of "+plain {
-			t.Errorf("%s = %q", plain, got)
+	for _, s := range secretParams {
+		if got := getenv(s.plain); got != "value of "+s.plain {
+			t.Errorf("%s = %q", s.plain, got)
 		}
 	}
 }
