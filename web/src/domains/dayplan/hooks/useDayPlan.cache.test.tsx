@@ -5,18 +5,18 @@ import { createTestQueryClient, renderWithQueryClient, type Rendered } from "../
 import { dayPlan, task } from "../testing/fixtures";
 import { undoHarness } from "../../../shared/undo/testing";
 import { useHeldWrite } from "../../../shared/undo/useUndoable";
-import type { ActionResult, DayPlanResult } from "../api/api";
+import type { ActionResult, DayPlanResult, KeepAlive } from "../api/api";
 
 const getDayPlan = vi.fn<() => Promise<DayPlanResult>>();
 const takeTask = vi.fn<() => Promise<ActionResult>>();
-const refuseTask = vi.fn<(id: string) => Promise<ActionResult>>();
-const completeTask = vi.fn<(id: string) => Promise<ActionResult>>();
+const refuseTask = vi.fn<(id: string, options?: KeepAlive) => Promise<ActionResult>>();
+const completeTask = vi.fn<(id: string, options?: KeepAlive) => Promise<ActionResult>>();
 vi.mock("../api/api", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getDayPlan: () => getDayPlan(),
   takeTask: () => takeTask(),
-  refuseTask: (id: string) => refuseTask(id),
-  completeTask: (id: string) => completeTask(id),
+  refuseTask: (id: string, options?: KeepAlive) => refuseTask(id, options),
+  completeTask: (id: string, options?: KeepAlive) => completeTask(id, options),
 }));
 
 const { dayPlanKey } = await import("../api/queries");
@@ -192,9 +192,32 @@ describe("useDayPlan over the query cache", () => {
       await act(async () => harness.close(0));
       await settle();
       expect(refuseTask).toHaveBeenCalledTimes(1);
-      expect(refuseTask).toHaveBeenCalledWith("a");
+      expect(refuseTask).toHaveBeenCalledWith("a", { keepalive: false });
       expect(client.getQueryData(dayPlanKey)).toMatchObject({ energy: 9 });
       expect(planIds(shownPlan().mine)).toEqual(["b"]);
+    });
+
+    it.each([
+      ["refuse", refuseTask],
+      ["done", completeTask],
+    ] as const)("sends a held %s with keepalive when the page is hidden, so it outlives a reload", async (action, call) => {
+      call.mockResolvedValue({ kind: "ok", plan: FRESH });
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run(action, A));
+      await act(async () => void window.dispatchEvent(new Event("pagehide")));
+      await settle();
+      expect(call.mock.calls).toEqual([["a", { keepalive: true }]]);
+    });
+
+    it("sends a held done without keepalive when its toast closes", async () => {
+      completeTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      await act(async () => harness.close(0));
+      await settle();
+      expect(completeTask.mock.calls).toEqual([["a", { keepalive: false }]]);
     });
 
     it("shows a done as one more done today, and counts it only once the answer is written", async () => {
