@@ -19,6 +19,7 @@ const COUNTER_FROM = 450;
 
 type Status = "idle" | "working" | "error" | "limit";
 
+// Answers render as plain text only: no Markdown, link or image, so nothing the model writes is fetched or run.
 const bubble = "max-w-[85%] rounded-lg px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]";
 
 /**
