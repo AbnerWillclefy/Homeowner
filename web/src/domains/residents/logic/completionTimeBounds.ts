@@ -46,6 +46,15 @@ export function completionBounds(now: Date, today: string, timeZone: string): Ti
   return { min: instantIn(Date.UTC(y, m - 1, d - BACK_DAYS), timeZone), max: now };
 }
 
+/**
+ * The first instant of the Home's next calendar day. Not `now` plus what is left of 24 h, which is an hour off on a
+ * DST day. Where the clocks skip midnight it gives an hour early, never late.
+ */
+export function nextDayStart(now: Date, timeZone: string): Date {
+  const { y, mo, d } = partsIn(now.getTime(), timeZone);
+  return instantIn(Date.UTC(y, mo - 1, d + 1), timeZone);
+}
+
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** An instant as the `YYYY-MM-DDTHH:mm` value of a `datetime-local` input, in the device's zone unless one is given. */
