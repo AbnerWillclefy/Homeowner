@@ -55,9 +55,9 @@ const all = [
 ];
 // After a partial save only the Chores that did not save are left, all checked; the saved ones are already in Chores.
 // The Home already has the three in `have`: they start unchecked and say so ("Já está na lista"), and keep saying it when checked again. One of them, the bed linen, was checked again and failed, so it is left to retry.
-const left = ['Limpar o box', 'Trocar a roupa de cama', 'Limpar a caixa de areia'];
-const have = ['Limpar o fogão', 'Limpar a pia do banheiro', 'Trocar a roupa de cama'];
-const reasons = view === 'refused' ? { 'Limpar o forno': 'O intervalo precisa ficar entre 1 e 365 dias.', 'Limpar o box': 'O nome é longo demais.' } : part ? { 'Limpar o box': 'O intervalo precisa ficar entre 1 e 365 dias.' } : {};
+const left = ['Limpar a pia do banheiro', 'Limpar o box', 'Trocar a roupa de cama'];
+const have = ['Lavar a louça', 'Trocar a roupa de cama', 'Limpar a caixa de areia'];
+const reasons = view === 'refused' ? { 'Limpar o forno': 'O intervalo precisa ficar entre 1 e 365 dias.', 'Limpar o box': 'O nome é longo demais.' } : part ? { 'Limpar a pia do banheiro': 'O intervalo precisa ficar entre 1 e 365 dias.' } : {};
 const G = view === 'empty' ? [] : part ? all.map(([id, name, items]) => [id, name, items.filter(([nm]) => left.includes(nm))]).filter(([, , items]) => items.length) : all;
 const off = s.off ?? (part || view === 'empty' ? [] : have);
 let n = 0;

@@ -204,7 +204,7 @@ const proposal = (catalogId: string, category: string, intervalDays: number, bas
   buildsUp: false,
 });
 
-/** The CatalogReview artboard's groups and rows (the fake Home already has 3 of the 7, which start unchecked, as the artboard draws them): 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
+/** The CatalogReview artboard's groups and rows (the fake Home already has 3 of the 7, louça, roupa de cama and caixa de areia, which start unchecked, as the artboard draws them): 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
 const ARTBOARD_PROPOSALS = [
   proposal("wash_dishes", "kitchen", 1, 2),
   proposal("clean_fridge", "kitchen", 3, 3),
@@ -562,7 +562,7 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "catalog-review-saved": saved(async () => {}, /adicionados\. Ver lista$/),
   "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
   "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
-  // As the artboard: the bed linen, already in the list, is checked again; the first 2 save, the 3rd (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
+  // As the artboard: the bed linen, already in the list, is checked again; the first 2 save, the 3rd (the first bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
   "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 2 ? null : n === 3 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 2\./, "roupa de cama"),
   "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
   "catalog-review-empty": async (page) => {
