@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Drawer } from "vaul";
 import { useMediaQuery } from "../lib/use-media-query";
 import { Button } from "./button";
+import { ToastHostContext } from "./toast";
 
 type SheetProps = {
   open: boolean;
@@ -42,12 +43,19 @@ const content = "fixed z-(--z-overlay) flex flex-col bg-surface-raised text-text
 /**
  * A side panel from the tablet breakpoint up, a bottom drawer below it.
  * Crossing the breakpoint while open swaps the tree, so focus restarts in the new one.
+ * While open it hosts the `ToastProvider`'s viewport, between the header and the body in Tab order.
  */
 export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subtitle, eyebrow, closeLabel, children, footer, leading, tools, dismissible = true, closeButton = true, size = "auto" }: SheetProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
   const wide = useMediaQuery("(min-width: 768px)");
   const T = wide ? DialogPrimitive : Drawer;
   const panelRef = useRef<HTMLDivElement>(null);
+  // State, not a ref: the panel mounts after the first effect. On `open`, not on mount: a closing Sheet lingers for its exit.
+  const [toastHost, setToastHost] = useState<HTMLDivElement | null>(null);
+  const hostToasts = useContext(ToastHostContext);
+  useEffect(() => {
+    if (open && toastHost) return hostToasts?.(toastHost);
+  }, [open, toastHost, hostToasts]);
   // vaul slides the drawer with a keyframe animation and ignores reduced motion, so motion-reduce:animate-none! stops it (WCAG 2.3.3).
   const panel = wide
     ? "inset-y-0 right-0 w-panel max-w-full rounded-l-xl motion-safe:duration-(--duration-slow) motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-right motion-safe:data-[state=open]:ease-standard motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=closed]:ease-exit"
@@ -91,6 +99,8 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, subt
               </T.Close>
             )}
           </header>
+          {/* vaul: a swipe on a Toast must not drag the drawer. */}
+          <div ref={setToastHost} data-vaul-no-drag="" />
           {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} pt-2 ${footer ? "pb-2" : "pb-6"}`}>{children}</div>}
           {footer && <footer className={`flex flex-col gap-2 ${inset} ${children ? "pt-2" : "pt-4"} pb-8 tablet:pb-6`}>{footer}</footer>}
         </T.Content>
