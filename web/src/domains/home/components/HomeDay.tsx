@@ -39,8 +39,9 @@ const HEADING_ID = "today-heading";
 export function HomeDay() {
   const { t, locale } = useI18n();
   const { home } = useShell();
+  const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
+  const day = useDayPlan(timeZone);
   const online = useOnline();
-  const day = useDayPlan();
   const { state } = day;
   const plan = state.kind === "ready" ? state.plan : null;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -59,7 +60,6 @@ export function HomeDay() {
   // The header is there from the first frame, so the tier chip and mic are in their slots while the read is
   // out, and nothing in it moves when it answers.
   // The plan's date is today in the Home's zone, never the device's.
-  const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
   // After a dismiss the card is gone and the Resident's place with it: focus goes to "Suas tarefas", or the page title when that has no Tasks.
   const focusTasks = () => {
     const target = document.getElementById(MINE_HEADING_ID) ?? heading.current;
