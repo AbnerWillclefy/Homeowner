@@ -31,7 +31,7 @@ type SheetProps = {
   tools?: ReactNode;
   /**
    * `inline` puts `leading` beside the title; `stacked` puts it above and centres the title and subtitle, with `tools` and
-   * the ✕ on their own row at the top right. Default `inline`.
+   * the ✕ on their own row at the top right, and they scroll with the body and the footer. Default `inline`.
    */
   headerLayout?: "inline" | "stacked";
   /** False while a write is in flight: no drag, no Escape, no tap outside, and the close button is disabled. Default true. */
@@ -84,6 +84,25 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titl
   );
   const keep = dismissible ? {} : { onEscapeKeyDown: (event: Event) => event.preventDefault(), onInteractOutside: (event: Event) => event.preventDefault() };
 
+  const inner = (
+    <>
+      <header className={`flex ${stacked ? "flex-col items-center gap-4" : "items-start justify-between gap-4"} ${inset} ${stacked ? "pt-6" : "pt-4"} pb-2 tablet:pt-6`}>
+        {leading}
+        <div className={`flex min-w-0 ${stacked ? "flex-col items-center gap-2 text-center" : "flex-1 flex-col gap-1"}`}>
+          {eyebrow && <span data-slot="section-heading" className="label flex items-center gap-1 text-text-muted">{eyebrow}</span>}
+          <T.Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="section-title m-0">{title}</T.Title>
+          {subtitle && <T.Description className="body m-0 text-text-muted">{subtitle}</T.Description>}
+        </div>
+        {/* Drawn above by CSS only, so Tab and screen readers still meet the title first. */}
+        {stacked && (tools || closeButton) ? <div className="order-first flex gap-2 self-end">{actions}</div> : actions}
+      </header>
+      {/* vaul: a swipe on a Toast must not drag the drawer. */}
+      <div ref={setToastHost} data-vaul-no-drag="" />
+      {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} pt-2 ${footer ? "pb-2" : "pb-6"}`}>{children}</div>}
+      {footer && <footer className={`flex flex-col gap-2 ${inset} ${children ? "pt-2" : "pt-4"} pb-8 tablet:pb-6`}>{footer}</footer>}
+    </>
+  );
+
   return (
     <T.Root open={open} onOpenChange={onOpenChange} {...(wide ? {} : { dismissible })}>
       {trigger && <T.Trigger asChild>{trigger}</T.Trigger>}
@@ -103,20 +122,8 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titl
           {...keep}
           {...(subtitle ? {} : { "aria-describedby": undefined })}>
           {!wide && <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
-          <header className={`flex ${stacked ? "flex-col items-center gap-4" : "items-start justify-between gap-4"} ${inset} ${stacked ? "pt-6" : "pt-4"} pb-2 tablet:pt-6`}>
-            {leading}
-            <div className={`flex min-w-0 ${stacked ? "flex-col items-center gap-2 text-center" : "flex-1 flex-col gap-1"}`}>
-              {eyebrow && <span data-slot="section-heading" className="label flex items-center gap-1 text-text-muted">{eyebrow}</span>}
-              <T.Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="section-title m-0">{title}</T.Title>
-              {subtitle && <T.Description className="body m-0 text-text-muted">{subtitle}</T.Description>}
-            </div>
-            {/* Drawn above by CSS only, so Tab and screen readers still meet the title first. */}
-            {stacked && (tools || closeButton) ? <div className="order-first flex gap-2 self-end">{actions}</div> : actions}
-          </header>
-          {/* vaul: a swipe on a Toast must not drag the drawer. */}
-          <div ref={setToastHost} data-vaul-no-drag="" />
-          {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} pt-2 ${footer ? "pb-2" : "pb-6"}`}>{children}</div>}
-          {footer && <footer className={`flex flex-col gap-2 ${inset} ${children ? "pt-2" : "pt-4"} pb-8 tablet:pb-6`}>{footer}</footer>}
+          {/* Stacked, a tall header scrolls with the rest. Not the panel itself: vaul paints its `::after` over what overflows it. */}
+          {stacked ? <div className="min-h-0 overflow-y-auto">{inner}</div> : inner}
         </T.Content>
       </T.Portal>
     </T.Root>
