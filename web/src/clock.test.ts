@@ -13,6 +13,7 @@ const ALLOWED: Record<string, string> = {
   "shared/undo/UndoProvider.tsx": "an instant: the time left until a held write's sendBy",
   "domains/auth/hooks/useAuth.ts": "an instant: when the token expires",
   "app/lazyWithReload.ts": "elapsed time between reloads, not a day",
+  "domains/startchoice/logic/pendingStartChoice.ts": "instants: how old the unanswered start choice is",
 };
 
 it("only the listed files read the clock", () => {

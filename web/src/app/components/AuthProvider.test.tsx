@@ -60,4 +60,11 @@ describe("AuthProvider cache clear", () => {
     expect(kind).toBe("signed-out");
     expect(cached()).toBe(0);
   });
+
+  it("forgets the pending start choice when the Resident signs out", async () => {
+    localStorage.setItem("homeowner.startChoice", "pending");
+    act(() => signOut());
+    await settle();
+    expect(localStorage.getItem("homeowner.startChoice")).toBeNull();
+  });
 });
