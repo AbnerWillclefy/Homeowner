@@ -1,6 +1,8 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { mountWithI18n } from "../../../shared/ui/testing";
 import { CodeField } from "./CodeField";
 
 const html = (props: { error?: string } = {}) => renderToStaticMarkup(createElement(CodeField, { label: "Código", name: "code", required: true, ...props }));
@@ -26,8 +28,8 @@ describe("CodeField", () => {
     const boxes = /<div aria-hidden="true" class="[^"]*pointer-events-none[^"]*">(.*?)<\/div>/s.exec(markup)![1]!;
     expect(boxes.match(/<span/g)).toHaveLength(6);
     // Nothing typed yet: the first box is the next empty one.
-    expect(boxes.match(/border-focus/g)).toHaveLength(1);
-    expect(boxes.indexOf("border-focus")).toBeLessThan(boxes.indexOf("</span>"));
+    expect(boxes.match(/border-entry-accent/g)).toHaveLength(1);
+    expect(boxes.indexOf("border-entry-accent")).toBeLessThan(boxes.indexOf("</span>"));
   });
 
   it("announces its error under the boxes and ties the input to it", () => {
@@ -36,5 +38,23 @@ describe("CodeField", () => {
     expect(markup).toContain("Esse código não está certo.");
     expect(/<input[^>]*>/.exec(markup)![0]).toContain('aria-invalid="true"');
     expect(markup.indexOf('role="alert"')).toBeGreaterThan(markup.indexOf("<input"));
+  });
+
+  describe("as the code is typed", () => {
+    const { render, container } = mountWithI18n();
+
+    it("moves the accent border to the next empty box", () => {
+      render(createElement(CodeField, { label: "Código", name: "code" }));
+      const marked = () => [...container().querySelectorAll('[aria-hidden="true"] > span')].map((box) => box.classList.contains("border-entry-accent"));
+      expect(marked()).toEqual([true, false, false, false, false, false]);
+
+      const input = container().querySelector("input")!;
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      act(() => {
+        setValue.call(input, "48");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(marked()).toEqual([false, false, true, false, false, false]);
+    });
   });
 });
