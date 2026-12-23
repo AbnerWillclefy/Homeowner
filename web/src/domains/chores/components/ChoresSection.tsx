@@ -249,6 +249,10 @@ export function ChoresSection() {
               responsible={responsibleFor(editedChore)}
               onSaved={onSaved}
               onCancel={() => close()}
+              onGone={() => {
+                void reload();
+                focusHeading();
+              }}
               onDelete={() => {
                 destroy(editedChore);
                 close();
