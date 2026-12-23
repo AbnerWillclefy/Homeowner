@@ -45,7 +45,7 @@ export async function serveArtboard(route, dir, missing, bedrock) {
   return route.fulfill({ path: found, status: 200 }).catch(notFound);
 }
 
-/** Shoots `file` of `dir` into `path` at `viewport`. `css` is added after the render, to reshape a fixed frame without editing the file. `query` ("?view=empty") sets props of the artboard, `bedrock` is the directory `ds/bedrock/` is read from. Throws "<file>: ..." when the artboard breaks. */
+/** Shoots `file` of `dir` into `path` (only renders it without one) at `viewport`. `css` is added after the render, to reshape a fixed frame without editing the file. `query` ("?view=empty") sets props of the artboard, `bedrock` is the directory `ds/bedrock/` is read from. Throws "<file>: ..." when the artboard breaks. */
 export async function shootArtboard(page, dir, file, viewport, path, css = "", { query = "", bedrock } = {}) {
   const errors = [];
   const missing = [];
@@ -74,7 +74,7 @@ export async function shootArtboard(page, dir, file, viewport, path, css = "", {
   if (css) await page.addStyleTag({ content: css });
   // A viewport as tall as the page, like the app shot.
   await page.setViewportSize({ ...viewport, height: await page.evaluate(() => document.documentElement.scrollHeight) });
-  await page.screenshot({ path });
+  if (path) await page.screenshot({ path });
 }
 
 /** True when an element declaring `declared` px renders at 0 or shorter than that; the margin absorbs sub-pixel rounding. */
