@@ -227,6 +227,9 @@ func (p *Planner) RunDue(ctx context.Context, now time.Time) (Summary, error) {
 // eat the nudge deadline. Every Home is planned before any push is attempted,
 // so a slow or failing push service can never delay or fail an Allocation.
 //
+// Known limit: a crash after a plan commits loses that Home's explanations and
+// push for the day. The next tick sees the run and does not come back for them.
+//
 // Weekly insights are not part of it: only the tick writes them, a replan must not.
 func (p *Planner) finishPlanned(ctx context.Context, planned []HomeDay, now time.Time) {
 	p.explainHomes(ctx, planned, now)
@@ -309,6 +312,10 @@ func (p *Planner) sendNudges(ctx context.Context, planned []string, written []in
 // past", not "equal", so a late or skipped tick, or a daylight-saving gap that
 // skips the exact time, still plans the Home once. A Home with an unknown
 // timezone is logged and skipped.
+//
+// Known limits: a timezone changed after the day's run can change the local
+// date, so a Home may be planned twice in 24 hours; an Allocation time changed
+// after the run counts from tomorrow.
 func (p *Planner) DueHomes(ctx context.Context, now time.Time) ([]string, error) {
 	homes, err := p.dueHomes(ctx, now)
 	if err != nil {
