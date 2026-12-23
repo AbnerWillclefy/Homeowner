@@ -67,7 +67,7 @@ sequenceDiagram
 
 - **The gate is a convenience.** `Gate` mounts the app only when `GET /me/finance` answers 200, which saves an outsider a screen of failing requests. The control is the API's `403` on every `/me/finance` route.
 - **The signed-out screens are component state in `App.tsx`, not routes**, so signed out every path shows them. Known limit: the phone's Back button leaves the app instead of stepping back.
-- **Cognito is called through `shared/auth/`**, the code Revenue shares with the PWA. Its messages are never shown, only our own words for each kind of failure, and "forgot password" never says whether an email has an account. The password checklist guides; Cognito is the authority.
+- **Cognito is called through `shared/auth/`**, the code Revenue shares with the PWA. Every email is sent in lowercase and shown as typed ([why](web.md#modules)). Its messages are never shown, only our own words for each kind of failure, and "forgot password" never says whether an email has an account. The password checklist guides; Cognito is the authority.
 - **The session is Revenue's own**: the tokens sit in `localStorage` under `revenue.session`, so it never shares a session with the PWA, even for the same User. The query cache is cleared when the session ends.
 - **No access** shows the signed-in email, read from the ID token for display only, a retry and sign out. It has no link to the PWA, on purpose.
 - Every signed-out screen is drawn on Bedrock's [entry layout](bedrock.md#the-entry-layout).
