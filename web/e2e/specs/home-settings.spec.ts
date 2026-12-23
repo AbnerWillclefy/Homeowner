@@ -12,8 +12,8 @@ import { visit } from "../pages/launch";
 // the old values back on the Home tab. The time picker lists every 15 minutes. Leave still asks first, in a Dialog.
 
 const LOCALES = [
-  { locale: "pt-BR", settings: "Ajustes do lar", name: "Nome do lar", time: "Horário do plano", zone: "Fuso horário", save: "Salvar", undo: "Desfazer", at0645: "6:45", at0700: "7:00", tooLong: "O nome pode ter até 40 caracteres.", saved: "Ajustes do lar salvos.", zoneError: "Esse fuso horário não foi reconhecido. Escolha um da lista.", leave: "Sair deste lar", cancel: "Cancelar", nothing: "nada mudou", title: "Casa nova" },
-  { locale: "en-US", settings: "Home settings", name: "Home name", time: "Plan time", zone: "Time zone", save: "Save", undo: "Undo", at0645: "6:45 AM", at0700: "7:00 AM", tooLong: "The name can have up to 40 characters.", saved: "Home settings saved.", zoneError: "That time zone is not recognised. Choose one from the list.", leave: "Leave this Home", cancel: "Cancel", nothing: "nothing changed", title: "New home" },
+  { locale: "pt-BR", settings: "Ajustes do lar", name: "Nome do lar", time: "Horário do plano", zone: "Fuso horário", back: "Voltar", search: "Buscar cidade", none: "Nenhuma cidade encontrada para “xyzw”. Tente outro nome.", save: "Salvar", undo: "Desfazer", at0645: "6:45", at0700: "7:00", tooLong: "O nome pode ter até 40 caracteres.", saved: "Ajustes do lar salvos.", zoneError: "Esse fuso horário não foi reconhecido. Escolha um da lista.", leave: "Sair deste lar", cancel: "Cancelar", nothing: "nada mudou", title: "Casa nova" },
+  { locale: "en-US", settings: "Home settings", name: "Home name", time: "Plan time", zone: "Time zone", back: "Back", search: "Search for a city", none: "No city found for “xyzw”. Try another name.", save: "Save", undo: "Undo", at0645: "6:45 AM", at0700: "7:00 AM", tooLong: "The name can have up to 40 characters.", saved: "Home settings saved.", zoneError: "That time zone is not recognised. Choose one from the list.", leave: "Leave this Home", cancel: "Cancel", nothing: "nothing changed", title: "New home" },
 ] as const;
 
 const puts = (requests: { method: string; path: string; body: unknown }[]) => requests.filter((r) => r.method === "PUT" && r.path === "/home").map((r) => r.body);
@@ -70,10 +70,62 @@ for (const l of LOCALES) {
       test("the zone list starts with the Home's, the device's, then Brazil's", async ({ page }) => {
         await visit(page, "/home");
         const sheet = await open(page, l.settings);
-        await sheet.getByRole("combobox", { name: l.zone, exact: true }).click();
-        const first = (await page.getByRole("option").allTextContents()).slice(0, 4);
-        expect(first).toEqual(["America/Sao Paulo", "Europe/Lisbon", "America/Araguaina", "America/Bahia"]);
+        await sheet.getByRole("button", { name: l.zone }).click();
+        const first = (await sheet.getByRole("listitem").allTextContents()).slice(0, 4);
+        // Lisbon is on GMT or GMT+1, by the date.
+        expect(first.map((label) => label.replace("GMT+1", "GMT"))).toEqual(["São Paulo (GMT-3)", "Lisbon (GMT)", "Araguaína (GMT-3)", "Bahia (GMT-3)"]);
       });
+    });
+
+    test("a city found by search goes back to the form, and Salvar sends its zone", async ({ page, fakeApi }) => {
+      await visit(page, "/home");
+      const sheet = await open(page, l.settings);
+      await sheet.getByRole("textbox", { name: l.name }).fill(l.title);
+      const field = sheet.getByRole("button", { name: l.zone });
+      await expect(field).toHaveAccessibleName(`${l.zone} São Paulo (GMT-3)`);
+      await field.click();
+      await expect(sheet.getByRole("heading", { name: l.zone })).toBeVisible();
+      await expect(sheet.getByRole("button", { name: l.back })).toBeFocused();
+      const search = sheet.getByRole("searchbox", { name: l.search });
+      const top = (await search.boundingBox())!.y;
+
+      await search.fill("xyzw");
+      await expect(sheet.getByRole("status")).toHaveText(l.none);
+      await expect(sheet.getByRole("listitem")).toHaveCount(0);
+      await search.press("Escape");
+      await expect(search).toHaveValue("");
+      await expect(sheet).toBeVisible();
+      await search.fill("belem");
+      await expect(sheet.getByRole("listitem")).toHaveText(["Belém (GMT-3)"]);
+      // The search does not move while the list changes under it.
+      expect((await search.boundingBox())!.y).toBe(top);
+      await sheet.getByRole("button", { name: "Belém (GMT-3)" }).click();
+
+      await expect(field).toHaveAccessibleName(`${l.zone} Belém (GMT-3)`);
+      await expect(field).toBeFocused();
+      // The list marks the zone just chosen, not the saved one.
+      await field.click();
+      await expect(sheet.locator("[aria-current=true]")).toHaveText(["Belém (GMT-3)"]);
+      await sheet.getByRole("button", { name: l.back }).click();
+      expect(puts(fakeApi.requests)).toEqual([]);
+      await sheet.getByRole("button", { name: l.save }).click();
+      await expect.poll(() => puts(fakeApi.requests)).toEqual([{ name: l.title, timezone: "America/Belem", allocationTime: "07:00" }]);
+    });
+
+    test("Back leaves the zone as it was, and a closed Sheet opens on the form again", async ({ page }) => {
+      await visit(page, "/home");
+      const sheet = await open(page, l.settings);
+      const field = sheet.getByRole("button", { name: l.zone });
+      await field.click();
+      await sheet.getByRole("button", { name: l.back }).click();
+      await expect(field).toBeFocused();
+      await expect(sheet.getByRole("button", { name: l.save })).toBeDisabled();
+
+      await field.click();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await open(page, l.settings);
+      await expect(sheet.getByRole("textbox", { name: l.name })).toBeVisible();
     });
 
     test("saving sends the whole settings once and closes; Desfazer sends every previous field back", async ({ page, fakeApi }) => {
@@ -109,7 +161,7 @@ for (const l of LOCALES) {
       await sheet.getByRole("button", { name: l.save }).click();
 
       await expect(sheet.getByRole("alert")).toHaveText(l.zoneError);
-      await expect(sheet.getByRole("combobox", { name: l.zone, exact: true })).toHaveAccessibleDescription(l.zoneError);
+      await expect(sheet.getByRole("button", { name: l.zone })).toHaveAccessibleDescription(l.zoneError);
       // The Sheet is modal, so the page behind it is hidden from the accessibility tree.
       await expect(page.getByRole("heading", { level: 1, name: "Nosso lar", includeHidden: true })).toBeVisible();
       expect(fakeApi.state.home?.name).toBe("Nosso lar");

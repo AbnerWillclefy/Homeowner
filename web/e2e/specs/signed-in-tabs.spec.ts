@@ -57,7 +57,7 @@ test("Home shows the Home's settings and invite", async ({ page, baseURL }) => {
   await expect(tabs.home.heading(page)).toBeVisible();
   await expect(tabs.home.subtitle(page)).toHaveText("Plan every day at 7:00 AM · São Paulo");
   await tabs.home.settingsRow(page).click();
-  await expect(tabs.home.timezone(page)).toHaveText("America/Sao Paulo");
+  await expect(tabs.home.timezone(page)).toHaveText("São Paulo (GMT-3)");
   await expect(tabs.home.allocationTime(page)).toHaveText("7:00 AM");
   await page.keyboard.press("Escape");
   await expect(tabs.home.invite(page)).toBeVisible();

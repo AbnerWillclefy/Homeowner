@@ -103,6 +103,10 @@ export const enUS = {
   "resident.error": "Something went wrong loading this Resident. Try again in a moment.",
   "resident.offline": "Homeowner cannot reach the service. Check your connection and try again.",
   "home.timezone.label": "Time zone",
+  "home.timezone.back": "Back",
+  "home.timezone.search": "Search for a city",
+  "home.timezone.search.clear": "Clear the search",
+  "home.timezone.none": "No city found for “{query}”. Try another name.",
   "home.allocationTime.label": "Plan time",
   "home.save.offline":
     "Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",

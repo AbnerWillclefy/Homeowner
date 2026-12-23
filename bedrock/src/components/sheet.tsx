@@ -82,7 +82,12 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titl
       )}
     </>
   );
-  const keep = dismissible ? {} : { onEscapeKeyDown: (event: Event) => event.preventDefault(), onInteractOutside: (event: Event) => event.preventDefault() };
+  const keep = dismissible ? {} : { onInteractOutside: (event: Event) => event.preventDefault() };
+  // Radix hears Escape before the field does, so a search with text would close the Sheet instead of clearing.
+  const onEscapeKeyDown = (event: KeyboardEvent) => {
+    const { target } = event;
+    if (!dismissible || (target instanceof HTMLInputElement && target.type === "search" && target.value)) event.preventDefault();
+  };
 
   const inner = (
     <>
@@ -119,6 +124,7 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titl
             event.preventDefault();
             returnFocusRef.current?.focus();
           }}
+          onEscapeKeyDown={onEscapeKeyDown}
           {...keep}
           {...(subtitle ? {} : { "aria-describedby": undefined })}>
           {!wide && <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}

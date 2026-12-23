@@ -107,6 +107,10 @@ export const ptBR: Messages = {
   "resident.error": "Algo deu errado ao carregar este morador. Tente novamente em instantes.",
   "resident.offline": "O Homeowner não consegue acessar o serviço. Verifique a sua conexão e tente de novo.",
   "home.timezone.label": "Fuso horário",
+  "home.timezone.back": "Voltar",
+  "home.timezone.search": "Buscar cidade",
+  "home.timezone.search.clear": "Limpar a busca",
+  "home.timezone.none": "Nenhuma cidade encontrada para “{query}”. Tente outro nome.",
   "home.allocationTime.label": "Horário do plano",
   "home.save.offline":
     "O Homeowner não consegue acessar o serviço. O que você digitou continua aqui; verifique sua conexão e tente novamente.",
