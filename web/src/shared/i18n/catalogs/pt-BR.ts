@@ -667,6 +667,8 @@ export const ptBR: Messages = {
   "rank.note.protected": "Protegido até {date}: seus pontos não baixam até lá.",
   "rank.note.start": "Comece pela mais leve do plano. Sem pressa.",
   "rank.note.max": "Nível máximo. Seguir o plano, no seu ritmo, mantém você aqui.",
+  "rank.note.waiting": "O plano de hoje ainda não saiu. As tarefas dele somam pontos.",
+  "rank.note.tomorrow": "Por hoje não há mais nada. O plano de amanhã também soma pontos.",
   "rank.ladder.label": "Os cinco níveis",
   "rank.up.title": "Você chegou a {tier}",
   "rank.up.from": "De {from} para {tier}",

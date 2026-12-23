@@ -661,6 +661,8 @@ export const enUS = {
   "rank.note.protected": "Protected until {date}: your points do not drop until then.",
   "rank.note.start": "Start with the lightest in the plan. No rush.",
   "rank.note.max": "Top tier. Following the plan, at your own pace, keeps you here.",
+  "rank.note.waiting": "Today's plan is not out yet. Its Tasks will earn points.",
+  "rank.note.tomorrow": "Nothing left for today. Tomorrow's plan earns points too.",
   "rank.ladder.label": "The five tiers",
   "rank.up.title": "You reached {tier}",
   "rank.up.from": "From {from} to {tier}",

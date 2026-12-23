@@ -1,10 +1,12 @@
 import { ProgressBar } from "@homeowner/bedrock";
 import { TierEmblem } from "@homeowner/bedrock/home";
-import { Check, Heart, Pause, Sparkles, Shield, type LucideIcon } from "lucide-react";
+import { Check, Heart, Pause, Sparkles, type LucideIcon } from "lucide-react";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
+import type { DayView } from "../../dayplan/logic/dayView";
 import { TIERS, type Rank } from "../api/api";
 import { formatDay } from "../logic/rankText";
-import { progressPct, rankStateOf, type RankState } from "../logic/rankState";
+import { rankNoteOf } from "../logic/rankNote";
+import { progressPct, rankStateOf } from "../logic/rankState";
 import { TIER_KEY } from "../logic/tierKey";
 
 const RULES = [
@@ -14,25 +16,18 @@ const RULES = [
   { key: "rank.rule.refuse", icon: Heart, tile: "bg-surface-hover text-text-muted" },
 ] as const satisfies readonly { key: MessageKey; icon: LucideIcon; tile: string }[];
 
-const NOTES = {
-  climbing: { key: "rank.note.climbing", icon: Sparkles },
-  protected: { key: "rank.note.protected", icon: Shield },
-  start: { key: "rank.note.start", icon: Sparkles },
-  max: { key: "rank.note.max", icon: Sparkles },
-} as const satisfies Record<RankState, { key: MessageKey; icon: LucideIcon }>;
-
 /**
  * The body of the tier Sheet: the emblem, the tier's name and the Resident's own points, the way to the next tier
- * (a bar and a line, none at the top tier), one note for the state, the five tiers with the current one marked, and
+ * (a bar and a line, none at the top tier), one note for the state and the day (`rankNoteOf`), the five tiers with the current one marked, and
  * the rules in plain words. Calm whatever the points did: the read has no history, so it can only say where the
  * Resident is, and no line here speaks of a loss. Presentational, so it renders to static markup in tests.
  */
-export function RankDialog({ rank }: { rank: Rank }) {
+export function RankDialog({ rank, day }: { rank: Rank; day: DayView | null }) {
   const { t, locale } = useI18n();
   const state = rankStateOf(rank);
   const pct = progressPct(rank);
   const next = rank.nextTier === null ? null : t(TIER_KEY[rank.nextTier]);
-  const note = NOTES[state];
+  const note = rankNoteOf(state, day);
   const NoteIcon = note.icon;
   return (
     <div className="flex flex-col gap-4 pb-4">
