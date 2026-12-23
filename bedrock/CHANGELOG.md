@@ -4,7 +4,7 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
-- Core: `Sheet` takes `headerLayout` (`stacked` puts `leading` above a centred title and subtitle, with `tools` and the ✕ on their own row at the top right) and `titleRef` (the title, focusable only when it is passed), for the join prompt. Without them nothing changes (#1143).
+- Core: `Sheet` takes `headerLayout` (`stacked` puts `leading` above a centred title and subtitle, with `tools` and the ✕ on their own row at the top right; the header scrolls with the body and the footer, so a long subtitle keeps the footer reachable) and `titleRef` (the title, focusable only when it is passed), for the join prompt. Without them nothing changes (#1143).
 
 - Core: an open `Sheet` hosts the `ToastProvider`'s toasts, so their actions can be reached by keyboard and screen reader over the modal panel. No new prop; a toast already on screen replays its entrance when a Sheet opens or closes, and is then above it, so `Esc` dismisses it first (#1344).
 
