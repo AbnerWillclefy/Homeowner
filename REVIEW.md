@@ -60,4 +60,4 @@ edge, call, table, column or resource the diff does not have, or a change the di
 - Formatting, import order and anything the CI's linters and type-checkers already catch.
 - Do not flag that a Spending Category the User set is erased when sync reclassifies the row as a Transfer. Why: a
   Transfer has no category (the type/category CHECK), keeping it would leave the Transfer in spend totals, and the
-  `Classify` doc comment records the trade-off (#452, #463).
+  `Classify` doc comment records the trade-off.
