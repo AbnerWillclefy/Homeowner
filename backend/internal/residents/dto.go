@@ -6,7 +6,7 @@ package residents
 // plain structs filled field by field: they embed no User, profile or
 // Day Plan type, so a field added to one of those can never reach this body by
 // accident. Nothing about Energy, Baseline, Preferences,
-// Restrictions, email or user id is ever sent, not even for the caller. A
+// Restrictions, away dates, email or user id is ever sent, not even for the caller. A
 // housemate's rank shows only as its tier name, never as points.
 type listResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
@@ -39,7 +39,7 @@ type residentView struct {
 // detailResponse is GET /home/residents/{id} on the wire: one Resident and what they completed in the last 30 days. Like listResponse it is
 // plain structs filled field by field, with no embedded User, profile
 // or Day Plan type, and the same privacy rule: never Energy, Baseline,
-// Preferences, Restrictions, email or user id, and never points, only the tier.
+// Preferences, Restrictions, away dates, email or user id, and never points, only the tier.
 type detailResponse struct {
 	// Date is today in the Home's time zone, as YYYY-MM-DD.
 	Date string `json:"date"`
