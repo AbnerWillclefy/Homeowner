@@ -133,7 +133,7 @@ Charts are part of the visual system, not a style of their own:
 - **No screen scrolls sideways**, from 320px up. What is wide (a table, a chart of many months, a segmented control with many options) scrolls inside its own box, or changes shape on the phone.
 - **Every screen starts with `PageHeader`**, which has its own phone form (see its guideline).
 - **Every screen has a desktop and a phone artboard before it is built.** An app declared phone only (the Homeowner PWA, see `PRODUCT.md`) needs only the phone artboard; its English follows the pt-BR wording through the i18n catalogs, so there are no English artboards. "Follows the adaptation rules" is not a design: a screen with no phone artboard is not ready to build. A change to what a screen shows changes its artboard before the code.
-- **On a phone, a row is one row.** Title and caption truncate instead of wrapping; nothing that belongs to the row drops to a loose second line under it (see `ListRow`).
+- **On a phone, a row is one row.** Title and caption truncate instead of wrapping; nothing that belongs to the row drops to a loose second line under it (see `ListRow`). The exception is large text (a screen under 20em, or a row under 12rem): a `Row` wraps both.
 - **Label and value** (summaries, "how the number is made", a month's detail) use `DescriptionList`: one text size, label left, value right.
 - Tables are for desktop. Below `bp-tablet` the app shows the rows as a list (a money app uses `ListRow`), or fewer columns.
 

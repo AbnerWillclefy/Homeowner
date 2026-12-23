@@ -4,6 +4,10 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: at large text (a screen under 20em, or a row under 12rem) a `Row` wraps its title and caption in place of the ellipsis. Otherwise nothing changes. Its `li` is now a size container (#1462).
+
+- Home: `TierEmblem` stops growing with the text at 0.3125vw per drawn pixel, so a badge does not cover its `Avatar` at large text (#1462).
+
 - Core: exports `fieldClass`, the look of a field, for a button drawn as one inside `Field` (#1413).
 
 - Core: in a `Sheet`, `Esc` on a `SearchField` with text clears the text; it closed the Sheet (#1413).

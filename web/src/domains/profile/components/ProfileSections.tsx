@@ -167,7 +167,7 @@ function BaselineRow({
   const current = pointsToLevel(saved);
   return (
     <div className={`flex min-h-14 items-center gap-2 ${LINED}`}>
-      <span aria-hidden="true" className="body min-w-[4.5rem] shrink-0 first-letter:uppercase">
+      <span aria-hidden="true" className="body min-w-[min(4.5rem,23vw)] shrink-0 first-letter:uppercase">
         {weekdayTitle(day, locale)}
       </span>
       <div className="min-w-0 flex-1">
@@ -197,8 +197,9 @@ function PreferenceChoice({
   const { t } = useI18n();
   const current = profile.preferences[id] ?? "neutral";
   return (
-    <div className={`flex min-h-16 items-center justify-between gap-4 py-2 ${LINED}`}>
-      <span aria-hidden="true" className="flex min-w-0 items-center gap-4">
+    // At large text the control drops under the name where 144px (the icon and the longest word) do not fit beside it.
+    <div className={`flex min-h-16 items-center justify-between gap-x-4 py-2 max-[20em]:flex-wrap max-[20em]:justify-end ${LINED}`}>
+      <span aria-hidden="true" className="flex min-w-0 items-center gap-4 max-[20em]:grow max-[20em]:basis-[144px]">
         <ChoreIcon category={choreCategory(id)} size="lg" />
         <span className="flex min-w-0 flex-col">
           <span className="body-strong [overflow-wrap:anywhere]">{name}</span>
