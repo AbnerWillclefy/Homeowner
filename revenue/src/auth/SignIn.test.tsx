@@ -55,6 +55,20 @@ describe("SignIn", () => {
     expect(alert.textContent).not.toContain("nobody@x.com");
   });
 
+  it("asks once for Enter pressed twice, and keeps the focus on the button through the answer", async () => {
+    const { auth } = renderApp(<SignIn {...noop} />, { signedIn: false, locale: "en" });
+    let answer: () => void = () => {};
+    vi.mocked(auth.signIn).mockReturnValue(new Promise((resolve) => (answer = () => resolve({ kind: "not-authorized" }))));
+    await userEvent.type(screen.getByLabelText("Email"), "nobody@x.com");
+    await userEvent.type(screen.getByLabelText("Password"), "wrong{Enter}{Enter}");
+    const button = screen.getByRole("button", { name: "Signing in…" }) as HTMLButtonElement;
+    // jsdom keeps focus on a disabled element where a browser drops it, so this is what can fail.
+    expect(button.disabled).toBe(false);
+    answer();
+    await screen.findByRole("alert");
+    expect(auth.signIn).toHaveBeenCalledTimes(1);
+  });
+
   it("sends an unconfirmed email to the code step instead of an error", async () => {
     const onNeedsConfirm = vi.fn();
     const { auth } = renderApp(<SignIn {...noop} onNeedsConfirm={onNeedsConfirm} />, { signedIn: false, locale: "en" });

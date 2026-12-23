@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: a `loading` `Button` keeps the focus and is drawn at full tone: `aria-disabled` in place of `disabled`, and every activation is ignored (#1418).
+
 - Core: exports `fieldClass`, the look of a field, for a button drawn as one inside `Field` (#1413).
 
 - Core: in a `Sheet`, `Esc` on a `SearchField` with text clears the text; it closed the Sheet (#1413).

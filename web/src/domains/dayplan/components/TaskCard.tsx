@@ -23,7 +23,7 @@ interface Props {
   today: string;
   /** The day's explanation, which the Sheet shows on your own Tasks. */
   explanation?: Explanation;
-  /** An action is running somewhere in the plan, so every button is disabled. */
+  /** An action is running somewhere in the plan, so every button is off. */
   busy: boolean;
   /** This card's own action in flight, which shows the spinner; null when it is another card's or none. */
   pending: TaskAction | null;

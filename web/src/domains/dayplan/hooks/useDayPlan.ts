@@ -82,7 +82,7 @@ export function outcome(
  * server dates them by arrival); the cache keeps the server's plan, so a refetch cannot undo
  * them and Desfazer is dropping the overlay. One action runs at a time for
  * the whole section (a held write is not running, so it disables nothing); `acting` says which (the Task and the
- * action), so every button is disabled and only the pressed one shows its spinner. After a 409 the screen was stale, so the plan is read once more,
+ * action), so every button is off and only the pressed one shows its spinner. After a 409 the screen was stale, so the plan is read once more,
  * in place, and a message says what happened. `changed` counts the actions that changed the plan, for moving
  * focus.
  */

@@ -8,19 +8,54 @@ import { Switch } from "./switch";
 afterEach(cleanup);
 
 describe("Button", () => {
-  it("defaults to type=button and a loading button is inert and busy", async () => {
+  it("defaults to type=button, and loading is busy and aria-disabled but keeps the focus", () => {
+    const { rerender } = render(<Button>Salvar</Button>);
+    const b = screen.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(b.type).toBe("button");
+    b.focus();
+    rerender(<Button loading>Salvar</Button>);
+    // jsdom keeps focus on a disabled element where a browser drops it, so the attribute is what can fail here.
+    expect(b.disabled).toBe(false);
+    expect(document.activeElement).toBe(b);
+    expect(b.getAttribute("aria-disabled")).toBe("true");
+    expect(b.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("a loading button ignores click, Enter and Space", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button loading onClick={onClick}>
+        Salvar
+      </Button>,
+    );
+    await userEvent.click(screen.getByRole("button"));
+    screen.getByRole("button").focus();
+    await userEvent.keyboard("{Enter} ");
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("a loading submit button holds back Enter in a field of its form", async () => {
     const submit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
     render(
       <form onSubmit={submit}>
-        <Button loading>Salvar</Button>
+        <input aria-label="Nome" />
+        <Button type="submit" loading>
+          Salvar
+        </Button>
       </form>,
     );
-    const b = screen.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
-    expect(b.type).toBe("button");
-    expect(b.disabled).toBe(true);
-    expect(b.getAttribute("aria-busy")).toBe("true");
-    await userEvent.click(b);
+    await userEvent.type(screen.getByRole("textbox"), "{Enter}");
+    await userEvent.click(screen.getByRole("button"));
     expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("loading wins over disabled, so a button another flag also disables keeps the focus", () => {
+    render(
+      <Button loading disabled>
+        Salvar
+      </Button>,
+    );
+    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("a loading button shows the spinner in place of its icon", () => {

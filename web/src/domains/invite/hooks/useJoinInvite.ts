@@ -46,7 +46,7 @@ export function useJoinInvite(token: string, onFinished: (outcome: JoinOutcome) 
   }, [token, attempt]);
 
   const flush = useUndoFlush();
-  // The guard lives in the joiner, so a second tap in the same tick is ignored, not only a disabled button.
+  // The guard lives in the joiner, so a second tap in the same tick is ignored, not only the button.
   const stable = useStableHandlers({
     // A held undoable write belongs to the Home being left, so it goes first.
     accept: async (confirmLeave: boolean) => {

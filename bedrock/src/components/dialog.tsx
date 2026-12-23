@@ -20,7 +20,7 @@ type DialogProps = {
   onConfirm: () => void;
   /**
    * Passing it (true or false) hands closing to the caller: confirm no longer closes the Dialog, so a failure can show
-   * inside it. While true the confirm button shows its spinner, both buttons are disabled and Escape is ignored.
+   * inside it. While true the confirm button shows its spinner and ignores presses, Cancel is disabled and Escape is ignored.
    * Left out, confirm closes the Dialog as before.
    */
   pending?: boolean;

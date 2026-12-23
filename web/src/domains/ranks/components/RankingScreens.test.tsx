@@ -336,7 +336,7 @@ describe("the nickname form, joining", () => {
     await join();
     await type("LavaTudo");
     await click(button(ptBR["nickname.join"]));
-    expect(button(ptBR["nickname.saving"]).disabled).toBe(true);
+    expect(button(ptBR["nickname.saving"]).getAttribute("aria-disabled")).toBe("true");
     expect(field().readOnly).toBe(true);
     expect(field().disabled).toBe(false);
     await act(async () => void field().form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
@@ -439,7 +439,7 @@ describe("the nickname form, renaming and leaving", () => {
     await rename();
     await click(button(ptBR["nickname.leave"]));
     expect(button(ptBR["nickname.save"]).disabled).toBe(true);
-    expect(button(ptBR["nickname.leave"]).disabled).toBe(true);
+    expect(button(ptBR["nickname.leave"]).getAttribute("aria-disabled")).toBe("true");
     await act(async () => answer({ kind: "error" }));
     await settle();
   });

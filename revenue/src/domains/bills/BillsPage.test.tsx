@@ -448,7 +448,7 @@ describe("mark paid and undo", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Mark paid: / }));
     expect(paid).toHaveBeenCalledWith("b2", "2030-01", true);
     await waitFor(() => expect(within(row("Internet")).getByText("Paid")).toBeTruthy());
-    expect(within(row("Internet")).getByRole("button", { name: /^Undo/ }).hasAttribute("disabled")).toBe(true);
+    expect(within(row("Internet")).getByRole("button", { name: /^Undo/ }).getAttribute("aria-disabled")).toBe("true");
     answer({ kind: "ok" });
     await waitFor(() => expect(invalidate.mock.calls.map((c) => c[0]?.queryKey)).toEqual([["finance", "bills"], ["finance", "commitments"], ["finance", "transactions"]]));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -466,9 +466,9 @@ describe("mark paid and undo", () => {
     await userEvent.click(buttons[1]);
     const undo = () => screen.getAllByRole("button", { name: /^Undo/ });
     await waitFor(() => expect(undo()).toHaveLength(2));
-    expect(undo().every((b) => b.hasAttribute("disabled"))).toBe(true);
+    expect(undo().every((b) => b.getAttribute("aria-disabled") === "true")).toBe(true);
     answers[0]({ kind: "ok" });
-    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Mark paid: |^Undo/ }).filter((b) => b.hasAttribute("disabled"))).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Mark paid: |^Undo/ }).filter((b) => b.getAttribute("aria-disabled") === "true")).toHaveLength(1));
   });
 
   it("rolls the row back and says so when the API refuses", async () => {

@@ -117,6 +117,14 @@ describe("monthly income", () => {
     expect((screen.getByLabelText("How much comes in each month") as HTMLInputElement).value).toBe("6,000.00");
   });
 
+  it("sends the income once for Enter pressed twice", async () => {
+    vi.mocked(api.getMonthlyIncome).mockResolvedValue(500000);
+    vi.mocked(api.putIncome).mockReturnValue(new Promise(() => {}));
+    open();
+    await userEvent.type(await screen.findByLabelText("How much comes in each month"), "{Enter}{Enter}");
+    expect(api.putIncome).toHaveBeenCalledTimes(1);
+  });
+
   it("clears the income", async () => {
     vi.mocked(api.getMonthlyIncome).mockResolvedValue(500000);
     open();

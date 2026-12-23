@@ -222,7 +222,7 @@ describe("the Sheet of another Resident's Task", () => {
     await openPicker();
     await click(saveButton());
     await settle();
-    expect(saveButton().disabled).toBe(true);
+    expect(saveButton().getAttribute("aria-disabled")).toBe("true");
     expect(saveButton().getAttribute("aria-busy")).toBe("true");
     await click(saveButton());
     expect(recordCompletion).toHaveBeenCalledTimes(1);

@@ -183,7 +183,7 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
         )}
       </>
     ) : state.kind === "applying" ? (
-      <Button size="lg" loading disabled>
+      <Button size="lg" loading>
         {t("voice.applying")}
       </Button>
     ) : state.kind === "results" ? (

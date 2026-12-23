@@ -49,12 +49,12 @@ describe("Dialog", () => {
     expect(screen.getByRole("alertdialog")).toBeTruthy();
   });
 
-  it("pending shows the spinner, disables both buttons and ignores Escape", async () => {
+  it("pending shows the spinner, turns both buttons off and ignores Escape", async () => {
     const onOpenChange = vi.fn();
     render(<Dialog {...base} onOpenChange={onOpenChange} pending />);
     const [cancel, confirm] = within_dialog();
     expect(cancel!.disabled).toBe(true);
-    expect(confirm!.disabled).toBe(true);
+    expect(confirm!.getAttribute("aria-disabled")).toBe("true");
     expect(confirm!.getAttribute("aria-busy")).toBe("true");
     await userEvent.keyboard("{Escape}");
     expect(onOpenChange).not.toHaveBeenCalled();
