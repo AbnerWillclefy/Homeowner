@@ -26,6 +26,8 @@ const LOCALES = [
     stale: /As tarefas mudaram/,
     closeToast: "Dispensar mensagem",
     alreadyDone: "Essa tarefa já foi concluída. Veja no Histórico.",
+    today: "Hoje",
+    takeFailed: "Algo deu errado e isso não foi enviado. Tente de novo daqui a pouco.",
   },
 ] as const;
 
@@ -160,6 +162,18 @@ for (const l of LOCALES) {
       await expect(page.getByText(l.alreadyDone, { exact: true })).toBeVisible();
       expect(fakeApi.requests.filter((r) => r.path.endsWith("/complete"))).toHaveLength(1);
       expect(await topOf(mine4)).toBe(top);
+    });
+
+    test("a failed take is said where the Resident is, not at the top of the page", async ({ page, baseURL, fakeApi }) => {
+      fakeApi.override("POST /home/tasks/{id}/take", () => json(500, { error: "internal" }), { once: true });
+      await launchApp(page, baseURL!);
+      const take = byName(page, l.take("Pool 2"));
+      await take.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await take.click();
+      // Radix also writes the toast into a visually hidden live region, so only the one on screen counts.
+      await expect(page.getByText(l.takeFailed, { exact: true }).filter({ visible: true })).toBeInViewport();
+      // The section says nothing of its own: the Toast is the one announcement.
+      await expect(page.getByRole("region", { name: l.today }).getByText(l.takeFailed)).toHaveCount(0);
     });
 
     // A row's Pegar sits on its own layer (z-10) so the row's stretched opener stays below it. Scrolled under the

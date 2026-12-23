@@ -46,7 +46,7 @@ type Outcome = { tone: "positive" | "warning" | "danger"; message: string };
  * every Resident of the Home as a checkbox row, the Task's `holders` checked, and Salvar enabled once as many as the
  * Chore takes are checked, with the reason in text. Saving is sent at once (no Desfazer) and the Sheet stays open
  * on the Task with what happened; a mistake is corrected in the Histórico. Mounted only while open, so the Chores are read only when someone looks. An action closes it,
- * and the plan's own notice and Undo toast say the rest. Closing returns focus to the card's open button.
+ * and the plan's Toasts say the rest. Closing returns focus to the card's open button.
  */
 export function TaskSheet({
   onClose,

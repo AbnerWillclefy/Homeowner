@@ -17,7 +17,7 @@ import { PoolList } from "./PoolList";
 import { useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { DayPlanSkeleton } from "./DayPlanSkeleton";
 import { TaskCard } from "./TaskCard";
-import type { ActionNotice, useDayPlan } from "../hooks/useDayPlan";
+import type { useDayPlan } from "../hooks/useDayPlan";
 
 /** The "Suas tarefas" heading: where Today moves focus after the weekly insight is dismissed. */
 export const MINE_HEADING_ID = "today-mine-heading";
@@ -48,7 +48,7 @@ export function TodaySection({
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useI18n();
-  const { state, reload, run, acting, notice, changed } = day;
+  const { state, reload, run, acting, changed } = day;
   // The page's one status announces the wait; the skeleton shows after 300ms and only for a first load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   const section = useRef<HTMLElement>(null);
@@ -66,8 +66,6 @@ export function TodaySection({
 
   return (
     <section ref={section} aria-labelledby={headingId} className="mt-0">
-      <Notice notice={notice} />
-
       {showSkeleton && <DayPlanSkeleton />}
       {state.kind === "failed" && (
         <>
@@ -92,27 +90,6 @@ export function TodaySection({
         />
       )}
     </section>
-  );
-}
-
-/**
- * What the last action said. The two live regions are always in the page, so text arriving in them is
- * announced: a status for a stale screen that was refreshed, an alert when something failed.
- */
-function Notice({ notice }: { notice: ActionNotice | null }) {
-  const { t } = useI18n();
-  const lines = (tone: ActionNotice["tone"], className: string) =>
-    notice?.tone === tone &&
-    notice.keys.map((key) => (
-      <p key={key} className={`mt-0 mb-3 font-semibold ${className}`}>
-        {t(key)}
-      </p>
-    ));
-  return (
-    <>
-      <div role="status">{lines("status", "")}</div>
-      <div role="alert">{lines("alert", "text-danger")}</div>
-    </>
   );
 }
 
