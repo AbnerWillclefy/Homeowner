@@ -27,8 +27,7 @@ Spacing, sizes and gaps are multiples of 8px, with 4px allowed for small gaps in
 
 ## 4. WCAG 2.2 AA, checked
 
-- Text contrast at least 4.5:1, large text and controls 3:1, in both themes. Compute it from the values in `docs/design/bedrock/tokens.json`, never by eye.
-- Touch targets as Bedrock sets them (`bedrock/README.md`).
+- Text contrast at least 4.5:1, large text and controls 3:1, in both themes. The `ui-screenshots` check runs axe on every state of a changed artboard in both, and fails a phone artboard on a control under 48px (`bedrock/README.md`).
 - Nothing is told by colour alone: a state also has a word or an icon.
 - The layout holds at the largest text size.
 
@@ -54,7 +53,6 @@ Read each rendered PNG and check:
 - [ ] Every part comes from Bedrock, or the gap is named.
 - [ ] None of the eight golden rules is broken; the comment says which ones shaped the choice.
 - [ ] Spacing is on the 8px grid.
-- [ ] Contrast computed from `tokens.json` passes AA in dark and light; targets meet Bedrock's minimum (`bedrock/README.md`).
 - [ ] The pt-BR copy fits without truncation at 390px.
 - [ ] Rarely used actions are quiet; illustrations have one subject on a coloured field.
 - [ ] In final mode, every state the ticket lists is a declared prop and renders.
