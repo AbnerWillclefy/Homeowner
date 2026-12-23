@@ -531,7 +531,7 @@ test.describe("pt-BR", () => {
     expect(first!.history).toEqual([]);
     expect(second!.history.map((turn) => [turn.transcript, turn.actions[0]!.on])).toEqual([["i did the dishes yesterday", "2030-01-14"]]);
     await sheet(page).getByRole("button", { name: APPLY_1 }).click();
-    await expect(sheet(page).getByText("Feito: 1. A conversa recomeça e o histórico foi limpo.")).toBeVisible();
+    await expect(sheet(page).getByText("Feito: 1.", { exact: true })).toBeVisible();
     expect(fakeApi.requests.filter((r) => r.path === "/home/chores/chore-1/completions").map((r) => r.body)).toEqual([{ on: "2030-01-13", residentIds: ["resident-1"] }]);
   });
 
@@ -636,8 +636,19 @@ test.describe("pt-BR", () => {
     await open(page, baseURL);
     await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText(/ · Esta conclusão já foi registrada\. Veja no Histórico\.$/)).toBeVisible();
-    await expect(sheet(page).getByText("Não foi possível: 1.", { exact: false })).toBeVisible();
+    await expect(sheet(page).getByRole("status").filter({ hasText: "Feito" })).toHaveText("Feito: 0. Não foi possível: 1. A conversa recomeça e o histórico foi limpo.");
     // Back to listening: the next words start a new conversation with no history.
+    await sheet(page).getByRole("button", { name: "Falar de novo" }).click();
+    await expect(sheet(page).getByText("Criar Afazer", { exact: true })).toHaveCount(2);
+    const bodies = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body as { history: unknown[] });
+    expect(bodies.map((b) => b.history.length)).toEqual([0, 0]);
+  });
+
+  test("when every action is done, the results say only how many, and the conversation still ends", async ({ page, baseURL, fakeApi }) => {
+    await fakeRecognition(page, "i did the dishes yesterday", "something new");
+    await open(page, baseURL);
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
+    await expect(sheet(page).getByRole("status").filter({ hasText: "Feito" })).toHaveText("Feito: 1.");
     await sheet(page).getByRole("button", { name: "Falar de novo" }).click();
     await expect(sheet(page).getByText("Criar Afazer", { exact: true })).toHaveCount(2);
     const bodies = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body as { history: unknown[] });
