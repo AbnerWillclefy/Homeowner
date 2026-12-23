@@ -45,7 +45,7 @@ export const enUS = {
   "home.create.recovered":
     "You already have a Home, so Homeowner loaded it instead. Check its settings below.",
   "home.settings.heading": "Your Home",
-  "home.allocationTime.hint": "Every 15 minutes. Takes effect tomorrow; today's plan does not change.",
+  "home.allocationTime.hint": "A new time takes effect tomorrow; today's plan does not change.",
   "home.subtitle": "Plan every day at {time} · {city}",
   "home.settings.undo.saved": "Home settings saved.",
   "home.settings.save": "Save",
@@ -103,7 +103,7 @@ export const enUS = {
   "resident.error": "Something went wrong loading this Resident. Try again in a moment.",
   "resident.offline": "Homeowner cannot reach the service. Check your connection and try again.",
   "home.timezone.label": "Time zone",
-  "home.allocationTime.label": "Allocation time",
+  "home.allocationTime.label": "Plan time",
   "home.save.offline":
     "Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",
   "home.save.error":
@@ -1091,7 +1091,7 @@ export const enUS = {
   "onboarding.home.create.hint": "You invite the others later",
   "onboarding.home.join": "I have an Invite",
   "onboarding.home.join.hint": "Someone in your Home sent a link",
-  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready. Every 15 minutes.",
+  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready.",
   "onboarding.home.link.label": "Invite link",
   "onboarding.home.link.placeholder": "Paste the link here",
   "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",

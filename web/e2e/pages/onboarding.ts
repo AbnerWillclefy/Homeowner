@@ -117,7 +117,7 @@ export const onboarding = {
     await expect(onboarding.chip(page, category, choice.toLowerCase())).toBeVisible();
   },
 
-  allocationTime: (page: Page) => page.getByRole("combobox", { name: "Allocation time", exact: true }),
+  allocationTime: (page: Page) => page.getByRole("combobox", { name: "Plan time", exact: true }),
   /** The picker's option for an "HH:MM", as en-US writes it ("07:30" is "7:30 AM"). */
   async chooseAllocationTime(page: Page, time: string): Promise<void> {
     const [hours, minutes] = time.split(":").map(Number) as [number, number];

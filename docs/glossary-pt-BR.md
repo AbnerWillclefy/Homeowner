@@ -18,7 +18,7 @@ Agreed Brazilian Portuguese equivalents for the terms in [GLOSSARY.md](../GLOSSA
 | Me | Eu (the tab and in sentences: "na aba Eu") | perfil, minha conta | The English "Me" tab (`nav.me`). "Eu" is unverified as a title and in "na aba Eu"; the native speaker should confirm. `noProfileWord.test.ts` fails if "perfil" returns to any value. |
 | Resident | morador | membro, proprietário, dono | Plural "moradores". A User who lives in a Home; all Residents have equal say. Used in `home.leave.*` and `invite.*`. |
 | Invite | convite | código de convite, link de entrada | A single-use link a Resident shares; valid for seven days ("sete dias"). Used in `invite.*`. |
-| Allocation | alocação | agendamento, distribuição | The daily run that proposes Tasks. "Allocation time" is "horário do plano" (the time of day it runs; the artboards write it so). Used in `home.allocationTime.label`. |
+| Allocation | alocação | agendamento, distribuição | The daily run that proposes Tasks. "Allocation time" is "horário do plano" (the time of day it runs; the artboards write it so). The English label is "Plan time"; the domain term stays Allocation time. Used in `home.allocationTime.label`. |
 | Points | pontos | XP, experiência, placar | What a morador earns for following their plano do dia. Lower case in running text ("120 pontos"). Not Effort's 1 to 5 scale, which is shown as named levels. Awaiting native-speaker review. |
 | Tier | nível | liga, patente, divisão, medalha | Where a morador's pontos place them. Awaiting native-speaker review. |
 | Tier names | Bronze, Prata, Ouro, Platina, Diamante | | Bronze, Silver, Gold, Platinum, Diamond. Capitalised as names. Awaiting native-speaker review. |

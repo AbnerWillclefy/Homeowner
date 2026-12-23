@@ -49,7 +49,7 @@ export const ptBR: Messages = {
   "home.create.recovered":
     "Você já tem um lar, então o Homeowner o carregou. Confira os ajustes dele abaixo.",
   "home.settings.heading": "Seu lar",
-  "home.allocationTime.hint": "A cada 15 minutos. Vale a partir de amanhã; o plano de hoje não muda.",
+  "home.allocationTime.hint": "Um novo horário vale a partir de amanhã; o plano de hoje não muda.",
   "home.subtitle": "Plano todo dia às {time} · {city}",
   "home.settings.undo.saved": "Ajustes do lar salvos.",
   "home.settings.save": "Salvar",
@@ -1098,7 +1098,7 @@ export const ptBR: Messages = {
   "onboarding.home.create.hint": "Você convida os outros depois",
   "onboarding.home.join": "Tenho um convite",
   "onboarding.home.join.hint": "Alguém do seu lar mandou um link",
-  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto. A cada 15 minutos.",
+  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto.",
   "onboarding.home.link.label": "Link do convite",
   "onboarding.home.link.placeholder": "Cole o link aqui",
   "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",
