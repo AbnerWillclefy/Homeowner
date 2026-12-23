@@ -23,7 +23,7 @@ const BRAZIL_ZONES = [
 /**
  * The zones to choose from: the Home's current zone, the device's zone and Brazil's zones first, then the rest of the
  * browser's list. The current zone is there even when the browser does not list it (for example an older alias), so
- * the select can always show what is saved.
+ * the list can always show what is saved.
  */
 export function timezoneOptions(supported: readonly string[], current?: string, device?: string): string[] {
   const listed = [device, ...BRAZIL_ZONES].filter((zone): zone is string => !!zone && supported.includes(zone));
