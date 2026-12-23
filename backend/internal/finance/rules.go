@@ -546,7 +546,7 @@ const (
 	suggestPercent = 10
 )
 
-// SuggestBills is the product definition of "recurring" (data-model.md). A
+// SuggestBills is the product definition of "recurring". A
 // merchant (by MerchantKey) is suggested when each of the suggestMonths complete
 // months before now's has an Expense; taking each month's largest, the amounts
 // are within 10% of their median and the days within 5 of the median day
@@ -555,6 +555,9 @@ const (
 // The name is the longest run of the key's leading words contained in the folded
 // description of all three charges, so MatchBills can pay it later; under
 // minBillName characters, nothing is suggested.
+//
+// Known limit: MatchBills wants the exact amount, so an accepted Bill whose
+// amount varies is paid by hand.
 //
 // shortcut: days do not wrap around a month end (the 30th and the 2nd are far
 // apart), when that hurts, compare days modulo the month length.
