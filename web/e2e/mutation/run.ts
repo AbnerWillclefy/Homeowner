@@ -9,7 +9,7 @@ import { Instrumenter } from "@stryker-mutator/instrumenter";
 import { build } from "vite";
 // @ts-expect-error a JavaScript config with no types
 import stryker from "../../stryker.config.mjs";
-import { applyVerdicts, matchMutants, testsFor, verdict, type Result, type Verdict } from "./select.ts";
+import { applyVerdicts, localeTwins, matchMutants, testsFor, verdict, type Result, type Verdict } from "./select.ts";
 
 const [reportFile, leftFile, ...playwrightArgs] = process.argv.slice(2);
 const started = Date.now();
@@ -42,9 +42,9 @@ interface Suite {
 }
 
 /** Runs Playwright, and gives each test's project, title, status and reached mutants. */
-function playwright(name: string, env: Record<string, string>) {
+function playwright(name: string, env: Record<string, string>, args: string[] = []) {
   const file = `${work}/${name}.json`;
-  const { status } = spawnSync("npx", ["playwright", "test", "-c", "playwright.mutation.config.ts", ...playwrightArgs], {
+  const { status } = spawnSync("npx", ["playwright", "test", "-c", "playwright.mutation.config.ts", ...playwrightArgs, ...args], {
     stdio: "inherit",
     env: { ...process.env, ...env, MUTATION_RESULTS: file },
   });
@@ -62,7 +62,8 @@ function playwright(name: string, env: Record<string, string>) {
   return { status, tests };
 }
 
-const control = playwright("control", {});
+writeFileSync(`${work}/twins.json`, JSON.stringify(localeTwins(playwright("list", {}, ["--list"]).tests.map((test) => test.title))));
+const control = playwright("control", { MUTATION_SKIP: `${work}/twins.json` });
 if (control.status !== 0) {
   console.error("::error::the browser suite fails with no mutant active");
   process.exit(1);

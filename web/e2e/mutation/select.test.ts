@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyVerdicts, matchMutants, testsFor, verdict } from "./select.ts";
+import { applyVerdicts, localeTwins, matchMutants, testsFor, verdict } from "./select.ts";
 
 const at = (line: number, column: number, endColumn: number) => ({ start: { line, column }, end: { line, column: endColumn } });
 const left = (id: string, replacement: string, location = at(3, 5, 9), path = "web/src/a.ts") => ({ path, id, mutatorName: "ConditionalExpression", replacement, location });
@@ -29,6 +29,13 @@ describe("matchMutants", () => {
   it("leaves out a mutant of another file, mutator or line that the build has no mutant for", () => {
     const mutants = [left("1", "true", at(3, 5, 9), "web/src/b.ts"), { ...left("2", "true"), mutatorName: "BooleanLiteral" }, left("3", "true", at(4, 5, 9))];
     expect(matchMutants(mutants, [built("0", "true")]).size).toBe(0);
+  });
+});
+
+describe("localeTwins", () => {
+  it("is the pt-BR tests an en-US test walks already, not the ones only pt-BR has", () => {
+    const titles = ["a.spec.ts blocked, en-US says so", "a.spec.ts blocked, pt-BR says so", "b.spec.ts pt-BR shows the name"];
+    expect(localeTwins(titles)).toEqual(["a.spec.ts blocked, pt-BR says so"]);
   });
 });
 

@@ -10,14 +10,16 @@ const port = Number(process.env.E2E_PORT ?? 4173);
 const baseURL = `http://127.0.0.1:${port}`;
 const chromium = base.projects![0]!.use;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Playwright greps "<project> <file> <describes> <title>".
+const named = (titles: string[]) => new RegExp(titles.map((title) => ` ${escape(title)}$`).join("|"));
+const skipped: string[] = process.env.MUTATION_SKIP ? JSON.parse(readFileSync(process.env.MUTATION_SKIP, "utf8")) : [];
 
 export default {
   ...base,
   globalTimeout: Number(process.env.MUTATION_GLOBAL_TIMEOUT ?? 0),
   reporter: [["dot"], ["json", { outputFile: process.env.MUTATION_RESULTS }]],
   outputDir: "reports/mutation-browser/results",
-  // English only: the pt-BR tests walk the same code again.
-  grepInvert: /pt-BR/,
+  grepInvert: skipped.length > 0 ? named(skipped) : undefined,
   use: { ...base.use, baseURL, trace: "off" as const },
   webServer: {
     command: `npm run preview -- --outDir dist-e2e-mutation --host 127.0.0.1 --port ${port} --strictPort`,
@@ -28,8 +30,7 @@ export default {
   projects: plan
     ? plan.mutants.map(([mutant, titles]) => ({
         name: `mutant ${mutant}`,
-        // Playwright greps "<project> <file> <describes> <title>".
-        grep: new RegExp(titles.map((title) => ` ${escape(title)}$`).join("|")),
+        grep: named(titles),
         use: chromium,
         metadata: { mutation: { mutant, killed: plan.killed } },
       }))

@@ -35,6 +35,12 @@ export function matchMutants(left: (Mutant & { path: string })[], built: (Mutant
   }));
 }
 
+/** The pt-BR tests with an en-US twin, which walks the same code. Many specs run in pt-BR only, and those stay. */
+export function localeTwins(titles: string[]): string[] {
+  const all = new Set(titles);
+  return titles.filter((title) => title.includes("pt-BR") && all.has(title.replaceAll("pt-BR", "en-US")));
+}
+
 /** The tests to run against each mutant: those that passed with none active and reached it. Cheapest mutant first. */
 export function testsFor(mutants: string[], control: Result[]): Map<string, string[]> {
   const passed = control.filter((test) => test.status === "passed");
