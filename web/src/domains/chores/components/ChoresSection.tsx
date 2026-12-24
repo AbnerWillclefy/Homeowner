@@ -37,6 +37,9 @@ type Editing = { kind: "none" } | { kind: "new"; from: RefObject<HTMLDivElement 
 const ADD_ID = "chores-add";
 const EMPTY_ID = "chores-empty";
 
+// React Query tells the list of a cache write in a timeout, so a frame alone can come before the list is drawn.
+const afterDraw = (run: () => void) => setTimeout(() => requestAnimationFrame(run));
+
 /**
  * A Home's Chores: a search, Category chips, then the Chores grouped by Category. "+" adds one by hand or from the
  * Catalog (a page of its own, `CatalogPage`); a tap on a row opens its Sheet, where it is edited or deleted (with Desfazer). Search and chip are
@@ -48,7 +51,7 @@ export function ChoresSection() {
   const toast = useToast();
   const { residents } = useShell();
   const navigate = useNavigate();
-  const { state, refreshing, reload, upsert, destroy } = useChores();
+  const { state, refreshing, reload, upsert, forget, destroy } = useChores();
   // The page's one status announces the wait; the skeleton shows after 300ms. Only the first load and a Retry load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   // A refetch behind the cached lists shows the quiet indicator in the page header, never a skeleton.
@@ -69,17 +72,17 @@ export function ChoresSection() {
 
   // After a Chore goes away, the focused element is gone: land on the heading.
   function focusHeading() {
-    requestAnimationFrame(() => headingRef.current?.focus());
+    afterDraw(() => headingRef.current?.focus());
   }
 
   const openCatalog = (focusId: string) => void navigate(CHORES_CATALOG_PATH, { state: { focusId } });
 
   // Back to what opened the Sheet: the Chore's row, or the last button of the wrapper that asked for a new one.
-  // A frame late, so it is looked up after the list has drawn what was saved. A new Chore can take its opener (an
+  // Looked up after the list has drawn what was saved. A new Chore can take its opener (an
   // empty state) away, so focus goes to "+"; with neither there, to the heading.
   const close = () => {
     if (editing.kind !== "none") {
-      requestAnimationFrame(() => {
+      afterDraw(() => {
         const opener =
           editing.kind === "edit"
             ? document.getElementById(choreRowId(editing.id))
@@ -91,8 +94,8 @@ export function ChoresSection() {
     if (params.has(EDIT_PARAM)) setParams({}, { replace: true });
   };
 
-  const onSaved = (saved: Chore) => {
-    upsert(saved);
+  const onSaved = async (saved: Chore) => {
+    await upsert(saved);
     toast.show({ messageKey: "chores.form.saved", tone: "success" });
     close();
   };
@@ -260,7 +263,7 @@ export function ChoresSection() {
               onSaved={onSaved}
               onCancel={close}
               onGone={() => {
-                void reload();
+                forget(editedChore.id);
                 focusHeading();
               }}
               onDelete={() => {

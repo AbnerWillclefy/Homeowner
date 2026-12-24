@@ -49,26 +49,25 @@ const press = async (name: string | RegExp) => {
 };
 
 describe("ChoresSection, a Chore another Resident deleted", () => {
-  it("reads the list again once the Sheet that said so is closed, and lands on the heading", async () => {
-    listChores.mockResolvedValueOnce({ kind: "ok", chores: [chore("a", "Dishes"), chore("b", "Trash")] }).mockResolvedValue({ kind: "ok", chores: [chore("b", "Trash")] });
+  it("takes it off the list once the Sheet that said so is closed, with no new read, and lands on the heading", async () => {
+    listChores.mockResolvedValue({ kind: "ok", chores: [chore("a", "Dishes"), chore("b", "Trash")] });
     updateChore.mockResolvedValue({ kind: "none" });
     view = renderWithQueryClient(undoHarness().wrap(createElement(I18nContext.Provider, { value: i18n }, createElement(ChoresSection))));
     await settle();
 
     await press(/^Dishes/);
     await press(enUS["chores.form.submit.save"]);
-    // The message stays readable: nothing is read while the Sheet is open.
+    // The message stays readable: the row goes only when the Sheet closes.
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(enUS["chores.form.save.gone"]);
-    expect(listChores).toHaveBeenCalledTimes(1);
 
     await press(enUS["chores.sheet.close"]);
-    expect(listChores).toHaveBeenCalledTimes(2);
+    expect(listChores).toHaveBeenCalledTimes(1);
     expect(button(/^Dishes/)).toBeUndefined();
     expect(button(/^Trash/)).toBeDefined();
     expect(document.activeElement?.id).toBe("chores-heading");
   });
 
-  it("does not read again when the Sheet closes after any other failure", async () => {
+  it("keeps the Chore when the Sheet closes after any other failure", async () => {
     listChores.mockReset().mockResolvedValue({ kind: "ok", chores: [chore("a", "Dishes")] });
     updateChore.mockResolvedValue({ kind: "error" });
     view = renderWithQueryClient(undoHarness().wrap(createElement(I18nContext.Provider, { value: i18n }, createElement(ChoresSection))));
