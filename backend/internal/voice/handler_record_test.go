@@ -394,21 +394,28 @@ func resetCalls(t *testing.T, app *apitest.App) {
 	}
 }
 
-// In January, December of last year is still in reach.
-func TestADayLateLastYearIsRecordedWhileInReach(t *testing.T) {
+// Near the turn of a month or a year, "last month" and "last year" are still in reach.
+func TestADayOfLastMonthOrYearIsRecordedWhileInReach(t *testing.T) {
 	app, me := setup(t)
 	id := chore(t, me, "Dishes", 1)
 	self := apitest.ResidentID(t, me)
-	app.Clock.Set(time.Date(2027, 1, 3, 12, 0, 0, 0, time.UTC))
-	for said, want := range map[string]string{
-		"Lavei a louça dia 30 de dezembro do ano passado": "ok",
-		"I did the dishes on December 30 of last year":    "ok",
-		"Lavei a louça em novembro do ano passado":        "nothing_understood",
-		"Lavei a louça no ano passado":                    "nothing_understood",
+	january, march := time.Date(2027, 1, 3, 12, 0, 0, 0, time.UTC), time.Date(2027, 3, 1, 12, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		said  string
+		today time.Time
+		want  string
+	}{
+		{"Lavei a louça dia 30 de dezembro do ano passado", january, "ok"},
+		{"I did the dishes on December 30 of last year", january, "ok"},
+		{"Lavei a louça em novembro do ano passado", january, "nothing_understood"},
+		{"Lavei a louça no ano passado", january, "nothing_understood"},
+		{"Lavei a louça dia 28 do mês passado", march, "ok"}, // 29 days back is still January
+		{"Lavei a louça dia 31 do mês passado", march, "nothing_understood"},
 	} {
-		say(app, rec([]string{id}, 4, []string{self}))
-		if r := interpretWith(me, said); r.Body["status"] != want {
-			t.Errorf("%q = %s, want %s", said, r.Raw, want)
+		app.Clock.Set(tc.today)
+		say(app, rec([]string{id}, 1, []string{self}))
+		if r := interpretWith(me, tc.said); r.Body["status"] != tc.want {
+			t.Errorf("%q on %s = %s, want %s", tc.said, tc.today.Format(time.DateOnly), r.Raw, tc.want)
 		}
 	}
 }

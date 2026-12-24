@@ -87,25 +87,31 @@ func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 	text := " " + strings.Join(words, " ") + " "
 	// "dia 28 do mês passado" and "dezembro do ano passado" may still be in reach:
 	// take the period out when they are, and let days_ago date them.
-	first := (today - maxDaysAgo).Time()
-	if m := dayOfLastMonth.FindStringSubmatch(text); m != nil && first.Month() != today.Time().Month() {
-		if day, _ := strconv.Atoi(m[1]); day >= first.Day() {
+	if m := dayOfLastMonth.FindStringSubmatch(text); m != nil {
+		now := today.Time()
+		if day, _ := strconv.Atoi(m[1]); inReach(now.AddDate(0, 0, -now.Day()).Month(), day, today) {
 			text = dayOfLastMonth.ReplaceAllString(text, " ")
 		}
 	}
-	if first.Year() < today.Time().Year() {
+	if (today - maxDaysAgo).Time().Year() < today.Time().Year() {
 		text = decemberLastYear.ReplaceAllString(text, " $1$2 ")
 	}
 	if monthsOrYears.MatchString(text) {
 		return true
 	}
 	for _, m := range namedMonth.FindAllStringSubmatch(text, -1) {
-		day, _ := strconv.Atoi(m[1] + m[3]) // 0 when no day was said
-		reachable := false
-		for d := today - maxDaysAgo; d <= today; d++ {
-			reachable = reachable || d.Time().Month() == months[m[2]] && (day == 0 || d.Time().Day() == day)
+		if day, _ := strconv.Atoi(m[1] + m[3]); !inReach(months[m[2]], day, today) {
+			return true
 		}
-		if !reachable {
+	}
+	return false
+}
+
+// inReach reports whether days_ago can give this day of the month, or any day
+// of it when day is 0.
+func inReach(month time.Month, day int, today allocation.Date) bool {
+	for d := today - maxDaysAgo; d <= today; d++ {
+		if t := d.Time(); t.Month() == month && (day == 0 || t.Day() == day) {
 			return true
 		}
 	}
