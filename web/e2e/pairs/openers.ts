@@ -279,6 +279,7 @@ function awayThrough(from: string, to: string): (page: Page) => Promise<void> {
     await page.getByLabel(ptBR["away.to"], { exact: true }).fill(to);
     await button(page, ptBR["away.save"]).click();
     await dialog(page).waitFor({ state: "hidden" });
+    await page.locator("[data-slot=scrim]").waitFor({ state: "detached" });
     await page.mouse.move(0, 0);
   };
 }

@@ -349,6 +349,7 @@ export const SCREENS: Record<string, Entry> = {
     },
   }),
   AwaySheet: at("/me", ["profile"], {
+    state: "me-away-none",
     views: {
       none: { state: "me-away-none" },
       scheduled: { state: "me-away-scheduled" },
