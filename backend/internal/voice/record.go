@@ -63,7 +63,7 @@ type recordBody struct {
 // The time words that put a day out of reach or leave it vague, over the words
 // of a transcript as spaces join them.
 var (
-	monthsOrYears = regexp.MustCompile(` (há|faz) (\S+ ){1,2}(mês|meses|ano|anos) ` +
+	monthsOrYears = regexp.MustCompile(` (há|faz) ((mais|menos|cerca|perto) de |quase )?(\S+ ){1,2}(mês|meses|ano|anos) ` +
 		`| (mês|meses|ano|anos) (atrás|passado) ` +
 		`| (months?|years?) ago | last (month|year) `)
 	namedMonth = regexp.MustCompile(` (?:(\d{1,2})(?:st|nd|rd|th)? )?(?:em|de|of|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
