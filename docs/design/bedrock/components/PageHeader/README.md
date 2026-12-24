@@ -10,6 +10,8 @@ The top of every screen: title, subtitle and the screen's tools.
 - **Content**: sentence case. The title is the screen's name in the navigation.
 - **Accessibility**: the title is the screen's only `<h1>`. Each IconButton has an accessible name ("New bill", "Hide values").
 
+`brand` (optional) is drawn where the title is, for an app's logo. The title stays the screen's only `<h1>`, visually hidden (`sr-only`, never `display:none` or `aria-hidden`), so it still names the screen and takes focus.
+
 `back` (optional, MobileSettings.dc.html) puts a control, normally a 48px chevron-left link to the parent screen, before the title in the same row; the app shows it on the phone only.
 
 The consumer provides `title`, `subtitle` and `tools` (period, actions and the eye, in the order above). Implementation: a `<header>` on the tokens.

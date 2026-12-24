@@ -113,6 +113,13 @@ for (const l of LOCALES) {
           await expect(skeleton(page)).toBeVisible();
           // The header is there from the first frame; the plan under it is not.
           await expect(mine(page)).toBeVisible();
+          // The logo and the header's box are the same on every frame after: neither moves when the plan or the rank arrives.
+          const headerBoxes = async () => ({
+            header: await page.locator('[data-slot="page-header"]').boundingBox(),
+            word: await page.locator('[data-slot="page-header"]').getByText("homeowner", { exact: true }).boundingBox(),
+          });
+          const before = await headerBoxes();
+          expect(before.header).not.toBeNull();
           await expect(task(page)).toHaveCount(0);
           await page.waitForTimeout(300);
 
@@ -122,6 +129,7 @@ for (const l of LOCALES) {
           held.plan.release();
 
           await expect(task(page)).toBeVisible();
+          expect(await headerBoxes()).toEqual(before);
           // The same render brought everything, and took the skeleton away, while the chip still waits.
           await expect(hero(page)).toBeVisible({ timeout: 0 });
           await expect(task(page)).toBeVisible({ timeout: 0 });
@@ -131,6 +139,7 @@ for (const l of LOCALES) {
           // The chip arrives in its reserved box in the bar.
           held.rank.release();
           await expect(chip(page)).toBeVisible();
+          expect(await headerBoxes()).toEqual(before);
 
           await page.waitForTimeout(500);
           expect(await cls(page)).toBeLessThan(0.1);

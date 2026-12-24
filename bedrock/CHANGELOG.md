@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: `PageHeader` takes `brand`, a node drawn where the title is (an app's logo). The title stays the screen's one `h1`, visually hidden with `sr-only`. Without it nothing changes (#1489).
+
 - Core: `Toast` takes `duration` (ms); without it nothing changes: a toast with an action never times out, one without closes after 5s (#1488).
 
 - Core: a `loading` `Button` keeps the focus and is drawn at full tone: `aria-disabled` in place of `disabled`, and every activation is ignored (#1418).

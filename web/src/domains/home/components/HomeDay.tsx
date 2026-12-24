@@ -21,13 +21,14 @@ import { useReportFetching, useReportFirstLoad } from "../../../shared/ui/PageLo
 import { ReservedSkeleton } from "../../../shared/ui/ReservedSkeleton";
 import { useTodayLoaded } from "../hooks/useTodayLoaded";
 import { DayPlanSkeleton, HeroSkeleton } from "../../dayplan/components/DayPlanSkeleton";
-import { formatDayTitle, readAtTime } from "../../dayplan/logic/format";
+import { Logo } from "../../../shared/ui/Logo";
+import { readAtTime } from "../../dayplan/logic/format";
 
 // A stable id: it names the plan section, and the e2e specs look for focus on it.
 const HEADING_ID = "today-heading";
 
 /**
- * Today: the title over the plan's date, with the tier chip and mic as tools, the hero card ("N de M feitas", or what the
+ * Today: the logo (over the hidden "Hoje" `h1`), with the tier chip and mic as tools, the hero card ("N de M feitas", or what the
  * day is when it has no Tasks), the week's insight card when there is one, then the Task lists. Nothing here asks the Resident anything: the plan is only
  * refused, taken or completed. Offline, a banner says which plan is shown and the actions wait. The header is always
  * there; the cards arrive in one swap, after the Day Plan and the insight have answered (see `todayLoaded`; a failed insight read shows no card and no alert: the card is optional, as the TodayInsight artboard says); before that they are a
@@ -61,7 +62,6 @@ export function HomeDay() {
 
   // The header is there from the first frame, so the tier chip and mic are in their slots while the read is
   // out, and nothing in it moves when it answers.
-  // The plan's date is today in the Home's zone, never the device's.
   // After a dismiss the card is gone and the Resident's place with it: focus goes to "Suas tarefas", or the page title when that has no Tasks.
   const focusTasks = () => {
     const target = document.getElementById(MINE_HEADING_ID) ?? heading.current;
@@ -75,8 +75,11 @@ export function HomeDay() {
       id={HEADING_ID}
       headingRef={heading}
       title={t("nav.today")}
-      subtitle={state.kind === "ready" ? formatDayTitle(state.plan.date, locale) : undefined}
-      wrapSubtitle
+      brand={
+        <span className="flex min-h-10 items-center">
+          <Logo collapse />
+        </span>
+      }
       tools={<TodayTools />}
     />
   );

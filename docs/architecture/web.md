@@ -442,7 +442,7 @@ Today asks the Resident nothing. A Day Plan is a proposal, and its Tasks are ref
 ```mermaid
 flowchart TD
     HS["Today tab, HomeGate, Home ready"] --> HD[HomeDay]
-    HD --> TH["TabHeader: Hoje, date, TodayTools"]
+    HD --> TH["TabHeader: logo, hidden h1 Hoje, TodayTools"]
     HD --> UD["useDayPlan: GET /home/day-plan, run an action"]
     HD --> HERO["TodayHero: N de M feitas, or what the day is"]
     HERO --> DV["dayView.ts: before, rescue, tasks, all-done, refused, rescue-refused, rest, nothing-proposed, without-you"]
