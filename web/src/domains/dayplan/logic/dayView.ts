@@ -14,7 +14,7 @@ export type DayView = "before" | "rescue" | "tasks" | "all-done" | "refused" | "
  *   Today never says the plan proposed nothing.
  * - rest: nothing proposed because your Energy for the weekday is 0, never punished.
  * - without-you: an empty list on a planned day with no Energy of yours: the run did not plan you.
- * - nothing-proposed: any other empty list: nothing is due, nothing fits your Energy, or the plan was refused.
+ * - nothing-proposed: any other empty list: nothing is due, nothing fits your Energy, or a partner refused your two-person Task.
  */
 export function dayView(plan: Pick<DayPlan, "planned" | "rejected" | "mine" | "doneToday" | "energy" | "refused">): DayView {
   if (!plan.planned && !plan.rejected) return "before";
