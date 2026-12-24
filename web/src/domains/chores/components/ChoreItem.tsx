@@ -7,6 +7,9 @@ import { useI18n } from "../../../shared/i18n";
 import { choreCategory } from "../logic/choreCategory";
 import { choreRowMeta } from "../logic/facts";
 
+/** The row button's id, so focus can come back to it after its Sheet, even when it moved to another group. */
+export const choreRowId = (choreId: string) => `chore-row-${choreId}`;
+
 /**
  * One Chore in the list, as the `hm-item` of the Chores artboard: the Category's tile in its `chore-*` colour (its
  * group's heading names it), the name and a line of facts, each cut to one line (the Sheet shows them whole). Built on Bedrock's `Row`. A tap opens the Chore's Sheet, where it is edited or deleted. The Responsible Resident comes from the
@@ -26,7 +29,7 @@ export function ChoreItem({ chore, onOpen }: { chore: Chore; onOpen(): void }) {
       caption={choreRowMeta(chore, t, resident ? (resident.you ? t("home.residents.you") : resident.name) : null)}
       trailing={<ChevronRight size={20} aria-hidden="true" className="text-text-muted" />}
     >
-      <button type="button" onClick={onOpen} />
+      <button type="button" id={choreRowId(chore.id)} onClick={onOpen} />
     </Row>
   );
 }
