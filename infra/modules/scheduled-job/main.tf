@@ -51,9 +51,11 @@ data "aws_iam_policy_document" "runtime" {
   }
 
   # Exactly the named parameters, so the finance encryption key stays unreadable.
+  # The code reads them all with GetParameters. GetParameter stays for the
+  # older image, which runs while a deploy applies and after a rollback.
   statement {
     sid       = "ReadOwnSecrets"
-    actions   = ["ssm:GetParameter"]
+    actions   = ["ssm:GetParameter", "ssm:GetParameters"]
     resources = [for n in var.ssm_parameter_names : "${local.ssm_arn_prefix}/${n}"]
   }
 }

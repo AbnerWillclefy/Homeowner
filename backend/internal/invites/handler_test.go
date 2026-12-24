@@ -200,6 +200,43 @@ func TestOpeningAnInviteToYourOwnHomeIsNotJoining(t *testing.T) {
 	apitest.ExpectStatus(t, a.Get("/home"), http.StatusOK)
 }
 
+func TestLookupTellsOnlyAResidentOfTheInvitesHomeThatTheyLiveThere(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	token := apitest.CreateInvite(t, a)
+
+	for _, row := range []struct {
+		caller    string
+		get       func(string) apitest.Response
+		livesHere bool
+	}{
+		{"a Resident of the Invite's Home", a.Get, true},
+		{"signed out", app.Get, false},
+		{"a Resident of another Home", apitest.HomeWithResident(t, app, "b@example.com").Get, false},
+		{"a User with no Home", app.SignInAs("c@example.com").Get, false},
+	} {
+		r := row.get("/invites/" + token)
+		apitest.ExpectStatus(t, r, http.StatusOK)
+		want := 2
+		if row.livesHere {
+			want = 3
+		}
+		if len(r.Body) != want || (r.Body["livesHere"] == true) != row.livesHere {
+			t.Errorf("%s: lookup = %s, want livesHere %v and nothing else new", row.caller, r.Raw, row.livesHere)
+		}
+	}
+}
+
+func TestLookupRefusesABadToken(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	token := apitest.CreateInvite(t, apitest.HomeWithResident(t, app, "a@example.com"))
+
+	r := app.Do(http.MethodGet, "/invites/"+token, http.Header{"Authorization": {"Bearer stale"}})
+	apitest.ExpectStatus(t, r, http.StatusUnauthorized)
+}
+
 func TestTwoUsersAcceptingOneInviteAtOnceHaveExactlyOneWinner(t *testing.T) {
 	t.Parallel()
 	app := apitest.Start(t)

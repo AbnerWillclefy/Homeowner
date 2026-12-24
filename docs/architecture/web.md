@@ -16,7 +16,7 @@ This page holds what spans several files: who owns what, how data and navigation
 | `src/domains/onboarding/` | The walk a new User takes before the dashboard. |
 | `src/domains/home/` | The Home tab, the no-Home screen, the gate Home-dependent tabs sit behind, and Today's composition. |
 | `src/domains/dayplan/` | Today's hero card and Day Plan, with the actions on a Task. |
-| `src/domains/startchoice/` | The one-time choice after onboarding: Tasks now, or with the next daily plan. |
+| `src/domains/startchoice/` | The one-time choice after onboarding: Tasks now, or with the next daily plan. Unanswered, it stays on the device under `homeowner.startChoice`. |
 | `src/domains/chores/`, `src/domains/catalog/` | The Chores tab, and the questionnaire that suggests Chores. |
 | `src/domains/residents/` | The Home's Residents, a Resident's page, the Home history and its corrections. |
 | `src/domains/invite/` | Joining a Home from a link, rating its Chores after, and sharing a link. |
@@ -201,7 +201,7 @@ flowchart TD
 - **Results, then data.** A domain's `api.ts` answers a union (`ok`, `none`, `offline`, `error`, `not-signed-in`). `toQueryData` turns it into data, `null` for "none", or a thrown `ApiFailure` the screen words.
 - **One view of a query.** `viewOf` gives every hook the same three states. Data on screen stays when a later read fails, with no alert.
 - **The token goes only to the API.** The authenticated client refuses absolute URLs, adds the token, refreshes it when it is near expiry, and on a 401 refreshes and retries once. Requests that need a refresh together share it.
-- **What stays outside that client:** `GET /healthz`, the signed-out Invite lookup and the VAPID key, which carry no session; Cognito, which takes no bearer token; and the photo upload to S3, where an `Authorization` header would leak the token and break the presigned signature.
+- **What stays outside that client:** `GET /healthz`, the signed-out Invite lookup (signed in, it sends the session) and the VAPID key, which carry no session; Cognito, which takes no bearer token; and the photo upload to S3, where an `Authorization` header would leak the token and break the presigned signature.
 
 ### Defaults
 
@@ -270,7 +270,7 @@ Most writes answer with the new state, so the writer puts that answer in the cac
 
 | Action | Cache update |
 |---|---|
-| Refuse, take or complete a Task; "Plan now" | Write the plan; invalidate the rank and the Residents. After a 409, only write the plan read again |
+| Refuse, take or complete a Task; "Plan now" | Write the plan; invalidate the rank and the Residents. After a 409, only write the plan read again. One sent as the page goes is noted for the tab, and the next page reads the plan and the rank again |
 | Record a Completion for others; apply voice actions | Once settled, even on failure: invalidate the Day Plan, the rank and the Residents, and for voice the Chores |
 | Correct a Completion | Write the caller's own page; invalidate the Day Plan, the rank, the history and the other Residents |
 | Create, edit or delete a Chore | Write the list; invalidate it if it was never loaded |
@@ -327,7 +327,7 @@ flowchart TD
 - **The wanted path** of a signed-out person lives in router state and is kept only if it is a safe path of this app, so it can never become an open redirect.
 - **Where state lives.** `AuthProvider` holds the session. `SessionProvider` holds what must survive the move from onboarding to Today, mounts only while signed in, and vanishes on sign-out. `Shell` mounts the Home, the Residents, the User and the rank once and shares them. The data itself is in the query cache.
 - **Focus.** Declarative routing does not announce a change, so the Shell moves focus to the new page's heading.
-- **Dialogs over Today.** At most one, picked by `dialogToShow`: a pending Invite, then the start choice once the Home has Chores. Today opens nothing else over itself but the rank-up moment.
+- **Dialogs over Today.** At most one, picked by `dialogToShow`: a pending Invite, then the start choice once the Home has Chores (kept for the User and the Home for a day, or until it is answered, they sign out or leave). Today opens nothing else over itself but the rank-up moment.
 - **Going up.** Back links and saves that leave a form go up without pushing history (`shared/navigation/`), so the device's Back never reopens the screen just left.
 - **Lazy screens.** Only Today and the signed-out screens are in the first download. Every other screen is its own chunk behind its own `LazyPage`; a boundary shared by two routes would keep the old tab on screen.
 - **A chunk that cannot load.** After a deploy CloudFront answers a deleted file with `index.html`, so the import fails. The app reloads once to get the new version; a second failure shows an alert in the screen's place, with the tabs still working.
@@ -381,9 +381,12 @@ flowchart TD
     SEC -->|ready| LEAVE[LeaveHome: Bedrock Dialog, useLeaveHome]
     LEAVE -->|leaveHome: DELETE /home/residents/me| API
     LEAVE -->|ok or none| UH
+    FORM -->|409, or 404: read again| UH
+    LEAVE -->|409: read again| UH
 ```
 
 - **Any Resident can change the Home's settings.** `PUT /home` replaces every field, so Desfazer sends the whole old Home back.
+- **A write names the Home on screen.** A User who moved on another device may leave a screen open, so the settings save and the leave send that Home's id, and the API refuses (409) one that is no longer theirs.
 - **Allocation times are quarter hours,** because the Allocator job runs every 15 minutes.
 - **Creating a Home that exists** (a 409, from another device or a double tap) loads that Home and says so.
 - **Leaving cannot be undone.** The dialog says what is lost and what stays, and tells the last Resident that the Home, its Chores and its history go too. After it, everything cached under the Home is gone.
@@ -442,7 +445,7 @@ flowchart TD
     HD --> TH["TabHeader: Hoje, date, TodayTools"]
     HD --> UD["useDayPlan: GET /home/day-plan, run an action"]
     HD --> HERO["TodayHero: N de M feitas, or what the day is"]
-    HERO --> DV["dayView.ts: before, rescue, tasks, all-done, rest, nothing-proposed, without-you"]
+    HERO --> DV["dayView.ts: before, rescue, tasks, all-done, refused, rescue-refused, rest, nothing-proposed, without-you"]
     HD --> TS["TodaySection: labelled by the header"]
     TS --> PV["PlanView: rejected line, empty state, Suas tarefas, Concluídas hoje, Dos outros, Ainda por fazer"]
     PV --> DV
@@ -461,7 +464,7 @@ flowchart TD
 ```
 
 - **One swap.** Today shows its skeleton until the Day Plan and the weekly insight have answered, with data or a failure, and then shows everything in one render. The rank is not part of it: its chip has a reserved place in the header.
-- **The day has one name.** `dayView` derives from the plan alone what the hero card and the section say: before the plan, rescue, Tasks, all done, rest, nothing proposed, or planned without you.
+- **The day has one name.** `dayView` derives from the plan alone what the hero card and the section say: before the plan, rescue, Tasks, all done, refused (checked before the other empty days), rest, nothing proposed, or planned without you.
 - **The plan changes only from the server's answer.** Refuse and Complete are drawn over the cached plan while they are held; the cache keeps the server's version. Take is sent at once.
 - **A held action is sent before the Home's midnight,** because the server dates it by arrival.
 - **A 409 means the screen was stale.** The plan is read again in place and a message says what happened.
@@ -563,8 +566,9 @@ flowchart TD
     TOK -->|signed out| SOI["/invite: SignedOutInvite, GET /invites/token"]
     SOI -->|404, used, expired| DEAD[say so, Continue forgets it]
     SOI -->|valid or lookup failed| FLOW["Criar conta e entrar no lar: /signup<br/>Já tenho login: /signin"]
-    TOK -->|signed in| JOIN["JoinInvite dialog over Today: GET /home and GET /invites/token"]
+    TOK -->|signed in| JOIN["JoinInvite dialog over Today: GET /home and GET /invites/token with the session"]
     JOIN -->|404, used, expired| GONE[say so, Continue forgets it]
+    JOIN -->|valid, lives in that Home| HERE[say so, Continue forgets it]
     JOIN -->|valid or lookup failed, no Home| BTN[Join this Home]
     JOIN -->|valid or lookup failed, has a Home| WARN[leave warning]
     BTN -->|POST accept, confirmLeave false| ACC[acceptInvite]
@@ -576,7 +580,7 @@ flowchart TD
 ```
 
 - **The token is captured above the router,** before the router first reads the address, and kept in `localStorage`: the Cognito email can open a new tab, and the token must survive sign-up and sign-in. It is cleared on a join, when the person already lives in that Home, or when they dismiss it.
-- **Signed out, the API says nothing of the Home,** only when the link stops working.
+- **Signed out, the API says nothing of the Home,** only when the link stops working. Signed in, it adds only whether the caller already lives there, so that Resident is never warned about leaving.
 - **Joining never leaves a Home silently.** The warning shows before anything is sent, and the API asks again with a 409 (`confirmLeave`).
 - **The API has the last word.** A lookup that fails does not block the join.
 - **Sharing** makes a single-use link, reused until it expires or someone joins. A new link stops the old one.

@@ -28,6 +28,7 @@ const LOCALES = [
     today: "Hoje",
     dismiss: "Dispensar mensagem",
     homeTab: "Lar",
+    proceed: "Continuar",
   },
   {
     locale: "en-US",
@@ -44,6 +45,7 @@ const LOCALES = [
     today: "Today",
     dismiss: "Dismiss message",
     homeTab: "Home",
+    proceed: "Continue",
   },
 ] as const;
 
@@ -95,6 +97,19 @@ for (const l of LOCALES) {
       await expect(page.getByRole("button", { name: l.refuse })).toBeVisible();
       await expect(page.getByText(l.alreadyHere)).toHaveCount(0);
 
+      await page.reload();
+      await expect(page.getByRole("button", { name: l.refuse })).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+    test("a Resident of the Invite's own Home is told so, with no warning about leaving", async ({ page, fakeApi }) => {
+      fakeApi.on("GET /invites/{token}", () => json(200, { valid: true, expiresAt: "2030-01-22T03:00:00Z", livesHere: true }));
+      await openLink(page, "#invite=abc123");
+      const sheet = page.getByRole("dialog", { name: l.alreadyHere });
+      await expect(sheet.getByRole("button")).toHaveText([l.proceed]);
+      await expect(prompt(page)).toHaveCount(0);
+      await sheet.getByRole("button", { name: l.proceed }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.reload();
       await expect(page.getByRole("button", { name: l.refuse })).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -163,8 +178,7 @@ for (const l of LOCALES) {
       await expect(prompt(page)).toBeVisible();
       const writes = () => fakeApi.requests.filter((r) => r.method === "POST" && /\/(refuse|accept)$/.test(r.path)).map((r) => r.path.split("/").pop());
       expect(writes()).toEqual([]);
-      // By keyboard: the undo Toast sits over the button until it is dealt with, as over any Sheet's footer.
-      await prompt(page).getByRole("button", { name: l.join }).press("Enter");
+      await prompt(page).getByRole("button", { name: l.join }).click();
       await expect.poll(writes).toEqual(["refuse", "accept"]);
     });
 

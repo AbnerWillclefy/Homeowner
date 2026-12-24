@@ -128,3 +128,24 @@ func TestAReplanKeepsATwoPersonRescueTaskWhateverTheEnergy(t *testing.T) {
 		t.Fatalf("mine = %v, want Carry alone: %s", got, r.Raw)
 	}
 }
+
+func TestARefusedRescueTaskIsSaidToBeARescue(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	me := apitest.HomeWithResident(t, app, "a@example.com")
+	apitest.SetBaseline(t, me, map[string]any{"monday": 5})
+	app.Clock.Set(apitest.MondayAt(6))
+	apitest.CreateChore(t, me, apitest.Chore("Old", 30, 5, "normal", []string{}))
+	overdue(t, app, me, "Old")
+	app.Clock.Set(apitest.MondayAt(7))
+	app.RunAllocation(t)
+
+	r := apitest.MustAct(t, me, "refuse", apitest.MineOf(t, me)[0]["id"].(string))
+	if r.Body["refused"] != "rescue" {
+		t.Fatalf("refused = %v, want rescue: %s", r.Body["refused"], r.Raw)
+	}
+	planMe(t, me)
+	if got := apitest.DayPlan(t, me).Body["refused"]; got != "rescue" {
+		t.Fatalf("after a re-plan, refused = %v", got)
+	}
+}

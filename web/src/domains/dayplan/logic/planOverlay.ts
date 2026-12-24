@@ -1,4 +1,5 @@
 import type { DayPlan } from "../api/api";
+import { RESCUE_DAY } from "./reasons";
 
 /**
  * The plan as it looks once the caller refused one of their Tasks: it leaves `mine` and sits in the pool again.
@@ -10,6 +11,7 @@ export function refusedInPlan(plan: DayPlan, taskId: string): DayPlan {
   if (!task) return plan;
   return {
     ...plan,
+    refused: task.reason === RESCUE_DAY ? "rescue" : "task",
     mine: plan.mine.filter((t) => t.id !== taskId),
     pool: [...plan.pool, { ...task, reason: "refused" }],
   };

@@ -18,10 +18,12 @@ import { dayPlanQuery } from "../api/queries";
 import { dayPlanStateOf } from "../logic/dayPlanState";
 import { doneInPlan, refusedInPlan } from "../logic/planOverlay";
 import { nextDayStart } from "../../residents/logic/completionTimeBounds";
+import { forgetLeftWrite, noteLeftWrite } from "../logic/leftWrite";
 import { writeAcceptedAnswer, writeActionAnswer } from "../logic/planCache";
 import { viewOf } from "../../../shared/query/view";
 import type { MessageKey } from "../../../shared/i18n";
 import type { SendResult } from "../../../shared/undo/pendingWrite";
+import { useToast } from "../../../shared/ui/useToast";
 import { useUndoable, useUndoFlush, useUndoOverlay } from "../../../shared/undo/useUndoable";
 
 /** The overlay scope of the Day Plan: its held and sending writes (ADR 0029). */
@@ -41,12 +43,6 @@ export type DayPlanState =
   | { kind: "failed"; reason: FailedReason }
   | { kind: "ready"; plan: DayPlan };
 
-/** What the last action said: a status for a stale screen, an alert when something failed. */
-export interface ActionNotice {
-  tone: "status" | "alert";
-  keys: MessageKey[];
-}
-
 /** Calls the API for an action on a Task. */
 const CALLS: Record<TaskAction, (id: string, options?: KeepAlive) => Promise<ActionResult>> = {
   refuse: refuseTask,
@@ -56,19 +52,19 @@ const CALLS: Record<TaskAction, (id: string, options?: KeepAlive) => Promise<Act
 
 /**
  * What an action's answer does to the screen: the plan to show (absent when the one on screen is still valid)
- * and what to say. After a 409 the screen was stale, so `fresh` is the plan fetched again; without a readable
+ * and what to say when it did not work. After a 409 the screen was stale, so `fresh` is the plan fetched again; without a readable
  * one the Resident is told both things.
  */
 /** @internal used only by tests or e2e/ */
 export function outcome(
   result: ActionResult,
   fresh?: DayPlanResult,
-): { plan?: DayPlan; notice: ActionNotice | null } {
-  if (result.kind === "ok") return { plan: result.plan, notice: null };
-  if (result.kind !== "conflict") return { notice: { tone: "alert", keys: [ACTION_FAILURE_KEY[result.kind]] } };
+): { plan?: DayPlan; failures: MessageKey[] } {
+  if (result.kind === "ok") return { plan: result.plan, failures: [] };
+  if (result.kind !== "conflict") return { failures: [ACTION_FAILURE_KEY[result.kind]] };
   const message = conflictMessageKey(result.code);
-  if (fresh?.kind === "ok") return { plan: fresh.plan, notice: { tone: "status", keys: [message] } };
-  return { notice: { tone: "alert", keys: [message, LOAD_FAILURE_KEY[fresh?.kind ?? "error"]] } };
+  if (fresh?.kind === "ok") return { plan: fresh.plan, failures: [message] };
+  return { failures: [message, LOAD_FAILURE_KEY[fresh?.kind ?? "error"]] };
 }
 
 /**
@@ -83,7 +79,7 @@ export function outcome(
  * them and Desfazer is dropping the overlay. One action runs at a time for
  * the whole section (a held write is not running, so it disables nothing); `acting` says which (the Task and the
  * action), so every button is disabled and only the pressed one shows its spinner. After a 409 the screen was stale, so the plan is read once more,
- * in place, and a message says what happened. `changed` counts the actions that changed the plan, for moving
+ * in place. What did not work is said in an error Toast, which is seen wherever the page is scrolled. `changed` counts the actions that changed the plan, for moving
  * focus.
  */
 export function useDayPlan(timeZone: string | null = null) {
@@ -93,12 +89,12 @@ export function useDayPlan(timeZone: string | null = null) {
   const cached = dayPlanStateOf(viewState);
   const { undoable } = useUndoable();
   const flushHeld = useUndoFlush();
+  const toast = useToast();
   // The cached plan with the held and sending writes applied: what the screen (and the hero's count) shows.
   const shown = useUndoOverlay<DayPlan | null>(SCOPE, cached.kind === "ready" ? cached.plan : null);
   const state: DayPlanState = cached.kind === "ready" && shown ? { kind: "ready", plan: shown } : cached;
   const { refetch } = query;
   const [acting, setActing] = useState<Acting>(null);
-  const [notice, setNotice] = useState<ActionNotice | null>(null);
   const [changed, setChanged] = useState(0);
   const inFlight = useRef(false);
   const mounted = useRef(true);
@@ -120,7 +116,6 @@ export function useDayPlan(timeZone: string | null = null) {
     if (inFlight.current) return;
     inFlight.current = true;
     setActing(running);
-    setNotice(null);
     try {
       // The server must see a held Recusar or Concluir first: Pegar would find the Task not in the pool.
       await flushHeld();
@@ -128,8 +123,8 @@ export function useDayPlan(timeZone: string | null = null) {
       // The screen was stale: take the server's current plan, in place so the lists and focus stay.
       const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
       if (!mounted.current) return;
-      const { plan, notice } = outcome(result, fresh);
-      setNotice(notice);
+      const { plan, failures } = outcome(result, fresh);
+      for (const messageKey of failures) toast.show({ messageKey, tone: "error" });
       if (plan) {
         // Any accepted action may change the rank, not only `done`; see `invalidateRank`.
         await (result.kind === "ok" ? writeAcceptedAnswer : writeActionAnswer)(queryClient, plan);
@@ -139,7 +134,7 @@ export function useDayPlan(timeZone: string | null = null) {
       inFlight.current = false;
       if (mounted.current) setActing(null);
     }
-  }, [queryClient, flushHeld]);
+  }, [queryClient, flushHeld, toast]);
 
   /**
    * Shows a refuse or a done at once and holds the call until its toast closes, or until `SEND_MARGIN_MS` before
@@ -150,7 +145,6 @@ export function useDayPlan(timeZone: string | null = null) {
   const hold = useCallback(
     (action: HeldAction, task: PlanTask) => {
       const completedAt = new Date().toISOString();
-      setNotice(null);
       setChanged((n) => n + 1);
       undoable({
         scope: SCOPE,
@@ -161,12 +155,15 @@ export function useDayPlan(timeZone: string | null = null) {
           data ? (action === "done" ? doneInPlan(data as DayPlan, task.id, completedAt) : refusedInPlan(data as DayPlan, task.id)) : data,
         failedKey: ACTION_FAILURE_KEY.error,
         send: async ({ keepalive }): Promise<SendResult> => {
+          // The page may be going: the note outlives it. Only an answer clears it (see `leftWrite`).
+          if (keepalive) noteLeftWrite();
           const result = await CALLS[action](task.id, { keepalive });
+          if (result.kind === "ok") forgetLeftWrite();
           const fresh = result.kind === "conflict" ? await getDayPlan() : undefined;
-          const { plan, notice } = outcome(result, fresh);
+          const { plan, failures } = outcome(result, fresh);
           if (plan) await (result.kind === "ok" ? writeAcceptedAnswer : writeActionAnswer)(queryClient, plan);
-          if (!notice) return { kind: "ok" };
-          return { kind: result.kind === "conflict" ? "conflict" : "failed", messageKey: notice.keys[0]! };
+          if (!failures[0]) return { kind: "ok" };
+          return { kind: result.kind === "conflict" ? "conflict" : "failed", messageKey: failures[0] };
         },
       });
     },
@@ -179,5 +176,5 @@ export function useDayPlan(timeZone: string | null = null) {
     [act, hold],
   );
 
-  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acting, notice, changed };
+  return { state, refreshing, updatedAt: query.dataUpdatedAt, reload, run, acting, changed };
 }

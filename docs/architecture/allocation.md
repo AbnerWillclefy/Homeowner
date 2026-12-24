@@ -54,7 +54,7 @@ flowchart TD
 - **Which Homes.** Every 15 minutes, the Homes whose local time is at or past their Allocation time and that have no run for their local date. A Home is planned once per local day.
 - **One transaction per Home.** It locks the Home row, refreshes the Tasks, plans and stores; any error rolls all of it back. The lock order is always the Home, then its Chores. `GET /home/tasks` takes Chore locks and never waits on the Home, so the two cannot deadlock.
 - **Yesterday's unfinished Tasks.** Nothing is moved or reset: a Task stays open until a Completion exists, and a Day Plan is keyed by date. Today's pool is the open Tasks not assigned in today's run.
-- **The record.** `allocation_runs` keeps the pool with its reasons, each Resident's Energy and any violations, because Energy and Restrictions change and could not be recomputed later. Assignments live only in `day_plan_assignments`. Reasons are ids, not prose.
+- **The record.** `allocation_runs` keeps the pool with its reasons, each Resident's Energy, who refused a Task and any violations, because Energy and Restrictions change and could not be recomputed later. Assignments live only in `day_plan_assignments`. Reasons are ids, not prose.
 
 ## The rules
 

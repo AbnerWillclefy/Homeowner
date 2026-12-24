@@ -374,7 +374,7 @@ unrelated work. On padding, margin, gap, space between, inset and the four sides
 leaves out for size fails too, naming the file: split the change.
 
 To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
-8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). By hand, name the files in `UI_FILES`: with none, the script fails. Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
 
 ### Unwrappable text in Revenue
 

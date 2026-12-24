@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
 import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
-import { CATALOG_IDS, catalogName, joinNames } from "./name";
+import { CATALOG_IDS, catalogName, catalogNamesInEveryLanguage, joinNames } from "./name";
 
 const english: Translate = (key) => String(enUS[key]);
 const portuguese: Translate = (key) => String(ptBR[key]);
@@ -21,6 +21,12 @@ describe("catalogName", () => {
   it("falls back to the API's English name for an id this app does not know", () => {
     expect(catalogName("clean_sauna", null, "Clean the sauna", portuguese)).toBe("Clean the sauna");
     expect(catalogName("clean_sauna", 3, "Clean the sauna", portuguese)).toBe("Clean the sauna 3");
+  });
+});
+
+describe("catalogNamesInEveryLanguage", () => {
+  it("is the name in each language, with the instance number", () => {
+    expect(catalogNamesInEveryLanguage("clean_bathroom", 2, "Clean the bathroom")).toEqual(["Clean the bathroom 2", "Limpar o banheiro 2"]);
   });
 });
 

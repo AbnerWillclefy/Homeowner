@@ -12,7 +12,7 @@ const homeJoined = vi.fn();
 vi.mock("../../shared/ui/useToast", () => ({ useToast: () => ({ show, dismiss: () => {} }) }));
 vi.mock("../../shared/i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock("../../domains/invite/components/PendingInviteProvider", () => ({ useInvite: () => ({ token: "abc", clear }) }));
-vi.mock("./SessionProvider", () => ({ useSession: () => ({ recordJoin, after: null, choosing: false }) }));
+vi.mock("./SessionProvider", () => ({ useSession: () => ({ recordJoin, after: null, startChoice: null }) }));
 vi.mock("../../domains/home/api/queries", () => ({ homeJoined }));
 vi.mock("../../domains/home/hooks/useHome", () => ({ useHome: () => ({ state: { kind: "loading" } }) }));
 vi.mock("../../domains/residents/hooks/useResidents", () => ({ useResidents: () => ({}) }));

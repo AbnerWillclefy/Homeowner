@@ -85,6 +85,8 @@ export interface DayPlan {
   allocator: string;
   /** The caller's Energy for the plan: null before it or when the run did not plan them, 0 on an Energy 0 or Away day. */
   energy: number | null;
+  /** The caller refused a Task of today's plan: "rescue" when it was their rescue-day Task. Absent when they refused none. */
+  refused?: "task" | "rescue";
   mine: PlanTask[];
   others: ResidentTasks[];
   pool: PlanTask[];
@@ -259,6 +261,7 @@ function parseDayPlan(body: unknown): DayPlan | null {
     pool,
     doneToday,
   };
+  if (body.refused === "task" || body.refused === "rescue") plan.refused = body.refused;
   const explanation = parseExplanation(body.explanation);
   return explanation ? { ...plan, explanation } : plan;
 }

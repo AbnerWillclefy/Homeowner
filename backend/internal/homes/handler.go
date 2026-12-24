@@ -96,6 +96,19 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, NewResponse(home))
 }
 
+// refusesAnotherHome answers 409 when the caller's screen shows a Home other
+// than homeID, the one they live in now. ?homeId= is what the screen shows; an
+// app on an older build sends none. The write that follows names homeID, so a
+// move made after this check cannot redirect it.
+func refusesAnotherHome(w http.ResponseWriter, r *http.Request, homeID string) bool {
+	shown := r.URL.Query().Get("homeId")
+	if shown == "" || shown == homeID {
+		return false
+	}
+	httpx.WriteError(w, http.StatusConflict, "another home")
+	return true
+}
+
 // Get answers GET /home.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, NewResponse(identity.CurrentMembership(r.Context()).Home))
@@ -103,9 +116,12 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 
 // Leave removes the caller from their Home. The Resident and Home come from
 // the Membership, so the request names no one and cannot remove another
-// Resident. A repeated leave that races past the resident check is a no-op.
+// Resident; ?homeId= can only refuse. A repeated leave that races past the resident check is a no-op.
 func (h *Handler) Leave(w http.ResponseWriter, r *http.Request) {
 	m := identity.CurrentMembership(r.Context())
+	if refusesAnotherHome(w, r, m.Home.ID) {
+		return
+	}
 	if err := h.store.Leave(r.Context(), m.ResidentID, m.Home.ID); err != nil {
 		httpx.InternalError(w, h.log, "leave home", err)
 		return
@@ -120,6 +136,9 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	home := identity.CurrentMembership(r.Context()).Home
+	if refusesAnotherHome(w, r, home.ID) {
+		return
+	}
 	err := h.store.UpdateSettings(r.Context(), home.ID, body.Name, body.Timezone, body.AllocationTime, h.clock.Now())
 	if errors.Is(err, ErrNoHome) {
 		httpx.WriteError(w, http.StatusNotFound, "no home")
