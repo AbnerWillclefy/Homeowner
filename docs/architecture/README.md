@@ -57,7 +57,7 @@ In diagrams, solid boxes and lines are built; dashed boxes and lines are planned
 | [0026](../adr/0026-read-grocery-receipts-from-sefaz-with-an-ai-read-photo-as-a-confirmed-fallback.md) | Read grocery receipts from SEFAZ, with an AI-read photo as a confirmed fallback |
 | [0027](../adr/0027-the-finance-chat-sends-a-users-own-finances-to-the-model-through-read-only-tools.md) | The finance chat sends a User's own Finances to the model through read-only tools |
 | [0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md) | Render design artboards in CI with a stand-in for the canvas runtime (amended by 0030 and 0036) |
-| [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes (amended by 0035) |
+| [0029](../adr/0029-undoable-task-and-chore-actions-are-sent-when-their-toast-closes.md) | Undoable Task and Chore actions are sent when their Toast closes (amended by 0035; timed Toast, #1488) |
 | [0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md) | Measure design pairs by element box, matched through Bedrock's `data-slot` (amended by 0037) |
 | [0031](../adr/0031-any-resident-can-correct-a-completions-time-and-residents.md) | Any Resident of the Home can correct a Completion's time and Residents (amends 0018; amended by 0035 and 0038) |
 | [0032](../adr/0032-the-projection-follows-the-bank-balance.md) | The Projection follows the bank balance |

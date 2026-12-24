@@ -13,6 +13,7 @@ import { launchApp } from "../pages/launch";
 // a Sheet with the whole story. Recusar and Concluir are shown at once and sent only when their toast closes
 // (ADR 0029): Desfazer sends nothing, a tab change sends one, closing the toast sends one. Each of those would fail
 // if the write were sent at tap time, because they read the fake API's request log before the toast closes.
+// A Desfazer toast closes by itself after 3s (ADR 0029) and that sends the held write once; hovering it pauses the timer.
 // Sample Home: you hold "Wash the dishes" and "Mop the floors" (both proposed); "Take out the trash" is in the pool.
 
 const LOCALES = [
@@ -185,6 +186,40 @@ for (const l of LOCALES) {
       // Give a wrongly sent write time to arrive.
       await page.waitForTimeout(300);
       expect(posts(fakeApi.requests, "refuse")).toHaveLength(0);
+      // Past the 3s a closed Toast would have sent it.
+      await page.waitForTimeout(4_000);
+      expect(posts(fakeApi.requests, "refuse")).toHaveLength(0);
+    });
+
+    test("Concluir closes its toast by itself after 3 seconds and sends once", async ({ page, baseURL, fakeApi }) => {
+      await launchApp(page, baseURL!);
+      await button(page, l.done(DISHES)).click();
+      await expect(toast(page, l.finished)).toBeVisible();
+      await expect(toast(page, l.finished)).toHaveCount(0, { timeout: 4_000 });
+      await expect.poll(() => posts(fakeApi.requests, "complete")).toHaveLength(1);
+      await page.waitForTimeout(300);
+      expect(posts(fakeApi.requests, "complete")).toHaveLength(1);
+    });
+
+    test("Recusar closes its toast by itself after 3 seconds and sends once", async ({ page, baseURL, fakeApi }) => {
+      await launchApp(page, baseURL!);
+      await button(page, l.refuse(DISHES)).click();
+      await expect(toast(page, l.refused)).toBeVisible();
+      await expect(toast(page, l.refused)).toHaveCount(0, { timeout: 4_000 });
+      await expect.poll(() => posts(fakeApi.requests, "refuse")).toHaveLength(1);
+      await page.waitForTimeout(300);
+      expect(posts(fakeApi.requests, "refuse")).toHaveLength(1);
+    });
+
+    test("a hovered toast keeps its timer paused, and leaving it lets it run", async ({ page, baseURL, fakeApi }) => {
+      await launchApp(page, baseURL!);
+      await button(page, l.refuse(DISHES)).click();
+      await toast(page, l.refused).hover();
+      await page.waitForTimeout(4_000);
+      await expect(toast(page, l.refused)).toBeVisible();
+      expect(posts(fakeApi.requests, "refuse")).toHaveLength(0);
+      await page.mouse.move(0, 0);
+      await expect.poll(() => posts(fakeApi.requests, "refuse"), { timeout: 5_000 }).toHaveLength(1);
     });
 
     test("the card's Desfazer by keyboard leaves focus on the page's title, not the body", async ({ page, baseURL }) => {

@@ -113,6 +113,7 @@ describe("useChores over the query cache", () => {
       await act(async () => hook.destroy(FRESH_AB[0]!));
       expect(stateChores()).toEqual(["b"]);
       expect(undo.toasts[0]!.request).toMatchObject({ messageKey: "chores.undo.delete", params: { name: "Dishes" } });
+      expect(undo.toasts[0]!.request.duration).toBeUndefined();
       expect(deleteChore).not.toHaveBeenCalled();
       await act(async () => void (await client.refetchQueries({ queryKey: choresKey })));
       await settle();

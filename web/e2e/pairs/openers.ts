@@ -531,7 +531,10 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await openEdit(page, "Regar as plantas");
     await page.getByRole("radio", { name: "Ana" }).check({ force: true });
     await button(page, ptBR["completion.edit.save"]).click();
-    await page.locator('[data-slot="toast"]').getByText(ptBR["completion.edit.undo.title"]).waitFor();
+    const title = page.locator('[data-slot="toast"]').getByText(ptBR["completion.edit.undo.title"]);
+    await title.waitFor();
+    // Hovering pauses the Toast's 3s timer, so it is still there when the shot is taken.
+    await title.hover();
     await opened(page);
   },
   "go-offline": async (page) => {

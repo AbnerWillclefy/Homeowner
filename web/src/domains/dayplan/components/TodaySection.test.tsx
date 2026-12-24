@@ -69,12 +69,13 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
   } as never;
   const undo = vi.fn();
   // Holds the Completion of `d1`, so its card has Desfazer.
-  const held = { id: 1, key: "done:d1", scope: "dayplan", apply: (data: unknown) => data };
+  const heldWrite = { id: 1, key: "done:d1", scope: "dayplan", apply: (data: unknown) => data };
   const title = document.createElement("h1");
   title.tabIndex = -1;
   container.before(title);
   titles.push(title);
-  act(() =>
+  const render = (held: typeof heldWrite | null) =>
+    act(() =>
     root.render(
       createElement(
         MemoryRouter,
@@ -99,7 +100,8 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
       ),
     ),
   );
-  return { reload, undo, title };
+  render(heldWrite);
+  return { reload, undo, title, release: () => render(null) };
 }
 
 const done = (id: string, at: string) => ({ id, choreName: `Done ${id}`, completedAt: `2026-10-11T${at}:00Z`, with: [] });
@@ -326,6 +328,20 @@ describe("TodaySection focus, when the pressed button goes away", () => {
     act(() => desfazer.click());
     expect(undo).toHaveBeenCalledWith(1);
     expect(document.activeElement).toBe(title);
+  });
+
+  it("moves to the page's title when the Toast's timer drops the held write under the focused Desfazer", () => {
+    const { title, release } = show(dayPlan({ mine: [task("a")], doneToday: [done("d1", "09:02")] }));
+    button(/^Undo finishing Done d1/)!.focus();
+    release();
+    expect(button(/^Undo finishing Done d1/)).toBeUndefined();
+    expect(document.activeElement).toBe(title);
+  });
+
+  it("leaves the focus alone when the held write goes and the Desfazer was not focused", () => {
+    const { title, release } = show(dayPlan({ mine: [task("a")], doneToday: [done("d1", "09:02")] }));
+    release();
+    expect(document.activeElement).not.toBe(title);
   });
 
   it("moves to the page's title on Retry, whose button the loading state takes away", () => {
