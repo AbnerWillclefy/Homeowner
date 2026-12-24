@@ -89,7 +89,7 @@ The one Resident Allocation proposes a Chore's Tasks to (one of the two for a tw
 _Avoid_: Owner, Assignee, In charge
 
 **Away**:
-A period, with a start and an end date, a User sets on Me while they are not home. While it lasts they get no Day Plan, and their days cost no Points. Only the User sees the dates.
+A period, with a start and an end date, a User sets on Me while they are not home. While it lasts they get no Day Plan (starting today returns today's Proposed Tasks to the pool), and their days cost no Points. Only the User sees the dates.
 _Avoid_: Vacation, Holiday, Leave
 
 ### Planning

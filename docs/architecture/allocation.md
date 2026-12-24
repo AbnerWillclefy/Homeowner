@@ -74,7 +74,7 @@ A Task more than 10 days overdue leaves the daily queue. It is proposed alone on
 
 ### Away periods (built)
 
-A Resident can be away between two Home-local dates, inclusive (`user_away_periods`, see [data model](data-model.md)). Away today, they are left out of the plan, but can still take and complete Tasks. Away later in the week, no rescue day lands on those days. An away day costs no Points ([backend](backend.md#ranks)) and gets no Day Plan ready push.
+A Resident can be away between two Home-local dates, inclusive (`user_away_periods`, see [data model](data-model.md)). Away today, they are left out of the plan, but can still take and complete Tasks. A period saved after today's plan returns their open Proposed Tasks to the pool (`Planner.GoAway`), with no reason that would tell housemates. Away later in the week, no rescue day lands on those days. An away day costs no Points ([backend](backend.md#ranks)) and gets no Day Plan ready push.
 
 ## Get my tasks right away
 

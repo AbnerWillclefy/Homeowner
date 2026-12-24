@@ -142,7 +142,7 @@ func New(deps Deps) http.Handler {
 	task := tasks.NewHandler(tasks.NewStore(db), clk, log)
 	planner := dayplan.New(db, deps.Allocator, log)
 	dayPlan := dayplan.NewHandler(planner, dayplan.NewStore(db), clk, log)
-	prof := profile.NewHandler(profile.NewStore(db), clk, log)
+	prof := profile.NewHandler(profile.NewStore(db), planner, clk, log)
 	rankStore := ranks.NewStore(db)
 	rankH := ranks.NewHandler(rankStore, clk, log)
 	insightsH := insight.NewHandler(db, clk, log)

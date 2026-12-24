@@ -280,7 +280,7 @@ Most writes answer with the new state, so the writer puts that answer in the cac
 | Join a Home | Reset the Home, everything under it and the onboarding position |
 | Name or photo | Write `["me"]`; invalidate the Residents, who show them |
 | Baseline, Preferences, Restrictions, ratings | Optimistic. A failure puts back only the field it touched |
-| Away period | Write the profile after the 204 |
+| Away period | Write the profile after the 204; invalidate the Day Plan and the Residents |
 | Nickname | Write `["me"]` and the caller's row after the API confirms; invalidate the Ranking |
 | Rank-up moment seen | Raise `seenTier` after the API confirms |
 | Dismiss the insight | Write `null`; invalidate the insight history |

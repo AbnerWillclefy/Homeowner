@@ -3,6 +3,7 @@ import { createTestQueryClient } from "../../../shared/query/testing";
 import { meKey } from "../../auth/api/queries";
 import type { Me } from "../../auth/api/meApi";
 import { residentKey, residentsKey } from "../../residents/api/queries";
+import { dayPlanKey } from "../../dayplan/api/queries";
 import type { Profile } from "./api";
 import { saveAway, saveMe, savePhoto } from "./cacheWrites";
 import { profileKey } from "./queries";
@@ -62,6 +63,14 @@ describe("saveAway", () => {
     expect(client.getQueryData(profileKey)).toEqual({ ...PROFILE, away: { startsOn: "2026-12-02", endsOn: "2026-12-12" } });
     saveAway(client, null);
     expect(client.getQueryData(profileKey)).toEqual(PROFILE);
+  });
+
+  it("marks the Day Plan and the Residents stale, since away from today returns today's Tasks to the pool", () => {
+    const client = seeded();
+    client.setQueryData(dayPlanKey, {});
+    saveAway(client, { startsOn: "2026-12-02", endsOn: "2026-12-12" });
+    expect(client.getQueryState(dayPlanKey)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(residentsKey)?.isInvalidated).toBe(true);
   });
 
   it("leaves an unread profile unread", () => {
