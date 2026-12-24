@@ -59,6 +59,9 @@ it("pauses the duration while focus is inside the toasts", () => {
   act(() => screen.getByRole("button", { name: "Desfazer" }).focus());
   act(() => void vi.advanceTimersByTime(10_000));
   expect(onOpenChange).not.toHaveBeenCalled();
+  act(() => screen.getByRole("button", { name: "Desfazer" }).blur());
+  act(() => void vi.advanceTimersByTime(3000));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
 it("dismisses with Escape from the focused toast", async () => {
