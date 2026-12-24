@@ -8,7 +8,7 @@ import { tabs } from "../pages/tabs";
 
 // Me at 150% and 200% text, at 390px and 320px (#1462): every name, title and caption reads whole, a Preference
 // control neither covers its name nor leaves the Sheet, and every Baseline level is inside the Sheet. The browser's
-// default font size is raised (media queries and rem follow it); the last case raises only the root size, as iOS
+// default font size is raised (media queries and rem follow it); the last cases raise only the root size, as iOS
 // Dynamic Type does.
 
 // Long enough to be cut at 150% on one line.
@@ -66,6 +66,55 @@ async function expectMeReadable(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
+/** Me, then its Preferences and Baseline Sheets, at whatever text size the page has. */
+async function expectAllReadable(page: Page, l: (typeof LOCALES)[number]) {
+  await expectMeReadable(page);
+  await page.screenshot({ path: test.info().outputPath("me.png"), fullPage: true });
+
+  await tabs.me.open(page, l.pref);
+  const sheet = page.getByRole("dialog");
+  const groups = sheet.getByRole("radiogroup");
+  await expect(groups.first()).toBeVisible();
+  expect(await groups.count()).toBeGreaterThanOrEqual(9);
+  expect(await unreadable(sheet, "[role=radiogroup] ~ *, span > .body-strong, span > .caption")).toEqual([]);
+  const covered = await groups.evaluateAll((controls) =>
+    controls.flatMap((control) => {
+      const row = control.parentElement!;
+      const name = row.firstElementChild!.getBoundingClientRect();
+      const box = control.getBoundingClientRect();
+      const sheetBox = control.closest("[role=dialog]")!.getBoundingClientRect();
+      const overlaps = box.left < name.right - 0.5 && box.right > name.left && box.top < name.bottom - 0.5 && box.bottom > name.top + 0.5;
+      const outside = box.left < sheetBox.left || box.right > sheetBox.right;
+      return overlaps || outside ? [`${control.getAttribute("aria-label")}: ${overlaps ? "over its name" : "outside the Sheet"}`] : [];
+    }),
+  );
+  expect(covered).toEqual([]);
+  // At 390px there is room for both, so no control drops under its name.
+  if (page.viewportSize()!.width === 390) {
+    const stacked = await groups.evaluateAll((controls) =>
+      controls.filter((control) => control.getBoundingClientRect().top >= control.parentElement!.firstElementChild!.getBoundingClientRect().bottom).length,
+    );
+    expect(stacked).toBe(0);
+  }
+  await page.screenshot({ path: test.info().outputPath("preferences.png") });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await tabs.me.open(page, l.base);
+  const radios = page.getByRole("dialog").getByRole("radio");
+  await expect(radios).toHaveCount(21);
+  const outside = await radios.evaluateAll((items) =>
+    items.filter((item) => {
+      const box = item.getBoundingClientRect();
+      const sheetBox = item.closest("[role=dialog]")!.getBoundingClientRect();
+      const control = item.parentElement!.getBoundingClientRect();
+      return box.left < control.left || box.right > control.right || control.right > sheetBox.right - 1;
+    }).length,
+  );
+  expect(outside).toBe(0);
+  await page.screenshot({ path: test.info().outputPath("baseline.png") });
+}
+
 async function setDefaultFontSize(page: Page, size: number) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.enable");
@@ -84,54 +133,19 @@ for (const l of LOCALES) {
           fakeApi.use(signedInHandlers);
           await openMe(page, baseURL!, l.me);
           await expect(page.locator("html")).toHaveCSS("font-size", `${size}px`);
-          await expectMeReadable(page);
-          await page.screenshot({ path: test.info().outputPath("me.png"), fullPage: true });
-
-          await tabs.me.open(page, l.pref);
-          const sheet = page.getByRole("dialog");
-          const groups = sheet.getByRole("radiogroup");
-          await expect(groups.first()).toBeVisible();
-          expect(await groups.count()).toBeGreaterThanOrEqual(9);
-          expect(await unreadable(sheet, "[role=radiogroup] ~ *, span > .body-strong, span > .caption")).toEqual([]);
-          const covered = await groups.evaluateAll((controls) =>
-            controls.flatMap((control) => {
-              const row = control.parentElement!;
-              const name = row.firstElementChild!.getBoundingClientRect();
-              const box = control.getBoundingClientRect();
-              const sheetBox = control.closest("[role=dialog]")!.getBoundingClientRect();
-              const overlaps = box.left < name.right - 0.5 && box.right > name.left && box.top < name.bottom - 0.5 && box.bottom > name.top + 0.5;
-              const outside = box.left < sheetBox.left || box.right > sheetBox.right;
-              return overlaps || outside ? [`${control.getAttribute("aria-label")}: ${overlaps ? "over its name" : "outside the Sheet"}`] : [];
-            }),
-          );
-          expect(covered).toEqual([]);
-          await page.screenshot({ path: test.info().outputPath("preferences.png") });
-          await page.keyboard.press("Escape");
-          await expect(page.getByRole("dialog")).toHaveCount(0);
-
-          await tabs.me.open(page, l.base);
-          const radios = page.getByRole("dialog").getByRole("radio");
-          await expect(radios).toHaveCount(21);
-          const outside = await radios.evaluateAll((items) =>
-            items.filter((item) => {
-              const box = item.getBoundingClientRect();
-              const sheetBox = item.closest("[role=dialog]")!.getBoundingClientRect();
-              const control = item.parentElement!.getBoundingClientRect();
-              return box.left < control.left || box.right > control.right || control.right > sheetBox.right - 1;
-            }).length,
-          );
-          expect(outside).toBe(0);
-          await page.screenshot({ path: test.info().outputPath("baseline.png") });
+          await expectAllReadable(page, l);
         });
       }
     }
 
-    test("at 390px with only the root size doubled, as iOS Dynamic Type does, Me reads whole", async ({ page, baseURL, fakeApi }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      fakeApi.use(signedInHandlers);
-      await openMe(page, baseURL!, l.me);
-      await page.evaluate(() => (document.documentElement.style.fontSize = "32px"));
-      await expectMeReadable(page);
-    });
+    for (const width of [390, 320]) {
+      test(`at ${width}px with only the root size doubled, as iOS Dynamic Type does, Me, Preferences and Baseline read whole`, async ({ page, baseURL, fakeApi }) => {
+        await page.setViewportSize({ width, height: 844 });
+        fakeApi.use(signedInHandlers);
+        await openMe(page, baseURL!, l.me);
+        await page.evaluate(() => (document.documentElement.style.fontSize = "32px"));
+        await expectAllReadable(page, l);
+      });
+    }
   });
 }
