@@ -5,7 +5,8 @@ import { List, Row } from "./list";
 const longTitle = "Transferência recebida de Maria Aparecida dos Santos Oliveira";
 const longCaption = "Itaú · 23/11 · conta corrente compartilhada com a família";
 
-it("keeps a long title and caption on one line", () => {
+// jsdom lays nothing out: what each variant does at large text is measured in web's e2e/specs/me-large-text.spec.ts.
+it("keeps a long title and caption on one line, wrapping only at large text", () => {
   render(
     <List>
       <Row title={longTitle} caption={longCaption} />
@@ -14,7 +15,9 @@ it("keeps a long title and caption on one line", () => {
   for (const text of [longTitle, longCaption]) {
     const el = screen.getByText(text);
     expect(el.className).toContain("truncate");
-    expect(el.className).not.toMatch(/whitespace-normal|overflow-wrap/);
+    const wraps = el.className.split(" ").filter((name) => /whitespace-normal|wrap-/.test(name));
+    expect(wraps).toHaveLength(4);
+    for (const name of wraps) expect(name).toMatch(/^(max-\[20em\]|@max-\[12rem\]):/);
   }
 });
 
