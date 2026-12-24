@@ -271,16 +271,33 @@ const choreWrites = (page: Page, respond: (count: number) => { status: number; b
 
 const REFUSED = { status: 400, body: { error: "invalid", fields: { baseEffort: "out_of_range" } } };
 
+/** Saves a period through the Ausência Sheet, which closes on Salvar. */
 function awayThrough(from: string, to: string): (page: Page) => Promise<void> {
   return async (page) => {
-    await button(page, ptBR["away.mark"]).click();
+    await row(ptBR["away.title"])(page);
     await page.getByLabel(ptBR["away.from"], { exact: true }).fill(from);
     await page.getByLabel(ptBR["away.to"], { exact: true }).fill(to);
     await button(page, ptBR["away.save"]).click();
-    await button(page, ptBR["away.changeEnd"]).or(button(page, ptBR["away.change"])).waitFor();
+    await dialog(page).waitFor({ state: "hidden" });
     await page.mouse.move(0, 0);
   };
 }
+
+/** The Ausência Sheet opened over a saved period, with the pointer away. */
+const awayReopened = (from: string, to: string) => async (page: Page) => {
+  await awayThrough(from, to)(page);
+  await row(ptBR["away.title"])(page);
+  await page.mouse.move(0, 0);
+};
+
+/** Opens the Sheet and sends Salvar to the answer `answer` gives, until `then` shows. */
+const awaySent = (answer: (route: Route) => unknown, then: (page: Page) => Locator) => async (page: Page) => {
+  await page.route("**/me/away", (route) => (route.request().method() === "PUT" ? answer(route) : route.fallback()));
+  await row(ptBR["away.title"])(page);
+  await button(page, ptBR["away.save"]).click();
+  await then(page).waitFor();
+  await page.mouse.move(0, 0);
+};
 
 export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   // "Pegar" of the pool's first row, then the Task shows among yours.
@@ -487,10 +504,30 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   // The fake Home's today is 2030-01-15 (see the "Quem fez saiu do lar" Completion in data.ts).
   "me-away-upcoming": awayThrough("2030-01-20", "2030-01-30"),
   "me-away-current": awayThrough("2030-01-15", "2030-01-25"),
-  "me-away-editing": async (page) => {
-    await button(page, ptBR["away.mark"]).click();
+  "me-away-none": async (page) => {
+    await row(ptBR["away.title"])(page);
     await page.mouse.move(0, 0);
   },
+  "me-away-scheduled": awayReopened("2030-01-20", "2030-01-30"),
+  "me-away-current-sheet": awayReopened("2030-01-15", "2030-01-25"),
+  "me-away-saving": awaySent(unanswered, (page) => button(page, ptBR["away.saving"])),
+  "me-away-offline": async (page) => {
+    await row(ptBR["away.title"])(page);
+    await page.context().setOffline(true);
+    await dialog(page).getByRole("status").getByText(ptBR["away.offline"]).waitFor();
+    await page.mouse.move(0, 0);
+  },
+  "me-away-failed": awaySent(lost, (page) => dialog(page).getByRole("alert").getByText(ptBR["away.saveFailed"])),
+  "me-away-end-before-start": async (page) => {
+    await page.route("**/me/away", (route) => (route.request().method() === "PUT" ? refused(409, "away_end_before_start")(route) : route.fallback()));
+    await row(ptBR["away.title"])(page);
+    await page.getByLabel(ptBR["away.from"], { exact: true }).fill("2030-01-25");
+    await page.getByLabel(ptBR["away.to"], { exact: true }).fill("2030-01-20");
+    await button(page, ptBR["away.save"]).click();
+    await dialog(page).getByRole("alert").getByText(ptBR["away.error.endBeforeStart"]).waitFor();
+    await page.mouse.move(0, 0);
+  },
+  "me-away-start-in-past": awaySent(refused(409, "away_start_in_past"), (page) => dialog(page).getByRole("alert").getByText(ptBR["away.error.startInPast"])),
   "invite-sheet": async (page) => {
     await button(page, new RegExp(`^${ptBR["invite.share.heading"]}`)).click();
     await opened(page);
