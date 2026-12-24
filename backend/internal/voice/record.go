@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -67,7 +68,9 @@ var (
 		`| (months?|years?) ago | last (month|year) `)
 	namedMonth = regexp.MustCompile(` (?:em|de|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
 		`|january|february|march|april|may|june|july|august|september|october|november|december) `)
-	months = map[string]time.Month{"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6,
+	dayOfLastMonth   = regexp.MustCompile(` (\d{1,2})(?:st|nd|rd|th)? (?:do mês passado|of last month) `)
+	decemberLastYear = regexp.MustCompile(` (dezembro|december)( \d{1,2}(?:st|nd|rd|th)?)? (?:do ano passado|(?:of )?last year) `)
+	months           = map[string]time.Month{"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6,
 		"julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
 		"january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
 		"july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12}
@@ -82,6 +85,17 @@ var (
 func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 	words := strings.FieldsFunc(strings.ToLower(transcript), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 	text := " " + strings.Join(words, " ") + " "
+	// "dia 28 do mês passado" and "dezembro do ano passado" may still be in reach:
+	// take the period out when they are, and let days_ago date them.
+	first := (today - maxDaysAgo).Time()
+	if m := dayOfLastMonth.FindStringSubmatch(text); m != nil && first.Month() != today.Time().Month() {
+		if day, _ := strconv.Atoi(m[1]); day >= first.Day() {
+			text = dayOfLastMonth.ReplaceAllString(text, " ")
+		}
+	}
+	if first.Year() < today.Time().Year() {
+		text = decemberLastYear.ReplaceAllString(text, " $1$2 ")
+	}
 	if monthsOrYears.MatchString(text) {
 		return true
 	}

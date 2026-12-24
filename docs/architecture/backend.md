@@ -366,7 +366,7 @@ sequenceDiagram
     A->>D: reserve 1 of the Resident's 20 voice calls today
     A->>L: today + transcript + Residents + Chores + open Tasks + history + 6 tools (10s deadline)
     L-->>A: tool calls
-    A->>A: strict decode, drop unknown or foreign ids, chores.Validate, fill person slots, cap at 5
+    A->>A: strict decode, drop unknown or foreign ids and days out of reach, chores.Validate, fill person slots, cap at 5
     A->>D: one llm_call_events row, service voice
     A-->>P: { status, actions, remaining }
     P->>P: Resident removes or picks, then the timer runs out, or Confirm when a gate holds
@@ -374,7 +374,7 @@ sequenceDiagram
 ```
 
 - **What the model sees** (`tools.go`): the date, the locale, the transcript, the Home's Chores, today's open Tasks with their relation to the speaker, the Residents' ids and display names, and the earlier turns. Never an email, Energy, Restrictions, Preferences, who holds a Task, Completions or anything of another Home; tests walk the prompt's keys.
-- **The model's output is untrusted.** Its tool calls are decoded strictly, every id must be one that was sent, a Chore passes `chores.Validate`, and at most 5 actions come back. The verb of a Task action is chosen in Go from the Task's relation, never by the model. An ambiguous command becomes `candidates` for the Resident to pick from. No free text of the model is shown, only the validated name of a new Chore; words it did not understand are returned only when they are an exact span of the Resident's own transcript.
+- **The model's output is untrusted.** Its tool calls are decoded strictly, every id must be one that was sent, a Chore passes `chores.Validate`, and at most 5 actions come back. A new record is dropped when the Resident's own words put it on a day out of reach, whatever day the model gives. The verb of a Task action is chosen in Go from the Task's relation, never by the model. An ambiguous command becomes `candidates` for the Resident to pick from. No free text of the model is shown, only the validated name of a new Chore; words it did not understand are returned only when they are an exact span of the Resident's own transcript.
 - **Earlier turns** come back from the browser, because the server keeps nothing between calls, so they are untrusted in the same way (`record.go`).
 - **The limit** is 20 calls per User per Home-local day, reserved in one statement right before the model call: concurrent requests cannot pass it, and a failed call still counts. Every outcome writes one `llm_call_events` row of numbers and fixed words. Transcripts are neither stored nor logged.
 

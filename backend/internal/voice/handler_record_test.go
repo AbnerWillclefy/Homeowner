@@ -349,6 +349,10 @@ func TestADayNamedInMonthsOrYearsIsNeverRecordedOnAnotherDay(t *testing.T) {
 		{"I did the dishes on March 3rd", 29, true},
 		{"Lavei a louça há 29 dias", 29, false},
 		{"Lavei a louça dia 24 de novembro", 29, false},
+		{"Lavei a louça dia 28 do mês passado", 25, false},
+		{"I did the dishes on the 28th of last month", 25, false},
+		{"Lavei a louça dia 2 do mês passado", 29, true},
+		{"I did the dishes on the 2nd of last month", 29, true},
 		{"I did the dishes in December", 3, false},
 		{"Troquei o filtro do mês", 0, false},
 		{"Fiz a limpeza do ano", 0, false},
@@ -382,5 +386,24 @@ func resetCalls(t *testing.T, app *apitest.App) {
 	t.Helper()
 	if _, err := app.DB.Exec(context.Background(), `DELETE FROM voice_calls`); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// In January, December of last year is still in reach.
+func TestADayLateLastYearIsRecordedWhileInReach(t *testing.T) {
+	app, me := setup(t)
+	id := chore(t, me, "Dishes", 1)
+	self := apitest.ResidentID(t, me)
+	app.Clock.Set(time.Date(2027, 1, 3, 12, 0, 0, 0, time.UTC))
+	for said, want := range map[string]string{
+		"Lavei a louça dia 30 de dezembro do ano passado": "ok",
+		"I did the dishes on December 30 of last year":    "ok",
+		"Lavei a louça em novembro do ano passado":        "nothing_understood",
+		"Lavei a louça no ano passado":                    "nothing_understood",
+	} {
+		say(app, rec([]string{id}, 4, []string{self}))
+		if r := interpretWith(me, said); r.Body["status"] != want {
+			t.Errorf("%q = %s, want %s", said, r.Raw, want)
+		}
 	}
 }
