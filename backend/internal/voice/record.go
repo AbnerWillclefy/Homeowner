@@ -109,11 +109,11 @@ func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 	return false
 }
 
-// inReach reports whether days_ago can give this day of the month, or any day
-// of it when day is 0.
+// inReach reports whether days_ago can give this day of the month, or its first
+// when none was said (0): a month partly out of reach names no day in it.
 func inReach(month time.Month, day int, today allocation.Date) bool {
 	for d := today - maxDaysAgo; d <= today; d++ {
-		if t := d.Time(); t.Month() == month && (day == 0 || t.Day() == day) {
+		if t := d.Time(); t.Month() == month && t.Day() == max(day, 1) {
 			return true
 		}
 	}
