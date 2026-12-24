@@ -49,7 +49,7 @@ Never sign in as a real person. Make your own Users, with a run id so parallel r
 
 ## What to report
 
-A finding is a behaviour that breaks an acceptance criterion, the artboard, a `DESIGN.md` rule, WCAG 2.2 AA (focus order, labels, touch size, contrast), or that loses or exposes data. Not personal taste.
+A finding is a behaviour that breaks an acceptance criterion, the artboard, a `DESIGN.md` rule, text contrast, touch size or a layout that breaks at large text (ADR 0042), or that loses or exposes data. Not personal taste.
 
 For each one, search open issues first (`gh issue list --label bug --search "<words>"`) and comment on a matching one instead of filing a duplicate. Otherwise open an issue labelled `bug` and `needs-triage`, titled with the screen and the symptom, with: the flow, the locale and width, the steps, what you expected (quote the criterion, artboard or rule), what happened, and the console or network error if any. The repository is public: no passwords, tokens or real names.
 

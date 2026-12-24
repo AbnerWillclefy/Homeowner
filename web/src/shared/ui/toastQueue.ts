@@ -8,8 +8,10 @@ export interface ToastRequest {
   messageKey: MessageKey;
   params?: Params;
   tone: ToastTone;
-  /** A button on the toast (Desfazer). A toast with one never times out, so it closes only on the action, ✕, Escape or a swipe. */
+  /** A button on the toast (Desfazer). Unless `duration` is set, a toast with one never times out, so it closes only on the action, ✕, Escape or a swipe. */
   action?: { labelKey: MessageKey; altTextKey: MessageKey; onClick: () => void };
+  /** Milliseconds before it closes by itself, an action's toast too (ADR 0029). Absent: Bedrock's default. */
+  duration?: number;
   /** Runs when the Resident dismisses the toast (not when it is replaced). The Radix action click also dismisses it, after `action.onClick`. */
   onClose?: () => void;
 }

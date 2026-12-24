@@ -135,6 +135,17 @@ for (const l of LOCALES) {
       expect(patches(fakeApi.requests).map((r) => r.body)).toEqual([{ completedAt: "2030-01-14T21:00:00.000Z" }, { completedAt: "2030-01-15T12:15:42Z" }]);
     });
 
+    test("a correction's Toast closes by itself after 3 seconds and sends no second write", async ({ page, baseURL, fakeApi }) => {
+      const sheet = await openHistory(page, baseURL);
+      await entry(sheet, DISHES).click();
+      await edit(page).getByLabel(l.time).fill("2030-01-14T18:00");
+      await edit(page).getByRole("button", { name: l.save }).click();
+      await expect(toast(page, l.corrected)).toBeVisible();
+      await expect(toast(page, l.corrected)).toHaveCount(0, { timeout: 4_000 });
+      await page.waitForTimeout(300);
+      expect(patches(fakeApi.requests)).toHaveLength(1);
+    });
+
     test("edits who did a one-person entry, sends only the Residents, and Desfazer restores them", async ({ page, baseURL, fakeApi }) => {
       const sheet = await openHistory(page, baseURL);
       await entry(sheet, DISHES).click();
