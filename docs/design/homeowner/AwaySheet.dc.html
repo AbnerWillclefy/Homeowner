@@ -52,7 +52,7 @@ startLocked: v === 'current', startError: v === 'startInPast' ? t.errStart : '',
 endError: v === 'endBeforeStart' ? t.errEnd : '', endInvalid: v === 'endBeforeStart' ? 'true' : 'false',
 failed: v === 'failed', offlineNote: v === 'offline', saving: v === 'saving',
 cannotSave: v === 'saving' || v === 'offline' || bad, cannotRemove: v === 'saving' || v === 'offline', saveLabel: v === 'saving' ? t.saving : t.save,
-quietAction: v === 'current' ? t.end : quiet };
+quietAction: quiet };
 }
 }
 </script>
