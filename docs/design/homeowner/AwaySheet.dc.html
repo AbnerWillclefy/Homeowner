@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ausência</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bedrock/tokens.css">
+<link rel="stylesheet" href="ds/bedrock/components/bundle.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="hm-phone" data-theme="{{theme}}">
+<div class="hm-scroll"></div>
+<div class="hm-overlay">
+<section class="hm-sheet" role="dialog" aria-modal="true" aria-labelledby="aw-title">
+<span class="hm-sheet__grab" aria-hidden="true"></span>
+<div class="hm-sheet__head"><div class="hm-stack" style="gap: 0"><h1 id="aw-title" class="hm-sheet__title">Ausência</h1><span class="hm-muted">{{t.sub}}</span></div><button class="br-iconbtn" style="width: 48px; height: 48px" aria-label="Fechar" disabled="{{saving}}"><i class="ri ri-x" aria-hidden="true"></i></button></div>
+<div class="hm-stack" style="gap: 16px">
+<label class="hm-field"><span class="hm-label">De</span><input class="hm-input" type="date" value="{{startValue}}" aria-invalid="{{startInvalid}}" aria-describedby="aw-hint-start aw-err-start" readonly="{{startLocked}}" disabled="{{saving}}"><sc-if value="{{startLocked}}" hint-placeholder-val="{{ false }}"><span class="hm-caption" id="aw-hint-start"><i class="ri ri-sm ri-lock" aria-hidden="true"></i> {{t.locked}}</span></sc-if><sc-if value="{{startError}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="aw-err-start" role="alert"><i class="ri ri-alert" aria-hidden="true"></i>{{startError}}</span></sc-if></label>
+<label class="hm-field"><span class="hm-label">Até</span><input class="hm-input" type="date" value="{{endValue}}" aria-invalid="{{endInvalid}}" aria-describedby="aw-err-end" disabled="{{saving}}"><sc-if value="{{endError}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" id="aw-err-end" role="alert"><i class="ri ri-alert" aria-hidden="true"></i>{{endError}}</span></sc-if></label>
+</div>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}"><span class="br-field__error" role="alert"><i class="ri ri-alert" aria-hidden="true"></i>{{t.failed}}</span></sc-if>
+<sc-if value="{{offlineNote}}" hint-placeholder-val="{{ false }}"><span class="hm-caption" role="status"><i class="ri ri-sm ri-offline" aria-hidden="true"></i> {{t.offline}}</span></sc-if>
+<span class="hm-caption">{{t.promise}}</span>
+<div class="hm-sheet__foot">
+<button class="br-btn br-btn--primary br-btn--lg br-btn--block" disabled="{{cannotSave}}"><i class="ri ri-check" aria-hidden="true"></i>{{saveLabel}}</button>
+<sc-if value="{{quietAction}}" hint-placeholder-val="{{ false }}"><button class="br-btn br-btn--ghost br-btn--lg br-btn--block" disabled="{{cannotRemove}}">{{quietAction}}</button></sc-if>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["none","scheduled","current","saving","offline","failed","endBeforeStart","startInPast"],"default":"none"},"$preview":{"width":390,"height":844}}'>
+// Today on the artboards is 01/12. Save, Remover and Encerrar all close the Sheet and the Me row's caption follows; there is no confirmation or undo, as on the card today (#1487).
+// The locked start is readonly, not disabled, so it stays in the Tab order and is read with its hint; the offline note and the failed message are announced.
+// Failed also stands for a failed Remover or Encerrar. Saving turns off the ✕ (Sheet dismissible=false).
+const COPY = { sub: 'Sem plano do dia e sem perder pontos enquanto estiver fora.', locked: 'Já começou: só o fim muda.', offline: 'Sem conexão. Salve quando a internet voltar.', failed: 'Não foi possível salvar. Tente de novo.', promise: 'Quem mora com você não vê as datas.', errEnd: 'O fim não pode ser antes do começo.', errStart: 'O começo não pode ser antes de hoje.', save: 'Salvar', saving: 'Salvando…', remove: 'Remover ausência', end: 'Encerrar ausência' };
+class Component extends DCLogic {
+renderVals() {
+const t = COPY, v = this.props.view ?? 'none';
+const bad = v === 'endBeforeStart' || v === 'startInPast';
+const quiet = { scheduled: t.remove, current: t.end, saving: t.remove, offline: t.remove, failed: t.remove, endBeforeStart: t.remove, startInPast: t.remove }[v] ?? '';
+return { theme: this.props.theme ?? 'dark', t,
+startValue: v === 'current' ? '2026-11-28' : v === 'none' ? '2026-12-01' : v === 'startInPast' ? '2026-11-20' : v === 'endBeforeStart' ? '2026-12-12' : '2026-12-02',
+endValue: v === 'none' ? '2026-12-01' : v === 'endBeforeStart' ? '2026-12-02' : '2026-12-12',
+startLocked: v === 'current', startError: v === 'startInPast' ? t.errStart : '', startInvalid: v === 'startInPast' ? 'true' : 'false',
+endError: v === 'endBeforeStart' ? t.errEnd : '', endInvalid: v === 'endBeforeStart' ? 'true' : 'false',
+failed: v === 'failed', offlineNote: v === 'offline', saving: v === 'saving',
+cannotSave: v === 'saving' || v === 'offline' || bad, cannotRemove: v === 'saving' || v === 'offline', saveLabel: v === 'saving' ? t.saving : t.save,
+quietAction: v === 'current' ? t.end : quiet };
+}
+}
+</script>
+</body>
+</html>
