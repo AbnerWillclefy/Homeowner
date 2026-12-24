@@ -8,6 +8,7 @@ const src = import.meta.dirname;
 // "Today" is the Home's day, never one a screen keeps or takes from the device: go through homeToday(timeZone).
 const ALLOWED: Record<string, string> = {
   "domains/dayplan/logic/markDone.ts": "homeToday and planTimePassed, the Home's clock",
+  "domains/dayplan/logic/leftWrite.ts": "an instant: how long ago a write was left behind",
   "domains/residents/logic/completionTimeBounds.ts": "the latest instant a Completion may be moved to",
   "domains/dayplan/hooks/useDayPlan.ts": "instants: completedAt, and how long a held write may wait",
   "shared/undo/UndoProvider.tsx": "an instant: the time left until a held write's sendBy",

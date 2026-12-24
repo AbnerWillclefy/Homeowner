@@ -7,6 +7,7 @@ import { TodayHero } from "../../dayplan/components/TodayHero";
 import { InsightCard } from "../../insight/components/InsightCard";
 import { useCurrentInsight } from "../../insight/hooks/useCurrentInsight";
 import { MINE_HEADING_ID, TodaySection } from "../../dayplan/components/TodaySection";
+import { useReadAfterReload } from "../../dayplan/hooks/useReadAfterReload";
 import { useDayPlan } from "../../dayplan/hooks/useDayPlan";
 import { hasNoTask } from "../../dayplan/logic/hasNoTask";
 import { useNoChores } from "../../chores/hooks/useNoChores";
@@ -33,7 +34,7 @@ const HEADING_ID = "today-heading";
  * skeleton. A Home with no Chores gets one empty state that leads to the Catalog, in place of the hero and the Task lists:
  * the plan is made from Chores, so an empty day there is no day off. The Chores are read only when the plan has no Task
  * at all. The first skeleton waits for them; a later read keeps what is on screen. Whatever changes the plan (an action, the start choice, a join) writes or invalidates the query cache,
- * so nothing here tracks a version or polls. The page header is the tab's first heading, so focus lands on it when
+ * so nothing here tracks a version or polls; only after a reload with a write still on its way is the plan read again (`useReadAfterReload`). The page header is the tab's first heading, so focus lands on it when
  * the tab opens, and it names the plan section.
  */
 export function HomeDay() {
@@ -41,6 +42,7 @@ export function HomeDay() {
   const { home } = useShell();
   const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
   const day = useDayPlan(timeZone);
+  useReadAfterReload();
   const online = useOnline();
   const { state } = day;
   const plan = state.kind === "ready" ? state.plan : null;
