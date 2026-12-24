@@ -56,7 +56,7 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
     return () => clearTimeout(timer);
   }, [password]);
 
-  // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
+  // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only the button.
   const stable = useStableHandlers({ register, onRegistered });
   const submitter = useMemo(
     () =>

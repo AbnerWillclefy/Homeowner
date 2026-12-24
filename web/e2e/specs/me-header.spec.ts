@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { hold } from "../mocks/hold";
 import { json, type FakeState } from "../mocks/api";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
@@ -112,6 +113,20 @@ for (const l of LOCALES) {
         await expect(page.getByRole("heading", { level: 1, name: /^Hoje$|^Today$/ })).toBeVisible();
         await expect(page.getByRole("heading", { level: 1, name: /, Bia Costa$/ })).toHaveCount(0);
         expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
+      });
+
+      test("Enter pressed twice saves the name once", async ({ page, baseURL, fakeApi }) => {
+        await openMe(page, baseURL);
+        await headerLink(page).click();
+        const field = page.getByLabel(l.nameLabel, { exact: true });
+        await field.fill("Bia Costa");
+        const held = hold(page, /\/me\/name$/);
+        await field.press("Enter");
+        await expect(page.getByRole("button", { name: l.save })).toHaveAttribute("aria-busy", "true");
+        await field.press("Enter");
+        held.release();
+        await expect(page).toHaveURL(/\/me$/);
+        expect(fakeApi.requests.filter((r) => r.method === "PUT" && r.path === "/me/name")).toHaveLength(1);
       });
 
       test("clearing the name falls back to the email's local part", async ({ page, baseURL, fakeApi }) => {

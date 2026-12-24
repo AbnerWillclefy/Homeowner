@@ -244,7 +244,7 @@ describe("rows and the header", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as ran out: Feijão" }));
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     const action = await screen.findByRole("button", { name: "Mark as ran out: Feijão" });
-    expect(action.hasAttribute("disabled")).toBe(true);
+    expect(action.getAttribute("aria-disabled")).toBe("true");
     expect(action.getAttribute("aria-busy")).toBe("true");
   });
 

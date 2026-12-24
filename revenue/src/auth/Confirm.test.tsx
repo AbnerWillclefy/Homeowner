@@ -74,6 +74,25 @@ describe("Confirm", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
 
+  it("spins only Send another code while it runs, which keeps the focus", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      await gate;
+      return new Response("{}");
+    }));
+    show();
+    const resend = screen.getByRole("button", { name: "Send another code" }) as HTMLButtonElement;
+    await userEvent.click(resend);
+    expect(resend.disabled).toBe(false);
+    expect(resend.getAttribute("aria-busy")).toBe("true");
+    const confirm = screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute("aria-busy")).toBeNull();
+    release();
+    await screen.findByRole("status");
+  });
+
   it("goes back, with focus on the heading", async () => {
     const onBack = vi.fn();
     show("pt-BR", { onBack });

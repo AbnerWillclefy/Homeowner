@@ -131,7 +131,7 @@ describe("TaskCard buttons per role", () => {
 
   it("disables every button while an action runs, and spins only the one that is running", () => {
     const html = render(mine, "pt-BR", [], "mine", { busy: true, pending: "done" });
-    expect([...html.matchAll(/<button[^>]* disabled=""/g)]).toHaveLength(2);
+    expect([...html.matchAll(/<button[^>]* (?:disabled=""|aria-disabled="true")/g)]).toHaveLength(2);
     expect(html.match(/aria-busy="true"/g)).toHaveLength(1);
   });
 

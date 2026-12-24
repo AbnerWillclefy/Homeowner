@@ -56,7 +56,7 @@ export function StartChoice({ onDecided }: Props) {
           </Button>
         ) : (
           <>
-            {/* A real disabled button while planning, so a second tap cannot send a second request. */}
+            {/* A loading button ignores presses, so a second tap cannot send a second request. */}
             <Button size="lg" loading={planning} onClick={() => void start()}>
               {state.kind === "failed" && state.reason !== "not-signed-in" ? t("startChoice.retry") : t("startChoice.now.button")}
             </Button>

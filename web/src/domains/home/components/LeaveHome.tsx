@@ -22,7 +22,7 @@ interface Props {
  * The "Leave this Home" Row, which asks first, in a Bedrock `Dialog`: an icon tile, what comes back and what stays, then
  * full width "Sair do lar" over "Cancelar". It says what is removed and what stays, because leaving cannot be undone,
  * and tells the last Resident first that the Home goes too. Focus starts on Cancel, the safe choice, and returns to the Row on
- * close. While the request runs the buttons are disabled and Escape is ignored; a failure shows inside the Dialog, which
+ * close. While the request runs both buttons ignore presses and Escape is ignored; a failure shows inside the Dialog, which
  * stays open for another try. When the caller lives in another Home by now, nothing was left: the Dialog closes and
  * `onMoved` reads the real one.
  */

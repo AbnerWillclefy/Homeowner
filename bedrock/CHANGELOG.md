@@ -4,6 +4,8 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: a `loading` `Button` keeps the focus and is drawn at full tone: `aria-disabled` in place of `disabled`, and every activation is ignored (#1418).
+
 - Core: in a `Sheet` with a footer, the toasts take their own room above it instead of floating over its buttons; the body gives way to them. No new prop; without a footer nothing moves (#1379).
 
 - Core: exports `fieldClass`, the look of a field, for a button drawn as one inside `Field` (#1413).
