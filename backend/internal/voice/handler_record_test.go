@@ -355,6 +355,7 @@ func TestADayNamedInMonthsOrYearsIsNeverRecordedOnAnotherDay(t *testing.T) {
 		{"I did the dishes on November 28th", 25, false},
 		{"I did the dishes on the 28th of November", 25, false},
 		{"Lavei a louça dia 28 do mês passado", 25, false},
+		{"Lavei a louça dia 28 do mês passado e a pia dia 2 do mês passado", 29, true},
 		{"I did the dishes on the 28th of last month", 25, false},
 		{"Lavei a louça dia 2 do mês passado", 29, true},
 		{"I did the dishes on the 2nd of last month", 29, true},

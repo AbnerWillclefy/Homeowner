@@ -87,12 +87,13 @@ func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 	text := " " + strings.Join(words, " ") + " "
 	// "dia 28 do mês passado" and "dezembro do ano passado" may still be in reach:
 	// take the period out when they are, and let days_ago date them.
-	if m := dayOfLastMonth.FindStringSubmatch(text); m != nil {
-		now := today.Time()
-		if day, _ := strconv.Atoi(m[1]); inReach(now.AddDate(0, 0, -now.Day()).Month(), day, today) {
-			text = dayOfLastMonth.ReplaceAllString(text, " ")
+	lastMonth := today.Time().AddDate(0, 0, -today.Time().Day()).Month()
+	text = dayOfLastMonth.ReplaceAllStringFunc(text, func(said string) string {
+		if day, _ := strconv.Atoi(dayOfLastMonth.FindStringSubmatch(said)[1]); inReach(lastMonth, day, today) {
+			return " "
 		}
-	}
+		return said
+	})
 	if (today - maxDaysAgo).Time().Year() < today.Time().Year() {
 		text = decemberLastYear.ReplaceAllString(text, " $1$2 ")
 	}
