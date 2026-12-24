@@ -8,6 +8,7 @@ import { PasswordFields } from "./PasswordFields";
 import { meetsPolicy } from "./PasswordRules";
 import { codeDigits } from "./code";
 import { confirmForgotPassword, forgotPassword, type CognitoResult } from "./cognito";
+import { hasEdgeSpace } from "../../../shared/auth/passwordPolicy";
 
 type Step = { name: "email" } | { name: "code"; email: string } | { name: "done" };
 
@@ -20,6 +21,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [tried, setTried] = useState(false);
 
   async function run(action: () => Promise<CognitoResult>, onOk: () => void) {
     setPending(true);
@@ -38,6 +40,11 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setTried(true);
+    if (hasEdgeSpace(password)) {
+      setFailure(null);
+      return (event.currentTarget.elements.namedItem("password") as HTMLInputElement).focus();
+    }
     if (step.name !== "code" || password !== confirm) return;
     if (!meetsPolicy(password)) return setFailure("invalid-password");
     const code = codeDigits(String(new FormData(event.currentTarget).get("code") ?? ""));
@@ -67,6 +74,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
         pin={KeyRound}
         onBack={() => {
           setFailure(null);
+          setTried(false);
           setStep({ name: "email" });
         }}
       >
@@ -74,7 +82,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
           {error}
           <div className="flex flex-col gap-4">
             <CodeField label={t("auth.code")} name="code" required />
-            <PasswordFields label={t("forgot.newPassword")} password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
+            <PasswordFields label={t("forgot.newPassword")} password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} tried={tried} />
           </div>
           <Button type="submit" size="lg" loading={pending}>
             {pending ? t("forgot.saving") : t("forgot.save")}
