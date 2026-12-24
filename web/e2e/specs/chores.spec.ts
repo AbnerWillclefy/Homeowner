@@ -20,8 +20,11 @@ test.beforeEach(async ({ page, baseURL, fakeApi }) => {
   await seedSession(page, { email: RESIDENT_EMAIL });
   await launchApp(page, baseURL!);
   // The second link of the Main bar is Chores in either locale.
-  await page.getByRole("navigation").getByRole("link").nth(1).click();
+  const tab = page.getByRole("navigation").getByRole("link").nth(1);
+  await tab.click();
   await expect(tabs.chores.chore(page, "Wash the dishes")).toBeVisible();
+  // The app moves the focus off the tab just after the list is drawn, and would take a key meant for a row.
+  await expect(tab).not.toBeFocused();
 });
 
 // Closing the delete's Toast is what sends it; an earlier "saved" Toast has its own Dismiss button.
