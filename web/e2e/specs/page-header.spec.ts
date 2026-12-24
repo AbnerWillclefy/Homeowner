@@ -45,13 +45,15 @@ test("focus lands on the tab's title when it opens", async ({ page, baseURL }) =
   await launchApp(page, baseURL!);
   // A first pass loads every tab; on the second each shows its title at once.
   for (const pass of [1, 2]) {
-    for (const name of TABS) {
+    // Today is already open when a pass starts, so it is checked on the trailing click.
+    for (const name of TABS.slice(1)) {
       await page.getByRole("navigation").getByRole("link", { name: LABELS[name], exact: true }).click();
       await expect(shell.title(page, TITLES[name])).toBeVisible();
       if (pass === 2) await expect(shell.title(page, TITLES[name])).toBeFocused();
     }
     await page.getByRole("navigation").getByRole("link", { name: LABELS.Today, exact: true }).click();
     await expect(shell.title(page, TITLES.Today)).toBeVisible();
+    if (pass === 2) await expect(shell.title(page, TITLES.Today)).toBeFocused();
   }
 });
 
