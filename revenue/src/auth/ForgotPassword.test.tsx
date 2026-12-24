@@ -25,6 +25,28 @@ async function submitCode(password = "Passw0rd!xx", confirm = password) {
 }
 
 describe("ForgotPassword", () => {
+  it("answers a new password with a space at an end on the field, and sends nothing", async () => {
+    const { sent } = await toCodeStep({ ConfirmForgotPassword: { type: "CodeMismatchException" } });
+    await submitCode();
+    const refused = await screen.findByText("That code is wrong. Check your email and try again.");
+    await userEvent.clear(screen.getByLabelText("Code"));
+    await userEvent.clear(screen.getByLabelText("New password"));
+    await userEvent.clear(screen.getByLabelText("Confirm password"));
+    await submitCode(" Passw0rd!xx");
+    expect(refused.isConnected).toBe(false);
+    expect(screen.getByText("Remove the space at the start or end.")).toBeTruthy();
+    expect(screen.getByLabelText("New password").getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByLabelText("New password"));
+    expect(sent("ConfirmForgotPassword")).toHaveLength(1);
+
+    // A step back and forward starts over: nothing was tried on the new code step.
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await userEvent.type(screen.getByLabelText("Email"), "a@b.c");
+    await userEvent.click(screen.getByRole("button", { name: "Send code" }));
+    await screen.findByLabelText("Code");
+    expect(screen.queryByText("Remove the space at the start or end.")).toBeNull();
+  });
+
   it("counts the step above the title: Step 1 of 2 on the email, Step 2 of 2 on the code", async () => {
     stubCognito({});
     renderApp(<ForgotPassword onBack={() => {}} />, { locale: "en", signedIn: false });

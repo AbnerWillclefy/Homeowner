@@ -84,4 +84,55 @@ describe("entry forms", () => {
     await submit();
     expect(container().textContent).not.toContain("Too many attempts.");
   });
+
+  const EDGE_SPACE = "Remove the space at the start or end.";
+  // React tracks the value setter, so go through the prototype's to make the input event count as a change.
+  const type = (name: string, value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input(name), value);
+      input(name).dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  it.each([
+    ["sign-up", () => createElement(SignUp, { register: send, onRegistered() {}, onHaveLogin() {} })],
+    ["forgot password, step 2", forgot],
+  ])("%s: a password with a space at an end is answered on the password field once sent, and nothing goes out", async (name, form) => {
+    mount(form());
+    await type("email", "ana@example.test");
+    if (name !== "sign-up") {
+      await submit();
+      await type("code", "123456");
+    }
+    await type("password", "Casa-Nova-2026!x ");
+    expect(errorOf("password")).not.toContain(EDGE_SPACE); // a space mid-typing may be followed by another word
+
+    // An earlier answer from the server, which the next refused send takes away.
+    await type("password", "Casa-Nova-2026!x");
+    send.mockResolvedValueOnce({ kind: "rate-limited" });
+    await submit();
+    expect(container().textContent).toContain("Too many attempts.");
+    send.mockClear();
+
+    await type("password", "Casa-Nova-2026!x ");
+    await submit();
+    expect(errorOf("password")).toContain(EDGE_SPACE);
+    expect(input("password").getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(input("password"));
+    expect(send).not.toHaveBeenCalled();
+    expect(container().textContent).not.toContain("Too many attempts.");
+
+    // It follows the field from here on.
+    await type("password", "Casa Nova-2026!x");
+    expect(errorOf("password")).not.toContain(EDGE_SPACE);
+    await submit();
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("sign-in sends a password with spaces at its ends as typed", async () => {
+    mount(createElement(SignIn, { logIn: send, resend: send, onNeedsConfirm() {}, onNeedsSignUp() {}, onForgotPassword() {} }));
+    input("email").value = "ana@example.test";
+    input("password").value = " old password ";
+    await submit();
+    expect(send).toHaveBeenCalledWith("ana@example.test", " old password ");
+  });
 });

@@ -17,7 +17,7 @@ import { PoolList } from "./PoolList";
 import { useReportFirstLoad } from "../../../shared/ui/PageLoading";
 import { DayPlanSkeleton } from "./DayPlanSkeleton";
 import { TaskCard } from "./TaskCard";
-import type { ActionNotice, useDayPlan } from "../hooks/useDayPlan";
+import type { useDayPlan } from "../hooks/useDayPlan";
 
 /** The "Suas tarefas" heading: where Today moves focus after the weekly insight is dismissed. */
 export const MINE_HEADING_ID = "today-mine-heading";
@@ -30,7 +30,7 @@ type Day = ReturnType<typeof useDayPlan>;
  * Today's Day Plan: your Tasks, other Residents' Tasks and the pool that remains, and what you did today. A Day
  * Plan is a proposal: you refuse, take or complete Tasks, and the plan only changes from the server's
  * answer. Rendered inside the Home section, so it only exists while the signed-in User has a Home. The owner
- * loads the plan. A day with no Tasks says why in words (a rest day, nothing proposed, a plan made without you, or the plan not made yet); in a
+ * loads the plan. A day with no Tasks says why in words (a rest day, everything refused, nothing proposed, a plan made without you, or the plan not made yet); in a
  * Home with no Chores the owner shows that instead of this section.
  */
 export function TodaySection({
@@ -48,7 +48,7 @@ export function TodaySection({
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useI18n();
-  const { state, reload, run, acting, notice, changed } = day;
+  const { state, reload, run, acting, changed } = day;
   // The page's one status announces the wait; the skeleton shows after 300ms and only for a first load.
   const showSkeleton = useReportFirstLoad(state.kind === "loading");
   const section = useRef<HTMLElement>(null);
@@ -69,8 +69,6 @@ export function TodaySection({
 
   return (
     <section ref={section} aria-labelledby={headingId} className="mt-0">
-      <Notice notice={notice} />
-
       {showSkeleton && <DayPlanSkeleton />}
       {state.kind === "failed" && (
         <>
@@ -105,29 +103,10 @@ export function TodaySection({
   );
 }
 
-/**
- * What the last action said. The two live regions are always in the page, so text arriving in them is
- * announced: a status for a stale screen that was refreshed, an alert when something failed.
- */
-function Notice({ notice }: { notice: ActionNotice | null }) {
-  const { t } = useI18n();
-  const lines = (tone: ActionNotice["tone"], className: string) =>
-    notice?.tone === tone &&
-    notice.keys.map((key) => (
-      <p key={key} className={`mt-0 mb-3 font-semibold ${className}`}>
-        {t(key)}
-      </p>
-    ));
-  return (
-    <>
-      <div role="status">{lines("status", "")}</div>
-      <div role="alert">{lines("alert", "text-danger")}</div>
-    </>
-  );
-}
-
 const EMPTY = {
   before: { icon: Clock, title: "dayplan.empty.before.title", text: "dayplan.empty.before.text" },
+  refused: { icon: CircleCheck, title: "dayplan.empty.refused.title", text: "dayplan.empty.refused.text" },
+  "rescue-refused": { icon: CircleCheck, title: "dayplan.empty.refused.title", text: "dayplan.empty.rescueRefused.text" },
   rest: { icon: Pause, title: "dayplan.empty.rest.title", text: "dayplan.empty.rest.text" },
   "nothing-proposed": { icon: Sparkles, title: "dayplan.empty.nothing.title", text: "dayplan.empty.nothing.text" },
   "without-you": { icon: Clock, title: "dayplan.empty.withoutYou.title", text: "dayplan.empty.withoutYou.text" },
@@ -136,8 +115,7 @@ const EMPTY = {
 // The "before" day once its time has passed in the Home: no clock time.
 const SOON = { icon: Clock, title: "dayplan.empty.soon.title", text: "dayplan.empty.soon.text" } as const;
 
-const emptyOf = (view: DayView) =>
-  view === "before" || view === "rest" || view === "nothing-proposed" || view === "without-you" ? EMPTY[view] : null;
+const emptyOf = (view: DayView) => (view in EMPTY ? EMPTY[view as keyof typeof EMPTY] : null);
 
 function PlanView({
   plan,

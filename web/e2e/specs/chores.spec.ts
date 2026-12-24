@@ -78,6 +78,31 @@ test("the + menu offers a new Chore and the Catalog, and focus comes back to + f
   await expect(add).toBeFocused();
 });
 
+for (const width of [390, 1280]) {
+  test.describe(`the Chore Sheet of a row at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test("gives the focus back to the row after Escape, Close and Save, from the keyboard", async ({ page }) => {
+      const row = page.getByRole("button", { name: /^Mop the floors/ });
+      const sheet = page.getByRole("dialog");
+      const open = async () => {
+        await row.press("Enter");
+        await expect(sheet).toBeFocused();
+      };
+      await open();
+      await page.keyboard.press("Escape");
+      await expect(row).toBeFocused();
+      await open();
+      await sheet.getByRole("button", { name: "Close" }).press("Enter");
+      await expect(row).toBeFocused();
+      await open();
+      await sheet.getByRole("button", { name: "Save" }).press("Enter");
+      await expect(sheet).toHaveCount(0);
+      await expect(row).toBeFocused();
+    });
+  });
+}
+
 test("a Sheet that is refused stays open with the error and what was typed", async ({ page }) => {
   await page.getByRole("button", { name: "Add a Chore" }).click();
   await page.getByRole("menuitem", { name: "New Chore" }).click();

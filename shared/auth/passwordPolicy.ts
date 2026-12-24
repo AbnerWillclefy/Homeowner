@@ -94,3 +94,6 @@ export function describeRules(policy: PasswordPolicy): RuleDescription {
   const active = new Set(rules(policy, "").map((rule) => rule.id));
   return { minimumLength: policy.minimumLength, clauses: CLAUSE_ORDER.filter((id) => active.has(id)) };
 }
+
+/** Cognito refuses a password that starts or ends with a space (`^[\S]+.*[\S]+$`). Never trim it: the User would not know their password. */
+export const hasEdgeSpace = (password: string) => /^\s|\s$/.test(password);

@@ -113,6 +113,18 @@ describe.each(["pt-BR", "en-US"] as const)("TodayHero in %s", (locale) => {
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
   });
 
+  it.each([
+    ["task", "Você recusou as tarefas de hoje.", "You refused today's Tasks."],
+    ["rescue", "Você recusou o resgate. Nada mais hoje.", "You refused the rescue Task. Nothing else today."],
+  ] as const)("says a day is free after a refused %s, never that nothing was proposed", async (refused, ptLine, enLine) => {
+    show(locale, dayPlan({ mine: [], energy: 3, refused }));
+    expect(container.textContent).toContain(pt ? "Dia livre" : "Free day");
+    expect(container.textContent).toContain(pt ? ptLine : enLine);
+    expect(container.textContent).not.toMatch(pt ? /propôs|Nada proposto/ : /[Pp]roposed/);
+    expect(container.querySelector('[role="progressbar"]')).toBeNull();
+    await noViolations();
+  });
+
   it("says the next plan includes a Resident the run did not plan, never a rest day", async () => {
     show(locale, dayPlan({ mine: [], energy: null }));
     expect(container.textContent).toContain(pt ? "Nada proposto" : "Nothing proposed");

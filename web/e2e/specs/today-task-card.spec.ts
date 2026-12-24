@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { json } from "../mocks/api";
 import { signedInHandlers } from "../mocks/handlers/signedIn";
 import { tasksHandlers } from "../mocks/handlers/tasks";
 import { RESIDENT_EMAIL, signedInResident } from "../mocks/sampleHome";
@@ -194,6 +195,21 @@ for (const l of LOCALES) {
       await page.keyboard.press("Enter");
       await expect(button(page, l.done(DISHES))).toBeVisible();
       await expect(page.locator("#today-heading")).toBeFocused();
+    });
+
+    test("a reload with the Concluir toast up ends with the Task done, though the first read had it open", async ({ page, baseURL, fakeApi }) => {
+      // The write is still on its way when the new page reads: the answer is lost and the plan unchanged.
+      fakeApi.override("POST /home/tasks/{id}/complete", () => json(500, { error: "internal" }));
+      await launchApp(page, baseURL!);
+      await button(page, l.done(DISHES)).click();
+      await page.reload();
+      await expect(button(page, l.done(DISHES))).toBeVisible();
+      // Now the server has it.
+      const plan = fakeApi.state.dayPlan!;
+      const done = plan.mine.shift()!;
+      plan.doneToday.push({ id: done.id, choreName: done.choreName, completedAt: "2030-01-15T12:00:00Z", with: [] });
+      await expect(button(page, l.done(DISHES))).toHaveCount(0, { timeout: 8_000 });
+      await expect(card(page, DISHES)).toBeVisible();
     });
 
     test("Recusar then switching tab sends one request", async ({ page, baseURL, fakeApi }) => {

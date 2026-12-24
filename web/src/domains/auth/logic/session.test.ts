@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SESSION_KEY, createSessionStore, emailFromIdToken, type StorageLike } from "./session";
+import { SESSION_KEY, createSessionStore, emailFromIdToken, subFromIdToken, type StorageLike } from "./session";
 
 function memoryStorage(initial: Record<string, string> = {}): StorageLike & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
@@ -111,4 +111,14 @@ describe("emailFromIdToken", () => {
       expect(emailFromIdToken(token)).toBeNull();
     },
   );
+});
+
+describe("subFromIdToken", () => {
+  it("reads the sub claim", () => {
+    expect(subFromIdToken(fakeJwt({ sub: "user-1" }))).toBe("user-1");
+  });
+
+  it.each([["garbage"], [fakeJwt({ email: "a@example.com" })]])("returns null for %s", (token) => {
+    expect(subFromIdToken(token)).toBeNull();
+  });
 });

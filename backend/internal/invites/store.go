@@ -84,15 +84,24 @@ func (s *Store) Create(ctx context.Context, homeID, residentID, replaces string,
 	return token, expiresAt, nil
 }
 
-// Lookup reports when the Invite the token names expires, if it can still be
-// accepted. It never writes. The error is nil, ErrNotFound, ErrUsed or
-// ErrExpired.
-func (s *Store) Lookup(ctx context.Context, token string, now time.Time) (time.Time, error) {
+// Lookup reports when a still usable Invite expires, without writing. livesHere says that userID is a Resident of
+// the Invite's Home; it is false for a signed-out caller, who has no userID. Errors: ErrNotFound, ErrUsed, ErrExpired.
+func (s *Store) Lookup(ctx context.Context, token, userID string, now time.Time) (expiresAt time.Time, livesHere bool, err error) {
 	hash, ok := hashToken(token)
 	if !ok {
-		return time.Time{}, ErrNotFound
+		return time.Time{}, false, ErrNotFound
 	}
-	return s.state(ctx, s.db, hash, now)
+	expiresAt, err = s.state(ctx, s.db, hash, now)
+	if err != nil || userID == "" {
+		return expiresAt, false, err
+	}
+	err = s.db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM invites i JOIN residents r ON r.home_id = i.home_id
+		WHERE i.token_hash = $1 AND r.user_id = $2)`, hash, userID).Scan(&livesHere)
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("look up invite's home: %w", err)
+	}
+	return expiresAt, livesHere, nil
 }
 
 type queryer interface {

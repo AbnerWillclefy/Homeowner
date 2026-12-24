@@ -122,3 +122,25 @@ func TestARefusedTaskMayBeAssignedAtTheNextAllocation(t *testing.T) {
 		t.Fatalf("tomorrow: %s", apitest.DayPlan(t, me).Raw)
 	}
 }
+
+// Today words an empty day by what the caller refused, so the view says it for the caller only.
+func TestTheDayPlanSaysWhatTheCallerRefused(t *testing.T) {
+	t.Parallel()
+	_, a, b := apitest.TwoResidents(t)
+	refused := apitest.MineOf(t, a)[0]["id"].(string)
+	if got := apitest.DayPlan(t, a).Body["refused"]; got != nil {
+		t.Fatalf("before any refusal, refused = %v", got)
+	}
+
+	if r := apitest.MustAct(t, a, "refuse", refused); r.Body["refused"] != "task" {
+		t.Fatalf("refused = %v, want task: %s", r.Body["refused"], r.Raw)
+	}
+	if got := apitest.DayPlan(t, b).Body["refused"]; got != nil {
+		t.Fatalf("B refused nothing, got %v", got)
+	}
+	// Someone else taking it from the pool does not undo that A refused it.
+	apitest.MustAct(t, b, "take", refused)
+	if got := apitest.DayPlan(t, a).Body["refused"]; got != "task" {
+		t.Fatalf("after B took it, refused = %v", got)
+	}
+}
