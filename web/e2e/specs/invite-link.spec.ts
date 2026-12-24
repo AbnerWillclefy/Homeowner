@@ -163,8 +163,7 @@ for (const l of LOCALES) {
       await expect(prompt(page)).toBeVisible();
       const writes = () => fakeApi.requests.filter((r) => r.method === "POST" && /\/(refuse|accept)$/.test(r.path)).map((r) => r.path.split("/").pop());
       expect(writes()).toEqual([]);
-      // By keyboard: the undo Toast sits over the button until it is dealt with, as over any Sheet's footer.
-      await prompt(page).getByRole("button", { name: l.join }).press("Enter");
+      await prompt(page).getByRole("button", { name: l.join }).click();
       await expect.poll(writes).toEqual(["refuse", "accept"]);
     });
 
