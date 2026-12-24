@@ -139,7 +139,7 @@ Styling is Tailwind CSS v4 over [Bedrock](bedrock.md)'s tokens and components. [
 
 ### Tokens
 
-- `src/index.css` imports Bedrock's tokens and declares no colour of its own ([token flow](bedrock.md#token-flow)). It keeps spacing in `rem`, so spacing grows with the phone's text size.
+- `src/index.css` imports Bedrock's tokens and declares no colour of its own ([token flow](bedrock.md#token-flow)). Its spacing step is in `rem` and grows with the phone's text size up to 1.25vw: the type is in px, so at large text the cap leaves the words room.
 - Components use semantic names (`bg-surface`). There are no `dark:` variants: Bedrock swaps the values on `data-theme`. `semanticClasses.test.ts` fails on either mistake, and Bedrock's `tokens.test.ts` checks contrast.
 - `domains/chores/logic/choreCategory.ts` is the one map from a Category to its colour and icon. An unknown id reads as "other", and the Category is always written beside its colour.
 
