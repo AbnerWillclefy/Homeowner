@@ -291,8 +291,9 @@ const awayReopened = (from: string, to: string) => async (page: Page) => {
   await page.mouse.move(0, 0);
 };
 
-/** Opens the Sheet and sends Salvar to the answer `answer` gives, until `then` shows. */
+/** Saves a period first, as the artboard draws these views over one (its Remover shows), then opens the Sheet and sends Salvar to the answer `answer` gives, until `then` shows. */
 const awaySent = (answer: (route: Route) => unknown, then: (page: Page) => Locator) => async (page: Page) => {
+  await awayThrough("2030-01-20", "2030-01-30")(page);
   await page.route("**/me/away", (route) => (route.request().method() === "PUT" ? answer(route) : route.fallback()));
   await row(ptBR["away.title"])(page);
   await button(page, ptBR["away.save"]).click();
@@ -513,13 +514,14 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "me-away-current-sheet": awayReopened("2030-01-15", "2030-01-25"),
   "me-away-saving": awaySent(unanswered, (page) => button(page, ptBR["away.saving"])),
   "me-away-offline": async (page) => {
-    await row(ptBR["away.title"])(page);
+    await awayReopened("2030-01-20", "2030-01-30")(page);
     await page.context().setOffline(true);
     await dialog(page).getByRole("status").getByText(ptBR["away.offline"]).waitFor();
     await page.mouse.move(0, 0);
   },
   "me-away-failed": awaySent(lost, (page) => dialog(page).getByRole("alert").getByText(ptBR["away.saveFailed"])),
   "me-away-end-before-start": async (page) => {
+    await awayThrough("2030-01-20", "2030-01-30")(page);
     await page.route("**/me/away", (route) => (route.request().method() === "PUT" ? refused(409, "away_end_before_start")(route) : route.fallback()));
     await row(ptBR["away.title"])(page);
     await page.getByLabel(ptBR["away.from"], { exact: true }).fill("2030-01-25");
