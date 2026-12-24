@@ -58,7 +58,6 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
     state: state ?? { kind: "ready", plan },
     refreshing: false,
     acting: null,
-    notice: null,
     changed: 0,
     reload,
     run: vi.fn(),

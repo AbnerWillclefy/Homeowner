@@ -110,7 +110,26 @@ describe("useDayPlan over the query cache", () => {
     await settle();
     expect(getDayPlan).toHaveBeenCalledTimes(1);
     expect(client.getQueryData(dayPlanKey)).toEqual(FRESH);
-    expect(day.notice?.tone).toBe("status");
+    expect(harness.toasts.map((t) => t.request)).toEqual([{ tone: "error", messageKey: "dayplan.conflict.not_proposed" }]);
+  });
+
+  it.each(["offline", "error"] as const)("says a failed take (%s) in a toast, which is seen wherever the page is scrolled", async (kind) => {
+    takeTask.mockResolvedValue({ kind });
+    mount();
+    await settle();
+    await act(async () => day.run("take", task("t1")));
+    await settle();
+    expect(harness.toasts.map((t) => t.request)).toEqual([{ tone: "error", messageKey: `dayplan.action.failed.${kind}` }]);
+  });
+
+  it("says both the conflict and the failed read when the plan cannot be read after a 409", async () => {
+    takeTask.mockResolvedValue({ kind: "conflict", code: "not_in_pool" });
+    getDayPlan.mockResolvedValue({ kind: "offline" });
+    mount();
+    await settle();
+    await act(async () => day.run("take", task("t1")));
+    await settle();
+    expect(harness.toasts.map((t) => t.request.messageKey)).toEqual(["dayplan.conflict.not_in_pool", "dayplan.load.offline"]);
   });
 
   it("keeps the answer when a read that started during the action finishes after it", async () => {
