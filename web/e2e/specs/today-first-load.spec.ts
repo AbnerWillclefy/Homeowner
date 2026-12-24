@@ -226,10 +226,12 @@ for (const l of LOCALES) {
 
         // The server recovers. Retry draws the section's own skeleton, not the whole page's.
         fakeApi.use(todayHandlers);
-        await page.getByRole("button", { name: l.retry }).click();
+        await page.getByRole("button", { name: l.retry }).press("Enter");
         await expect(mine(page)).toBeVisible();
         await expect(task(page)).toBeVisible();
         await expect(hero(page)).toBeVisible();
+        // The button went away with the alert: focus is on the page's title, not the body.
+        await expect(page.locator("#today-heading")).toBeFocused();
         // The chip stayed where it was.
         await expect(chip(page)).toBeVisible();
       });
