@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { BottomBar } from "@homeowner/bedrock";
 import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -15,6 +15,7 @@ import { VisitedEntries } from "../../shared/navigation/GoUp";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
 import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
 import { StartChoice } from "../../domains/startchoice/components/StartChoice";
+import { settleStartChoice } from "../../domains/startchoice/logic/pendingStartChoice";
 import { lazyNamed } from "../lazyWithReload";
 import { LazyDialog } from "./LazyPage";
 import { dialogToShow } from "../logic/dialogToShow";
@@ -69,14 +70,22 @@ export function Shell() {
   const content = useRef<HTMLDivElement>(null);
   useFocusOnNavigate(content, pathname, t("app.name"));
 
-  const noChores = useNoChores(session.choosing && pathname === TODAY_PATH);
+  // The pending start choice is about one Home, for one day.
+  const startChoice = settleStartChoice(session.startChoice, home.state.kind === "ready" ? home.state.home.id : null);
+  const choosing = startChoice !== null;
+  const { setStartChoice } = session;
+  useEffect(() => {
+    if (startChoice !== session.startChoice) setStartChoice(startChoice);
+  }, [startChoice, session.startChoice, setStartChoice]);
+
+  const noChores = useNoChores(choosing && pathname === TODAY_PATH);
   // Dialogs wait on the other tabs; a pending Invite sends every path to Today anyway (see resolveRoute). The rating
   // after a join is a page, not a dialog, so dialogToShow has no word for it.
   const dialog = dialogToShow({
     onToday: pathname === TODAY_PATH,
     inviteToken: invite.token,
     after: session.after,
-    choosing: session.choosing,
+    choosing,
     noChores,
   });
 

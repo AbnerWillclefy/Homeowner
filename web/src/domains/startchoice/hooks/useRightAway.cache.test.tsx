@@ -44,6 +44,18 @@ describe("useRightAway over the query cache", () => {
     expect(rightAway.state).toEqual({ kind: "done", plan: PLAN });
   });
 
+  it.each([
+    [{ kind: "ok", plan: PLAN } as const, null],
+    [{ kind: "offline" } as const, "pending"],
+  ])("forgets the pending start choice only once answered (%o)", async (result, left) => {
+    localStorage.setItem("homeowner.startChoice", "pending");
+    planMyDay.mockResolvedValue(result);
+    mount();
+    await act(async () => rightAway.start());
+    expect(localStorage.getItem("homeowner.startChoice")).toBe(left);
+    localStorage.clear();
+  });
+
   it("leaves the cache untouched when the call fails", async () => {
     planMyDay.mockResolvedValue({ kind: "offline" });
     const client = mount();

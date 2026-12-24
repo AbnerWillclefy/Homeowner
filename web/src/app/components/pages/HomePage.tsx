@@ -1,4 +1,5 @@
 import { List, SectionHeading } from "@homeowner/bedrock";
+import { useState } from "react";
 import { ChoresRow } from "../../../domains/chores/components/ChoresRow";
 import type { Home } from "../../../domains/home/api/api";
 import { HomeGate } from "../../../domains/home/components/HomeGate";
@@ -14,6 +15,7 @@ import { useI18n } from "../../../shared/i18n";
 import { PageLoading } from "../../../shared/ui/PageLoading";
 import { TabBody } from "../TabBody";
 import { TabHeader } from "../TabHeader";
+import { useFocusPageHeading } from "../../hooks/useFocusPageHeading";
 import { useSession } from "../SessionProvider";
 import { useShell } from "../ShellContext";
 
@@ -22,6 +24,16 @@ export function HomePage() {
   const { recovered, setRecovered, setLeftHome } = useSession();
   const { home, residents } = useShell();
   const { t, locale } = useI18n();
+  // A write was refused because the Home on screen is not the caller's any more. The screen is drawn anew, so focus,
+  // whose opener is gone with it, goes to the heading once another Home, or none, is on screen.
+  const [movedFrom, setMovedFrom] = useState<string | null>(null);
+  const shownHome = home.state.kind === "ready" ? home.state.home.id : home.state.kind === "none" ? "" : null;
+  useFocusPageHeading(movedFrom !== null && shownHome !== null && shownHome !== movedFrom);
+  const showRealHome = (from: string) => {
+    setMovedFrom(from);
+    setRecovered("no");
+    void home.readMovedHome();
+  };
   return (
     <PageLoading message={t("home.loading")}>
       <HomeGate skeleton={<HomeSkeleton />}>
@@ -47,6 +59,7 @@ export function HomePage() {
                   <HomeSettingsRow
                     key={current.id}
                     home={current}
+                    onMoved={() => showRealHome(current.id)}
                     onShow={(shown: Home) => {
                       setRecovered("no");
                       void home.setHome(shown);
@@ -57,6 +70,8 @@ export function HomePage() {
                 </List>
               </section>
               <LeaveHome
+                homeId={current.id}
+                onMoved={() => showRealHome(current.id)}
                 housemates={residents.state.kind === "ready" ? residents.state.residents.filter((resident) => !resident.you) : null}
                 onLeft={() => {
                   setRecovered("no");

@@ -368,12 +368,12 @@ describe("scrim", () => {
 });
 
 describe("Sheet hosts the Toasts", () => {
-  type Props = { open?: boolean; inner?: boolean };
+  type Props = { open?: boolean; inner?: boolean; footer?: boolean };
 
-  function Toasted({ open = true, inner }: Props) {
+  function Toasted({ open = true, inner, footer }: Props) {
     return (
       <ToastProvider label="Notificações">
-        <Sheet open={open} onOpenChange={() => {}} title="Histórico" closeLabel="Fechar">
+        <Sheet open={open} onOpenChange={() => {}} title="Histórico" closeLabel="Fechar" footer={footer && <button>Salvar</button>}>
           corpo
           {inner !== undefined && (
             <Sheet open={inner} onOpenChange={() => {}} title="Corrigir" closeLabel="Fechar">
@@ -401,6 +401,22 @@ describe("Sheet hosts the Toasts", () => {
     const { rerender } = render(<Toasted />);
     rerender(<Toasted open={false} />);
     expect(undo().closest('[data-slot="sheet"]')).toBeNull();
+  });
+
+  // `data-toast-dock` is what puts the viewport in the flow (toast.tsx); the browser spec checks it covers no button.
+  it.each([true, false])("docks the Toast right before a footer, after the body (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(<Toasted footer />);
+    const dock = undo().closest("[data-toast-dock]");
+    expect(dock?.nextElementSibling?.tagName).toBe("FOOTER");
+    expect(dock?.previousElementSibling?.textContent).toBe("corpo");
+  });
+
+  it.each([true, false])("leaves the Toast floating, between header and body, without a footer (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(<Toasted />);
+    expect(undo().closest("[data-toast-dock]")).toBeNull();
+    expect(undo().closest("[data-vaul-no-drag]")?.previousElementSibling?.tagName).toBe("HEADER");
   });
 
   // vaul drags the drawer from anything inside it that does not opt out, so a swipe on the Toast would move the Sheet.

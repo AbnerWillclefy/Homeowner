@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Proposal } from "../api/api";
 import type { Translate } from "../../../shared/i18n";
 import { enUS } from "../../../shared/i18n/catalogs/en-US";
+import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { afterQuestions, checkedItems, itemsFromProposals, previewOf, toWire } from "./review";
 
 const english: Translate = (key) => String(enUS[key]);
+const portuguese: Translate = (key) => String(ptBR[key]);
 
 const FIELDS = {
   category: "bathroom",
@@ -51,6 +53,17 @@ describe("itemsFromProposals with existing Chores", () => {
   it("leaves unchecked and marks a proposal the Home has (same name and Category)", () => {
     const items = itemsFromProposals(PROPOSALS, english, [have]);
     expect(items.map((i) => [i.existing, i.checked])).toEqual([[false, true], [false, true], [true, false]]);
+  });
+  it.each([
+    ["saved in pt-BR, read in English", english, "Colocar o lixo para fora"],
+    ["saved in English, read in pt-BR", portuguese, "Put out the trash"],
+  ])("marks a Chore the Home has in the app's other language (%s)", (_, t, name) => {
+    const items = itemsFromProposals(PROPOSALS, t, [{ ...have, name }]);
+    expect(items.map((i) => [i.existing, i.checked])).toEqual([[false, true], [false, true], [true, false]]);
+  });
+  it("matches the other language's numbered instance only", () => {
+    const items = itemsFromProposals(PROPOSALS, english, [{ ...have, name: "Limpar o banheiro 2" }]);
+    expect(items.map((i) => i.existing)).toEqual([false, true, false]);
   });
   it("does not match the same name in another Category", () => {
     const items = itemsFromProposals(PROPOSALS, english, [{ ...have, category: "kitchen" }]);

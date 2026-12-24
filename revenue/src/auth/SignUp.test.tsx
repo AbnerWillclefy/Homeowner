@@ -68,6 +68,26 @@ describe("SignUp", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["en", "Email", "Password", "Confirm password", "Create account", "Remove the space at the start or end."],
+    ["pt-BR", "E-mail", "Senha", "Confirmar senha", "Criar conta", "Tire o espaço no começo ou no fim."],
+  ] as const)("answers a password with a space at an end on the field, in %s, and sends nothing", async (locale, email, label, confirmLabel, button, message) => {
+    const { fetchMock } = stubCognito({});
+    renderApp(<SignUp onConfirm={() => {}} onSignIn={() => {}} />, { locale, signedIn: false });
+    const password = screen.getByLabelText(label);
+    await userEvent.type(screen.getByLabelText(email), "ana@exemplo.com");
+    await userEvent.type(password, `${PASSWORD} `);
+    await userEvent.type(screen.getByLabelText(confirmLabel), `${PASSWORD} `);
+    expect(screen.queryByText(message)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(password.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(password);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await userEvent.type(password, "{Backspace}");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
   it("holds the submit while the two passwords differ, and says so", async () => {
     const { fetchMock } = stubCognito({});
     renderApp(<SignUp onConfirm={() => {}} onSignIn={() => {}} />, { locale: "en", signedIn: false });

@@ -46,6 +46,10 @@ const ROWS: Record<string, [JoinState, JoinView]> = {
   "dead-not-found": [{ kind: "dead", why: "not-found" }, dead("invite.dead.not_found")],
   "dead-used": [{ kind: "dead", why: "used" }, dead("invite.dead.used")],
   "dead-expired": [{ kind: "dead", why: "expired" }, dead("invite.dead.expired")],
+  "already-here": [
+    { kind: "already-here" },
+    { tile: "home", title: "invite.alreadyHere", primary: { label: "invite.dead.continue", action: "dismiss" }, busy: false },
+  ],
   ready: [{ kind: "ready" }, join],
   "ready-failed": [{ kind: "ready", error: "offline" }, { ...join, failure: "invite.failure.offline" }],
   joining: [{ kind: "joining", leaving: false }, { ...join, primary: { label: "invite.join.pending", action: "join" }, busy: true }],
@@ -55,8 +59,8 @@ const ROWS: Record<string, [JoinState, JoinView]> = {
 };
 
 describe("joinView", () => {
-  it("has a row for each of the artboard's 13 views", () => {
-    expect(Object.keys(ROWS)).toHaveLength(13);
+  it("has a row for each of the artboard's 13 views and already-here", () => {
+    expect(Object.keys(ROWS)).toHaveLength(14);
   });
 
   it.each(Object.entries(ROWS))("%s", (_, [state, view]) => {

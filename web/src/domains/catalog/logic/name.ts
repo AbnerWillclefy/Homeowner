@@ -1,4 +1,6 @@
 import type { Locale, MessageKey, Translate } from "../../../shared/i18n";
+import { enUS } from "../../../shared/i18n/catalogs/en-US";
+import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 
 // The Catalog ids the app has a name for. The API sends an id with every entry and proposal; a Chore's
 // stored name is text, so the app builds it in the Resident's language (ADR 0006). An id missing from the
@@ -47,6 +49,14 @@ export const CATALOG_IDS: readonly string[] = Object.keys(NAME_KEYS);
 export function catalogName(catalogId: string, instance: number | null, fallback: string, t: Translate): string {
   const base = Object.hasOwn(NAME_KEYS, catalogId) ? t(NAME_KEYS[catalogId as keyof typeof NAME_KEYS]) : fallback;
   return instance === null ? base : `${base} ${instance}`;
+}
+
+// Both languages are already in the main chunk (I18nProvider imports them), so this adds nothing to the bundle.
+const EVERY_LANGUAGE = { "en-US": enUS, "pt-BR": ptBR } satisfies Record<Locale, unknown>;
+
+/** `catalogName` in every language the app has: the Home may have saved the Chore in another one. */
+export function catalogNamesInEveryLanguage(catalogId: string, instance: number | null, fallback: string): string[] {
+  return Object.values(EVERY_LANGUAGE).map((messages) => catalogName(catalogId, instance, fallback, (key) => String(messages[key])));
 }
 
 /** Names as a sentence part in the locale: "A, B e C" in pt-BR, "A, B, and C" in English. */

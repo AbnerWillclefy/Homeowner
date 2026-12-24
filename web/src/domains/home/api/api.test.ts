@@ -139,57 +139,68 @@ describe("createHome", () => {
 });
 
 describe("updateHome", () => {
+  it("names the Home on screen, and is moved on a 409", async () => {
+    const fetch = stubFetch(Response.json({ error: "another home" }, { status: 409 }));
+    expect(await updateHome("h1", SETTINGS)).toEqual({ kind: "moved" });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/home?homeId=h1");
+  });
+
   it("puts the settings and returns the Home on 200", async () => {
     const fetch = stubFetch(Response.json(HOME));
-    expect(await updateHome(SETTINGS)).toEqual({ kind: "ok", home: HOME });
+    expect(await updateHome("h1", SETTINGS)).toEqual({ kind: "ok", home: HOME });
     const [url, init] = fetch.mock.calls[0]!;
-    expect(url).toBe("http://api.test/home");
+    expect(url).toBe("http://api.test/home?homeId=h1");
     expect(init?.method).toBe("PUT");
     expect(JSON.parse(init?.body as string)).toEqual(SETTINGS);
   });
 
   it("is none on a 404 and invalid on a 400", async () => {
     stubFetch(Response.json({ error: "no home" }, { status: 404 }));
-    expect(await updateHome(SETTINGS)).toEqual({ kind: "none" });
+    expect(await updateHome("h1", SETTINGS)).toEqual({ kind: "none" });
     stubFetch(Response.json({ error: "invalid home", fields: { allocationTime: "invalid" } }, { status: 400 }));
-    expect(await updateHome(SETTINGS)).toEqual({ kind: "invalid", fields: { allocationTime: "invalid" } });
+    expect(await updateHome("h1", SETTINGS)).toEqual({ kind: "invalid", fields: { allocationTime: "invalid" } });
   });
 
   it("is offline when the API cannot be reached", async () => {
     stubFetch(new TypeError("Failed to fetch"));
-    expect(await updateHome(SETTINGS)).toEqual({ kind: "offline" });
+    expect(await updateHome("h1", SETTINGS)).toEqual({ kind: "offline" });
   });
 });
 
 describe("leaveHome", () => {
+  it("is moved on a 409: the caller lives in another Home", async () => {
+    stubFetch(Response.json({ error: "another home" }, { status: 409 }));
+    expect(await leaveHome("h1")).toEqual({ kind: "moved" });
+  });
+
   it("sends DELETE /home/residents/me with the session and is ok on 204", async () => {
     const fetch = stubFetch(new Response(null, { status: 204 }));
-    expect(await leaveHome()).toEqual({ kind: "ok" });
+    expect(await leaveHome("h1")).toEqual({ kind: "ok" });
     const [url, init] = fetch.mock.calls[0]!;
-    expect(url).toBe("http://api.test/home/residents/me");
+    expect(url).toBe("http://api.test/home/residents/me?homeId=h1");
     expect(init?.method).toBe("DELETE");
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer id-1");
   });
 
   it("is none on a 404: there is no Home to leave, which is the outcome asked for", async () => {
     stubFetch(Response.json({ error: "no home" }, { status: 404 }));
-    expect(await leaveHome()).toEqual({ kind: "none" });
+    expect(await leaveHome("h1")).toEqual({ kind: "none" });
   });
 
   it("is an error for any other status", async () => {
     stubFetch(Response.json({ error: "internal error" }, { status: 500 }));
-    expect(await leaveHome()).toEqual({ kind: "error" });
+    expect(await leaveHome("h1")).toEqual({ kind: "error" });
   });
 
   it("is offline when the API cannot be reached", async () => {
     stubFetch(new TypeError("Failed to fetch"));
-    expect(await leaveHome()).toEqual({ kind: "offline" });
+    expect(await leaveHome("h1")).toEqual({ kind: "offline" });
   });
 
   it("is not signed in without a session, and sends nothing", async () => {
     stubStorage(false);
     const fetch = stubFetch(new Response(null, { status: 204 }));
-    expect(await leaveHome()).toEqual({ kind: "not-signed-in" });
+    expect(await leaveHome("h1")).toEqual({ kind: "not-signed-in" });
     expect(fetch).not.toHaveBeenCalled();
   });
 });

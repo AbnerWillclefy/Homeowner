@@ -663,3 +663,43 @@ func TestLeavingClearsTheResponsibilityAndChangesNothingElseAboutTheChore(t *tes
 		t.Errorf("chore changed beyond responsibility: before %v after %v", before, after)
 	}
 }
+
+// A screen left open says which Home it shows, so a write never lands on the
+// Home the caller moved to meanwhile.
+func TestAWriteFromAnotherHomesScreenIsRefused(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	me := app.SignInAs("a@example.com")
+	gone := me.Post("/home", apitest.HomeBody("UTC", "07:00")).Body["id"].(string)
+	apitest.ExpectStatus(t, apitest.LeaveHome(me), http.StatusNoContent)
+	here := me.Post("/home", apitest.HomeBody("Asia/Tokyo", "09:15")).Body["id"].(string)
+
+	for name, res := range map[string]apitest.Response{
+		"PUT /home":                 me.Put("/home?homeId="+gone, apitest.HomeBody("Europe/Lisbon", "21:00")),
+		"DELETE /home/residents/me": me.Delete("/home/residents/me?homeId=" + gone),
+	} {
+		if res.Status != http.StatusConflict || res.Body["error"] != "another home" {
+			t.Errorf("%s = %d %s, want 409 another home", name, res.Status, res.Raw)
+		}
+	}
+	got := me.Get("/home")
+	if got.Body["id"] != here || got.Body["timezone"] != "Asia/Tokyo" || got.Body["allocationTime"] != "09:15" {
+		t.Fatalf("GET /home = %s, want the new Home untouched", got.Raw)
+	}
+}
+
+// Without homeId, which an installed app on an older build sends, both routes
+// act on the caller's Home; the other tests here cover that.
+func TestAWriteFromTheCallersOwnHomesScreenIsMade(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	me := app.SignInAs("a@example.com")
+	id := me.Post("/home", apitest.HomeBody("UTC", "07:00")).Body["id"].(string)
+
+	put := me.Put("/home?homeId="+id, apitest.HomeBody("Europe/Lisbon", "21:00"))
+	if put.Status != http.StatusOK || put.Body["timezone"] != "Europe/Lisbon" {
+		t.Fatalf("PUT /home = %d %s, want 200 with the new settings", put.Status, put.Raw)
+	}
+	apitest.ExpectStatus(t, me.Delete("/home/residents/me?homeId="+id), http.StatusNoContent)
+	apitest.ExpectStatus(t, me.Get("/home"), http.StatusNotFound)
+}

@@ -567,7 +567,7 @@ for (const l of [
     test.describe(`a new Home with no Chores, ${l.locale} at ${viewport.width}px`, () => {
       test.use({ locale: l.locale, viewport, fakeState: { ...signedInResident(), chores: [], dayPlan: undefined, onboardingStored: "preferences" } });
 
-      test("ends on the empty Today, adds from the Catalog, then gets Tasks the same day", async ({ page, fakeApi }) => {
+      test("ends on the empty Today, reloads, adds from the Catalog, then gets Tasks the same day", async ({ page, fakeApi }) => {
         fakeApi.use(catalogHandlers);
         fakeApi.on("POST /home/day-plan/me", (_, state) => {
           const [chore] = state.chores;
@@ -589,6 +589,9 @@ for (const l of [
         expect(planRequests()).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
         if (process.env.SHOT) await page.screenshot({ path: `test-results/no-chores-${l.locale}-${viewport.width}.png` });
+        // Closing the app, or an update, must not lose the start choice (#1430).
+        await page.reload();
+        await expect(empty).toBeVisible();
 
         await page.getByRole("button", { name: l.suggest, exact: true }).click();
         await page.getByRole("button", { name: l.suggest, exact: true }).click();
@@ -597,6 +600,8 @@ for (const l of [
         await page.getByRole("navigation").getByRole("link", { name: l.today, exact: true }).click();
 
         const dialog = page.getByRole("dialog", { name: l.ask });
+        await expect(dialog.getByRole("button", { name: l.now, exact: true })).toBeVisible();
+        if (process.env.SHOT) await page.screenshot({ path: `test-results/start-choice-${l.locale}-${viewport.width}.png`, animations: "disabled" });
         await dialog.getByRole("button", { name: l.now, exact: true }).click();
         await expect(dialog.getByText(l.ready)).toBeVisible();
         await dialog.getByRole("button", { name: l.close, exact: true }).click();
@@ -623,6 +628,15 @@ test.describe("the Chores read at the end of onboarding", () => {
     await expect(page.getByText("Your Home has no Chores yet")).toBeVisible();
   });
 
+  test("Start tomorrow stays answered after a reload", async ({ page, fakeApi }) => {
+    fakeApi.override("GET /home/chores", json(500, { error: "internal error" }));
+    await onboarding.skipReminders(page);
+    await onboarding.dismissStartChoice(page);
+    await page.reload();
+    await expect(page.getByText("Today's plan is not out yet")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   test("when it fails, Today and the start choice show as before", async ({ page, fakeApi }) => {
     fakeApi.override("GET /home/chores", json(500, { error: "internal error" }));
     await onboarding.skipReminders(page);
@@ -632,6 +646,31 @@ test.describe("the Chores read at the end of onboarding", () => {
     await expect(page.getByText("Your Home has no Chores yet")).toHaveCount(0);
   });
 });
+
+// The choice kept on the device is about one Home: one left over from another is dropped, not offered here.
+for (const { home, offered } of [{ home: "home-1", offered: 1 }, { home: "home-old", offered: 0 }]) {
+  test.describe(`a stored start choice about ${home}`, () => {
+    test.use({ fakeState: signedInResident() });
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime("2030-01-15T06:00:00-03:00");
+      await page.addInitScript(
+        (value) => {
+          if (sessionStorage.getItem("seeded")) return;
+          sessionStorage.setItem("seeded", "1");
+          localStorage.setItem("homeowner.startChoice", value);
+        },
+        JSON.stringify({ user: "user-1", home, at: Date.parse("2030-01-15T05:00:00-03:00") }),
+      );
+    });
+
+    test(`is offered ${offered} time(s) in home-1`, async ({ page }) => {
+      await page.reload();
+      // The poll passes once the Home is read: only then is a choice kept or dropped.
+      await expect.poll(() => page.evaluate(() => localStorage.getItem("homeowner.startChoice") !== null)).toBe(offered === 1);
+      await expect(onboarding.startChoiceDialog(page)).toHaveCount(offered);
+    });
+  });
+}
 
 test.describe("an empty day in a Home with Chores", () => {
   test.use({ fakeState: { ...signedInResident(), dayPlan: { date: FAKE_TODAY, allocationTime: "07:00", planned: true, rejected: false, allocator: "template", energy: 8, mine: [], others: [], pool: [], doneToday: [] } } });
