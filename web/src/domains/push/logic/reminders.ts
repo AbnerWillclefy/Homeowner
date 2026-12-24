@@ -147,3 +147,23 @@ export async function disableReminders(deps: RemindersDeps): Promise<DisableResu
   if (removed.value !== undefined) await deps.deleteSubscription(removed.value);
   return { kind: "disabled" };
 }
+
+/** The longest a sign-out waits for the device's subscription to go. */
+/** @internal used only by tests or e2e/ */
+export const SIGN_OUT_WAIT_MS = 2000;
+
+/**
+ * Signing out: this device stops getting the User's reminders. It runs while the session still exists, never fails and
+ * never waits longer than `SIGN_OUT_WAIT_MS`. It does not store the "off" choice: the next sign-in subscribes again.
+ */
+export async function releaseOnSignOut(deps: RemindersDeps): Promise<void> {
+  if (deps.getPermission() !== "granted") return;
+  const release = async () => {
+    const found = await inBrowser(async () => (await deps.getRegistration()).pushManager.getSubscription());
+    if (!found.ok || found.value === null) return;
+    const sub = found.value;
+    // Either one alone already stops the reminders, so neither waits for the other.
+    await Promise.all([inBrowser(() => sub.unsubscribe()), deps.deleteSubscription(sub.endpoint)]);
+  };
+  await Promise.race([release(), new Promise<void>((done) => setTimeout(done, SIGN_OUT_WAIT_MS))]);
+}

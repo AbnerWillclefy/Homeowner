@@ -43,11 +43,11 @@ export async function saveSubscription(sub: SubscriptionJSON, userAgent: string)
   }
 }
 
-/** Best effort: the browser has already unsubscribed, so a registration left behind receives nothing and there is nothing to show. */
+/** Best effort: never throws, so neither turning reminders off nor signing out can fail on it. After an unsubscribe, a registration left behind receives nothing. */
 export async function deleteSubscription(endpoint: string): Promise<void> {
   try {
     await authedRequest({ url: "/push/subscription", method: "DELETE", data: { endpoint } });
   } catch {
-    // Nothing to retry: see above.
+    // Best effort: see above.
   }
 }

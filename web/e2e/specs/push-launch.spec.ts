@@ -17,7 +17,7 @@ import { launchApp } from "../pages/launch";
 // a subscription. It starts only after the first page load has settled (Today's content is on screen), or after
 // the fallback delay (5 s) when the page never reports one (onboarding). Without permission it sends nothing and
 // shows nothing new. Also, in pt-BR and English: turning reminders on from Me's Sheet and from onboarding; turning them
-// off from Me's Sheet, which holds after a relaunch; and a device that blocks notifications, where Me and onboarding say
+// off from Me's Sheet, which holds after a relaunch; signing out, which takes the device off them, also offline; and a device that blocks notifications, where Me and onboarding say
 // so and offer no button until the Resident allows them and comes back.
 
 /**
@@ -170,6 +170,8 @@ const LOCALES = [
     disable: "Turn reminders off",
     refused: "Your browser could not turn off reminders (InvalidStateError).",
     continue: "Continue",
+    account: "Account",
+    signOut: "Sign out",
   },
   {
     locale: "pt-BR",
@@ -184,6 +186,8 @@ const LOCALES = [
     disable: "Desligar lembretes",
     refused: "O navegador não conseguiu desligar os lembretes (InvalidStateError).",
     continue: "Continuar",
+    account: "Conta",
+    signOut: "Sair",
   },
 ] as const;
 
@@ -249,6 +253,26 @@ for (const l of LOCALES) {
         // Past the launch re-subscribe's fallback delay.
         await page.waitForTimeout(6000);
         expect(pushRequests(fakeApi)).toHaveLength(before);
+      });
+
+      test("signing out takes this device off the reminders before the session goes", async ({ page, baseURL, fakeApi }) => {
+        await openMe(page, baseURL!, fakeApi, "granted");
+        await expect(row(page)).toContainText(l.on);
+        await page.getByRole("button", { name: new RegExp(`^${l.account}\\b`) }).click();
+        await page.getByRole("button", { name: l.signOut, exact: true }).click();
+
+        await expect(page).toHaveURL(/\/signin$/);
+        expect(await page.evaluate(() => (window as unknown as { unsubscribed?: boolean }).unsubscribed)).toBe(true);
+        expect(fakeApi.requests.filter((r) => r.method === "DELETE").map((r) => r.body)).toEqual([{ endpoint: "https://push.example.test/e2e" }]);
+      });
+
+      test("signing out offline still signs out", async ({ page, baseURL, fakeApi, context }) => {
+        await openMe(page, baseURL!, fakeApi, "granted");
+        await expect(row(page)).toContainText(l.on);
+        await context.setOffline(true);
+        await page.getByRole("button", { name: new RegExp(`^${l.account}\\b`) }).click();
+        await page.getByRole("button", { name: l.signOut, exact: true }).click();
+        await expect(page).toHaveURL(/\/signin$/);
       });
 
       test("a browser that cannot unsubscribe leaves reminders on and says so", async ({ page, baseURL, fakeApi }) => {

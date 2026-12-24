@@ -620,4 +620,4 @@ flowchart TD
 - **Every push shows a notification,** even a broken one, or iOS revokes the subscription.
 - **The worker words the pushes it knows** (`day_plan_ready`, `weekly_insight`) in the device's language, because the server has no language per User. The text is generic: no names, Tasks or insight text, since it can show on a locked phone. Any other push shows as sent. Bill reminders go to [Revenue](revenue.md).
 - **Tapping one** opens its `url`, always a path of this app.
-- **The subscription** is renewed on every launch, after the first screen has settled, unless the Resident turned reminders off on that device. Push is best effort ([ADR 0005](../adr/0005-ship-a-react-pwa-not-a-native-app.md)).
+- **The subscription** is renewed on every launch, after the first screen has settled, unless the Resident turned reminders off on that device. Signing out removes it from the browser and the server, for that device only, and the next sign-in makes it again. Push is best effort ([ADR 0005](../adr/0005-ship-a-react-pwa-not-a-native-app.md)).

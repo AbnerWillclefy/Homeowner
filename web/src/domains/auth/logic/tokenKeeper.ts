@@ -39,6 +39,8 @@ export function createTokenKeeper(deps: TokenKeeperDeps): TokenKeeper {
     if (current.idToken !== used.idToken) return "refreshed";
 
     const result = await deps.refresh(current.refreshToken);
+    // Signed out meanwhile: saving the new token would sign them in again.
+    if (deps.session.load() === null) return "rejected";
     if (result.kind === "ok") {
       deps.session.save({
         idToken: result.tokens.idToken,
