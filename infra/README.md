@@ -111,7 +111,7 @@ their `locals`, backend key, `environment` tag, Neon project and budget.
    unreadable and Users must paste theirs again (Transactions are unaffected).
    The API reads the key once per cold start. To check the grant:
    `aws iam simulate-principal-policy --policy-source-arn <allocate role arn>
-   --action-names ssm:GetParameter --resource-arns <key arn>` answers
+   --action-names ssm:GetParameters --resource-arns <key arn>` answers
    `implicitDeny`; the same call with the API role answers `allowed`.
 
 ## The finance sync job

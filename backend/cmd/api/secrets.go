@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 )
@@ -15,7 +17,8 @@ import (
 // would expose the URLs in the console, so the function reads them at startup.
 //
 // An optional entry disables one feature instead of the service: when its
-// read fails, the variable stays empty and a warning names the parameter.
+// parameter is missing or empty, the variable stays empty and a warning names it.
+// A failed call always stops the start. GetParameters takes at most 10 names.
 var secretParams = []struct {
 	plain, param string
 	optional     bool
@@ -30,33 +33,47 @@ var secretParams = []struct {
 
 // parameterGetter is the slice of the SSM client the resolver needs.
 type parameterGetter interface {
-	GetParameter(ctx context.Context, in *ssm.GetParameterInput, opts ...func(*ssm.Options)) (*ssm.GetParameterOutput, error)
+	GetParameters(ctx context.Context, in *ssm.GetParametersInput, opts ...func(*ssm.Options)) (*ssm.GetParametersOutput, error)
 }
 
 // withSSMSecrets returns a getenv that serves secrets from SSM for each plain
 // variable that is empty while its *_SSM_PARAM variable is set. A plain
-// variable always wins. Errors name the parameter and never carry a value.
+// variable always wins. All of them are read in one call, so that many cold
+// starts at once stay under SSM's rate limit. A throttled call is left to the
+// SDK's standard retries. Errors name the parameters and never carry a value.
 func withSSMSecrets(ctx context.Context, client parameterGetter, getenv func(string) string) (func(string) string, error) {
+	var names []string
+	for _, s := range secretParams {
+		if name := getenv(s.param); name != "" && getenv(s.plain) == "" {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return getenv, nil
+	}
+	out, err := client.GetParameters(ctx, &ssm.GetParametersInput{Names: names, WithDecryption: boolPtr(true)})
+	if err != nil {
+		return nil, fmt.Errorf("read SSM parameters %s: %w", strings.Join(names, ", "), err)
+	}
+	// A name SSM does not have is absent from Parameters.
+	values := map[string]string{}
+	for _, p := range out.Parameters {
+		values[aws.ToString(p.Name)] = aws.ToString(p.Value)
+	}
 	resolved := map[string]string{}
 	for _, s := range secretParams {
 		name := getenv(s.param)
 		if name == "" || getenv(s.plain) != "" {
 			continue
 		}
-		out, err := client.GetParameter(ctx, &ssm.GetParameterInput{Name: &name, WithDecryption: boolPtr(true)})
-		if err != nil {
-			err = fmt.Errorf("read SSM parameter %s: %w", name, err)
-		} else if out.Parameter == nil || out.Parameter.Value == nil || *out.Parameter.Value == "" {
-			err = fmt.Errorf("SSM parameter %s is empty", name)
-		}
-		if err != nil && s.optional {
-			slog.Warn("optional SSM parameter unavailable, feature disabled", "parameter", name, "error", err)
+		if values[name] != "" {
+			resolved[s.plain] = values[name]
 			continue
 		}
-		if err != nil {
-			return nil, err
+		if !s.optional {
+			return nil, fmt.Errorf("SSM parameter %s is missing or empty", name)
 		}
-		resolved[s.plain] = *out.Parameter.Value
+		slog.Warn("optional SSM parameter missing or empty, feature disabled", "parameter", name)
 	}
 	return func(k string) string {
 		if v, ok := resolved[k]; ok {
