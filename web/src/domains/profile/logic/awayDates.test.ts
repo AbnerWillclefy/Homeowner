@@ -13,7 +13,7 @@ describe("awayCaption", () => {
 
   it("writes day then month in pt-BR and month then day in English", () => {
     const away = { startsOn: "2026-12-02", endsOn: "2026-12-12" };
-    const en = (key: string, p?: Record<string, string | number>) => `${p?.start}`;
+    const en = (_key: string, p?: Record<string, string | number>) => `${p?.start}`;
     expect(awayCaption(away, "2026-12-01", en as never, "en-US")).toBe("12/02");
     expect(awayCaption(away, "2026-12-01", en as never, "pt-BR")).toBe("02/12");
   });
