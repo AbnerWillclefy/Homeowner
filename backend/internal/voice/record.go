@@ -139,10 +139,11 @@ func anyOrder(slots [][]string) []string {
 	return out
 }
 
-// recordAction turns a record_completion call into an action. days_ago null or
-// outside 0..29 and Chores that were not sent drop it; several Chores left
-// become candidates.
-func recordAction(raw json.RawMessage, byID map[string]chores.Chore, sc scene) *Action {
+// recordActions turns a record_completion call into actions. days_ago null or
+// outside 0..29 and Chores that were not sent drop it. Several Chores left are
+// candidates of one pick, unless each was already pending on its own: then the
+// call corrects them all, and each is an action (#1456).
+func recordActions(raw json.RawMessage, byID map[string]chores.Chore, sc scene) []Action {
 	var in recordInput
 	if !strictDecode(raw, &in) || in.DaysAgo == nil || *in.DaysAgo < 0 || *in.DaysAgo > maxDaysAgo {
 		return nil
@@ -158,13 +159,43 @@ func recordAction(raw json.RawMessage, byID map[string]chores.Chore, sc scene) *
 		done[id] = true
 		found = append(found, sc.recordOne(c, on, in.People))
 	}
-	switch len(found) {
-	case 0:
-		return nil
-	case 1:
-		return &found[0]
+	if len(found) < 2 {
+		return found
 	}
-	return &Action{Kind: kindRecord, Candidates: found}
+	if split := sc.splitPending(found, byID, on, in.People); split != nil {
+		return split
+	}
+	return []Action{{Kind: kindRecord, Candidates: found}}
+}
+
+// splitPending is nil unless every Chore found was pending on its own. One call
+// has one list of people for all of them, so when it names just everyone the
+// pending records named, each keeps its own; otherwise it corrects them all.
+func (sc scene) splitPending(found []Action, byID map[string]chores.Chore, on allocation.Date, named [][]string) []Action {
+	var held [][]string
+	people := make([][][]string, len(found))
+	for i, f := range found {
+		p, ok := sc.pending[f.ChoreID]
+		if !ok {
+			return nil
+		}
+		people[i] = p[len(p)-1].People
+		held = append(held, people[i]...)
+	}
+	if !slices.Equal(idSet(held), idSet(named)) {
+		return found
+	}
+	out := make([]Action, len(found))
+	for i, f := range found {
+		out[i] = sc.recordOne(byID[f.ChoreID], on, people[i])
+	}
+	return out
+}
+
+func idSet(slots [][]string) []string {
+	out := slices.Concat(slots...)
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func (sc scene) recordOne(c chores.Chore, on allocation.Date, named [][]string) Action {

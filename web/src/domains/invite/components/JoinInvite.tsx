@@ -23,7 +23,8 @@ interface Props {
 
 /**
  * A Sheet over Today for a signed-in person with a pending Invite: a Join button, or, when they already live in
- * a Home, the warning that joining means leaving it. One Sheet for every state (JoinInvite.dc.html), which
+ * another Home, the warning that joining means leaving it, or, in the Invite's own Home, that they live there. One
+ * Sheet for every state (JoinInvite.dc.html), which
  * cannot be dismissed while the join is being sent.
  */
 export function JoinInvite({ token, onDismiss, onFinished }: Props) {
@@ -32,9 +33,9 @@ export function JoinInvite({ token, onDismiss, onFinished }: Props) {
   const view = joinView(state);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  // The Sheet's content changes in place: focus its title so the warning, a dead Invite and a failed load are announced.
+  // The Sheet's content changes in place: focus its title so the warning, "already live here", a dead Invite and a failed load are announced.
   useEffect(() => {
-    if (state.kind === "warn" || state.kind === "dead" || state.kind === "load-failed") titleRef.current?.focus();
+    if (state.kind === "warn" || state.kind === "already-here" || state.kind === "dead" || state.kind === "load-failed") titleRef.current?.focus();
   }, [state.kind]);
 
   const { icon: Icon, tone } = TILES[view.tile];

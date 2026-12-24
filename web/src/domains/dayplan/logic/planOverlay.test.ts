@@ -14,6 +14,11 @@ describe("refusedInPlan", () => {
     expect(next.pool[1]).toMatchObject({ reason: "refused" });
   });
 
+  it("says the caller refused, and whether it was the rescue Task, as the server will", () => {
+    expect(refusedInPlan(dayPlan({ mine: [task("a")] }), "a").refused).toBe("task");
+    expect(refusedInPlan(dayPlan({ mine: [{ ...task("r"), reason: "rescue_day" }] }), "r").refused).toBe("rescue");
+  });
+
   it("does not change the plan it was given", () => {
     const plan = dayPlan({ mine: [task("a")] });
     refusedInPlan(plan, "a");

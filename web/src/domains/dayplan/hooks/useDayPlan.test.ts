@@ -17,13 +17,13 @@ const plan = (date: string): DayPlan => ({
 
 describe("outcome", () => {
   it("shows the plan the server answered with, and says nothing", () => {
-    expect(outcome({ kind: "ok", plan: plan("2026-10-11") })).toEqual({ plan: plan("2026-10-11"), notice: null });
+    expect(outcome({ kind: "ok", plan: plan("2026-10-11") })).toEqual({ plan: plan("2026-10-11"), failures: [] });
   });
 
-  it("keeps the plan and raises an alert for any other failure", () => {
-    expect(outcome({ kind: "offline" })).toEqual({ notice: { tone: "alert", keys: ["dayplan.action.failed.offline"] } });
-    expect(outcome({ kind: "error" })).toEqual({ notice: { tone: "alert", keys: ["dayplan.action.failed.error"] } });
-    expect(outcome({ kind: "none" })).toEqual({ notice: { tone: "alert", keys: ["dayplan.action.failed.error"] } });
+  it("keeps the plan and says why for any other failure", () => {
+    expect(outcome({ kind: "offline" })).toEqual({ failures: ["dayplan.action.failed.offline"] });
+    expect(outcome({ kind: "error" })).toEqual({ failures: ["dayplan.action.failed.error"] });
+    expect(outcome({ kind: "none" })).toEqual({ failures: ["dayplan.action.failed.error"] });
   });
 
   it("takes the fresh plan after a 409 and says what happened", () => {
@@ -31,13 +31,13 @@ describe("outcome", () => {
       outcome({ kind: "conflict", code: "not_in_pool" }, { kind: "ok", plan: plan("2026-10-12") }),
     ).toEqual({
       plan: plan("2026-10-12"),
-      notice: { tone: "status", keys: ["dayplan.conflict.not_in_pool"] },
+      failures: ["dayplan.conflict.not_in_pool"],
     });
   });
 
-  it("alerts with the conflict and the load failure when the refetch after a 409 fails", () => {
+  it("says the conflict and the load failure when the refetch after a 409 fails", () => {
     expect(outcome({ kind: "conflict", code: "nope" }, { kind: "offline" })).toEqual({
-      notice: { tone: "alert", keys: ["dayplan.conflict.unknown", "dayplan.load.offline"] },
+      failures: ["dayplan.conflict.unknown", "dayplan.load.offline"],
     });
   });
 });

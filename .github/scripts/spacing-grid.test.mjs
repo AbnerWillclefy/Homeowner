@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { addedLines, errorsFor, offGrid, unwrappable } from "./spacing-grid.mjs";
 
 const cls = (c) => `<div className="flex ${c} items-center">`;
@@ -74,4 +76,22 @@ test("errorsFor fails an added truncate in Revenue only", () => {
   assert.deepEqual(errorsFor(files, files.map((f) => f.filename)), [
     '::error file=revenue/src/x.tsx,line=2::truncate cuts pt-BR text; let it wrap, or add "wrap-exempt: <why>" on this line (revenue/CLAUDE.md)',
   ]);
+});
+
+test("the script fails when UI_FILES names no file, instead of checking nothing", () => {
+  const files = JSON.stringify([{ filename: "web/src/x.tsx", status: "modified", changes: 1, patch: '@@ -1 +1 @@\n+<p className="p-3">' }]);
+  const run = (uiFiles) => {
+    const env = { ...process.env, UI_FILES: uiFiles };
+    if (uiFiles === undefined) delete env.UI_FILES;
+    return spawnSync(process.execPath, [fileURLToPath(new URL("./spacing-grid.mjs", import.meta.url))], { input: files, env, encoding: "utf8" });
+  };
+  for (const none of [undefined, "", "\n"]) {
+    const { status, stderr } = run(none);
+    assert.equal(status, 1);
+    assert.match(stderr, /UI_FILES/);
+  }
+  const offGridClass = run("web/src/x.tsx");
+  assert.equal(offGridClass.status, 1);
+  assert.match(offGridClass.stdout, /p-3 is off the 8px grid/);
+  assert.equal(run("web/src/other.tsx").status, 0);
 });

@@ -15,7 +15,7 @@ import { useShell } from "../../../app/components/ShellContext";
 import { CHORES_CATALOG_PATH } from "../../../app/logic/routes";
 import { ChoreForm, type ResponsibleProps } from "./ChoreForm";
 import { ChoresSkeleton } from "./ChoresSkeleton";
-import { ChoreItem } from "./ChoreItem";
+import { ChoreItem, choreRowId } from "./ChoreItem";
 import { choreCategory } from "../logic/choreCategory";
 import { CHIP } from "../../../shared/ui/chip";
 import { LOAD_FAILURE_KEY } from "../logic/failureMessages";
@@ -27,8 +27,11 @@ import { useChores } from "../hooks/useChores";
 /** The query parameter that opens a Chore's edit form on arrival. */
 export const EDIT_PARAM = "edit";
 
-/** Which Sheet is open: none, a new Chore (in a Category when asked from its empty chip), or the Chore with this id. */
-type Editing = { kind: "none" } | { kind: "new"; category?: string } | { kind: "edit"; id: string };
+/**
+ * Which Sheet is open: none, a new Chore (from the wrapper of the button that asked, in a Category when that was its
+ * empty chip), or the Chore with this id.
+ */
+type Editing = { kind: "none" } | { kind: "new"; from: RefObject<HTMLDivElement | null>; category?: string } | { kind: "edit"; id: string };
 
 /** The ids of what opens the Catalog page, which Chores puts focus back on when it returns (see `useFocusFromState`). */
 const ADD_ID = "chores-add";
@@ -62,21 +65,28 @@ export function ChoresSection() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const emptyChipRef = useRef<HTMLDivElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
 
   // After a Chore goes away, the focused element is gone: land on the heading.
   function focusHeading() {
     requestAnimationFrame(() => headingRef.current?.focus());
   }
 
-  // A new Chore's Sheet has no row to return to, so focus goes back by hand: to "+", or to the button that opened it.
-  function focusButtonIn(opener: RefObject<HTMLDivElement | null>) {
-    requestAnimationFrame(() => (opener.current?.querySelector("button") ?? headingRef.current)?.focus());
-  }
-
   const openCatalog = (focusId: string) => void navigate(CHORES_CATALOG_PATH, { state: { focusId } });
 
-  const close = (opener = addRef) => {
-    if (editing.kind === "new") focusButtonIn(opener);
+  // Back to what opened the Sheet: the Chore's row, or the last button of the wrapper that asked for a new one.
+  // A frame late, so it is looked up after the list has drawn what was saved. A new Chore can take its opener (an
+  // empty state) away, so focus goes to "+"; with neither there, to the heading.
+  const close = () => {
+    if (editing.kind !== "none") {
+      requestAnimationFrame(() => {
+        const opener =
+          editing.kind === "edit"
+            ? document.getElementById(choreRowId(editing.id))
+            : ([...(editing.from.current?.querySelectorAll("button") ?? [])].at(-1) ?? addRef.current?.querySelector("button"));
+        (opener ?? headingRef.current)?.focus();
+      });
+    }
     setEditing({ kind: "none" });
     if (params.has(EDIT_PARAM)) setParams({}, { replace: true });
   };
@@ -125,7 +135,7 @@ export function ChoresSection() {
                 label={t("chores.add")}
                 closeLabel={t("chores.sheet.close")}
                 items={[
-                  { label: t("chores.menu.new"), icon: Plus, onSelect: () => setEditing({ kind: "new" }) },
+                  { label: t("chores.menu.new"), icon: Plus, onSelect: () => setEditing({ kind: "new", from: addRef }) },
                   { label: t("chores.menu.catalog"), icon: Library, onSelect: () => openCatalog(ADD_ID) },
                 ]}
               />
@@ -153,13 +163,13 @@ export function ChoresSection() {
       {ready && (
         <>
           {state.chores.length === 0 ? (
-            <div id={EMPTY_ID}>
+            <div id={EMPTY_ID} ref={emptyRef}>
               <EmptyState
                 icon={ListChecks}
                 title={t("chores.empty.title")}
                 message={t("chores.empty.message")}
                 action={{ label: t("chores.empty.suggest"), icon: Library, onClick: () => openCatalog(EMPTY_ID) }}
-                secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new" }) }}
+                secondaryAction={{ label: t("chores.empty.scratch"), icon: Plus, onClick: () => setEditing({ kind: "new", from: emptyRef }) }}
               />
             </div>
           ) : (
@@ -191,7 +201,7 @@ export function ChoresSection() {
                     icon={ListChecks}
                     title={t("chores.emptyCategory.title", { category: labelText(t, categoryLabel(chip)) })}
                     message=""
-                    action={{ label: t("chores.add"), icon: Plus, onClick: () => setEditing({ kind: "new", category: chip }) }}
+                    action={{ label: t("chores.add"), icon: Plus, onClick: () => setEditing({ kind: "new", from: emptyChipRef, category: chip }) }}
                   />
                 </div>
               )}
@@ -233,7 +243,7 @@ export function ChoresSection() {
               save={createChore}
               responsible={responsibleFor(null)}
               onSaved={onSaved}
-              onCancel={() => close(editing.category ? emptyChipRef : addRef)}
+              onCancel={close}
             />
           )}
 
@@ -248,7 +258,7 @@ export function ChoresSection() {
               save={(input) => updateChore(editedChore.id, input)}
               responsible={responsibleFor(editedChore)}
               onSaved={onSaved}
-              onCancel={() => close()}
+              onCancel={close}
               onDelete={() => {
                 destroy(editedChore);
                 close();

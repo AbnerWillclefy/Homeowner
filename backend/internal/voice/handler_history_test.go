@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -245,5 +246,83 @@ func TestAnOldDayKeepsOnlyThePickThatWasPending(t *testing.T) {
 		if r := interpretWith(a, "and the clothes two months ago", earlier); r.Body["status"] != c.want {
 			t.Errorf("%s = %s, want %s", name, r.Raw, c.want)
 		}
+	}
+}
+
+// "No, it was yesterday" after two actions means both, even when the model
+// answers with one call naming the two chores (#1456).
+func TestOneCallCorrectingTwoPendingRecordsKeepsBoth(t *testing.T) {
+	app, a, b := home2(t)
+	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
+	dishes, trashID := chore(t, a, "Dishes", 1), chore(t, a, "Trash", 1)
+
+	say(app, rec([]string{dishes}, 0, []string{aID}), rec([]string{trashID}, 0, []string{aID}))
+	pending := actions(t, interpret(a, "I did the dishes and took out the trash"))
+	say(app, rec([]string{dishes, trashID}, 1, []string{aID}))
+	r := interpretWith(a, "actually it was yesterday", turn("I did the dishes and took out the trash", pending...))
+
+	as := actions(t, r)
+	if r.Body["status"] != "ok" || len(as) != 2 {
+		t.Fatalf("answer = %s, want both records", r.Raw)
+	}
+	for i, id := range []string{dishes, trashID} {
+		act := as[i].(map[string]any)
+		if act["choreId"] != id || act["on"] != "2026-03-03" || act["request"] == nil || !reflect.DeepEqual(slots(act), [][]string{{aID}}) {
+			t.Errorf("action %d = %v, want %s yesterday by the speaker", i, act, id)
+		}
+	}
+
+	// Each had its own person: a merged call naming everyone leaves them their own.
+	say(app, rec([]string{dishes}, 0, []string{bID}), rec([]string{trashID}, 0, []string{aID}))
+	pending = actions(t, interpret(a, "x"))
+	say(app, rec([]string{dishes, trashID}, 1, []string{bID}, []string{aID}))
+	as = actions(t, interpretWith(a, "actually it was yesterday", turn("x", pending...)))
+	if got := [][][]string{slots(as[0].(map[string]any)), slots(as[1].(map[string]any))}; !reflect.DeepEqual(got, [][][]string{{{bID}}, {{aID}}}) {
+		t.Errorf("people = %v, want each record's own", got)
+	}
+	// A merged call naming someone else corrects the person of both.
+	say(app, rec([]string{dishes, trashID}, 0, []string{bID}))
+	as = actions(t, interpretWith(a, "both were b", turn("x", pending...)))
+	if len(as) != 2 || !reflect.DeepEqual(slots(as[0].(map[string]any)), [][]string{{bID}}) || !reflect.DeepEqual(slots(as[1].(map[string]any)), [][]string{{bID}}) {
+		t.Errorf("answer = %v, want both by B", as)
+	}
+}
+
+func TestSeveralChoresStayAPickUnlessEveryOneWasPendingOnItsOwn(t *testing.T) {
+	app, me := setup(t)
+	self := apitest.ResidentID(t, me)
+	dishes, trashID := chore(t, me, "Dishes", 1), chore(t, me, "Trash", 1)
+	one := func(id string) any {
+		return map[string]any{"kind": "record", "choreId": id, "on": "2026-03-04", "people": [][]string{{self}}}
+	}
+	pick := map[string]any{"kind": "record", "candidates": []any{one(dishes), one(trashID)}}
+	for name, history := range map[string][]any{
+		"no history":               {},
+		"only one was pending":     {turn("x", one(dishes))},
+		"they were already a pick": {turn("x", pick)},
+		"pending in an older turn": {turn("x", one(dishes), one(trashID)), turn("y")},
+		"one was an edit":          {turn("x", one(dishes), map[string]any{"kind": "edit_chore", "choreId": trashID})},
+	} {
+		say(app, rec([]string{dishes, trashID}, 1, []string{self}))
+		as := actions(t, interpretWith(me, "yesterday", history...))
+		if len(as) != 1 || as[0].(map[string]any)["candidates"] == nil {
+			t.Errorf("%s: actions = %v, want one pick", name, as)
+		}
+	}
+}
+
+func TestSplitRecordsStillStopAtFiveActions(t *testing.T) {
+	app, me := setup(t)
+	self := apitest.ResidentID(t, me)
+	var chores []string
+	var pending []any
+	for _, name := range []string{"A", "B", "C", "D", "E"} {
+		id := chore(t, me, name, 1)
+		chores = append(chores, id)
+		pending = append(pending, map[string]any{"kind": "record", "choreId": id, "on": "2026-03-04", "people": [][]string{{self}}})
+	}
+	say(app, rec(chores, 1, []string{self}), create(trash()))
+	if r := interpretWith(me, "yesterday, and add trash", turn("x", pending...)); r.Body["status"] != "too_many" || len(actions(t, r)) != 0 {
+		t.Fatalf("six actions = %s, want too_many", r.Raw)
 	}
 }

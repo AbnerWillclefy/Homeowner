@@ -143,12 +143,14 @@ export function AwayCard({
                 : t("away.upcoming", { start: shortDate(away.startsOn, locale), end: shortDate(away.endsOn, locale) })}
           </p>
           {problem === "failed" && <p role="alert" className="caption m-0 text-danger">{t("away.saveFailed")}</p>}
-          <div className="flex gap-2">
-            <Button ref={opener} variant="secondary" size="lg" className="flex-1" disabled={busy} onClick={open}>
+          {/* The second action drops to its own row where the two labels do not fit; each then takes the width. px-4 lets
+              both fit at 390px in pt-BR, where Me.dc.html draws them side by side. */}
+          <div className="flex flex-wrap gap-2">
+            <Button ref={opener} variant="secondary" size="lg" className="grow-999 px-4" disabled={busy} onClick={open}>
               {t(away === null ? "away.mark" : current ? "away.changeEnd" : "away.change")}
             </Button>
             {away !== null && (
-              <Button variant="ghost" size="lg" disabled={busy} onClick={() => void clear()}>
+              <Button variant="ghost" size="lg" className="grow px-4" disabled={busy} onClick={() => void clear()}>
                 {t(current ? "away.end" : "away.remove")}
               </Button>
             )}

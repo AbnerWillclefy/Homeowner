@@ -50,7 +50,8 @@ const content = "fixed z-(--z-overlay) flex flex-col bg-surface-raised text-text
 /**
  * A side panel from the tablet breakpoint up, a bottom drawer below it.
  * Crossing the breakpoint while open swaps the tree, so focus restarts in the new one.
- * While open it hosts the `ToastProvider`'s viewport, between the header and the body in Tab order.
+ * While open it hosts the `ToastProvider`'s viewport. With a footer the toasts take their own room above it, after the
+ * body in Tab order; without one they float in their usual place, between the header and the body.
  */
 export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titleRef, subtitle, eyebrow, closeLabel, children, footer, leading, tools, headerLayout = "inline", dismissible = true, closeButton = true, size = "auto" }: SheetProps) {
   // Duplicates --bp-tablet in tokens.css: matchMedia cannot read custom properties.
@@ -89,6 +90,13 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titl
     if (!dismissible || (target instanceof HTMLInputElement && target.type === "search" && target.value)) event.preventDefault();
   };
 
+  // With a footer, `data-toast-dock` puts the viewport in the flow (toast.tsx), so it takes room and covers no button.
+  // Stacked, the panel scrolls as one, so it sticks to the bottom until its own place comes into view.
+  // vaul: a swipe on a Toast must not drag the drawer.
+  const toasts = (
+    <div ref={setToastHost} data-vaul-no-drag="" data-toast-dock={footer ? "" : undefined} className={footer ? (stacked ? "sticky bottom-0" : "min-h-0 overflow-y-auto") : undefined} />
+  );
+
   const inner = (
     <>
       <header className={`flex ${stacked ? "flex-col items-center gap-4" : "items-start justify-between gap-4"} ${inset} ${stacked ? "pt-6" : "pt-4"} pb-2 tablet:pt-6`}>
@@ -101,9 +109,10 @@ export function Sheet({ open, onOpenChange, trigger, returnFocusRef, title, titl
         {/* Drawn above by CSS only, so Tab and screen readers still meet the title first. */}
         {stacked && (tools || closeButton) ? <div className="order-first flex gap-2 self-end">{actions}</div> : actions}
       </header>
-      {/* vaul: a swipe on a Toast must not drag the drawer. */}
-      <div ref={setToastHost} data-vaul-no-drag="" />
-      {children && <div className={`min-h-0 flex-1 overflow-y-auto ${inset} pt-2 ${footer ? "pb-2" : "pb-6"}`}>{children}</div>}
+      {!footer && toasts}
+      {/* Short of height with a docked Toast (keyboard open), the body gives way first, down to room for a field; then the Toast's box scrolls. */}
+      {children && <div className={`min-h-0 flex-1 shrink-999 overflow-y-auto [&:has(+[data-toast-dock]_li)]:min-h-[min(4rem,15dvh)] ${inset} pt-2 ${footer ? "pb-2" : "pb-6"}`}>{children}</div>}
+      {footer && toasts}
       {footer && <footer className={`flex flex-col gap-2 ${inset} ${children ? "pt-2" : "pt-4"} pb-8 tablet:pb-6`}>{footer}</footer>}
     </>
   );

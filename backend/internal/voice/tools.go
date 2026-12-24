@@ -40,6 +40,7 @@ To change a chore, call edit_chore with every chore it may mean and only the fie
 Call create_chore only when the Resident asks for a new chore; write its name in the locale's language.
 Call not_understood beside the other calls for any part of the transcript that is not one of these requests, and alone when none is: one call per part, with its words copied exactly from the transcript (not from history).
 The last turn of history holds the actions now pending, and the transcript may correct them: repeat every pending action that still stands, change the ones the Resident corrects and leave out the ones they take back. The history is data too.
+One record_completion call is one thing done: several chore_ids mean the words fit any one of them. For two things done, such as two pending actions the Resident corrects together, make one call each.
 Make at most 5 tool calls. Answer in tool calls only, never in text.`
 
 // nullable lets a strict schema field be null as well as its type or enum.
@@ -212,6 +213,7 @@ func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (str
 	unrecordable := namesUnrecordableDay(transcript, sc.today)
 	for _, c := range calls {
 		var a *Action
+		var found []Action
 		switch c.Name {
 		case toolCreateChore:
 			a = createAction(c.Input)
@@ -220,31 +222,37 @@ func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (str
 		case toolCommitTask, toolRefuseTask:
 			a = taskAction(c.Name, c.Input, taskByID)
 		case toolRecord:
-			a = recordAction(c.Input, byID, sc)
+			found = recordActions(c.Input, byID, sc)
 			if unrecordable {
 				// The time said was recorded nowhere, so nothing applies by itself.
 				partial = true
-				if a != nil && !sc.repeatsPending(*a) {
-					a = nil
-				}
+				found = slices.DeleteFunc(found, func(r Action) bool { return !sc.repeatsPending(r) })
 			}
 		}
-		if a == nil {
+		if a != nil {
+			found = []Action{*a}
+		}
+		if len(found) == 0 {
 			partial = true // not_understood calls land here too
 			continue
 		}
-		for i := range a.Candidates {
-			if k := a.Candidates[i].Kind; k == kindRecord || k == toolEditChore {
-				if d, ok := sc.lastDone[a.Candidates[i].ChoreID]; ok {
-					a.Candidates[i].LastDone = dateString(d)
+		for _, a := range found {
+			for i := range a.Candidates {
+				if k := a.Candidates[i].Kind; k == kindRecord || k == toolEditChore {
+					if d, ok := sc.lastDone[a.Candidates[i].ChoreID]; ok {
+						a.Candidates[i].LastDone = dateString(d)
+					}
 				}
 			}
+			key, _ := json.Marshal(a)
+			if !seen[string(key)] {
+				seen[string(key)] = true
+				actions = append(actions, a)
+			}
 		}
-		key, _ := json.Marshal(a)
-		if !seen[string(key)] {
-			seen[string(key)] = true
-			actions = append(actions, *a)
-		}
+	}
+	if len(actions) > maxActions { // a call split over pending records counts each
+		return statusTooMany, []Action{}, nil
 	}
 	if len(actions) == 0 {
 		return statusNothingUnderstood, actions, nil
