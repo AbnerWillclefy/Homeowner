@@ -725,6 +725,8 @@ for (const l of [
           await day.getByRole("radio", { name: "Normal", exact: true }).click();
           const toast = page.locator('[data-slot="toast"]');
           await expect(toast).toBeVisible();
+          // Hovering pauses the Toast's 3s timer, so it is still there for the measures below.
+          await toast.hover();
           await page.getByRole("button", { name: l.next, exact: true }).click();
           const alert = page.getByRole("alert");
           await expect(alert).toBeVisible();
@@ -740,6 +742,7 @@ for (const l of [
         test("covers no failure message either", async ({ page, fakeApi }) => {
           fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
           for (const day of [l.saturday, l.sunday]) await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+          await page.locator('[data-slot="toast"]').hover();
           await page.getByRole("button", { name: l.next, exact: true }).click();
           const alert = page.getByRole("alert");
           await expect(alert).toBeVisible();
@@ -750,6 +753,7 @@ for (const l of [
         test("a failure gives way to the days message: one alert", async ({ page, fakeApi }) => {
           fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
           for (const day of [l.saturday, l.sunday]) await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+          await page.locator('[data-slot="toast"]').hover();
           await page.getByRole("button", { name: l.next, exact: true }).click();
           await expect(page.getByRole("alert")).toBeVisible();
           // Desfazer is how a picked day is cleared.

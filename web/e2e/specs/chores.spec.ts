@@ -10,7 +10,7 @@ import { launchApp } from "../pages/launch";
 import { tabs } from "../pages/tabs";
 
 // What this covers: the Chores screen's search, Category chips, "+" menu, the Chore Sheet, and a delete that is held
-// for Undo. The delete rows pin the held write: Undo sends nothing, and closing the Toast sends exactly one DELETE.
+// for Undo. The delete rows pin the held write: Undo sends nothing, the Toast has no timer, and closing it sends exactly one DELETE.
 
 test.use({ fakeState: signedInResident() });
 
@@ -146,6 +146,18 @@ test("delete then closing the Toast sends one DELETE and the row stays gone", as
   await expect.poll(() => deletes(fakeApi.requests)).toBe(1);
   await expect(tabs.chores.chore(page, "Wash the dishes")).toHaveCount(0);
   await expect(tabs.chores.chore(page, "Mop the floors")).toBeVisible();
+});
+
+test("a Chore delete's Toast has no time limit: after 5s it is still up and nothing was sent", async ({ page, fakeApi }) => {
+  await tabs.chores.row(page, "Wash the dishes").click();
+  await deleteFromMenu(page);
+  const toast = page.getByText("Wash the dishes deleted. Its Tasks leave today's plan.", { exact: true });
+  await expect(toast).toBeVisible();
+  await page.waitForTimeout(5_000);
+  await expect(toast).toBeVisible();
+  expect(deletes(fakeApi.requests)).toBe(0);
+  await closeDeleteToast(page);
+  await expect.poll(() => deletes(fakeApi.requests)).toBe(1);
 });
 
 test("the stepper sets the days: from every day to 3 with +, and the row says so", async ({ page }) => {
