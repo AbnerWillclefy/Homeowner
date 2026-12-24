@@ -47,8 +47,11 @@ export function useChores() {
     await Promise.all([refetchCategories(), refetchDemands(), refetchChores()]);
   }, [refetchCategories, refetchDemands, refetchChores]);
 
-  /** Adds a new Chore, or replaces the one with the same id. */
-  const upsert = useCallback((chore: Chore) => void saveChoreInCache(queryClient, chore), [queryClient]);
+  /** Adds a new Chore, or replaces the one with the same id. Resolves once the cache has it. */
+  const upsert = useCallback((chore: Chore) => saveChoreInCache(queryClient, chore), [queryClient]);
+
+  /** Takes off the list a Chore the server says is gone. */
+  const forget = useCallback((id: string) => void removeChoreFromCache(queryClient, id), [queryClient]);
 
   /** Deletes a Chore with Desfazer: held, then sent when the Toast closes. A Chore already gone counts as deleted. */
   const destroy = useCallback(
@@ -69,5 +72,5 @@ export function useChores() {
     [undoable, queryClient],
   );
 
-  return { state, refreshing, reload, upsert, destroy };
+  return { state, refreshing, reload, upsert, forget, destroy };
 }

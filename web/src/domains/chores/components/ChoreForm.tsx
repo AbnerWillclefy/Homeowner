@@ -58,6 +58,8 @@ interface Props {
   onSaved(chore: Chore, values: ChoreFormState): void;
   /** Also called by Escape, the Sheet's close button and a swipe down when the form is in a Sheet. */
   onCancel(): void;
+  /** Called after `onCancel` when the form being closed had said the Chore no longer exists. */
+  onGone?(): void;
   /** Offers Delete in the Sheet header's ⋯ menu. */
   onDelete?(): void;
 }
@@ -74,6 +76,7 @@ export function ChoreForm({
   responsible,
   onSaved,
   onCancel,
+  onGone,
   onDelete,
 }: Props) {
   const { t, locale } = useI18n();
@@ -197,7 +200,11 @@ export function ChoreForm({
     <ChoreFormFrame
       heading={heading}
       saving={saving}
-      onCancel={onCancel}
+      // Not before closing: the list is what holds this form open.
+      onCancel={() => {
+        onCancel();
+        if (status.kind === "failed" && status.reason === "gone") onGone?.();
+      }}
       tools={tools}
       footer={footer}
     >
