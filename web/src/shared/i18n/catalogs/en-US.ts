@@ -471,6 +471,9 @@ export const enUS = {
   "dayplan.rejected":
     "Today's plan could not be used, so no Tasks were given today.",
   "dayplan.mine.heading": "Your Tasks",
+  "dayplan.empty.refused.title": "Free day",
+  "dayplan.empty.refused.text": "What you refused went back for whoever can. Resting counts too.",
+  "dayplan.empty.rescueRefused.text": "The Task went back for whoever can. Resting counts too.",
   "dayplan.empty.rest.title": "Today is a rest day",
   "dayplan.empty.rest.text":
     "Your Baseline for today is zero, so nothing was proposed. Resting counts too.",
@@ -741,10 +744,13 @@ export const enUS = {
   "today.hero.progress": { one: "{done} of {total} done", other: "{done} of {total} done" },
   "today.hero.before": "Plan at {time}",
   "today.hero.soon": "Plan on the way",
+  "today.hero.free": "Free day",
   "today.hero.rest": "Rest day",
   "today.hero.nothing": "Nothing proposed",
   "today.hero.line.plan": "The {time} plan, up to the limit of your Energy.",
   "today.hero.line.rescue": "Today is a rescue day: one Task only.",
+  "today.hero.line.refused": "You refused today's Tasks.",
+  "today.hero.line.rescueRefused": "You refused the rescue Task. Nothing else today.",
   "today.hero.line.rest": "No Tasks for you today.",
   "today.hero.line.nothing": "The {time} plan proposed nothing.",
   "today.hero.line.withoutYou": "The next plan includes you.",

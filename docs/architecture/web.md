@@ -445,7 +445,7 @@ flowchart TD
     HD --> TH["TabHeader: Hoje, date, TodayTools"]
     HD --> UD["useDayPlan: GET /home/day-plan, run an action"]
     HD --> HERO["TodayHero: N de M feitas, or what the day is"]
-    HERO --> DV["dayView.ts: before, rescue, tasks, all-done, rest, nothing-proposed, without-you"]
+    HERO --> DV["dayView.ts: before, rescue, tasks, all-done, refused, rescue-refused, rest, nothing-proposed, without-you"]
     HD --> TS["TodaySection: labelled by the header"]
     TS --> PV["PlanView: rejected line, empty state, Suas tarefas, Concluídas hoje, Dos outros, Ainda por fazer"]
     PV --> DV
@@ -464,7 +464,7 @@ flowchart TD
 ```
 
 - **One swap.** Today shows its skeleton until the Day Plan and the weekly insight have answered, with data or a failure, and then shows everything in one render. The rank is not part of it: its chip has a reserved place in the header.
-- **The day has one name.** `dayView` derives from the plan alone what the hero card and the section say: before the plan, rescue, Tasks, all done, rest, nothing proposed, or planned without you.
+- **The day has one name.** `dayView` derives from the plan alone what the hero card and the section say: before the plan, rescue, Tasks, all done, refused (checked before the other empty days), rest, nothing proposed, or planned without you.
 - **The plan changes only from the server's answer.** Refuse and Complete are drawn over the cached plan while they are held; the cache keeps the server's version. Take is sent at once.
 - **A held action is sent before the Home's midnight,** because the server dates it by arrival.
 - **A 409 means the screen was stale.** The plan is read again in place and a message says what happened.

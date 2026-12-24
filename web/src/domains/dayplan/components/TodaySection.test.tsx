@@ -194,6 +194,16 @@ describe("TodaySection when everything of yours is done", () => {
     expect(rows().some((r) => r.textContent?.includes("Done d1"))).toBe(true);
   });
 
+  it.each([
+    ["task", "What you refused went back for whoever can. Resting counts too."],
+    ["rescue", "The Task went back for whoever can. Resting counts too."],
+  ] as const)("shows the Free day state after a refused %s", (refused, text) => {
+    show(dayPlan({ refused }));
+    expect(container.textContent).toContain("Free day");
+    expect(container.textContent).toContain(text);
+    expect(container.textContent).not.toContain("Nothing for you today");
+  });
+
   it("keeps Nothing for you today for a day with nothing assigned", () => {
     show(dayPlan());
     expect(container.textContent).toContain("Nothing for you today");
