@@ -220,8 +220,13 @@ func interpretCalls(calls []llmalloc.ToolCall, transcript string, sc scene) (str
 		case toolCommitTask, toolRefuseTask:
 			a = taskAction(c.Name, c.Input, taskByID)
 		case toolRecord:
-			if !unrecordable {
-				a = recordAction(c.Input, byID, sc)
+			a = recordAction(c.Input, byID, sc)
+			if unrecordable {
+				// The time said was recorded nowhere, so nothing applies by itself.
+				partial = true
+				if a != nil && !sc.repeatsPending(*a) {
+					a = nil
+				}
 			}
 		}
 		if a == nil {

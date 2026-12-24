@@ -41,6 +41,8 @@ type scene struct {
 	// lastDone is each Chore's latest Completion ever; it feeds lastDone on
 	// candidates and never the prompt.
 	lastDone map[string]allocation.Date
+	// pending are the records the last turn left pending, by Chore.
+	pending map[string][]Action
 }
 
 func dateString(d allocation.Date) string { return d.Time().Format(time.DateOnly) }
@@ -74,6 +76,7 @@ var (
 // namesUnrecordableDay reports whether the transcript puts its time in months
 // or years, or names a month none of whose days days_ago can reach. The model
 // clamps such a day into range (#1455), so this does not rest on its answer.
+// A record repeated from the pending list is not dropped: see repeatsPending.
 // shortcut: these phrases only, in any part of the command; a day said another
 // way ("há 8 semanas") rests on the model giving the real number or null.
 func namesUnrecordableDay(transcript string, today allocation.Date) bool {
@@ -92,6 +95,38 @@ func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 		}
 	}
 	return false
+}
+
+// pendingRecords reads the pending records off the last turn of history.
+func pendingRecords(history []historyTurn) map[string][]Action {
+	out := map[string][]Action{}
+	if len(history) == 0 {
+		return out
+	}
+	for _, raw := range history[len(history)-1].Actions {
+		var a Action
+		if json.Unmarshal(raw, &a) == nil && a.Kind == kindRecord {
+			out[a.ChoreID] = append(out[a.ChoreID], a)
+		}
+	}
+	return out
+}
+
+// repeatsPending reports whether a is a pending record again: the same Chore,
+// day and people, in any order.
+func (sc scene) repeatsPending(a Action) bool {
+	return slices.ContainsFunc(sc.pending[a.ChoreID], func(p Action) bool {
+		return p.On == a.On && slices.Equal(anyOrder(p.People), anyOrder(a.People))
+	})
+}
+
+func anyOrder(slots [][]string) []string {
+	out := make([]string, len(slots))
+	for i, s := range slots {
+		out[i] = strings.Join(slices.Sorted(slices.Values(s)), ",")
+	}
+	slices.Sort(out)
+	return out
 }
 
 // recordAction turns a record_completion call into an action. days_ago null or

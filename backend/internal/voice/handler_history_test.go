@@ -170,3 +170,55 @@ func TestHistoryTranscriptsAreNeverLogged(t *testing.T) {
 		t.Fatalf("a history transcript is in the logs: %s", app.Logs.String())
 	}
 }
+
+// The words of this turn date only what it adds or changes: a record the model
+// repeats from the pending list keeps its day, and the Resident confirms (#1455).
+func TestAnOldDayDropsNewAndRedatedRecordsButNotRepeatedOnes(t *testing.T) {
+	app, a, b := home2(t)
+	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
+	dishes, car := chore(t, a, "Dishes", 1), chore(t, a, "Car", 1)
+	say(app, rec([]string{dishes}, 1, []string{aID}))
+	pending := actions(t, interpret(a, "I did the dishes yesterday"))
+	earlier := turn("I did the dishes yesterday", pending...)
+
+	// Said of the car: the dishes stay as they were.
+	say(app, rec([]string{dishes}, 1, []string{aID}), rec([]string{car}, 29, []string{aID}))
+	r := interpretWith(a, "and I washed the car last month", earlier)
+	if as := actions(t, r); r.Body["status"] != "partial" || len(as) != 1 ||
+		as[0].(map[string]any)["choreId"] != dishes || as[0].(map[string]any)["on"] != "2026-03-03" {
+		t.Errorf("added = %s, want only the pending dishes, partial", r.Raw)
+	}
+	// The model ignores a correction and repeats the old day: it waits for Confirm.
+	say(app, rec([]string{dishes}, 1, []string{aID}))
+	if r := interpretWith(a, "actually it was two months ago", earlier); r.Body["status"] != "partial" {
+		t.Errorf("unchanged = %s, want partial", r.Raw)
+	}
+	for name, c := range map[string]call{
+		"another day":    rec([]string{dishes}, 29, []string{aID}),
+		"another person": rec([]string{dishes}, 1, []string{bID}),
+		"another chore":  rec([]string{car}, 1, []string{aID}),
+	} {
+		say(app, c)
+		if r := interpretWith(a, "actually it was two months ago", earlier); r.Body["status"] != "nothing_understood" {
+			t.Errorf("%s = %s, want dropped", name, r.Raw)
+		}
+	}
+	// Only the last turn is pending.
+	say(app, rec([]string{dishes}, 1, []string{aID}))
+	if r := interpretWith(a, "two months ago", earlier, turn("no")); r.Body["status"] != "nothing_understood" {
+		t.Errorf("older turn = %s, want dropped", r.Raw)
+	}
+}
+
+// The model may list the two people of a pending record in the other order.
+func TestARepeatedRecordIsTheSameInAnyOrderOfPeople(t *testing.T) {
+	app, a, b := home2(t)
+	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
+	carry := chore(t, a, "Carry", 2)
+	say(app, rec([]string{carry}, 1, []string{aID}, []string{bID}))
+	pending := actions(t, interpret(a, "we carried it yesterday"))
+	say(app, rec([]string{carry}, 1, []string{bID}, []string{aID}))
+	if r := interpretWith(a, "and the rest last month", turn("x", pending...)); len(actions(t, r)) != 1 {
+		t.Fatalf("answer = %s, want the record kept", r.Raw)
+	}
+}
