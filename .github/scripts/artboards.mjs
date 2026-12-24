@@ -82,6 +82,9 @@ export function undersized(declared, rendered) {
   return rendered === 0 || rendered < declared - 0.5;
 }
 
+/** The axe rules that fail a Homeowner screen or artboard (ADR 0042): text contrast and touch size, the two the maintainer's own use needs. Revenue's artboards keep every serious or critical rule. `target-size` does nothing if axe leaves it off by default; it is the only touch gate on a screen, which has no 48px measure. */
+export const PWA_AXE_RULES = ["color-contrast", "target-size"];
+
 /** Artboards ("<app dir>/<file>" → reason) that render shorter than they declare and cannot be fixed. It may only shrink: at most MAX_HEIGHT_EXEMPT entries, and an entry that renders clean fails. */
 export const HEIGHT_EXEMPT = {};
 export const MAX_HEIGHT_EXEMPT = 0;
