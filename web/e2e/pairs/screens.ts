@@ -421,7 +421,7 @@ export const OVERFLOW_EXEMPT = new Set<string>([]);
 export const MAX_EXEMPT = 0;
 
 /**
- * Artboards with a serious or critical axe violation that is not fixed yet: each entry needs a reason comment and a ticket.
+ * Screens with a serious or critical axe contrast or target-size violation (PWA_AXE_RULES, ADR 0042) that is not fixed yet: each entry needs a reason comment and a ticket.
  * Lowering MAX_AXE_EXEMPT is how the fix proves it: the list only shrinks (screens.test.ts),
  * and raising the bound needs the maintainer (a `high` floor in pr-risk.sh).
  */
