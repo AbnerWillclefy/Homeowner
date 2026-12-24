@@ -75,7 +75,11 @@ export function HomeDay() {
       id={HEADING_ID}
       headingRef={heading}
       title={t("nav.today")}
-      brand={<Logo collapse />}
+      brand={
+        <span className="flex min-h-10 items-center">
+          <Logo collapse />
+        </span>
+      }
       tools={<TodayTools />}
     />
   );
