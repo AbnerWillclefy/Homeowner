@@ -7,6 +7,8 @@ import { undoHarness } from "../../../shared/undo/testing";
 import { useHeldWrite } from "../../../shared/undo/useUndoable";
 import type { ActionResult, DayPlanResult, KeepAlive } from "../api/api";
 
+import { hasLeftWrite } from "../logic/leftWrite";
+
 const getDayPlan = vi.fn<() => Promise<DayPlanResult>>();
 const takeTask = vi.fn<() => Promise<ActionResult>>();
 const refuseTask = vi.fn<(id: string, options?: KeepAlive) => Promise<ActionResult>>();
@@ -53,7 +55,10 @@ describe("useDayPlan over the query cache", () => {
     refuseTask.mockReset();
     completeTask.mockReset();
   });
-  afterEach(() => rendered?.unmount());
+  afterEach(() => {
+    rendered?.unmount();
+    sessionStorage.clear();
+  });
 
   it("shows the cached plan at once and does not read it on mount, since the launch wave already did (ADR 0016)", async () => {
     mount();
@@ -110,7 +115,26 @@ describe("useDayPlan over the query cache", () => {
     await settle();
     expect(getDayPlan).toHaveBeenCalledTimes(1);
     expect(client.getQueryData(dayPlanKey)).toEqual(FRESH);
-    expect(day.notice?.tone).toBe("status");
+    expect(harness.toasts.map((t) => t.request)).toEqual([{ tone: "error", messageKey: "dayplan.conflict.not_proposed" }]);
+  });
+
+  it.each(["offline", "error"] as const)("says a failed take (%s) in a toast, which is seen wherever the page is scrolled", async (kind) => {
+    takeTask.mockResolvedValue({ kind });
+    mount();
+    await settle();
+    await act(async () => day.run("take", task("t1")));
+    await settle();
+    expect(harness.toasts.map((t) => t.request)).toEqual([{ tone: "error", messageKey: `dayplan.action.failed.${kind}` }]);
+  });
+
+  it("says both the conflict and the failed read when the plan cannot be read after a 409", async () => {
+    takeTask.mockResolvedValue({ kind: "conflict", code: "not_in_pool" });
+    getDayPlan.mockResolvedValue({ kind: "offline" });
+    mount();
+    await settle();
+    await act(async () => day.run("take", task("t1")));
+    await settle();
+    expect(harness.toasts.map((t) => t.request.messageKey)).toEqual(["dayplan.conflict.not_in_pool", "dayplan.load.offline"]);
   });
 
   it("keeps the answer when a read that started during the action finishes after it", async () => {
@@ -210,6 +234,33 @@ describe("useDayPlan over the query cache", () => {
       await act(async () => void window.dispatchEvent(new Event("pagehide")));
       await settle();
       expect(call.mock.calls).toEqual([["a", { keepalive: true }]]);
+    });
+
+    it("notes a write sent as the page goes until the server answers it", async () => {
+      let answer!: (result: ActionResult) => void;
+      completeTask.mockImplementation(() => new Promise<ActionResult>((resolve) => (answer = resolve)));
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      await act(async () => void window.dispatchEvent(new Event("pagehide")));
+      expect(hasLeftWrite()).toBe(true);
+      answer({ kind: "ok", plan: FRESH });
+      await settle();
+      expect(hasLeftWrite()).toBe(false);
+    });
+
+    it("keeps the note when the dying page sees its request fail, and notes nothing when the toast closes", async () => {
+      completeTask.mockResolvedValue({ kind: "offline" });
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      await act(async () => harness.close(0));
+      await settle();
+      expect(hasLeftWrite()).toBe(false);
+      await act(async () => day.run("done", A));
+      await act(async () => void window.dispatchEvent(new Event("pagehide")));
+      await settle();
+      expect(hasLeftWrite()).toBe(true);
     });
 
     it("sends a held done without keepalive when its toast closes", async () => {

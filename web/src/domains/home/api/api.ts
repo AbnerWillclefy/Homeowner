@@ -40,6 +40,8 @@ export type CreateHomeResult =
 export type UpdateHomeResult =
   | { kind: "ok"; home: Home }
   | { kind: "none" }
+  /** 409: the caller now lives in another Home than the one the screen showed; nothing changed. */
+  | { kind: "moved" }
   | { kind: "invalid"; fields: FieldCodes }
   | Failure;
 
@@ -105,26 +107,30 @@ export function createHome(settings: HomeSettings, chores: readonly ChoreWire[] 
   return sendHome<{ kind: "already-resident" }>(withBody("POST", body), 201, { 409: { kind: "already-resident" } });
 }
 
-/** `none` (404) means the caller has no Home, so there is nothing left to leave. */
-export type LeaveHomeResult = { kind: "ok" } | { kind: "none" } | Failure;
+/** `none` (404) means the caller has no Home, so there is nothing left to leave; `moved` (409), that they live in another. */
+export type LeaveHomeResult = { kind: "ok" } | { kind: "none" } | { kind: "moved" } | Failure;
 
 /**
  * The caller leaves their Home. The API removes their Home-specific settings and keeps their profile, and
- * deletes the Home when they were its last Resident. It takes no id: it always means the caller.
+ * deletes the Home when they were its last Resident. It always means the caller; `homeId` is the Home the screen
+ * shows, so the API refuses when that is no longer theirs.
  */
-export async function leaveHome(): Promise<LeaveHomeResult> {
+export async function leaveHome(homeId: string): Promise<LeaveHomeResult> {
   // The 204 has no body, so it is mapped as a special status rather than read as a Home.
-  const result = await sendHome<{ kind: "ok" } | { kind: "none" }>(
-    { method: "DELETE" },
+  const result = await sendHome<{ kind: "ok" } | { kind: "none" } | { kind: "moved" }>(
+    { method: "DELETE", params: { homeId } },
     204,
-    { 204: { kind: "ok" }, 404: { kind: "none" } },
+    { 204: { kind: "ok" }, 404: { kind: "none" }, 409: { kind: "moved" } },
     "/home/residents/me",
   );
   // A DELETE sends nothing, so there is nothing for a 400 to be about, and it never returns a Home.
   return result.kind === "invalid" || (result.kind === "ok" && "home" in result) ? { kind: "error" } : result;
 }
 
-/** Replaces the Home's settings. Any Resident can. */
-export function updateHome(settings: HomeSettings): Promise<UpdateHomeResult> {
-  return sendHome<{ kind: "none" }>(withBody("PUT", settings), 200, { 404: { kind: "none" } });
+/** Replaces the Home's settings. Any Resident can. `homeId` is the Home the screen shows (see `leaveHome`). */
+export function updateHome(homeId: string, settings: HomeSettings): Promise<UpdateHomeResult> {
+  return sendHome<{ kind: "none" } | { kind: "moved" }>({ ...withBody("PUT", settings), params: { homeId } }, 200, {
+    404: { kind: "none" },
+    409: { kind: "moved" },
+  });
 }

@@ -85,9 +85,11 @@ data "aws_iam_policy_document" "runtime" {
   }
 
   # Only the parameters under this function's own prefix.
+  # The code reads them all with GetParameters. GetParameter stays for the
+  # older image, which runs while a deploy applies and after a rollback.
   statement {
     sid       = "ReadOwnSecrets"
-    actions   = ["ssm:GetParameter"]
+    actions   = ["ssm:GetParameter", "ssm:GetParameters"]
     resources = ["${local.ssm_arn_prefix}/*"]
   }
 

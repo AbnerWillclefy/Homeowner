@@ -20,7 +20,7 @@ const OUTCOME_KEY: Record<RightAwayOutcome, MessageKey> = {
 };
 
 interface Props {
-  /** The Resident chose to wait, or has read the result: the choice is over. Nothing is stored. */
+  /** The Resident chose to wait, or has read the result: the choice is over and the stored one is forgotten. */
   onDecided(): void;
 }
 

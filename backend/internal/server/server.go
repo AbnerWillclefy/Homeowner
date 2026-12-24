@@ -202,7 +202,7 @@ func New(deps Deps) http.Handler {
 	mux.HandleFunc("GET /home/voice", voiceH.RequireConfigured(resident(voiceH.Allowance)))
 	mux.HandleFunc("POST /home/voice/interpret", voiceH.RequireConfigured(resident(voiceH.Interpret)))
 	mux.HandleFunc("POST /home/invites", resident(invite.Create))
-	mux.HandleFunc("GET /invites/{token}", invite.Lookup)
+	mux.HandleFunc("GET /invites/{token}", s.userIfSignedIn(invite.Lookup))
 	mux.HandleFunc("POST /invites/{token}/accept", user(invite.Accept))
 	mux.HandleFunc("GET /home/tasks", resident(task.List))
 	mux.HandleFunc("GET /home/day-plan", resident(dayPlan.Get))

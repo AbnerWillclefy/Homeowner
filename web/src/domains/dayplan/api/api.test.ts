@@ -175,6 +175,16 @@ describe("getDayPlan", () => {
     expect(result.kind === "ok" && result.plan.rejected).toBe(true);
   });
 
+  it.each([
+    ["task", "task"],
+    ["rescue", "rescue"],
+    ["an unknown value", undefined],
+  ])("reads refused as %s", async (sent, read) => {
+    stubFetch(Response.json({ ...PLAN, refused: sent }));
+    const result = await getDayPlan();
+    expect(result.kind === "ok" && result.plan.refused).toBe(read);
+  });
+
   it("is an error for a body it cannot read", async () => {
     stubFetch(Response.json({ ...PLAN, mine: [{ id: "t1" }] }));
     expect(await getDayPlan()).toEqual({ kind: "error" });

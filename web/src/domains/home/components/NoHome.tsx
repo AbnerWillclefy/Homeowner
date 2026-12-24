@@ -1,7 +1,7 @@
 import { Banner, Button } from "@homeowner/bedrock";
 import { Info, TriangleAlert, User } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
+import { useFocusPageHeading } from "../../../app/hooks/useFocusPageHeading";
 import { ME_PATH } from "../../../app/logic/routes";
 import { useI18n } from "../../../shared/i18n";
 import { useOnline } from "../../../shared/useOnline";
@@ -30,15 +30,10 @@ export function NoHome({ left, onSaved, onRecovered }: Props) {
   const navigate = useNavigate();
   const online = useOnline();
   const form = useOnboardHome({ onSaved, onRecovered });
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const { pending, failed } = form;
 
-  // After the Dialog has closed and given up its focus, not before: its own return finds no opener and drops focus on the body.
-  useEffect(() => {
-    if (left === null) return;
-    const id = setTimeout(() => headingRef.current?.focus());
-    return () => clearTimeout(id);
-  }, [left]);
+  // Right after a leave; see the hook for why not at once.
+  useFocusPageHeading(left !== null);
 
   return (
     <div className="flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col">
@@ -50,7 +45,7 @@ export function NoHome({ left, onSaved, onRecovered }: Props) {
       </div>
       <div className="flex flex-1 flex-col gap-6 pt-2 pb-4">
         <div className="flex flex-col gap-2">
-          <h1 ref={headingRef} tabIndex={-1} className="page-title my-0 text-balance focus:outline-none">
+          <h1 tabIndex={-1} className="page-title my-0 text-balance focus:outline-none">
             {t("noHome.heading")}
           </h1>
           {left !== null && (

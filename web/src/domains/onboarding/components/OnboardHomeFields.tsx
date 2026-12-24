@@ -1,11 +1,13 @@
 import { Choice, ChoiceGroup, Input } from "@homeowner/bedrock";
 import { House, UserPlus } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useI18n } from "../../../shared/i18n";
 import { RowTile } from "../../../shared/ui/RowTile";
 import { AllocationTimePicker } from "../../home/components/AllocationTimePicker";
 import { fieldErrorKey } from "../../home/logic/fieldErrors";
 import { cityOfZone } from "../../home/logic/timezones";
 import type { HomeStart, useOnboardHome } from "../hooks/useOnboardHome";
+import { revealAboveFoot } from "../logic/revealAboveFoot";
 
 /** The first screen's body: create a Home or paste an Invite link, then that choice's fields. The Continue button is the layout's. */
 export function OnboardHomeFields({ form }: { form: ReturnType<typeof useOnboardHome> }) {
@@ -18,6 +20,11 @@ export function OnboardHomeFields({ form }: { form: ReturnType<typeof useOnboard
     event.preventDefault();
     form.submit();
   };
+  const fields = useRef<HTMLFormElement>(null);
+  // Once a submit is over, whether it was refused here or by the server. `pending` flips even when nothing is sent.
+  useEffect(() => {
+    if (!form.pending) revealAboveFoot(fields.current);
+  }, [form.pending]);
   return (
     <>
       <ChoiceGroup label={t("onboarding.home.choice")} value={form.mode} onValueChange={(mode) => form.setMode(mode as HomeStart)}>
@@ -25,7 +32,7 @@ export function OnboardHomeFields({ form }: { form: ReturnType<typeof useOnboard
         <Choice value="join" label={t("onboarding.home.join")} hint={t("onboarding.home.join.hint")} leading={<RowTile icon={UserPlus} />} />
       </ChoiceGroup>
       {form.mode === "create" ? (
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <form ref={fields} noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Input
             label={t("home.name.label")}
             value={form.name}
@@ -44,7 +51,7 @@ export function OnboardHomeFields({ form }: { form: ReturnType<typeof useOnboard
           {form.fieldErrors["timezone"] && <p role="alert" className="my-0 text-danger">{t(fieldErrorKey("timezone", form.fieldErrors["timezone"]))}</p>}
         </form>
       ) : (
-        <form noValidate onSubmit={submit}>
+        <form ref={fields} noValidate onSubmit={submit}>
           <Input
             label={t("onboarding.home.link.label")}
             value={form.link}

@@ -9,6 +9,7 @@ import type { CognitoFailure, CognitoResult } from "../api/cognito";
 import { useFieldCheck } from "../hooks/useFieldCheck";
 import { createSignUpSubmitter } from "../logic/authSubmit";
 import { fieldMessage, formMessage } from "../logic/failureText";
+import { edgeSpaceMessage } from "../logic/newPassword";
 import { evaluate } from "../../../../../shared/auth/passwordPolicy";
 import { ruleChange, type RuleChange } from "../logic/ruleAnnouncement";
 import { announcementText } from "../logic/ruleText";
@@ -40,6 +41,8 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
   const [password, setPassword] = useState("");
   const [change, setChange] = useState<RuleChange | null>(null);
   const rules = evaluate(config.passwordPolicy, password);
+  // A space at an end shows only once a send was tried (mid-typing, another word may follow), then follows the field.
+  const [tried, setTried] = useState(false);
 
   // Announce what changed once typing pauses, against the rules as last announced.
   const announced = useRef(evaluate(config.passwordPolicy, ""));
@@ -67,12 +70,15 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setTried(true);
     if (!fields.check(event.currentTarget)) return setProblem(null);
     const form = new FormData(event.currentTarget);
-    void submitter(
-      String(form.get("email") ?? "").trim(),
-      String(form.get("password") ?? ""),
-    );
+    const newPassword = String(form.get("password") ?? "");
+    if (edgeSpaceMessage(t, newPassword) !== null) {
+      setProblem(null);
+      return (event.currentTarget.elements.namedItem("password") as HTMLInputElement).focus();
+    }
+    void submitter(String(form.get("email") ?? "").trim(), newPassword);
   }
 
   return (
@@ -131,7 +137,11 @@ export function SignUp({ register, onRegistered, onHaveLogin }: Props) {
             autoComplete="new-password"
             required
             aria-describedby="signup-password-rules"
-            error={fields.error("password") ?? fieldMessage(t, problem, "password", config.passwordPolicy)}
+            error={
+              fields.error("password") ??
+              (tried ? edgeSpaceMessage(t, password) : null) ??
+              fieldMessage(t, problem, "password", config.passwordPolicy)
+            }
           />
           <PasswordRules id="signup-password-rules" rules={rules} />
         </div>

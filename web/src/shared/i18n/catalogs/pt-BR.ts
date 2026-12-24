@@ -116,6 +116,7 @@ export const ptBR: Messages = {
     "O Homeowner não consegue acessar o serviço. O que você digitou continua aqui; verifique sua conexão e tente novamente.",
   "home.save.error":
     "Algo deu errado e nada foi salvo. O que você digitou continua aqui; tente novamente em instantes.",
+  "home.moved": "Você não mora mais nesse lar, então nada mudou.",
   "home.leave.open": "Sair deste lar",
   "home.leave.title": "Sair deste lar?",
   "home.leave.undone": "Isto não dá para desfazer. Para voltar, alguém do lar precisa te convidar de novo.",
@@ -474,6 +475,9 @@ export const ptBR: Messages = {
   "dayplan.rejected":
     "Não foi possível usar o plano de hoje, então nenhuma tarefa foi dada hoje.",
   "dayplan.mine.heading": "Suas tarefas",
+  "dayplan.empty.refused.title": "Dia livre",
+  "dayplan.empty.refused.text": "O que você recusou voltou para quem puder. Descansar também conta.",
+  "dayplan.empty.rescueRefused.text": "A tarefa voltou para quem puder. Descansar também conta.",
   "dayplan.empty.rest.title": "Hoje é dia de descanso",
   "dayplan.empty.rest.text":
     "Sua energia base de hoje é zero, então nada foi proposto. Descansar também conta.",
@@ -746,10 +750,13 @@ export const ptBR: Messages = {
   "today.hero.progress": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
   "today.hero.before": "Plano às {time}",
   "today.hero.soon": "Plano a caminho",
+  "today.hero.free": "Dia livre",
   "today.hero.rest": "Dia de descanso",
   "today.hero.nothing": "Nada proposto",
   "today.hero.line.plan": "Plano das {time}, até o limite da sua energia.",
   "today.hero.line.rescue": "Hoje é dia de resgate: uma tarefa só.",
+  "today.hero.line.refused": "Você recusou as tarefas de hoje.",
+  "today.hero.line.rescueRefused": "Você recusou o resgate. Nada mais hoje.",
   "today.hero.line.rest": "Nenhuma tarefa para você hoje.",
   "today.hero.line.nothing": "O plano das {time} não propôs nada.",
   "today.hero.line.withoutYou": "O próximo plano já conta com você.",
@@ -832,6 +839,7 @@ export const ptBR: Messages = {
 
   "auth.failure.alreadyRegistered":
     "Esse e-mail já está cadastrado. Entre com ele ou, se você nunca digitou o código, confirme-o.",
+  "auth.passwordEdgeSpace": "Tire o espaço no começo ou no fim.",
   "auth.failure.invalidPassword":
     "Essa senha não é forte o bastante. Escolha outra senha. {rules}",
   "auth.failure.invalidInput":

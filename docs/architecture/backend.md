@@ -17,7 +17,7 @@ One binary, `cmd/api`, with a subcommand per job. Locally it is a plain HTTP ser
 | `api migrate` | Applies the database migrations and exits. |
 | `api vapid` | Prints a new VAPID key pair for push, a one-off human step. |
 
-An optional feature is off when its setting is missing: its routes, if any, answer `503` and the rest of the API runs. The settings are in `platform/config`; a secret is read from SSM at start through a `*_SSM_PARAM` variable, and one that cannot be read stops the process, except the finance key (`cmd/api/secrets.go`).
+An optional feature is off when its setting is missing: its routes, if any, answer `503` and the rest of the API runs. The settings are in `platform/config`; the secrets are read from SSM at start, in one call, through `*_SSM_PARAM` variables. A failed call stops the process, and so does a missing secret, except the finance key (`cmd/api/secrets.go`).
 
 ## Packages
 
@@ -532,7 +532,7 @@ The route table in `backend/internal/server/server.go` is the list, with the fin
 | `/home/insights…` | `insight` | `requireResident` |
 | `/home/voice…` | `voice` | configured, then `requireResident` |
 | `POST /home/invites` | `invites` | `requireResident` |
-| `GET /invites/{token}` | `invites` | none: the token is the credential, and the answer names no Home or person |
+| `GET /invites/{token}` | `invites` | none needed: the token is the credential, and the answer names no Home or person; with a session, `requireUser`, and it says if the caller lives in the Invite's Home |
 | `POST /invites/{token}/accept` | `invites` | `requireUser` |
 | `GET /push/vapid-public-key` | `push` | configured |
 | `/push/subscription`, `/push/test` | `push` | configured, then `requireUser` |

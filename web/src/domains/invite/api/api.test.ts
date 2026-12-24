@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY } from "../../auth/logic/session";
-import { acceptInvite, createInvite, lookupInvite } from "./api";
+import { acceptInvite, createInvite, lookupInvite, lookupInviteSignedIn } from "./api";
 
 function stubStorage(signedIn: boolean) {
   const data = new Map<string, string>();
@@ -93,6 +93,36 @@ describe("lookupInvite", () => {
     expect(await lookupInvite("tok")).toEqual({ kind: "error" });
     stubFetch(Response.json({}, { status: 410 }));
     expect(await lookupInvite("tok")).toEqual({ kind: "error" });
+  });
+});
+
+describe("lookupInviteSignedIn", () => {
+  const found = { valid: true, expiresAt: "2030-01-22T03:00:00Z" };
+
+  it("is the same GET with the session, so the API can say the caller lives there", async () => {
+    const fetch = stubFetch(Response.json({ ...found, livesHere: true }));
+    expect(await lookupInviteSignedIn("tok")).toEqual({ kind: "valid", expiresAt: found.expiresAt, livesHere: true });
+    expect(fetch.mock.calls[0]![0]).toBe("http://api.test/invites/tok");
+    expect(new Headers(fetch.mock.calls[0]![1]?.headers).get("Authorization")).toBe("Bearer id-1");
+  });
+
+  it("does not say the caller lives there unless the API says exactly true", async () => {
+    for (const body of [found, { ...found, livesHere: "true" }, { ...found, livesHere: false }]) {
+      stubFetch(Response.json(body));
+      expect(await lookupInviteSignedIn("tok")).toEqual({ kind: "valid", expiresAt: found.expiresAt });
+    }
+  });
+
+  it("is an error for a malformed body or with no session, and reads dead and offline like the open lookup", async () => {
+    stubFetch(Response.json("ok"));
+    expect(await lookupInviteSignedIn("tok")).toEqual({ kind: "error" });
+    stubFetch(Response.json({ error: "used" }, { status: 410 }));
+    expect(await lookupInviteSignedIn("tok")).toEqual({ kind: "used" });
+    stubFetch(new TypeError("network"));
+    expect(await lookupInviteSignedIn("tok")).toEqual({ kind: "offline" });
+    stubStorage(false);
+    stubFetch(Response.json(found));
+    expect(await lookupInviteSignedIn("tok")).toEqual({ kind: "error" });
   });
 });
 

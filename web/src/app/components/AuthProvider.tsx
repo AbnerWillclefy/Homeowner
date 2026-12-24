@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../domains/auth/hooks/useAuth";
+import { clearStartChoice } from "../../domains/startchoice/logic/pendingStartChoice";
 import { boot } from "../logic/boot";
 import { useUndoFlush } from "../../shared/undo/useUndoable";
 import { nextCacheClear } from "../logic/cacheClear";
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (step.clear) {
       queryClient.clear();
       boot.clear();
+      clearStartChoice();
     }
   }, [auth.state.kind, queryClient]);
 

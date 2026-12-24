@@ -2,6 +2,7 @@ import { Input } from "@homeowner/bedrock";
 import { CircleCheck, Eye, EyeOff, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { useI18n } from "../shared/i18n/I18nProvider";
+import { hasEdgeSpace } from "../../../shared/auth/passwordPolicy";
 import { PasswordRules } from "./PasswordRules";
 
 /** A new password with its rules and a confirmation, as the sign-up and reset artboards draw them. One toggle shows or hides both. */
@@ -11,12 +12,15 @@ export function PasswordFields({
   onPassword,
   confirm,
   onConfirm,
+  tried,
 }: {
   label: string;
   password: string;
   onPassword: (value: string) => void;
   confirm: string;
   onConfirm: (value: string) => void;
+  /** A save was tried: from then on a space at an end of the new password is said on its field. */
+  tried: boolean;
 }) {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
@@ -46,6 +50,7 @@ export function PasswordFields({
           value={password}
           onChange={(e) => onPassword(e.target.value)}
           aria-describedby={rulesId}
+          error={tried && hasEdgeSpace(password) ? t("auth.edgeSpace") : undefined}
           icon={Lock}
           end={toggle}
         />

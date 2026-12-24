@@ -6,7 +6,7 @@ import type { GetHomeResult } from "./api";
 const getHome = vi.fn<() => Promise<GetHomeResult>>();
 vi.mock("./api", () => ({ getHome: () => getHome() }));
 
-const { homeKey, homeQuery } = await import("./queries");
+const { homeKey, homeMoved, homeQuery } = await import("./queries");
 
 const HOME = { id: "h1", name: "", timezone: "America/Sao_Paulo", allocationTime: "07:00" };
 
@@ -35,5 +35,16 @@ describe("homeQuery", () => {
     const failure = await createTestQueryClient().fetchQuery(homeQuery).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(ApiFailure);
     expect((failure as ApiFailure).kind).toBe(kind);
+  });
+});
+
+describe("homeMoved", () => {
+  it("forgets the Home and what was cached under it", async () => {
+    const client = createTestQueryClient();
+    client.setQueryData(homeKey, HOME);
+    client.setQueryData([...homeKey, "chores"], ["sweep"]);
+    await homeMoved(client);
+    expect(client.getQueryData(homeKey)).toBeUndefined();
+    expect(client.getQueryData([...homeKey, "chores"])).toBeUndefined();
   });
 });
