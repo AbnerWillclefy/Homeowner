@@ -381,9 +381,12 @@ flowchart TD
     SEC -->|ready| LEAVE[LeaveHome: Bedrock Dialog, useLeaveHome]
     LEAVE -->|leaveHome: DELETE /home/residents/me| API
     LEAVE -->|ok or none| UH
+    FORM -->|409, or 404: read again| UH
+    LEAVE -->|409: read again| UH
 ```
 
 - **Any Resident can change the Home's settings.** `PUT /home` replaces every field, so Desfazer sends the whole old Home back.
+- **A write names the Home on screen.** A User who moved on another device may leave a screen open, so the settings save and the leave send that Home's id, and the API refuses (409) one that is no longer theirs.
 - **Allocation times are quarter hours,** because the Allocator job runs every 15 minutes.
 - **Creating a Home that exists** (a 409, from another device or a double tap) loads that Home and says so.
 - **Leaving cannot be undone.** The dialog says what is lost and what stays, and tells the last Resident that the Home, its Chores and its history go too. After it, everything cached under the Home is gone.

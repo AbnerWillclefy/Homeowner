@@ -116,6 +116,7 @@ export const ptBR: Messages = {
     "O Homeowner não consegue acessar o serviço. O que você digitou continua aqui; verifique sua conexão e tente novamente.",
   "home.save.error":
     "Algo deu errado e nada foi salvo. O que você digitou continua aqui; tente novamente em instantes.",
+  "home.moved": "Você não mora mais nesse lar, então nada mudou.",
   "home.leave.open": "Sair deste lar",
   "home.leave.title": "Sair deste lar?",
   "home.leave.undone": "Isto não dá para desfazer. Para voltar, alguém do lar precisa te convidar de novo.",

@@ -112,6 +112,7 @@ export const enUS = {
     "Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",
   "home.save.error":
     "Something went wrong and nothing was saved. What you typed is still here; try again in a moment.",
+  "home.moved": "You are no longer in that Home, so nothing changed.",
   "home.leave.open": "Leave this Home",
   "home.leave.title": "Leave this Home?",
   "home.leave.undone": "This cannot be undone. To come back, someone in the Home has to invite you again.",

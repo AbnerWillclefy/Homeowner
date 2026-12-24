@@ -50,6 +50,14 @@ export async function homeLeft(client: QueryClient): Promise<void> {
 }
 
 /**
+ * A write was refused because the Home on screen is no longer the caller's (they moved on another device): forget
+ * it and everything under it, and read again. Resolves once the Home has been read.
+ */
+export async function homeMoved(client: QueryClient): Promise<void> {
+  await client.resetQueries({ queryKey: homeKey });
+}
+
+/**
  * The caller joined a Home: reset the Home and everything under it, so nothing of the old one is shown while the new
  * one is read. A reset empties each query and reads again the ones a screen is showing; `invalidateQueries` would keep
  * the old data on screen, and `removeQueries` would leave those observers with nothing to make them read.

@@ -125,6 +125,10 @@ function parseHome(body: unknown, state: FakeState): { home: HomeSettings; chore
   return { home: { name, timezone, allocationTime }, chores };
 }
 
+/** `?homeId=` is the Home the screen shows; the API refuses a write when the caller now lives in another. */
+const anotherHome = (url: URL, home: Home) => (url.searchParams.get("homeId") ?? home.id) !== home.id;
+const refused = () => json(409, { error: "another home" });
+
 /** `POST /home` creates the Home and the reviewed Chores together, as one step of onboarding; `PUT /home` replaces its settings. */
 export function homeHandlers(api: FakeApi): void {
   api.on(
@@ -162,6 +166,7 @@ export function homeHandlers(api: FakeApi): void {
       const fields = settingsErrors(isRecord(request.body) ? request.body : {});
       if (Object.keys(fields).length > 0) return invalidHome(fields);
       if (state.home === null) return json(404, { error: "no home" });
+      if (anotherHome(request.url, state.home)) return refused();
       const { name, timezone, allocationTime } = request.body as HomeSettings;
       // Like the API, an omitted name clears it.
       state.home = { ...state.home, name: typeof name === "string" ? name.trim() : "", timezone, allocationTime };
@@ -172,8 +177,9 @@ export function homeHandlers(api: FakeApi): void {
   // The caller leaves: they are out of the Home, which goes too when nobody else is left (`LeaveTx`). Their onboarding stays done.
   api.on(
     "DELETE /home/residents/me",
-    signedIn((_, state) => {
+    signedIn((request, state) => {
       if (state.home === null) return json(404, { error: "no home" });
+      if (anotherHome(request.url, state.home)) return refused();
       state.home = null;
       state.residents = undefined;
       return empty(204);
