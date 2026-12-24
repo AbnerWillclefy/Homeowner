@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent px-4 body-strong cursor-pointer outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-busy:cursor-progress",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent px-4 body-strong cursor-pointer motion-safe:transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-busy:cursor-progress",
   {
     variants: {
       variant: {
@@ -33,8 +33,10 @@ type ButtonProps = Omit<ComponentProps<"button">, "children"> &
     /** A leading icon; while loading, the spinner takes its place. */
     icon?: LucideIcon;
     /**
-     * Disables the button, sets aria-busy and shows a spinner in place of the icon, so a
-     * Button with an icon keeps its width; one without an icon grows by the spinner.
+     * Ignores every activation (click, Enter, Space, a form's implicit submission), sets aria-disabled and
+     * aria-busy and shows a spinner in place of the icon, so a Button with an icon keeps its width; one without
+     * an icon grows by the spinner. Not `disabled` even when that is passed: a browser drops the focus of a
+     * disabled button. Drawn at full tone.
      */
     loading?: boolean;
     /**
@@ -44,18 +46,27 @@ type ButtonProps = Omit<ComponentProps<"button">, "children"> &
     asChild?: boolean;
   };
 
-export function Button({ variant, size, icon, loading, asChild, type = "button", disabled, className, children, ...props }: ButtonProps) {
+export function Button({ variant, size, icon, loading, asChild, type = "button", disabled, className, children, onClick, ...props }: ButtonProps) {
   const classes = cn(buttonVariants({ variant, size }), className);
   const Icon = loading ? LoaderCircle : icon;
   if (asChild) {
     return (
-      <Slot.Root className={classes} {...props}>
+      <Slot.Root className={classes} onClick={onClick} {...props}>
         {children}
       </Slot.Root>
     );
   }
   return (
-    <button type={type} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled && !loading}
+      aria-disabled={loading || undefined}
+      aria-busy={loading || undefined}
+      {...props}
+      // preventDefault also holds back a form's submit, and tells Radix not to close the Dialog the button confirms.
+      onClick={loading ? (event) => event.preventDefault() : onClick}
+    >
       {Icon && <Icon className={cn("size-4", loading && "motion-safe:animate-spin")} aria-hidden />}
       {children}
     </button>

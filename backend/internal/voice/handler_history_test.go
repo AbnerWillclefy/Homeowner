@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -168,5 +169,160 @@ func TestHistoryTranscriptsAreNeverLogged(t *testing.T) {
 	interpretWith(me, "hello", turn(secret))
 	if app.Logs.Contains(secret) {
 		t.Fatalf("a history transcript is in the logs: %s", app.Logs.String())
+	}
+}
+
+// The words of this turn date only what it adds or changes: a record the model
+// repeats from the pending list keeps its day, and the Resident confirms (#1455).
+func TestAnOldDayDropsNewAndRedatedRecordsButNotRepeatedOnes(t *testing.T) {
+	app, a, b := home2(t)
+	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
+	dishes, car := chore(t, a, "Dishes", 1), chore(t, a, "Car", 1)
+	say(app, rec([]string{dishes}, 1, []string{aID}))
+	pending := actions(t, interpret(a, "I did the dishes yesterday"))
+	earlier := turn("I did the dishes yesterday", pending...)
+
+	// Said of the car: the dishes stay as they were.
+	say(app, rec([]string{dishes}, 1, []string{aID}), rec([]string{car}, 29, []string{aID}))
+	r := interpretWith(a, "and I washed the car last month", earlier)
+	if as := actions(t, r); r.Body["status"] != "partial" || len(as) != 1 ||
+		as[0].(map[string]any)["choreId"] != dishes || as[0].(map[string]any)["on"] != "2026-03-03" {
+		t.Errorf("added = %s, want only the pending dishes, partial", r.Raw)
+	}
+	// The model ignores a correction and repeats the old day: it waits for Confirm.
+	say(app, rec([]string{dishes}, 1, []string{aID}))
+	if r := interpretWith(a, "actually it was two months ago", earlier); r.Body["status"] != "partial" {
+		t.Errorf("unchanged = %s, want partial", r.Raw)
+	}
+	for name, c := range map[string]call{
+		"another day":    rec([]string{dishes}, 29, []string{aID}),
+		"another person": rec([]string{dishes}, 1, []string{bID}),
+		"another chore":  rec([]string{car}, 1, []string{aID}),
+	} {
+		say(app, c)
+		if r := interpretWith(a, "actually it was two months ago", earlier); r.Body["status"] != "nothing_understood" {
+			t.Errorf("%s = %s, want dropped", name, r.Raw)
+		}
+	}
+	// Only the last turn is pending.
+	say(app, rec([]string{dishes}, 1, []string{aID}))
+	if r := interpretWith(a, "two months ago", earlier, turn("no")); r.Body["status"] != "nothing_understood" {
+		t.Errorf("older turn = %s, want dropped", r.Raw)
+	}
+}
+
+// The model may list the two people of a pending record in the other order.
+func TestARepeatedRecordIsTheSameInAnyOrderOfPeople(t *testing.T) {
+	app, a, b := home2(t)
+	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
+	carry := chore(t, a, "Carry", 2)
+	say(app, rec([]string{carry}, 1, []string{aID}, []string{bID}))
+	pending := actions(t, interpret(a, "we carried it yesterday"))
+	say(app, rec([]string{carry}, 1, []string{bID}, []string{aID}))
+	if r := interpretWith(a, "and the rest last month", turn("x", pending...)); len(actions(t, r)) != 1 {
+		t.Fatalf("answer = %s, want the record kept", r.Raw)
+	}
+}
+
+// A pick has no Chore of its own, so it repeats a pending one only when the
+// candidates are the same (#1455).
+func TestAnOldDayKeepsOnlyThePickThatWasPending(t *testing.T) {
+	app, a, _ := home2(t)
+	aID := apitest.ResidentID(t, a)
+	dishes, pans := chore(t, a, "Dishes", 1), chore(t, a, "Pans", 1)
+	wash, fold := chore(t, a, "Wash clothes", 1), chore(t, a, "Fold clothes", 1)
+	say(app, rec([]string{dishes, pans}, 1, []string{aID}))
+	earlier := turn("I washed up yesterday", actions(t, interpret(a, "I washed up yesterday"))...)
+
+	for name, c := range map[string]struct {
+		say  call
+		want string
+	}{
+		"the same pick":            {rec([]string{pans, dishes}, 1, []string{aID}), "partial"},
+		"other chores":             {rec([]string{wash, fold}, 1, []string{aID}), "nothing_understood"},
+		"the same pick, other day": {rec([]string{dishes, pans}, 29, []string{aID}), "nothing_understood"},
+	} {
+		say(app, c.say)
+		if r := interpretWith(a, "and the clothes two months ago", earlier); r.Body["status"] != c.want {
+			t.Errorf("%s = %s, want %s", name, r.Raw, c.want)
+		}
+	}
+}
+
+// "No, it was yesterday" after two actions means both, even when the model
+// answers with one call naming the two chores (#1456).
+func TestOneCallCorrectingTwoPendingRecordsKeepsBoth(t *testing.T) {
+	app, a, b := home2(t)
+	aID, bID := apitest.ResidentID(t, a), apitest.ResidentID(t, b)
+	dishes, trashID := chore(t, a, "Dishes", 1), chore(t, a, "Trash", 1)
+
+	say(app, rec([]string{dishes}, 0, []string{aID}), rec([]string{trashID}, 0, []string{aID}))
+	pending := actions(t, interpret(a, "I did the dishes and took out the trash"))
+	say(app, rec([]string{dishes, trashID}, 1, []string{aID}))
+	r := interpretWith(a, "actually it was yesterday", turn("I did the dishes and took out the trash", pending...))
+
+	as := actions(t, r)
+	if r.Body["status"] != "ok" || len(as) != 2 {
+		t.Fatalf("answer = %s, want both records", r.Raw)
+	}
+	for i, id := range []string{dishes, trashID} {
+		act := as[i].(map[string]any)
+		if act["choreId"] != id || act["on"] != "2026-03-03" || act["request"] == nil || !reflect.DeepEqual(slots(act), [][]string{{aID}}) {
+			t.Errorf("action %d = %v, want %s yesterday by the speaker", i, act, id)
+		}
+	}
+
+	// Each had its own person: a merged call naming everyone leaves them their own.
+	say(app, rec([]string{dishes}, 0, []string{bID}), rec([]string{trashID}, 0, []string{aID}))
+	pending = actions(t, interpret(a, "x"))
+	say(app, rec([]string{dishes, trashID}, 1, []string{bID}, []string{aID}))
+	as = actions(t, interpretWith(a, "actually it was yesterday", turn("x", pending...)))
+	if got := [][][]string{slots(as[0].(map[string]any)), slots(as[1].(map[string]any))}; !reflect.DeepEqual(got, [][][]string{{{bID}}, {{aID}}}) {
+		t.Errorf("people = %v, want each record's own", got)
+	}
+	// A merged call naming someone else corrects the person of both.
+	say(app, rec([]string{dishes, trashID}, 0, []string{bID}))
+	as = actions(t, interpretWith(a, "both were b", turn("x", pending...)))
+	if len(as) != 2 || !reflect.DeepEqual(slots(as[0].(map[string]any)), [][]string{{bID}}) || !reflect.DeepEqual(slots(as[1].(map[string]any)), [][]string{{bID}}) {
+		t.Errorf("answer = %v, want both by B", as)
+	}
+}
+
+func TestSeveralChoresStayAPickUnlessEveryOneWasPendingOnItsOwn(t *testing.T) {
+	app, me := setup(t)
+	self := apitest.ResidentID(t, me)
+	dishes, trashID := chore(t, me, "Dishes", 1), chore(t, me, "Trash", 1)
+	one := func(id string) any {
+		return map[string]any{"kind": "record", "choreId": id, "on": "2026-03-04", "people": [][]string{{self}}}
+	}
+	pick := map[string]any{"kind": "record", "candidates": []any{one(dishes), one(trashID)}}
+	for name, history := range map[string][]any{
+		"no history":               {},
+		"only one was pending":     {turn("x", one(dishes))},
+		"they were already a pick": {turn("x", pick)},
+		"pending in an older turn": {turn("x", one(dishes), one(trashID)), turn("y")},
+		"one was an edit":          {turn("x", one(dishes), map[string]any{"kind": "edit_chore", "choreId": trashID})},
+	} {
+		say(app, rec([]string{dishes, trashID}, 1, []string{self}))
+		as := actions(t, interpretWith(me, "yesterday", history...))
+		if len(as) != 1 || as[0].(map[string]any)["candidates"] == nil {
+			t.Errorf("%s: actions = %v, want one pick", name, as)
+		}
+	}
+}
+
+func TestSplitRecordsStillStopAtFiveActions(t *testing.T) {
+	app, me := setup(t)
+	self := apitest.ResidentID(t, me)
+	var chores []string
+	var pending []any
+	for _, name := range []string{"A", "B", "C", "D", "E"} {
+		id := chore(t, me, name, 1)
+		chores = append(chores, id)
+		pending = append(pending, map[string]any{"kind": "record", "choreId": id, "on": "2026-03-04", "people": [][]string{{self}}})
+	}
+	say(app, rec(chores, 1, []string{self}), create(trash()))
+	if r := interpretWith(me, "yesterday, and add trash", turn("x", pending...)); r.Body["status"] != "too_many" || len(actions(t, r)) != 0 {
+		t.Fatalf("six actions = %s, want too_many", r.Raw)
 	}
 }

@@ -166,11 +166,69 @@ func (p *Planner) Refuse(ctx context.Context, homeID, residentID, taskID string,
 		if _, err := a.lockProposed(ctx, residentID, taskID); err != nil {
 			return err
 		}
+		var reason string
+		if err := a.tx.QueryRow(ctx, `SELECT reason FROM day_plan_assignments WHERE run_id = $1 AND task_id = $2 AND resident_id = $3`,
+			a.run.id, taskID, residentID).Scan(&reason); err != nil {
+			return fmt.Errorf("refuse: %w", err)
+		}
+		if a.run.reasons.Refused == nil {
+			a.run.reasons.Refused = map[string]bool{}
+		}
+		a.run.reasons.Refused[residentID] = reason == string(allocation.ReasonRescueDay)
 		// A two-person Task is refused while both partners hold it, and it frees both.
 		if _, err := a.tx.Exec(ctx, `DELETE FROM day_plan_assignments WHERE run_id = $1 AND task_id = $2`, a.run.id, taskID); err != nil {
 			return fmt.Errorf("refuse: %w", err)
 		}
 		a.run.reasons.refuse(taskID)
+		return writeReasons(ctx, a.tx, a.run.id, a.run.reasons)
+	})
+}
+
+// GoAway returns to the pool the open Tasks today's plan proposed to a Resident
+// who is now away; what they took or finished stays. A no-op when they are not
+// away today or there is no plan. The Tasks are not refused, so a Resident who
+// ends the period today can be proposed them again.
+func (p *Planner) GoAway(ctx context.Context, homeID, residentID string, now time.Time) error {
+	return p.act(ctx, homeID, now, "go away", func(a *acting) error {
+		if a.run == nil {
+			return nil
+		}
+		away, err := awayOn(ctx, a.tx, residentID, a.date.Time())
+		if err != nil || !away {
+			return err
+		}
+		// One partner cannot do a two-person Task alone, so both rows go, as in Refuse.
+		rows, err := a.tx.Query(ctx, `
+			DELETE FROM day_plan_assignments d USING tasks t JOIN chores c ON c.id = t.chore_id
+			WHERE d.run_id = $1 AND t.id = d.task_id AND t.status <> 'done' AND d.task_id IN (
+				SELECT task_id FROM day_plan_assignments WHERE run_id = $1 AND resident_id = $2 AND reason <> $3)
+			RETURNING d.task_id, c.people, c.responsible_resident_id IS NOT DISTINCT FROM $2`,
+			a.run.id, residentID, ReasonTaken)
+		if err != nil {
+			return fmt.Errorf("go away: %w", err)
+		}
+		var (
+			taskID      string
+			people      int
+			responsible bool
+		)
+		if _, err := pgx.ForEachRow(rows, []any{&taskID, &people, &responsible}, func() error {
+			// No reason by default: housemates must not learn that the Resident is away.
+			back := pooled{TaskID: taskID}
+			switch {
+			case people > 1:
+				back.Reason = string(allocation.ReasonTwoPersonDeferred)
+			case responsible:
+				back.Reason = string(allocation.ReasonWaitingForResponsible)
+			}
+			a.run.reasons.release(taskID)
+			a.run.reasons.Pool = append(a.run.reasons.Pool, back)
+			return nil
+		}); err != nil {
+			return fmt.Errorf("go away: %w", err)
+		}
+		// A run keeps no Energy for an away Resident: their day reads as a rest day.
+		delete(a.run.reasons.Energy, residentID)
 		return writeReasons(ctx, a.tx, a.run.id, a.run.reasons)
 	})
 }

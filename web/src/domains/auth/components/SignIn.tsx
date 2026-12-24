@@ -44,7 +44,7 @@ export function SignIn({
   const [problem, setProblem] = useState<CognitoFailure | null>(null);
   const fields = useFieldCheck();
 
-  // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only a disabled button.
+  // The guard lives in the submitter, so a second Enter in the same tick is ignored, not only the button.
   const stable = useStableHandlers({ logIn, resend, onNeedsConfirm });
   const submitter = useMemo(
     () =>
@@ -105,7 +105,7 @@ export function SignIn({
               <button
                 type="button"
                 onClick={(event) => onForgotPassword(String(new FormData(event.currentTarget.form!).get("email") ?? "").trim())}
-                className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="caption touch-target cursor-pointer border-0 bg-transparent p-0 text-entry-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {t("signIn.forgotPassword")}
               </button>

@@ -17,11 +17,14 @@ export function DoneToday({
   done,
   rows = false,
   timeZone,
+  onUndo,
 }: {
   done: CompletedTask[];
   rows?: boolean;
   /** The Home's zone, for the times. */
   timeZone: string | null;
+  /** Desfazer was pressed: the card goes with it, so the owner moves focus. */
+  onUndo(): void;
 }) {
   const { t, locale } = useI18n();
   const { held, undo } = useHeldWrite();
@@ -67,7 +70,10 @@ export function DoneToday({
                 caption={t("dayplan.done.at", { time: formatTime(item.completedAt, locale, timeZone ?? undefined) })}
                 trailing={
                   holding ? (
-                    <Button variant="ghost" size="sm" aria-label={t("dayplan.done.undo.named", { task: item.choreName })} onClick={() => undo(held.id)}>
+                    <Button variant="ghost" size="sm" aria-label={t("dayplan.done.undo.named", { task: item.choreName })} onClick={() => {
+                      undo(held.id);
+                      onUndo();
+                    }}>
                       {t("undo.action")}
                     </Button>
                   ) : undefined

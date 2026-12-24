@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FailureReason, Home } from "../api/api";
-import { homeCreated, homeKey, homeLeft, homeQuery } from "../api/queries";
+import { homeCreated, homeKey, homeLeft, homeMoved, homeQuery } from "../api/queries";
 import { viewOf, type QueryViewState } from "../../../shared/query/view";
 
 export type HomeState =
@@ -60,5 +60,7 @@ export function useHome() {
     await homeLeft(queryClient);
   }, [queryClient]);
 
-  return { state: homeState(state), refreshing, reload, setHome, setCreatedHome, clearHome };
+  const readMovedHome = useCallback(() => homeMoved(queryClient), [queryClient]);
+
+  return { state: homeState(state), refreshing, reload, setHome, setCreatedHome, clearHome, readMovedHome };
 }

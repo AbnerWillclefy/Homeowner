@@ -20,7 +20,7 @@ const OUTCOME_KEY: Record<RightAwayOutcome, MessageKey> = {
 };
 
 interface Props {
-  /** The Resident chose to wait, or has read the result: the choice is over. Nothing is stored. */
+  /** The Resident chose to wait, or has read the result: the choice is over and the stored one is forgotten. */
   onDecided(): void;
 }
 
@@ -56,7 +56,7 @@ export function StartChoice({ onDecided }: Props) {
           </Button>
         ) : (
           <>
-            {/* A real disabled button while planning, so a second tap cannot send a second request. */}
+            {/* A loading button ignores presses, so a second tap cannot send a second request. */}
             <Button size="lg" loading={planning} onClick={() => void start()}>
               {state.kind === "failed" && state.reason !== "not-signed-in" ? t("startChoice.retry") : t("startChoice.now.button")}
             </Button>

@@ -11,7 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_PASSWORD_POLICY: string;
   /** `staging` or `local` shows a badge and, for staging, the installed name says so. Unset or `production` shows nothing. */
   readonly VITE_ENVIRONMENT?: string;
-  /** Set only by the e2e build, to a stub of Pluggy Connect. Without both, the pinned CDN script is used. */
+  /** Left over: set only by the e2e build, to a stub of Pluggy Connect. Nothing reads it since the bank screens moved to Revenue. */
   readonly VITE_PLUGGY_CONNECT_URL?: string;
   /** The `sha384-...` hash of the script at VITE_PLUGGY_CONNECT_URL. */
   readonly VITE_PLUGGY_CONNECT_SRI?: string;

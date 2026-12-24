@@ -4,7 +4,7 @@ type Tier = "bronze" | "silver" | "gold" | "platinum" | "diamond";
 
 type TierEmblemProps = {
   tier: Tier;
-  /** Drawn size in px (16 to 56 in the artboards), set in `rem` so it follows the text size. */
+  /** Drawn size in px (16 to 56 in the artboards), set in `rem` so it follows the text size, up to the same share of the screen as at 320px. */
   size?: number;
   className?: string;
   /** The rank-up moment's cut stone: one facet per corner lit from the top left, Bronze dull and Diamante brightest. */
@@ -72,10 +72,12 @@ function facets(n: number, amp: number) {
 /** A flat polygon whose corner count is the tier (Bronze 3 to Diamante 7), with no numeral inside. Home layer. */
 export function TierEmblem({ tier, size = 24, label, decorative, className, shaded }: TierEmblemProps) {
   const n = CORNERS[tier];
+  // Bounded as web's spacing step is, so at large text the badge does not outgrow the Avatar it sits on (#1462).
+  const side = `min(${size / 16}rem, ${size * 0.3125}vw)`;
   return (
     <svg
       viewBox="0 0 100 100"
-      style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }}
+      style={{ width: side, height: side }}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : label}
       aria-hidden={decorative ? true : undefined}

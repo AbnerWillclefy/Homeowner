@@ -9,8 +9,12 @@ import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { I18nContext, type I18n } from "../../../shared/i18n/context";
 import type { Locale } from "../../../shared/i18n/locales";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
+import { dayPlan, task } from "../../dayplan/testing/fixtures";
 import type { Rank, Tier } from "../api/api";
 import { RankButton } from "./RankButton";
+
+const today = vi.hoisted(() => ({ state: { kind: "loading" } as { kind: string; plan?: unknown } }));
+vi.mock("../../dayplan/hooks/useDayPlan", () => ({ useDayPlan: () => ({ state: today.state }) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const translate = createTranslate({ "en-US": enUS, "pt-BR": ptBR } as Catalogs);
@@ -19,6 +23,7 @@ let container: HTMLElement;
 let root: Root;
 beforeEach(() => {
   vi.useFakeTimers();
+  today.state = { kind: "ready", plan: dayPlan({ mine: [task("a")] }) };
   // The Sheet below the tablet breakpoint is a drawer, which reads the viewport and watches its size.
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -132,6 +137,25 @@ describe("RankButton sheet", () => {
     open();
     expect(sheet()!.textContent).toContain(note);
     expect(sheet()!.textContent).toContain(line);
+  });
+
+  const CLIMBING = "Conclua uma tarefa hoje";
+  it.each([
+    ["no plan yet", dayPlan({ planned: false }), rank({ points: 0, tier: "bronze", nextTier: "silver", toNextTier: 500 }), "O plano de hoje ainda não saiu. As tarefas dele somam pontos.", "Comece pela mais leve"],
+    ["everything done", dayPlan({ doneToday: [{ id: "d", choreName: "d", completedAt: "2026-10-11T10:00:00Z" }] as never }), rank(), "Por hoje não há mais nada. O plano de amanhã também soma pontos.", CLIMBING],
+  ])("gives no action for today with %s", (_name, plan, r, note, action) => {
+    today.state = { kind: "ready", plan };
+    show("pt-BR", createElement(RankButton, { rank: r, loading: false }));
+    open();
+    expect(sheet()!.textContent).toContain(note);
+    expect(sheet()!.textContent).not.toContain(action);
+  });
+
+  it("keeps the state's note while the Day Plan has not been read", () => {
+    today.state = { kind: "loading" };
+    show("pt-BR", createElement(RankButton, { rank: rank(), loading: false }));
+    open();
+    expect(sheet()!.textContent).toContain(CLIMBING);
   });
 
   it("has no bar and no distance at the top tier", () => {

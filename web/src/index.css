@@ -4,8 +4,10 @@
 @source "../../bedrock/src";
 
 @theme inline {
-  /* Bedrock's spacing step is 4px; web's sizes are in rem so Dynamic Type and Android font scaling grow them (ADR 0007). */
-  --spacing: 0.25rem;
+  /* Bedrock's spacing step is 4px; web's sizes are in rem so Dynamic Type and Android font scaling grow them (ADR 0007).
+     The type is in px and does not grow with them, so the step is bounded by the screen (4px at 320px, 4.875px at 390px):
+     at large text, paddings, gaps and tiles would otherwise leave no width for the words (#1462). */
+  --spacing: min(0.25rem, 1.25vw);
 }
 
 @layer base {
@@ -98,7 +100,8 @@
 }
 
 /* How far a Toast sits above the bottom of the screen: over the BottomBar, or over onboarding's action area, which is
-   taller, and taller still while it shows a message. The margin gives room to scroll the last field clear of the Toast. */
+   taller, taller still while it shows a message, and most with a failure and its Try again. The margin gives room to
+   scroll the last field clear of the Toast. */
 :root {
   --toast-lift: 5rem;
   &:has([data-slot="onboarding-foot"]) {
@@ -106,6 +109,10 @@
   }
   &:has([data-slot="onboarding-foot"] [role="alert"]) {
     --toast-lift: 12.25rem;
+  }
+  &:has([data-slot="onboarding-foot"] [role="alert"] button) {
+    /* 75dvh is the foot's own cap (OnboardingLayout): past it the Toast would leave the screen at large text. */
+    --toast-lift: min(18.75rem, 75dvh);
   }
   &:has([data-slot="toast"]) [data-slot="onboarding-foot"] {
     margin-block-start: 9rem;

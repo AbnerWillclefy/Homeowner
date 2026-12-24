@@ -1,11 +1,25 @@
-import { ArrowLeft, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CircleCheck, type LucideIcon } from "lucide-react";
 
 interface Props {
   /** A round badge on the house's corner: what this step is about (a mail for the code, a key for a new password). */
   badge?: LucideIcon;
+  /** The step is finished: the badge is a check in the brand's colours, and confetti falls once behind the house. */
+  done?: boolean;
   /** The way back, drawn on the hero's corner as the artboards do. */
   back?: { label: string; onClick(): void; disabled?: boolean };
 }
+
+/** The artboard's eight pieces: x, y, turn and fill. Each starts 150ms after the one before. */
+const CONFETTI = [
+  [86.4, 60, 20, "fill-warning"],
+  [144, 120, -30, "fill-cat-eating-out"],
+  [345.6, 70, 40, "fill-cat-leisure"],
+  [393.6, 150, -15, "fill-cat-education"],
+  [57.6, 200, 60, "fill-cat-leisure"],
+  [422.4, 240, 10, "fill-warning"],
+  [288, 40, -50, "fill-cat-eating-out"],
+  [192, 30, 30, "fill-cat-education"],
+] as const;
 
 /**
  * What the entry hero shows (the artboards' `en-hero`, Homeowner's house): clouds, sparkles and a small house, drawn
@@ -13,7 +27,8 @@ interface Props {
  * wordmark is a brand name and is not translated. It fills the hero's block, so the layout's own `svg` sizing does
  * not apply to it.
  */
-export function EntryIllustration({ badge: Badge, back }: Props) {
+export function EntryIllustration({ badge, done, back }: Props) {
+  const Badge = done ? CircleCheck : badge;
   return (
     <div className="absolute inset-0">
       <svg viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="absolute inset-0 size-full">
@@ -33,6 +48,20 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
           d="M60 181Q60 190 69 190Q60 190 60 199Q60 190 51 190Q60 190 60 181zM410 213Q410 220 417 220Q410 220 410 227Q410 220 403 220Q410 220 410 213zM360 62Q360 72 370 72Q360 72 360 82Q360 72 350 72Q360 72 360 62zM110 294Q110 300 116 300Q110 300 110 306Q110 300 104 300Q110 300 110 294zM440 322Q440 330 448 330Q440 330 440 338Q440 330 432 330Q440 330 440 322z"
         />
       </svg>
+      {done && (
+        <svg data-testid="confetti" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="absolute inset-0 size-full">
+          {CONFETTI.map(([x, y, turn, fill], i) => (
+            // The group falls and the rect keeps its turn: one transform on both would drop the turn.
+            <g
+              key={x}
+              style={{ animationDelay: `${i * 150}ms` }}
+              className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-[40px] motion-safe:fill-mode-both motion-safe:duration-[1400ms] motion-safe:ease-standard"
+            >
+              <rect x={x} y={y} width="8" height="12" rx="2" transform={`rotate(${turn} ${x + 4} ${y + 6})`} className={fill} />
+            </g>
+          ))}
+        </svg>
+      )}
       <span className="absolute inset-x-0 top-4 text-center text-lg font-bold tracking-tight text-on-hero">Homeowner</span>
       <div className="absolute left-1/2 top-[56%] aspect-6/5 h-28 -translate-x-1/2 -translate-y-1/2">
         <svg viewBox="0 0 240 200" aria-hidden="true" className="block size-full">
@@ -54,10 +83,11 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
         </svg>
         {Badge && (
           <span
+            data-testid="hero-badge"
             aria-hidden="true"
-            className="absolute -right-1 top-0 grid size-10 place-items-center rounded-full bg-on-hero text-hero shadow-lg motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in-0 duration-(--duration-slow)"
+            className={`absolute -right-1 top-0 grid size-12 place-items-center rounded-full shadow-lg motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in-0 motion-safe:duration-(--duration-slow) ${done ? "bg-brand text-on-brand" : "bg-on-hero text-hero"}`}
           >
-            <Badge className="size-5" />
+            <Badge className="size-6" />
           </span>
         )}
       </div>
@@ -67,7 +97,7 @@ export function EntryIllustration({ badge: Badge, back }: Props) {
           onClick={back.onClick}
           disabled={back.disabled}
           aria-label={back.label}
-          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] touch-target grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-on-hero text-hero focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-hero disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ArrowLeft aria-hidden="true" size={20} />
         </button>

@@ -116,9 +116,14 @@ type View struct {
 	RunID string `json:"runId,omitempty"`
 	// Allocator names who made the plan; empty before the day is planned.
 	Allocator string `json:"allocator"`
-	// Energy is the caller's Energy the plan was made with; null before the
-	// plan, and 0 when they have no Baseline for the weekday.
+	// Energy is the caller's Energy the plan was made with: 0 when they have no
+	// Baseline for the weekday or are away. Null before the plan, and when the
+	// run did not plan them (they joined after it, or another Resident's "right
+	// away" started it).
 	Energy *int `json:"energy"`
+	// Refused says the caller refused a Task of today's plan: "rescue" when it
+	// was their rescue-day Task, else "task". Absent when they refused none.
+	Refused string `json:"refused,omitempty"`
 	// Mine are the caller's Tasks; Others lists the other Residents with Tasks
 	// or with Completions today.
 	Mine   []TaskView      `json:"mine"`
@@ -128,9 +133,9 @@ type View struct {
 	// DoneToday are the Tasks the caller completed on the Home's date, oldest
 	// first. Never null.
 	DoneToday []DoneView `json:"doneToday"`
-	// Explanation is the caller's own, set whenever the day is planned: the
-	// stored LLM text while it still matches their plan, otherwise the
-	// template. Null before the plan and for a rejected run.
+	// Explanation is the caller's own, set whenever the day is planned and Energy
+	// is not null: the stored LLM text while it still matches their plan,
+	// otherwise the template. Null before the plan and for a rejected run.
 	Explanation *Explanation `json:"explanation"`
 }
 
@@ -213,8 +218,23 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 	v.Planned, v.Rejected = run.outcome == string(Planned), run.outcome == string(Rejected)
 
 	rs := run.reasons
-	energy := rs.Energy[residentID]
-	v.Energy = &energy
+	energy, known := rs.Energy[residentID]
+	if !known {
+		// A run keeps no Energy for an Away Resident, whose day is still a rest
+		// day (0). Anyone else without it was not planned.
+		if known, err = awayOn(ctx, s.db, residentID, date); err != nil {
+			return View{}, err
+		}
+	}
+	if known {
+		v.Energy = &energy
+	}
+	if rescue, refused := rs.Refused[residentID]; refused {
+		v.Refused = "task"
+		if rescue {
+			v.Refused = "rescue"
+		}
+	}
 	poolReason := map[string]string{}
 	for _, p := range rs.Pool {
 		poolReason[p.TaskID] = p.Reason
@@ -256,12 +276,24 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 	if err := s.addOthersDone(ctx, &v, homeID, residentID, date); err != nil {
 		return View{}, err
 	}
-	if v.Planned {
+	if v.Planned && v.Energy != nil {
 		if v.Explanation, err = s.explanationFor(ctx, run, residentID, open); err != nil {
 			return View{}, err
 		}
 	}
 	return v, nil
+}
+
+// awayOn reports whether the Resident is in an away period on the date.
+func awayOn(ctx context.Context, q querier, residentID string, date time.Time) (bool, error) {
+	var away bool
+	err := q.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM user_away_periods p JOIN residents r ON r.user_id = p.user_id
+		WHERE r.id = $1 AND $2 BETWEEN p.starts_on AND p.ends_on)`, residentID, date).Scan(&away)
+	if err != nil {
+		return false, fmt.Errorf("day plan: load away: %w", err)
+	}
+	return away, nil
 }
 
 // reader is the query half of *pgxpool.Pool.

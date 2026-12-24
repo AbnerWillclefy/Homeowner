@@ -49,7 +49,7 @@ export const ptBR: Messages = {
   "home.create.recovered":
     "Você já tem um lar, então o Homeowner o carregou. Confira os ajustes dele abaixo.",
   "home.settings.heading": "Seu lar",
-  "home.allocationTime.hint": "A cada 15 minutos. Vale a partir de amanhã; o plano de hoje não muda.",
+  "home.allocationTime.hint": "Um novo horário vale a partir de amanhã; o plano de hoje não muda.",
   "home.subtitle": "Plano todo dia às {time} · {city}",
   "home.settings.undo.saved": "Ajustes do lar salvos.",
   "home.settings.save": "Salvar",
@@ -107,22 +107,25 @@ export const ptBR: Messages = {
   "resident.error": "Algo deu errado ao carregar este morador. Tente novamente em instantes.",
   "resident.offline": "O Homeowner não consegue acessar o serviço. Verifique a sua conexão e tente de novo.",
   "home.timezone.label": "Fuso horário",
+  "home.timezone.back": "Voltar",
+  "home.timezone.search": "Buscar cidade",
+  "home.timezone.search.clear": "Limpar a busca",
+  "home.timezone.none": "Nenhuma cidade encontrada para “{query}”. Tente outro nome.",
   "home.allocationTime.label": "Horário do plano",
   "home.save.offline":
     "O Homeowner não consegue acessar o serviço. O que você digitou continua aqui; verifique sua conexão e tente novamente.",
   "home.save.error":
     "Algo deu errado e nada foi salvo. O que você digitou continua aqui; tente novamente em instantes.",
+  "home.moved": "Você não mora mais nesse lar, então nada mudou.",
   "home.leave.open": "Sair deste lar",
   "home.leave.title": "Sair deste lar?",
   "home.leave.undone": "Isto não dá para desfazer. Para voltar, alguém do lar precisa te convidar de novo.",
   "home.leave.undoneNamed": "Isto não dá para desfazer. Para voltar, {name} precisa te convidar de novo.",
-  "home.leave.undoneLast": "Isto não dá para desfazer.",
+  "home.leave.undoneLast": "Você é o último morador deste lar. Ao sair, o lar, os afazeres e o histórico são apagados de vez.",
   "home.leave.removes":
-    "Suas preferências e restrições para os afazeres dele, e seus lugares no plano do dia, são apagados.",
+    "Suas preferências e restrições para os afazeres deste lar, e seus lugares no plano do dia, são apagados.",
   "home.leave.stays":
     "Sua energia base e suas preferências e restrições gerais vão com você.",
-  "home.leave.last":
-    "Se você for o último morador, o lar e seus afazeres são apagados de vez.",
   "home.leave.cancel": "Cancelar",
   "home.leave.confirm": "Sair do lar",
   "home.leave.offline":
@@ -472,15 +475,23 @@ export const ptBR: Messages = {
   "dayplan.rejected":
     "Não foi possível usar o plano de hoje, então nenhuma tarefa foi dada hoje.",
   "dayplan.mine.heading": "Suas tarefas",
+  "dayplan.empty.refused.title": "Dia livre",
+  "dayplan.empty.refused.text": "O que você recusou voltou para quem puder. Descansar também conta.",
+  "dayplan.empty.rescueRefused.text": "A tarefa voltou para quem puder. Descansar também conta.",
   "dayplan.empty.rest.title": "Hoje é dia de descanso",
   "dayplan.empty.rest.text":
     "Sua energia base de hoje é zero, então nada foi proposto. Descansar também conta.",
   "dayplan.empty.nothing.title": "Nada para você hoje",
   "dayplan.empty.nothing.text":
     "Nada vence hoje, ou nada coube na sua energia. Se sobrar fôlego, veja o que ainda está por fazer.",
+  "dayplan.empty.withoutYou.title": "O plano de hoje saiu sem você",
+  "dayplan.empty.withoutYou.text":
+    "Você entra no próximo. Se quiser começar hoje, pegue algo em Ainda por fazer.",
   "dayplan.empty.before.title": "O plano de hoje ainda não saiu",
   "dayplan.empty.before.text":
     "Ele sai às {time}. Depois disso, as tarefas aparecem aqui.",
+  "dayplan.empty.soon.title": "O plano de hoje está a caminho",
+  "dayplan.empty.soon.text": "Ele sai em instantes, e as tarefas aparecem aqui.",
   "dayplan.others.heading": "Dos outros",
   "dayplan.others.progress": {
     one: "{name} · {done} de {total} feita",
@@ -587,7 +598,7 @@ export const ptBR: Messages = {
   "dayplan.action.failed.error":
     "Algo deu errado e isso não foi enviado. Tente de novo daqui a pouco.",
   "dayplan.conflict.already_done":
-    "Essa tarefa já foi concluída. Ela está em Concluídas hoje.",
+    "Essa tarefa já foi concluída. Veja no Histórico.",
   "dayplan.conflict.not_proposed":
     "Essa tarefa mudou desde que você olhou. Sua lista está atualizada.",
   "dayplan.conflict.not_in_pool":
@@ -667,6 +678,8 @@ export const ptBR: Messages = {
   "rank.note.protected": "Protegido até {date}: seus pontos não baixam até lá.",
   "rank.note.start": "Comece pela mais leve do plano. Sem pressa.",
   "rank.note.max": "Nível máximo. Seguir o plano, no seu ritmo, mantém você aqui.",
+  "rank.note.waiting": "O plano de hoje ainda não saiu. As tarefas dele somam pontos.",
+  "rank.note.tomorrow": "Por hoje não há mais nada. O plano de amanhã também soma pontos.",
   "rank.ladder.label": "Os cinco níveis",
   "rank.up.title": "Você chegou a {tier}",
   "rank.up.from": "De {from} para {tier}",
@@ -736,13 +749,19 @@ export const ptBR: Messages = {
   "today.hero.label": "Seu dia",
   "today.hero.progress": { one: "{done} de {total} feita", other: "{done} de {total} feitas" },
   "today.hero.before": "Plano às {time}",
+  "today.hero.soon": "Plano a caminho",
+  "today.hero.free": "Dia livre",
   "today.hero.rest": "Dia de descanso",
   "today.hero.nothing": "Nada proposto",
   "today.hero.line.plan": "Plano das {time}, até o limite da sua energia.",
   "today.hero.line.rescue": "Hoje é dia de resgate: uma tarefa só.",
+  "today.hero.line.refused": "Você recusou as tarefas de hoje.",
+  "today.hero.line.rescueRefused": "Você recusou o resgate. Nada mais hoje.",
   "today.hero.line.rest": "Nenhuma tarefa para você hoje.",
   "today.hero.line.nothing": "O plano das {time} não propôs nada.",
+  "today.hero.line.withoutYou": "O próximo plano já conta com você.",
   "today.hero.line.before": "Até lá, o dia está livre.",
+  "today.hero.line.soon": "Ele sai em instantes.",
   "today.hero.counted": "Você fechou o plano de hoje. Seus pontos já contam.",
   "today.offline.banner": "Sem conexão. Mostrando o plano de {time}.",
   "today.offline.actions": "Sem conexão, as ações voltam quando a internet voltar.",
@@ -820,6 +839,7 @@ export const ptBR: Messages = {
 
   "auth.failure.alreadyRegistered":
     "Esse e-mail já está cadastrado. Entre com ele ou, se você nunca digitou o código, confirme-o.",
+  "auth.passwordEdgeSpace": "Tire o espaço no começo ou no fim.",
   "auth.failure.invalidPassword":
     "Essa senha não é forte o bastante. Escolha outra senha. {rules}",
   "auth.failure.invalidInput":
@@ -888,19 +908,24 @@ export const ptBR: Messages = {
   "invite.join.loading": "Preparando seu convite...",
   "invite.join.submit": "Entrar neste lar",
   "invite.join.dismiss": "Agora não",
+  "invite.join.body": "Você recebeu um convite. Ao entrar, você divide os afazeres com quem mora lá.",
+  "invite.join.loadFailed": "Não deu para abrir o convite",
+  "invite.join.close": "Fechar",
+  "invite.join.pending": "Entrando...",
   "invite.leave.heading": "Entrar significa sair do seu lar",
   "invite.leave.warning":
     "Entrar neste lar significa sair do atual. Suas preferências e restrições para os afazeres dele são apagadas. Se você for o último morador, o lar e seus afazeres também são apagados.",
   "invite.leave.confirm": "Sair do meu lar e entrar neste",
   "invite.leave.cancel": "Ficar no meu lar",
-  "invite.alreadyHere":
-    "Você já mora neste lar, então não havia o que fazer. O convite não foi gasto.",
+  "invite.leave.pending": "Saindo e entrando...",
+  "invite.alreadyHere": "Você já mora neste lar. O convite continua valendo.",
   "invite.failure.offline":
     "O Homeowner não consegue acessar o serviço, então você ainda não entrou. Seu convite foi guardado; verifique sua conexão e tente de novo.",
   "invite.failure.error":
     "Algo deu errado e você ainda não entrou. Seu convite foi guardado; tente de novo em instantes.",
   "invite.failure.notSignedIn":
     "Você não está mais conectado. Entre de novo para continuar.",
+  "invite.failure.notSignedInTitle": "Entre de novo",
   "invite.failure.retry": "Tentar de novo",
   "invite.rating.heading": "Avalie os afazeres mais pesados",
   "invite.rating.joined": "Você entrou em {home}.",
@@ -953,7 +978,7 @@ export const ptBR: Messages = {
   "settings.appearance.caption": "Sistema segue o seu celular.",
   "settings.language.caption": "Muda na hora, sem salvar.",
   "settings.voiceConfirm.label": "Confirmar comandos de voz",
-  "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Confirmar.",
+  "settings.voiceConfirm.caption": "Sem contagem: nada muda até você tocar em Aplicar.",
 
   // Catálogo: o questionário, a revisão dos afazeres sugeridos e a adição pelo Catálogo
   "catalog.questions.heading": "Sobre o seu lar",
@@ -1098,7 +1123,7 @@ export const ptBR: Messages = {
   "onboarding.home.create.hint": "Você convida os outros depois",
   "onboarding.home.join": "Tenho um convite",
   "onboarding.home.join.hint": "Alguém do seu lar mandou um link",
-  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto. A cada 15 minutos.",
+  "onboarding.home.time.hint": "Todo dia a essa hora, no fuso de {city}, o plano do dia fica pronto.",
   "onboarding.home.link.label": "Link do convite",
   "onboarding.home.link.placeholder": "Cole o link aqui",
   "onboarding.home.link.hint": "O link vale por 7 dias e só para uma pessoa.",

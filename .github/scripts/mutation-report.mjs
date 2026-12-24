@@ -1,6 +1,7 @@
 // Reports the mutants no test caught on the lines a pull request changes (docs/development.md, "Mutation check").
 // Usage: mutation-report.mjs --base <ref> --targets                              (what to mutate, as key=value lines for $GITHUB_OUTPUT)
 //        mutation-report.mjs --base <ref> --exempt <file> [--fail] <app>=<report.json>...
+//        mutation-report.mjs --base <ref> --exempt <file> --left <app>=<report.json>   (the mutants it would warn about, as JSON)
 // Run it at the repo root. The paths in a report are relative to its app's folder. Prints warning annotations and
 // writes the full list to $GITHUB_STEP_SUMMARY, or to stdout without one. Exit 1: --fail and a mutant is left. Exit 2: it could not run.
 import { execFileSync } from "node:child_process";
@@ -17,11 +18,14 @@ const SOURCE = { backend: /\.go$/, web: /^web\/src\/.*\.tsx?$/, revenue: /^reven
 
 const git = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
 
-/** The new side's changed lines of each file: Map(path -> [[first, last]]). A moved file counts only its edited lines. */
+/**
+ * The new side's changed lines of each file: Map(path -> [[first, last]]). A moved file counts only its edited lines.
+ * --ignore-space-change drops re-indented lines. Not -w, which would also drop "a b" -> "ab" inside a string.
+ */
 export function changedLines(base) {
   const files = new Map();
   let ranges = [];
-  for (const text of git("diff", "--no-ext-diff", "-U0", "-M", base, "HEAD").split("\n")) {
+  for (const text of git("diff", "--no-ext-diff", "-U0", "-M", "--ignore-space-change", base, "HEAD").split("\n")) {
     if (text.startsWith("+++ ")) {
       ranges = [];
       // A deleted file is "+++ /dev/null": it has no new side.
@@ -73,6 +77,8 @@ const OUTCOME = {
   Killed: "caught",
   "TIMED OUT": "caught",
   Timeout: "caught",
+  // The browser step ran out of time (web/e2e/mutation/run.ts).
+  Pending: "no verdict",
   // The tool gave up on these, so they are neither caught nor missed.
   ERRORED: "no verdict",
   "RUN TIMED OUT": "no verdict",
@@ -84,9 +90,9 @@ const OUTCOME = {
 export function readMutants(app, report) {
   const files = Array.isArray(report.files)
     ? report.files.map((file) => [file.file_name, file.mutations.map((m) => ({ line: m.line, mutator: m.type, status: m.status }))])
-    : Object.entries(report.files ?? {}).map(([path, file]) => [path, file.mutants.map((m) => ({ line: m.location.start.line, mutator: m.mutatorName, status: m.status }))]);
+    : Object.entries(report.files ?? {}).map(([path, file]) => [path, file.mutants.map((m) => ({ line: m.location.start.line, mutator: m.mutatorName, status: m.status, stryker: m }))]);
   return files.flatMap(([path, mutants]) =>
-    mutants.filter((m) => m.status in OUTCOME).map((m) => ({ path: `${app}/${path}`, line: m.line, mutator: m.mutator, outcome: OUTCOME[m.status] })),
+    mutants.filter((m) => m.status in OUTCOME).map((m) => ({ path: `${app}/${path}`, line: m.line, mutator: m.mutator, outcome: OUTCOME[m.status], stryker: m.stryker })),
   );
 }
 
@@ -116,7 +122,7 @@ export function report({ base, exemptions, reports }) {
 }
 
 function main(args) {
-  const options = { base: { type: "string" }, exempt: { type: "string" }, targets: { type: "boolean" }, fail: { type: "boolean" } };
+  const options = { base: { type: "string" }, exempt: { type: "string" }, targets: { type: "boolean" }, fail: { type: "boolean" }, left: { type: "boolean" } };
   const { values, positionals } = parseArgs({ args, options, allowPositionals: true });
   const { base, exempt, fail } = values;
   if (!base || (!values.targets && !exempt)) throw new Error("usage: see the top of mutation-report.mjs");
@@ -131,6 +137,10 @@ function main(args) {
     return [name, JSON.parse(readFileSync(file, "utf8"))];
   });
   const { left, annotations, summary } = report({ base, exemptions: parseExemptions(readFileSync(exempt, "utf8")), reports });
+  if (values.left) {
+    console.log(JSON.stringify(left.map(({ path, stryker: { id, mutatorName, replacement, location } }) => ({ path, id, mutatorName, replacement, location }))));
+    return;
+  }
   for (const annotation of annotations) console.log(annotation);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
   else console.log(summary);

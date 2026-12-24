@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Home, HomeSettings, UpdateHomeResult } from "../api/api";
 import { settingsChange } from "./settingsChange";
 
@@ -12,7 +12,8 @@ function setup(result: UpdateHomeResult | ((s: HomeSettings) => UpdateHomeResult
     sent.push(settings);
     return typeof result === "function" ? result(settings) : result;
   };
-  return { sent, shown, deps: { update, show: (home: Home) => shown.push(home) } };
+  const moved = vi.fn();
+  return { sent, shown, moved, deps: { update, show: (home: Home) => shown.push(home), moved } };
 }
 
 describe("settingsChange", () => {
@@ -75,12 +76,32 @@ describe("settingsChange", () => {
     expect(again.outcome).toBe("failed");
     expect(again.failedQuietly).toBe(false);
     expect(again.failedKey).toBe("home.settings.offline");
+  });
 
-    // A Home that vanished (404) is the generic error: nothing sensible to say but try again.
-    const gone = setup({ kind: "none" });
-    const vanished = settingsChange(previous, changed, gone.deps);
-    await vanished.send();
-    expect(vanished.failedKey).toBe("home.settings.error");
+  it.each(["moved", "none"] as const)("a Home that is no longer the caller's (%s) is read again, never put back", async (kind) => {
+    const { shown, moved, deps } = setup({ kind });
+    const change = settingsChange(previous, changed, deps);
+    change.apply();
+    await change.send();
+    change.revert();
+    expect(change.outcome).toBe("moved");
+    expect(change.failedKey).toBe("home.moved");
+    expect(change.failedQuietly).toBe(false);
+    expect(moved).toHaveBeenCalledOnce();
+    expect(shown.map((h) => h.name)).toEqual(["Casa"]);
+  });
+
+  it("Desfazer after a move says so too, and reads the Home again", async () => {
+    let gone = false;
+    const { shown, moved, deps } = setup((s) => (gone ? { kind: "moved" } : { kind: "ok", home: { ...previous, ...s, name: s.name! } }));
+    const change = settingsChange(previous, changed, deps);
+    await change.send();
+    gone = true;
+    await change.sendRevert();
+    expect(change.failedKey).toBe("home.moved");
+    expect(change.outcome).toBe("ok");
+    expect(moved).toHaveBeenCalledOnce();
+    expect(shown).toHaveLength(1);
   });
 
   it("is pending until it is sent", () => {

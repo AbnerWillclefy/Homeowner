@@ -5,6 +5,8 @@
 // validate: resolveLocale does, through isLocale, which stays the single validator.
 // Every failure is silent: a blocked, full or absent storage means the choice
 // applies to this session only, and the browser language decides next time.
+// Known limit: on iOS, Safari and the installed app do not share localStorage, so a choice made in one does not
+// reach the other, and Safari may drop it after about seven days without a visit (installed apps are exempt).
 import type { Locale } from "./locales";
 
 export const LOCALE_STORAGE_KEY = "homeowner.locale";

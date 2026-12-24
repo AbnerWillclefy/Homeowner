@@ -52,3 +52,18 @@ func TestEveryToolEnumHasNoTypeBesideIt(t *testing.T) {
 		}
 	}
 }
+
+// Without null the model has no way to refuse a day and clamps it into range (#1455).
+func TestRecordCompletionCanSayTheDayIsNotANumber(t *testing.T) {
+	for _, tool := range tools() {
+		if tool.Name != toolRecord {
+			continue
+		}
+		days := tool.InputSchema["properties"].(map[string]any)["days_ago"].(map[string]any)
+		if b, _ := json.Marshal(days["type"]); string(b) != `["integer","null"]` {
+			t.Fatalf("days_ago type = %s, want integer or null", b)
+		}
+		return
+	}
+	t.Fatal("no record_completion tool")
+}

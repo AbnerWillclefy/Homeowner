@@ -1,17 +1,22 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRef, useState } from "react";
+import { createRef, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./dialog";
 import { Menu } from "./menu";
+import { SearchField } from "./search-field";
 import { Sheet } from "./sheet";
+import { Toast, ToastProvider } from "./toast";
 
 // Stands in for (min-width: 768px), the value of --bp-tablet.
 function stubViewport(wide: boolean) {
   vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const drawer = () => document.querySelector("[data-vaul-drawer]");
 
@@ -71,6 +76,27 @@ describe("Sheet", () => {
       </>,
     );
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Filtros" })));
+  });
+
+  it.each([true, false])("Escape clears a search with text, and closes the Sheet once it is empty (wide: %s)", async (wide) => {
+    stubViewport(wide);
+    const onOpenChange = vi.fn();
+    function Search() {
+      const [query, setQuery] = useState("");
+      return <SearchField label="Buscar" clearLabel="Limpar" value={query} onValueChange={setQuery} />;
+    }
+    render(
+      <Sheet open onOpenChange={onOpenChange} title="Fuso" closeLabel="Fechar">
+        <Search />
+      </Sheet>,
+    );
+    const field = screen.getByRole<HTMLInputElement>("searchbox");
+    await userEvent.type(field, "belem");
+    await userEvent.keyboard("{Escape}");
+    expect(field.value).toBe("");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("swaps panel for drawer when the viewport crosses the breakpoint, staying open", () => {
@@ -225,6 +251,81 @@ describe("Sheet slots and modes", () => {
   });
 });
 
+describe("Sheet header", () => {
+  // The exact header every other Sheet of both apps draws: the opt-in props must not move a byte of it.
+  it.each([true, false])("is unchanged without headerLayout and titleRef (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Filtros" subtitle="3 itens" eyebrow="Resumo" closeLabel="Fechar" leading={<i />} tools={<b />}>
+        corpo
+      </Sheet>,
+    );
+    const header = screen.getByRole("heading", { name: "Filtros" }).closest("header")!;
+    const close = screen.getByRole("button", { name: "Fechar" }).outerHTML;
+    expect(header.outerHTML.replace(close, "<close>").replace(/ id="[^"]*"/g, "")).toBe(
+      `<header class="flex items-start justify-between gap-4 ${wide ? "px-6" : "px-4"} pt-4 pb-2 tablet:pt-6">` +
+        `<i></i><div class="flex min-w-0 flex-1 flex-col gap-1">` +
+        `<span data-slot="section-heading" class="label flex items-center gap-1 text-text-muted">Resumo</span>` +
+        `<h2 class="section-title m-0">Filtros</h2><p class="body m-0 text-text-muted">3 itens</p>` +
+        `</div><b></b><close></header>`,
+    );
+  });
+
+  it.each([true, false])('headerLayout="stacked" puts leading above a centred title block (wide: %s)', (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" subtitle="corpo" closeLabel="Fechar" closeButton={false} leading={<i data-testid="lead" />} headerLayout="stacked">
+        {null}
+      </Sheet>,
+    );
+    const title = screen.getByRole("heading", { name: "Entrar" });
+    const header = title.closest("header")!;
+    expect([...header.children]).toEqual([screen.getByTestId("lead"), title.parentElement]);
+    expect(header.className.split(" ")).toEqual(expect.arrayContaining(["flex-col", "items-center"]));
+    expect(title.parentElement!.className.split(" ")).toEqual(expect.arrayContaining(["items-center", "text-center"]));
+  });
+
+  it.each([true, false])('headerLayout="stacked" scrolls header and footer together, inside the panel (wide: %s)', (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" closeLabel="Fechar" headerLayout="stacked" footer={<b data-testid="foot" />}>
+        corpo
+      </Sheet>,
+    );
+    const panel = screen.getByRole("dialog");
+    const scroller = screen.getByRole("heading", { name: "Entrar" }).closest(".overflow-y-auto")!;
+    expect(scroller).not.toBe(panel);
+    expect(panel.contains(scroller) && scroller.contains(screen.getByTestId("foot"))).toBe(true);
+  });
+
+  it.each([true, false])('headerLayout="stacked" keeps tools and the close button on their own row above (wide: %s)', (wide) => {
+    stubViewport(wide);
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" closeLabel="Fechar" tools={<b data-testid="tool" />} headerLayout="stacked">
+        corpo
+      </Sheet>,
+    );
+    const row = screen.getByRole("button", { name: "Fechar" }).parentElement!;
+    expect(row).toBe(screen.getByTestId("tool").parentElement);
+    expect(row.className.split(" ")).toEqual(expect.arrayContaining(["order-first", "self-end"]));
+  });
+
+  it.each([true, false])("titleRef gets the title, which can then take focus (wide: %s)", async (wide) => {
+    stubViewport(wide);
+    const ref = createRef<HTMLHeadingElement>();
+    render(
+      <Sheet open onOpenChange={() => {}} title="Entrar" closeLabel="Fechar" titleRef={ref}>
+        corpo
+      </Sheet>,
+    );
+    const title = screen.getByRole("heading", { name: "Entrar" });
+    expect(ref.current).toBe(title);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+    act(() => ref.current!.focus());
+    expect(document.activeElement).toBe(title);
+  });
+});
+
 describe("Dialog", () => {
   it("confirm calls onConfirm and Escape closes it", async () => {
     const onOpenChange = vi.fn();
@@ -263,5 +364,112 @@ describe("scrim", () => {
     render(<Dialog open onOpenChange={() => {}} title="Excluir?" description="d" cancelLabel="n" confirmLabel="s" onConfirm={() => {}} />);
     expect(scrim()!.className).toContain("bg-scrim");
     expect(scrim()!.className).not.toContain("bg-text/");
+  });
+});
+
+describe("Sheet hosts the Toasts", () => {
+  type Props = { open?: boolean; inner?: boolean; footer?: boolean };
+
+  function Toasted({ open = true, inner, footer }: Props) {
+    return (
+      <ToastProvider label="Notificações">
+        <Sheet open={open} onOpenChange={() => {}} title="Histórico" closeLabel="Fechar" footer={footer && <button>Salvar</button>}>
+          corpo
+          {inner !== undefined && (
+            <Sheet open={inner} onOpenChange={() => {}} title="Corrigir" closeLabel="Fechar">
+              corpo
+            </Sheet>
+          )}
+        </Sheet>
+        <Toast open onOpenChange={() => {}} tone="positive" title="Salvo" closeLabel="Dispensar" action={{ label: "Desfazer", altText: "Desfazer", onClick: () => {} }} />
+      </ToastProvider>
+    );
+  }
+
+  // getByRole skips what an open modal hides from assistive technology.
+  const undo = () => screen.getByRole("button", { name: "Desfazer" });
+  const hostedBy = () => undo().closest('[data-slot="sheet"]')?.querySelector("h2")?.textContent ?? null;
+
+  it.each([true, false])("keeps the Toast's action reachable inside an open Sheet (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(<Toasted />);
+    expect(hostedBy()).toBe("Histórico");
+  });
+
+  it.each([true, false])("gives the Toast back to the page when it closes (wide: %s)", (wide) => {
+    stubViewport(wide);
+    const { rerender } = render(<Toasted />);
+    rerender(<Toasted open={false} />);
+    expect(undo().closest('[data-slot="sheet"]')).toBeNull();
+  });
+
+  // `data-toast-dock` is what puts the viewport in the flow (toast.tsx); the browser spec checks it covers no button.
+  it.each([true, false])("docks the Toast right before a footer, after the body (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(<Toasted footer />);
+    const dock = undo().closest("[data-toast-dock]");
+    expect(dock?.nextElementSibling?.tagName).toBe("FOOTER");
+    expect(dock?.previousElementSibling?.textContent).toBe("corpo");
+  });
+
+  it.each([true, false])("leaves the Toast floating, between header and body, without a footer (wide: %s)", (wide) => {
+    stubViewport(wide);
+    render(<Toasted />);
+    expect(undo().closest("[data-toast-dock]")).toBeNull();
+    expect(undo().closest("[data-vaul-no-drag]")?.previousElementSibling?.tagName).toBe("HEADER");
+  });
+
+  // vaul drags the drawer from anything inside it that does not opt out, so a swipe on the Toast would move the Sheet.
+  it("keeps a drag on the Toast from dragging the drawer", () => {
+    stubViewport(false);
+    render(<Toasted />);
+    expect(undo().closest("[data-vaul-no-drag]")).not.toBeNull();
+  });
+
+  it("lets go of the Toast while it is still leaving the screen", () => {
+    stubViewport(true);
+    const real = window.getComputedStyle;
+    // Radix keeps the panel mounted while its animation name changes on close; jsdom has no animations.
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+      const style = real(element);
+      return Object.defineProperty(style, "animationName", { get: () => (element.getAttribute("data-state") === "closed" ? "out" : "in") });
+    });
+    const { rerender } = render(<Toasted />);
+    rerender(<Toasted open={false} />);
+    expect(document.querySelector('[data-slot="sheet"]')).not.toBeNull();
+    // The closing panel still hides the page, so the role query has to look past that.
+    expect(screen.getByRole("button", { name: "Desfazer", hidden: true }).closest('[data-slot="sheet"]')).toBeNull();
+  });
+
+  it.each([true, false])("hands the Toast from an inner Sheet back to the outer one (wide: %s)", (wide) => {
+    stubViewport(wide);
+    const { rerender } = render(<Toasted inner={false} />);
+    rerender(<Toasted inner />);
+    expect(hostedBy()).toBe("Corrigir");
+    rerender(<Toasted inner={false} />);
+    expect(hostedBy()).toBe("Histórico");
+  });
+
+  it.each([
+    ["one Sheet", undefined, "Histórico"],
+    ["a Sheet in a Sheet", true, "Corrigir"],
+  ])("follows %s across the tablet breakpoint", (_name, inner, top) => {
+    let matches = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return matches;
+      },
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    }));
+    render(<Toasted inner={inner} />);
+    expect(hostedBy()).toBe(top);
+    act(() => {
+      matches = false;
+      listeners.forEach((l) => l());
+    });
+    expect(drawer()).not.toBeNull();
+    expect(hostedBy()).toBe(top);
   });
 });

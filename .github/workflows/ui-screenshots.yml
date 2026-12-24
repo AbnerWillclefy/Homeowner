@@ -8,8 +8,8 @@ name: ui-screenshots
 # artboards under "### pt-BR" as Before (main's copy) and After of each state its props declare. The implement runner has no browser,
 # so agent pull requests arrived without them.
 # The shots also measure each pair's elements against the artboard on both sides (main's app and this pull request's, ADR 0030, ADR 0037):
-# a difference over 4px that is new or worse than on main fails the check, after the description is written. Overflow, axe and a fake
-# without an answer still stop the shots early.
+# a difference over 4px that is new or worse than on main fails the check, after the description is written. Overflow, a state without one
+# `h1`, axe and a fake without an answer still stop the shots early.
 # When this check fails on an agent pull request, ui-screenshots-fix.yml has the engineer fix it. It matches the step
 # names below by prefix: rename a step only together with .github/scripts/ui-screenshots-fix.sh.
 on:
@@ -64,13 +64,13 @@ jobs:
           missing=false
           for h in "${headings[@]}"; do has_image "$(section "$h")" || missing=true; done
           shot=$(gh api "repos/$GITHUB_REPOSITORY/commits/screenshots/$HEAD_REF" --jq .commit.message 2>/dev/null || true)
-          # A head whose shots failed on a measured difference is shot again: an edit must not turn it green (the commit message says "measure: failed").
+          # A head whose shots failed on a measured difference or an artboard's accessibility is shot again: an edit must not turn it green (the commit message says "measure: failed").
           if $missing || [[ "$shot" == *"$HEAD_SHA"* && "$shot" == *"measure: failed"* ]] || { grep -q "/screenshots/$HEAD_REF/auto-" <<<"$body" && [[ "$shot" != *"$HEAD_SHA"* ]]; }; then
             echo "shoot=true" >> "$GITHUB_OUTPUT"
           fi
 
       # Not gated on shoot: a run that takes no shots (an edit after fresh ones) still guards the spacing.
-      - name: Check the added spacing classes are on the 8px grid
+      - name: Check the added classes (8px grid, and wrapping text in Revenue)
         if: steps.find.outputs.files != ''
         env:
           UI_FILES: ${{ steps.find.outputs.files }}
@@ -124,7 +124,7 @@ jobs:
           ARTBOARDS: ${{ steps.find.outputs.artboards }}
           BASE_URL: http://localhost:4175
           PLAYWRIGHT_DIR: ${{ runner.temp }}/pw/node_modules
-          # The scripts append the measured differences that fail the check here; the step fails on them once the description is written.
+          # The scripts append the measured differences and the artboards' accessibility failures that fail the check here; the step fails on them once the description is written.
           MEASURE_FAILURES: ${{ runner.temp }}/measure-failures.txt
         run: |
           : > "$MEASURE_FAILURES"
@@ -146,7 +146,8 @@ jobs:
           # The same Playwright as web-e2e; no --with-deps, see web-e2e.yml.
           install_playwright() {
             version=$(jq -r '.packages["node_modules/@playwright/test"].version // .packages["web/node_modules/@playwright/test"].version' package-lock.json)
-            npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version"
+            axe=$(jq -r '.packages["node_modules/axe-core"].version' package-lock.json)
+            npm install --silent --prefix "$RUNNER_TEMP/pw" "playwright@$version" "axe-core@$axe"
             "$PLAYWRIGHT_DIR/.bin/playwright" install chromium
           }
 
@@ -199,7 +200,7 @@ jobs:
 
           # Last, so the description above has the table and the pictures the engineer needs. The log's tail holds these lines (ui-screenshots-fix.yml).
           if [[ -s "$MEASURE_FAILURES" ]]; then
-            while IFS= read -r line; do echo "::error::measured difference: $line"; done < "$MEASURE_FAILURES"
+            while IFS= read -r line; do echo "::error::$line"; done < "$MEASURE_FAILURES"
             exit 1
           fi
 

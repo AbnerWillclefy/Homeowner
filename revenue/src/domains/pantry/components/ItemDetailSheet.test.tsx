@@ -285,7 +285,7 @@ describe("loading, failing and a deleted item", () => {
   it("shows a loading state while it reads", async () => {
     vi.mocked(api.getItem).mockReturnValue(new Promise(() => {}));
     const { sheet } = await openRice();
-    expect(within(sheet).getByLabelText("Loading the item")).toBeTruthy();
+    expect(within(sheet).getByRole("status", { name: "Loading the item" })).toBeTruthy();
   });
 
   it("closes on a 404 and reads the Pantry again", async () => {
@@ -317,6 +317,8 @@ describe("closing", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Feijão" }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Rename" }));
     await screen.findByRole("dialog", { name: "Edit item" });
+    // The "ran out" Toast is inside the Sheet and above it, so the first Escape is the Toast's.
+    await userEvent.keyboard("{Escape}");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Feijão" })));

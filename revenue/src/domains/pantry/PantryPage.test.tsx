@@ -112,7 +112,8 @@ describe("layout and states", () => {
   it("shows a loading state", () => {
     vi.mocked(api.getPantry).mockReturnValue(new Promise(() => {}));
     open();
-    expect(screen.getAllByLabelText("Loading the pantry")).toHaveLength(2);
+    // Two cards wait, and one speaks for both.
+    expect(screen.getAllByRole("status", { name: "Loading the pantry" })).toHaveLength(1);
   });
 
   it("shows an error with Retry, never the empty state, and recovers", async () => {
@@ -243,7 +244,7 @@ describe("rows and the header", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as ran out: Feijão" }));
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     const action = await screen.findByRole("button", { name: "Mark as ran out: Feijão" });
-    expect(action.hasAttribute("disabled")).toBe(true);
+    expect(action.getAttribute("aria-disabled")).toBe("true");
     expect(action.getAttribute("aria-busy")).toBe("true");
   });
 

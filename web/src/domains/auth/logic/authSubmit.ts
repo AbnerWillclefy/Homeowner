@@ -4,8 +4,8 @@ import type { CognitoFailure, CognitoResult, SignInResult } from "../api/cognito
 /*
  * The auth forms' submits as plain functions, each guarded so a second call while one is in flight (a double
  * click, or Enter pressed twice) is ignored. A failure re-arms the guard, so the retry sends again. The failure
- * is handed over as data (never its words), so a language switch re-words it. `onBusy` drives `disabled` and
- * `aria-busy` on the button.
+ * is handed over as data (never its words), so a language switch re-words it. `onBusy` drives the
+ * button's Bedrock `loading`, which keeps the focus.
  */
 
 interface Common {

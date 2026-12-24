@@ -45,7 +45,7 @@ export const enUS = {
   "home.create.recovered":
     "You already have a Home, so Homeowner loaded it instead. Check its settings below.",
   "home.settings.heading": "Your Home",
-  "home.allocationTime.hint": "Every 15 minutes. Takes effect tomorrow; today's plan does not change.",
+  "home.allocationTime.hint": "A new time takes effect tomorrow; today's plan does not change.",
   "home.subtitle": "Plan every day at {time} · {city}",
   "home.settings.undo.saved": "Home settings saved.",
   "home.settings.save": "Save",
@@ -103,22 +103,25 @@ export const enUS = {
   "resident.error": "Something went wrong loading this Resident. Try again in a moment.",
   "resident.offline": "Homeowner cannot reach the service. Check your connection and try again.",
   "home.timezone.label": "Time zone",
-  "home.allocationTime.label": "Allocation time",
+  "home.timezone.back": "Back",
+  "home.timezone.search": "Search for a city",
+  "home.timezone.search.clear": "Clear the search",
+  "home.timezone.none": "No city found for “{query}”. Try another name.",
+  "home.allocationTime.label": "Plan time",
   "home.save.offline":
     "Homeowner cannot reach the service. What you typed is still here; check your connection and try again.",
   "home.save.error":
     "Something went wrong and nothing was saved. What you typed is still here; try again in a moment.",
+  "home.moved": "You are no longer in that Home, so nothing changed.",
   "home.leave.open": "Leave this Home",
   "home.leave.title": "Leave this Home?",
   "home.leave.undone": "This cannot be undone. To come back, someone in the Home has to invite you again.",
   "home.leave.undoneNamed": "This cannot be undone. To come back, {name} has to invite you again.",
-  "home.leave.undoneLast": "This cannot be undone.",
+  "home.leave.undoneLast": "You are the last Resident. Leaving deletes this Home, its Chores and its history for good.",
   "home.leave.removes":
-    "Your Preferences and Restrictions for its Chores, and your places in its Day Plan, are removed.",
+    "Your Preferences and Restrictions for this Home's Chores, and your places in its Day Plan, are removed.",
   "home.leave.stays":
     "Your Baseline and general Preferences and Restrictions come with you.",
-  "home.leave.last":
-    "If you are the last Resident, the Home and its Chores are deleted for good.",
   "home.leave.cancel": "Cancel",
   "home.leave.confirm": "Leave Home",
   "home.leave.offline":
@@ -468,15 +471,23 @@ export const enUS = {
   "dayplan.rejected":
     "Today's plan could not be used, so no Tasks were given today.",
   "dayplan.mine.heading": "Your Tasks",
+  "dayplan.empty.refused.title": "Free day",
+  "dayplan.empty.refused.text": "What you refused went back for whoever can. Resting counts too.",
+  "dayplan.empty.rescueRefused.text": "The Task went back for whoever can. Resting counts too.",
   "dayplan.empty.rest.title": "Today is a rest day",
   "dayplan.empty.rest.text":
     "Your Baseline for today is zero, so nothing was proposed. Resting counts too.",
   "dayplan.empty.nothing.title": "Nothing for you today",
   "dayplan.empty.nothing.text":
     "Nothing is due today, or nothing fit your Energy. If you have some left, see what is still to do.",
+  "dayplan.empty.withoutYou.title": "Today's plan was made without you",
+  "dayplan.empty.withoutYou.text":
+    "You are in the next one. To start today, take something from Still to do.",
   "dayplan.empty.before.title": "Today's plan is not out yet",
   "dayplan.empty.before.text":
     "It comes out at {time}. After that, the Tasks show up here.",
+  "dayplan.empty.soon.title": "Today's plan is on the way",
+  "dayplan.empty.soon.text": "It comes out in a few minutes, and the Tasks show up here.",
   "dayplan.others.heading": "From others",
   "dayplan.others.progress": {
     one: "{name} · {done} of {total} done",
@@ -581,7 +592,7 @@ export const enUS = {
   "dayplan.action.failed.error":
     "Something went wrong and that did not go through. Try again in a moment.",
   "dayplan.conflict.already_done":
-    "That Task was already done. It is in Done today now.",
+    "That Task was already done. See it in History.",
   "dayplan.conflict.not_proposed":
     "That Task changed since you looked. Your list is up to date.",
   "dayplan.conflict.not_in_pool":
@@ -661,6 +672,8 @@ export const enUS = {
   "rank.note.protected": "Protected until {date}: your points do not drop until then.",
   "rank.note.start": "Start with the lightest in the plan. No rush.",
   "rank.note.max": "Top tier. Following the plan, at your own pace, keeps you here.",
+  "rank.note.waiting": "Today's plan is not out yet. Its Tasks will earn points.",
+  "rank.note.tomorrow": "Nothing left for today. Tomorrow's plan earns points too.",
   "rank.ladder.label": "The five tiers",
   "rank.up.title": "You reached {tier}",
   "rank.up.from": "From {from} to {tier}",
@@ -730,13 +743,19 @@ export const enUS = {
   "today.hero.label": "Your day",
   "today.hero.progress": { one: "{done} of {total} done", other: "{done} of {total} done" },
   "today.hero.before": "Plan at {time}",
+  "today.hero.soon": "Plan on the way",
+  "today.hero.free": "Free day",
   "today.hero.rest": "Rest day",
   "today.hero.nothing": "Nothing proposed",
   "today.hero.line.plan": "The {time} plan, up to the limit of your Energy.",
   "today.hero.line.rescue": "Today is a rescue day: one Task only.",
+  "today.hero.line.refused": "You refused today's Tasks.",
+  "today.hero.line.rescueRefused": "You refused the rescue Task. Nothing else today.",
   "today.hero.line.rest": "No Tasks for you today.",
   "today.hero.line.nothing": "The {time} plan proposed nothing.",
+  "today.hero.line.withoutYou": "The next plan includes you.",
   "today.hero.line.before": "Until then, the day is free.",
+  "today.hero.line.soon": "It comes out in a few minutes.",
   "today.hero.counted": "You finished today's plan. Your points already count.",
   "today.offline.banner": "No connection. Showing the {time} plan.",
   "today.offline.actions": "No connection, the actions return when the internet does.",
@@ -814,6 +833,7 @@ export const enUS = {
 
   "auth.failure.alreadyRegistered":
     "That email is already signed up. Sign in instead, or confirm it if you never entered the code.",
+  "auth.passwordEdgeSpace": "Remove the space at the start or end.",
   "auth.failure.invalidPassword":
     "That password is not strong enough. Choose a different password. {rules}",
   "auth.failure.invalidInput":
@@ -882,19 +902,24 @@ export const enUS = {
   "invite.join.loading": "Getting your Invite ready...",
   "invite.join.submit": "Join this Home",
   "invite.join.dismiss": "Not now",
+  "invite.join.body": "You have been invited. When you join, you share the Chores with the people who live there.",
+  "invite.join.loadFailed": "Could not open the Invite",
+  "invite.join.close": "Close",
+  "invite.join.pending": "Joining...",
   "invite.leave.heading": "Joining means leaving your Home",
   "invite.leave.warning":
     "Joining this Home means leaving your current one. Your Preferences and Restrictions for its Chores are deleted. If you are its last Resident, the Home and its Chores are deleted too.",
   "invite.leave.confirm": "Leave my Home and join this one",
   "invite.leave.cancel": "Stay in my Home",
-  "invite.alreadyHere":
-    "You already live in this Home, so there was nothing to join. The Invite was not used up.",
+  "invite.leave.pending": "Leaving and joining...",
+  "invite.alreadyHere": "You already live in this Home. The Invite still works.",
   "invite.failure.offline":
     "Homeowner cannot reach the service, so you have not joined. Your Invite is kept; check your connection and try again.",
   "invite.failure.error":
     "Something went wrong and you have not joined. Your Invite is kept; try again in a moment.",
   "invite.failure.notSignedIn":
     "Your sign-in has ended. Sign in again to continue.",
+  "invite.failure.notSignedInTitle": "Sign in again",
   "invite.failure.retry": "Try again",
   "invite.rating.heading": "Rate the biggest Chores",
   "invite.rating.joined": "You joined {home}.",
@@ -943,11 +968,11 @@ export const enUS = {
   "settings.appearance.light": "Light",
   "settings.appearance.dark": "Dark",
   "settings.language.label": "Language",
-  "settings.appearanceLanguage.label": "Appearance and language",
+  "settings.appearanceLanguage.label": "Theme and language",
   "settings.appearance.caption": "System follows your phone.",
   "settings.language.caption": "Changes at once, nothing to save.",
   "settings.voiceConfirm.label": "Confirm voice actions",
-  "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Confirm.",
+  "settings.voiceConfirm.caption": "No countdown: nothing changes until you tap Apply.",
 
   // Catalog: the questionnaire, the review of suggested Chores, and adding from the Catalog
   "catalog.questions.heading": "About your Home",
@@ -1091,7 +1116,7 @@ export const enUS = {
   "onboarding.home.create.hint": "You invite the others later",
   "onboarding.home.join": "I have an Invite",
   "onboarding.home.join.hint": "Someone in your Home sent a link",
-  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready. Every 15 minutes.",
+  "onboarding.home.time.hint": "Every day at this time, in the {city} time zone, the Day Plan is ready.",
   "onboarding.home.link.label": "Invite link",
   "onboarding.home.link.placeholder": "Paste the link here",
   "onboarding.home.link.hint": "The link is good for 7 days and for one person only.",

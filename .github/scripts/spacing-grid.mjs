@@ -1,4 +1,5 @@
-// Fails a pull request that adds an off-grid spacing class under web/, revenue/ or bedrock/ (the 8px grid, docs/development.md "Spacing grid").
+// Fails a pull request that adds an off-grid spacing class under web/, revenue/ or bedrock/ (the 8px grid, docs/development.md "Spacing grid"),
+// or text that cannot wrap under revenue/src/ (docs/development.md, "Unwrappable text in Revenue").
 // Usage: UI_FILES=<one path per line> node spacing-grid.mjs < <the pull request files API's JSON, paged or flat>
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -38,14 +39,23 @@ function stepOffGrid(step) {
   return px ? !(Number(px[1]) % 8 === 0 || px[1] === "4") : false;
 }
 
+/** The class-like tokens of one line, as written, that `test` accepts once variants and "!" are dropped. */
+function classes(text, test) {
+  return text.split(/[\s"'`]+/).filter((token) => test(withoutVariants(token).replace(/^!|!$/g, "")));
+}
+
 /** The off-grid spacing classes on one line, as written (variants included). */
 export function offGrid(text) {
-  return text
-    .split(/[\s"'`]+/)
-    .filter((token) => {
-      const m = SPACING.exec(withoutVariants(token).replace(/^!|!$/g, ""));
-      return m && stepOffGrid(m[m.length - 1]);
-    });
+  return classes(text, (name) => {
+    const m = SPACING.exec(name);
+    return m && stepOffGrid(m[m.length - 1]);
+  });
+}
+
+/** The classes on one line that keep text from wrapping, unless the line says `wrap-exempt: <why>`. */
+export function unwrappable(text) {
+  if (/wrap-exempt:\s*(?!\*\/)\S/.test(text)) return [];
+  return classes(text, (name) => name === "truncate" || name === "whitespace-nowrap");
 }
 
 /** The error lines for the files of a pull request. `files` is the files API's list, `uiFiles` the paths to check. */
@@ -55,17 +65,25 @@ export function errorsFor(files, uiFiles) {
     if (!uiFiles.includes(filename) || status === "removed") continue;
     // The files API leaves the patch out of very large diffs; the check is required, so a silent skip would be a hole.
     if (patch === undefined) {
-      if (changes > 0) errors.push(`::error file=${filename}::GitHub gave no diff for this file, so its spacing classes cannot be checked; split the change`);
+      if (changes > 0) errors.push(`::error file=${filename}::GitHub gave no diff for this file, so its classes cannot be checked; split the change`);
       continue;
     }
-    for (const { line, text } of addedLines(patch))
-      for (const cls of offGrid(text)) errors.push(`::error file=${filename},line=${line}::${cls} is off the 8px grid`);
+    for (const { line, text } of addedLines(patch)) {
+      const at = `::error file=${filename},line=${line}::`;
+      for (const cls of offGrid(text)) errors.push(`${at}${cls} is off the 8px grid`);
+      if (!filename.startsWith("revenue/src/")) continue;
+      for (const cls of unwrappable(text)) errors.push(`${at}${cls} cuts pt-BR text; let it wrap, or add "wrap-exempt: <why>" on this line (revenue/CLAUDE.md)`);
+    }
   }
   return errors;
 }
 
 function main() {
   const uiFiles = (process.env.UI_FILES ?? "").split("\n").filter(Boolean);
+  if (!uiFiles.length) {
+    console.error("UI_FILES names no file, so nothing would be checked");
+    process.exit(1);
+  }
   const errors = errorsFor(JSON.parse(readFileSync(0, "utf8")).flat(), uiFiles);
   for (const e of errors) console.log(e);
   if (errors.length) process.exit(1);

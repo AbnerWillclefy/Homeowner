@@ -40,12 +40,12 @@ The canvas calls the "Passo N de M" indicator **`Stepper`** (its class names wer
 | Chore, edit | `/chores` (sheet) | [ChoreSheet](ChoreSheet.dc.html) |
 | Chores, first use | `/chores` | [ChoresEmpty](ChoresEmpty.dc.html) |
 | Catalog, questions | `/chores` | [CatalogQuestions](CatalogQuestions.dc.html) (props `theme`, `view`: `idle`, `offline`, `error`, `invalid`, `confirm`). Counters (kitchens stop at 3), pets as `Checkbox` rows (a set of five kinds), trash and recycling days as a row of seven day buttons in `br-seg` that each toggle (**Bedrock gap**: `SegmentedControl` is single-select only, it needs a multiple variant), cooking as a `br-seg` of three, dishwasher and washing machine as `Switch` rows |
-| Catalog, suggestions | `/chores` | [CatalogReview](CatalogReview.dc.html) (props `theme`, `view`: `idle`, `saved`, `offline`, `error`, `partial` (back bar to Chores), `refused`, `empty`) |
+| Catalog, suggestions | `/chores` | [CatalogReview](CatalogReview.dc.html) (props `theme`, `view`: `idle`, `saved`, `offline`, `error`, `partial` (back bar to Chores), `refused`, `empty`). A suggestion the Home already has starts unchecked and its caption begins "Já está na lista · " (it stays when checked again; `partial` draws one that failed again) |
 | **Lar** | | |
 | Home | `HOME_PATH` (`/home`) | [Home](Home.dc.html) |
 | Resident | `RESIDENT_PATH` (`/home/residents/:id`) | [Resident](Resident.dc.html) |
 | Invite | `/home` (sheet) | [InviteSheet](InviteSheet.dc.html) |
-| Home settings | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) |
+| Home settings | `/home` (sheet) | [HomeSettings](HomeSettings.dc.html) (prop `zone`: `closed`, `list`, `results`, `none`). The time zone opens as a step in the same Sheet, with Back, a search and the list; choosing a city goes back. The search ignores accents, and an offset of zero reads "GMT" |
 | Home history | `/home` (sheet) | [HistorySheet](HistorySheet.dc.html) |
 | Home history, filtered | `/home` (sheet) | [HistoryFiltered](HistoryFiltered.dc.html) |
 | Home history, empty | `/home` (sheet) | [HistoryEmpty](HistoryEmpty.dc.html) |

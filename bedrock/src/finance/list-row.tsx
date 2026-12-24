@@ -43,9 +43,9 @@ type ListRowProps = Omit<ComponentProps<"div">, "title"> & {
 
 const layout = "-mx-2 grid w-[calc(100%+var(--space-16))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-2 py-2 text-left text-text";
 const interactive =
-  "min-h-control-lg cursor-pointer rounded-md outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "min-h-control-lg cursor-pointer rounded-md motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-/** The row bleeds 8px past its list on each side, so the list's container needs at least 8px of inline padding. Dividers belong to the list: wrap rows in `<ul className="divide-y divide-border">`. */
+/** The row bleeds 8px past its list on each side, so the list's container needs at least 8px of inline padding. Dividers belong to the list: wrap rows in `<ul className="divide-y divide-border">`. Kept apart from Core's `Row`, whose padding and height differ. */
 export function ListRow({ leading, title, subtitle, cents, income, end, locale, currency, hidden, hiddenLabel, asChild, action, className, children, ...props }: ListRowProps) {
   const money = { cents, income, locale, currency, size: "sm" } as const;
   const body = (

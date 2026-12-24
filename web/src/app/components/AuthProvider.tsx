@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../domains/auth/hooks/useAuth";
+import { clearStartChoice } from "../../domains/startchoice/logic/pendingStartChoice";
+import { browserRemindersDeps } from "../../domains/push/logic/browserDeps";
+import { releaseOnSignOut } from "../../domains/push/logic/reminders";
 import { boot } from "../logic/boot";
 import { useUndoFlush } from "../../shared/undo/useUndoable";
 import { nextCacheClear } from "../logic/cacheClear";
@@ -23,10 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const flushUndo = useUndoFlush();
   const signOut = useCallback(() => {
     setOnPurpose(true);
-    // A held undoable write needs the session to be sent (ADR 0029); signing out first would lose it.
-    const sending = flushUndo();
-    if (sending) void sending.then(rawSignOut);
-    else rawSignOut();
+    // Both need the session: a held undoable write (ADR 0029), and taking this device off the User's reminders.
+    void Promise.all([flushUndo(), releaseOnSignOut(browserRemindersDeps())]).finally(rawSignOut);
   }, [rawSignOut, flushUndo]);
 
   // Nothing a Resident saw may show to the next person on this phone. This also catches a sign-out the API
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (step.clear) {
       queryClient.clear();
       boot.clear();
+      clearStartChoice();
     }
   }, [auth.state.kind, queryClient]);
 

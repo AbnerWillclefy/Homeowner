@@ -7,6 +7,7 @@ import { EntrySettings } from "./EntrySettings";
 import { PasswordFields } from "./PasswordFields";
 import { meetsPolicy } from "./PasswordRules";
 import { signUp } from "./cognito";
+import { hasEdgeSpace } from "../../../shared/auth/passwordPolicy";
 
 const ERROR_KINDS = ["already-registered", "invalid-password", "invalid-input", "rate-limited", "network"];
 
@@ -17,9 +18,15 @@ export function SignUp({ onConfirm, onSignIn }: { onConfirm: (email: string) => 
   const [failure, setFailure] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [tried, setTried] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setTried(true);
+    if (hasEdgeSpace(password)) {
+      setFailure(null);
+      return (event.currentTarget.elements.namedItem("password") as HTMLInputElement).focus();
+    }
     if (pending || password !== confirm) return;
     // The checklist is guidance, Cognito stays the authority; this saves the round trip.
     if (!meetsPolicy(password)) return setFailure("invalid-password");
@@ -52,7 +59,7 @@ export function SignUp({ onConfirm, onSignIn }: { onConfirm: (email: string) => 
         {failure && <Banner tone="danger">{t(`signUp.error.${ERROR_KINDS.includes(failure) ? failure : "error"}` as "signUp.error.error")}</Banner>}
         <div className="flex flex-col gap-4">
           <Input label={t("signUp.email")} name="email" type="email" autoComplete="username" required icon={Mail} />
-          <PasswordFields label={t("signUp.password")} password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
+          <PasswordFields label={t("signUp.password")} password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} tried={tried} />
         </div>
         <Button type="submit" size="lg" loading={pending}>
           {pending ? t("signUp.submitting") : t("signUp.submit")}

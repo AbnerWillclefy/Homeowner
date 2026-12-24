@@ -370,3 +370,52 @@ func TestThePoolTasksOfTheDayPlanCarryTheResponsibleResident(t *testing.T) {
 		t.Errorf("responsibleResidentId by chore = %v", got)
 	}
 }
+
+// noEnergyKnown asserts the Day Plan read of a Resident the day's run does not
+// know: both fields present and null, which the app does not read as a rest day.
+func noEnergyKnown(t *testing.T, c *apitest.Client) {
+	t.Helper()
+	r := apitest.DayPlan(t, c)
+	energy, hasEnergy := r.Body["energy"]
+	why, hasWhy := r.Body["explanation"]
+	if r.Body["planned"] != true || !hasEnergy || energy != nil || !hasWhy || why != nil {
+		t.Fatalf("body = %s, want planned with a null energy and explanation", r.Raw)
+	}
+}
+
+func TestAResidentWhoJoinsAfterTheAllocationHasNoEnergyUntilTheyAskForTasks(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	apitest.SetBaseline(t, a, allWeekEnergy(5))
+	apitest.CreateChore(t, a, apitest.Chore("Dishes", 7, 1, "essential", []string{}))
+	apitest.CreateChore(t, a, apitest.Chore("Floor", 7, 3, "normal", []string{}))
+	apitest.CreateChore(t, a, apitest.Chore("Windows", 7, 3, "normal", []string{}))
+	app.RunAllocation(t)
+
+	b := apitest.ExtraResident(t, app, a, "b@example.com")
+	apitest.SetBaseline(t, b, allWeekEnergy(4))
+	noEnergyKnown(t, b)
+
+	// Taking from the pool does not give them an Energy either.
+	apitest.MustAct(t, b, "take", apitest.TaskList(t, apitest.DayPlan(t, b).Body["pool"])[0]["id"].(string))
+	noEnergyKnown(t, b)
+
+	if r := planMe(t, b); r.Status != http.StatusOK || r.Body["energy"] != float64(4) || r.Body["explanation"] == nil {
+		t.Fatalf("POST /home/day-plan/me = %d %s, want Energy 4 and an explanation", r.Status, r.Raw)
+	}
+}
+
+func TestAResidentLeftOutOfARunAnotherResidentStartedHasNoEnergy(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	a := apitest.HomeWithResident(t, app, "a@example.com")
+	b := apitest.ExtraResident(t, app, a, "b@example.com")
+	apitest.SetBaseline(t, b, allWeekEnergy(4))
+	apitest.CreateChore(t, a, apitest.Chore("Dishes", 7, 1, "essential", []string{}))
+
+	if r := planMe(t, a); r.Status != http.StatusOK {
+		t.Fatalf("POST /home/day-plan/me = %d %s, want 200", r.Status, r.Raw)
+	}
+	noEnergyKnown(t, b)
+}

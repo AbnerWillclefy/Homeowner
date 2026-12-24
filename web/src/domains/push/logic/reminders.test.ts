@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SaveResult, SubscriptionJSON, VapidKeyResult } from "../api/api";
-import { disableReminders, enableReminders, syncOnLaunch, type PushSubscriptionLike, type RemindersDeps } from "./reminders";
+import { disableReminders, enableReminders, releaseOnSignOut, SIGN_OUT_WAIT_MS, syncOnLaunch, type PushSubscriptionLike, type RemindersDeps } from "./reminders";
 
 // "AQID" is bytes 1,2,3 and "BAUG" is bytes 4,5,6.
 const KEY = "AQID";
@@ -300,5 +300,53 @@ describe("turning reminders off", () => {
     expect(await disableReminders(t.deps)).toEqual({ kind: "disabled" });
     expect(await syncOnLaunch(t.deps)).toMatchObject({ kind: "enabled" });
     expect(await enableReminders(t.deps)).toMatchObject({ kind: "enabled" });
+  });
+});
+
+describe("signing out", () => {
+  it("cancels this device's subscription in the browser and on the server, and no other", async () => {
+    const existing = fakeSub("https://push.example/old", [1, 2, 3]);
+    const t = setup({ permission: "granted", existing });
+    await releaseOnSignOut(t.deps);
+    expect(existing.unsubscribe).toHaveBeenCalledOnce();
+    expect(t.deleteSubscription.mock.calls).toEqual([["https://push.example/old"]]);
+  });
+
+  it("is not the Resident turning reminders off: the next sign-in on the device subscribes again", async () => {
+    const t = setup({ permission: "granted", existing: fakeSub("https://push.example/old", [1, 2, 3]) });
+    await releaseOnSignOut(t.deps);
+    expect(await syncOnLaunch(t.deps)).toMatchObject({ kind: "enabled" });
+  });
+
+  it("still tells the server when the browser cannot unsubscribe", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const existing = fakeSub("https://push.example/old", [1, 2, 3]);
+    existing.unsubscribe.mockRejectedValueOnce(new DOMException("x", "InvalidStateError"));
+    const t = setup({ permission: "granted", existing });
+    await releaseOnSignOut(t.deps);
+    expect(t.deleteSubscription).toHaveBeenCalledWith("https://push.example/old");
+  });
+
+  it("does not wait for a service worker on a device without permission", async () => {
+    const t = setup({ permission: "default" });
+    const getRegistration = vi.spyOn(t.deps, "getRegistration");
+    await releaseOnSignOut(t.deps);
+    expect(getRegistration).not.toHaveBeenCalled();
+  });
+
+  it("stops waiting when the server or the service worker never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup({ permission: "granted", existing: fakeSub("https://push.example/old", [1, 2, 3]) });
+      t.deleteSubscription.mockReturnValue(new Promise(() => {}));
+      const ended = vi.fn();
+      void releaseOnSignOut(t.deps).then(ended);
+      await vi.advanceTimersByTimeAsync(SIGN_OUT_WAIT_MS - 1);
+      expect(ended).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(ended).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

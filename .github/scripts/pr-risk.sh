@@ -10,6 +10,7 @@
 #   problem=<text>                  what the description is missing (one line each)
 # A pull request that changes backend/ or infra/ also needs a Mermaid block, or the line "No diagrams: <why>",
 # under ### Diagrams.
+# Every "- [ ]" line under ## Acceptance criteria needs "not checked: <why>".
 # The tiers are explained in docs/agents/pr-risk.md; floor_for below is the only list of path floors.
 set -euo pipefail
 
@@ -21,14 +22,22 @@ max_tier() { if (( $(rank "$1") >= $(rank "$2") )); then echo "$1"; else echo "$
 
 # --- Floor: the changed paths set the lowest allowed tier -------------------
 
-# Matched against all added lines joined into one, so a statement split over lines still counts
-destructive_sql='\b(drop|rename|truncate)\b|\bdelete[[:space:]]+from\b|\bupdate\b[^;]*\bset\b|\balter[[:space:]]+(column[[:space:]]+)?[a-z_"]+[[:space:]]+(set[[:space:]]+(data[[:space:]]+)?)?type\b|\bset[[:space:]]+not[[:space:]]+null\b'
+# destructive_sql and adds_destructive_sql, shared with release-order.sh
+# shellcheck source=destructive-sql.sh
+source "$(dirname "$0")/destructive-sql.sh"
 
-# Whether a migration's patch adds SQL that drops, renames or rewrites data. Reads only the Up
-# migration (goose's Down undoes it, so it always drops) and ignores SQL comments.
-adds_destructive_sql() {
-  sed -n 's/^+//p' <<<"$1" | sed '/^--[[:space:]]*+goose[[:space:]]\{1,\}Down/,$d' | sed 's/--.*//' \
-    | tr '\n' ' ' | grep -iE "$destructive_sql" >/dev/null  # no grep -q: an early exit breaks the pipe
+# Whether a patch of screens.ts touches an exemption bound in any way but one number replacing a larger or equal one.
+# Comment lines may name it.
+raises_bound() {
+  local name lines old new
+  for name in MAX_EXEMPT MAX_AXE_EXEMPT; do
+    lines=$(grep -E '^[-+]' <<<"$1" | grep -vE '^[-+][[:space:]]*(//|\*[[:space:]])' | grep -w "$name" || true)
+    [[ -n "$lines" ]] || continue
+    old=$(sed -nE "s/^-export const $name = ([0-9]+);$/\1/p" <<<"$lines")
+    new=$(sed -nE "s/^\+export const $name = ([0-9]+);$/\1/p" <<<"$lines")
+    [[ "$old" =~ ^[0-9]+$ && "$new" =~ ^[0-9]+$ ]] && (( $(grep -c . <<<"$lines") == 2 && new <= old )) || return 0
+  done
+  return 1
 }
 
 # floor_for <status> <path> <patch>: prints "<tier><TAB><reason>" when the path sets a floor
@@ -44,6 +53,18 @@ floor_for() {
     backend/internal/server/auth.go|backend/internal/server/cors.go|web/src/domains/auth/*|revenue/src/auth/*|shared/auth/*|\
     web/src/app/components/AuthProvider.tsx|web/src/app/components/SessionProvider.tsx|web/src/shared/api/http.ts)
                          printf 'high\t%s changes sign-in, accounts, invites or who may do what\n' "$file" ;;
+    # The screen checks' exemption lists only shrink (#1322), so these two sit above the test exemption
+    web/e2e/pairs/screens.ts|web/e2e/pairs/screens.test.ts)
+      if [[ -z "$patch" ]]; then
+        printf 'high\t%s holds an exemption bound and GitHub did not return its diff, so it cannot be checked\n' "$file"
+      # shortcut: a .skip or .todo on the exemption tests is not caught, catch it if a list ever grows that way
+      elif [[ "$file" == *.test.ts ]]; then
+        if grep -E '^-.*MAX_(AXE_)?EXEMPT' <<<"$patch" >/dev/null; then
+          printf 'high\t%s removes a line that holds an exemption bound\n' "$file"
+        fi
+      elif raises_bound "$patch"; then
+        printf 'high\t%s raises an exemption bound (OVERFLOW_EXEMPT and AXE_EXEMPT only shrink)\n' "$file"
+      fi ;;
     # Tests change no behaviour a Resident sees; below the protected paths, which have no exemption
     *_test.go|*.test.ts|*.test.tsx|web/e2e/*) ;;
     backend/migrations/*.sql)
@@ -80,7 +101,7 @@ files=$(gh api "repos/$repo/pulls/$pr/files" --paginate --jq '.[]' | jq -s .)
 while IFS=$'\t' read -r status file; do
   patch=''
   [[ "$file" == backend/* || "$file" == infra/* ]] && touches_backend=true
-  [[ "$file" == backend/migrations/* ]] && patch=$(jq -r --arg f "$file" '.[] | select(.filename == $f) | .patch // ""' <<<"$files")
+  [[ "$file" == backend/migrations/* || "$file" == web/e2e/pairs/screens*.ts ]] && patch=$(jq -r --arg f "$file" '.[] | select(.filename == $f) | .patch // ""' <<<"$files")
   while IFS=$'\t' read -r tier reason; do
     floor=$(max_tier "$floor" "$tier")
     reasons+=("$tier: $reason")
@@ -122,6 +143,12 @@ fi
 if section "Acceptance criteria" | grep -iE 'artboard' | grep -iE '\b(partly|partially|not built|not met|differs?)\b' >/dev/null; then
   problems+=("meet every artboard criterion in full: match the artboard, or take the gap to the epic's refinement and change the ticket")
 fi
+
+# An unticked criterion says why in one fixed phrase, or any text would pass (#1320)
+while IFS= read -r criterion; do
+  problems+=("check or explain the acceptance criterion \"${criterion:0:80}\": tick it, or end the line with \"not checked: <why>\"")
+done < <(section "Acceptance criteria" | grep -E '^[[:space:]]*[-*][[:space:]]+\[ \]' \
+  | grep -viE 'not checked:[[:space:]]*[^[:space:]]' | sed -E 's/^[^]]*\][[:space:]]*//')
 
 effective=$(max_tier "${declared/none/low}" "$floor")
 if [[ "$declared" != none ]] && (( $(rank "$declared") < $(rank "$floor") )); then

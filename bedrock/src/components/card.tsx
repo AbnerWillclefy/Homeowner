@@ -13,7 +13,7 @@ const cardVariants = cva("relative flex flex-col gap-4 border text-text", {
       hero: "rounded-xl border-transparent bg-hero p-6 [--text-muted:var(--on-hero-muted)] [--text:var(--on-hero)]",
     },
     interactive: {
-      true: "cursor-pointer outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+      true: "cursor-pointer motion-safe:transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
       false: "",
     },
   },
@@ -67,7 +67,7 @@ export function Card({ variant, asChild, className, children, onDismiss, dismiss
               aria-label={dismissLabel}
               disabled={dismissDisabled}
               onClick={onDismiss}
-              className={`${dismissClasses} cursor-pointer outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)`}
+              className={`${dismissClasses} cursor-pointer motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)`}
             >
               <X aria-hidden className="size-5" />
             </button>

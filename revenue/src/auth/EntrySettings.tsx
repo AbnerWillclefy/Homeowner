@@ -7,7 +7,7 @@ export function EntrySettings() {
   const { t } = useI18n();
   return (
     <details className="group w-full text-start">
-      <summary className="body-strong mx-auto flex min-h-control-lg w-fit cursor-pointer list-none items-center gap-2 rounded-md text-text-muted outline-none focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+      <summary className="body-strong mx-auto flex min-h-control-lg w-fit cursor-pointer list-none items-center gap-2 rounded-md text-text-muted focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
         {t("auth.settings")}
         <ChevronDown aria-hidden className="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
       </summary>

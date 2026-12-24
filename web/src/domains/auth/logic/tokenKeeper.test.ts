@@ -69,6 +69,18 @@ describe("token keeper, before a request", () => {
   });
 });
 
+describe("token keeper, signed out while a refresh is on its way", () => {
+  it("does not bring the session back", async () => {
+    const { keeper, refresh, store } = setup(nearExpiry);
+    refresh.mockImplementationOnce(async () => {
+      store.clear();
+      return ok;
+    });
+    expect(await keeper.usableSession()).toBeNull();
+    expect(store.load()).toBeNull();
+  });
+});
+
 describe("token keeper, after a 401", () => {
   it("shares one refresh between concurrent callers", async () => {
     const store = createSessionStore(memoryStorage(), () => NOW);

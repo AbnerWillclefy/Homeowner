@@ -140,6 +140,27 @@ test("a new User walks the five screens with Continue and lands on Today", async
   expect(fakeApi.state.onboardingStored).toBe("done");
 });
 
+// The Home exists, so its form must not come back: a second create answers 409 and drops the typed name (#1337).
+test("after creating the Home, its address lands on the Baseline", async ({ page, fakeApi }) => {
+  await onboarding.completeHome(page, HOME);
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+
+  await page.goto("/welcome/home");
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  await expect(onboarding.heading(page, "How much can you usually handle?")).toBeVisible();
+  await expect(onboarding.heading(page, "Where do you live?")).toHaveCount(0);
+  expect(bodiesOf(fakeApi, "POST", "/home")).toHaveLength(1);
+});
+
+// No page.goBack(): the entry behind the Home step is outside the app.
+test("the Home step leaves no history entry to go back to", async ({ page }) => {
+  await expect(page).toHaveURL(/\/welcome\/home$/);
+  const before = await page.evaluate(() => history.length);
+  await onboarding.completeHome(page, HOME);
+  await expect(page).toHaveURL(/\/welcome\/baseline$/);
+  expect(await page.evaluate(() => history.length)).toBe(before);
+});
+
 test("a week that varies is set day by day, and no level reads as checked", async ({ page, fakeApi }) => {
   await onboarding.completeHome(page, HOME);
   await expect(page).toHaveURL(/\/welcome\/baseline$/);
@@ -181,10 +202,11 @@ test("a refused Create Home shows a message, keeps what was entered, and the ret
 
 test("a Home name over the limit shows its field error and nothing is created", async ({ page, fakeApi }) => {
   await onboarding.homeName(page).fill("x".repeat(41));
-  await onboarding.next(page);
+  // Shown as it is typed, before Continue, which then sends nothing.
   await expect(page.getByText("The name can have up to 40 characters.", { exact: true })).toBeVisible();
+  await onboarding.next(page);
   await expect(page).toHaveURL(/\/welcome\/home$/);
-  expect(fakeApi.state.home).toBeNull();
+  expect(bodiesOf(fakeApi, "POST", "/home")).toEqual([]);
 });
 
 test("'I have an Invite' with a bad link shows the field error and keeps the walk on the first screen", async ({ page, fakeApi }) => {
@@ -278,6 +300,7 @@ for (const l of [
     baseline: "How much can you usually handle?",
     step: "Step 1 of 4",
     used: "This Invite was already used.",
+    alreadyHere: "You already live in this Home. The Invite still works.",
     offline: "Could not reach the service, so you have not joined.",
     refused: "Something went wrong and you have not joined.",
   },
@@ -293,6 +316,7 @@ for (const l of [
     baseline: "Quanto você costuma dar conta?",
     step: "Passo 1 de 4",
     used: "Este convite já foi usado.",
+    alreadyHere: "Você já mora neste lar. O convite continua valendo.",
     offline: "Sem conexão, então você ainda não entrou.",
     refused: "Algo deu errado e você ainda não entrou.",
   },
@@ -324,6 +348,12 @@ for (const l of [
       await expect(page).toHaveURL(/\/welcome\/baseline$/);
       await expect(page.getByRole("heading", { name: l.baseline, level: 1 })).toBeVisible();
       await expect(page.getByText(l.step, { exact: true })).toBeVisible();
+    });
+
+    test("one for their own Home says so in a Toast, on the step", async ({ page, fakeApi }) => {
+      fakeApi.override("POST /invites/abc123/accept", json(409, { error: "already_here" }));
+      await next(page).click();
+      await expect(page.locator('[data-slot="toast"]')).toContainText(l.alreadyHere);
     });
 
     test("a used one is explained in the field and the step stays", async ({ page, fakeApi }) => {
@@ -468,17 +498,66 @@ for (const l of [
   }
 }
 
+// The failed report's message and Retry sit in the sticky foot, on screen even with the seven days open (#1336).
+for (const l of [
+  { locale: "pt-BR", next: "Continuar", retry: "Tentar de novo", sunday: "domingo" },
+  { locale: "en-US", next: "Continue", retry: "Try again", sunday: "Sunday" },
+] as const) {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`a Baseline report that fails with the week open, ${l.locale} at ${viewport.width}px`, () => {
+      const state = signedInResident();
+      state.profile.baseline = { ...state.profile.baseline, monday: 4, tuesday: 14 };
+      test.use({ locale: l.locale, viewport, fakeState: { ...state, onboardingStored: "home", joined: true } });
+
+      test("the failure and Retry are on screen, and Retry goes on", async ({ page, fakeApi }) => {
+        fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }), { once: true });
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+        const retry = page.getByRole("button", { name: l.retry, exact: true });
+        await expect(retry).toBeInViewport({ ratio: 1 });
+        await retry.click();
+        await expect(page).toHaveURL(/\/welcome\/restrictions$/);
+      });
+
+      test("offline, the failure is on screen too", async ({ page }) => {
+        await page.route(/\/me\/onboarding$/, (route) => (route.request().method() === "PUT" ? route.abort("internetdisconnected") : route.fallback()));
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+      });
+
+      // At 200% text the foot with a failure is taller than a small screen: it must scroll, not hide the step.
+      test("at 200% text the fields still scroll clear of the foot", async ({ page, fakeApi }) => {
+        fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
+        await page.addStyleTag({ content: "html { font-size: 200% }" });
+        await page.getByRole("button", { name: l.next, exact: true }).click();
+        await expect(page.getByRole("alert")).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const last = (await page.getByRole("radiogroup", { name: l.sunday, exact: true }).boundingBox())!;
+        const foot = (await page.locator('[data-slot="onboarding-foot"]').boundingBox())!;
+        expect(last.y + last.height).toBeGreaterThan(0);
+        expect(last.y + last.height).toBeLessThanOrEqual(foot.y);
+        // The Toast's lift stops at the foot's cap, so it is not pushed off the screen.
+        await page.getByRole("radiogroup", { name: l.sunday, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+        await expect(page.locator('[data-slot="toast"]')).toBeInViewport();
+      });
+    });
+  }
+}
+
 // A new Home has no Chores: Today says so and leads to the Catalog, and the start choice waits for them (#1242).
 for (const l of [
   {
     locale: "pt-BR", notNow: "Agora não", today: "Hoje", title: "Seu lar ainda não tem afazeres", suggest: "Sugerir afazeres", add: "Adicionar 4 afazeres",
     saved: "4 afazeres adicionados. Ver lista", ask: "Quando você quer as suas tarefas?", now: "Receber minhas tarefas agora", close: "Entendi", ready: "As suas tarefas de hoje estão prontas.",
-    chore: /Trocar a roupa de cama/, wrong: /Aproveite o dia|Tudo está planejado ou feito|Nada para você hoje|ainda não saiu/,
+    chore: /Trocar a roupa de cama/, wrong: /Aproveite o dia|Tudo está planejado ou feito|Nada para você hoje|ainda não saiu|a caminho/,
   },
   {
     locale: "en-US", notNow: "Not now", today: "Today", title: "Your Home has no Chores yet", suggest: "Suggest Chores", add: "Add 4 Chores",
     saved: "4 Chores added. See the list", ask: "When do you want your Tasks?", now: "Get my tasks right away", close: "Got it", ready: "Your Tasks for today are ready.",
-    chore: /Change the bed linen/, wrong: /Enjoy the day|Everything is planned or done|Nothing for you today|not out yet/,
+    chore: /Change the bed linen/, wrong: /Enjoy the day|Everything is planned or done|Nothing for you today|not out yet|on the way/,
   },
 ] as const) {
   for (const viewport of [
@@ -488,7 +567,7 @@ for (const l of [
     test.describe(`a new Home with no Chores, ${l.locale} at ${viewport.width}px`, () => {
       test.use({ locale: l.locale, viewport, fakeState: { ...signedInResident(), chores: [], dayPlan: undefined, onboardingStored: "preferences" } });
 
-      test("ends on the empty Today, adds from the Catalog, then gets Tasks the same day", async ({ page, fakeApi }) => {
+      test("ends on the empty Today, reloads, adds from the Catalog, then gets Tasks the same day", async ({ page, fakeApi }) => {
         fakeApi.use(catalogHandlers);
         fakeApi.on("POST /home/day-plan/me", (_, state) => {
           const [chore] = state.chores;
@@ -510,6 +589,9 @@ for (const l of [
         expect(planRequests()).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
         if (process.env.SHOT) await page.screenshot({ path: `test-results/no-chores-${l.locale}-${viewport.width}.png` });
+        // Closing the app, or an update, must not lose the start choice (#1430).
+        await page.reload();
+        await expect(empty).toBeVisible();
 
         await page.getByRole("button", { name: l.suggest, exact: true }).click();
         await page.getByRole("button", { name: l.suggest, exact: true }).click();
@@ -518,6 +600,8 @@ for (const l of [
         await page.getByRole("navigation").getByRole("link", { name: l.today, exact: true }).click();
 
         const dialog = page.getByRole("dialog", { name: l.ask });
+        await expect(dialog.getByRole("button", { name: l.now, exact: true })).toBeVisible();
+        if (process.env.SHOT) await page.screenshot({ path: `test-results/start-choice-${l.locale}-${viewport.width}.png`, animations: "disabled" });
         await dialog.getByRole("button", { name: l.now, exact: true }).click();
         await expect(dialog.getByText(l.ready)).toBeVisible();
         await dialog.getByRole("button", { name: l.close, exact: true }).click();
@@ -531,6 +615,8 @@ for (const l of [
 
 test.describe("the Chores read at the end of onboarding", () => {
   test.use({ fakeState: { ...signedInResident(), chores: [], dayPlan: undefined, onboardingStored: "preferences" } });
+  // 06:00 in the Home, before its 7:00 plan time, so "not out yet" is what Today would say.
+  test.beforeEach(({ page }) => page.clock.setFixedTime("2030-01-15T06:00:00-03:00"));
 
   test("shows the skeleton and no start choice until it answers", async ({ page }) => {
     const reading = hold(page, /\/home\/chores$/);
@@ -542,6 +628,15 @@ test.describe("the Chores read at the end of onboarding", () => {
     await expect(page.getByText("Your Home has no Chores yet")).toBeVisible();
   });
 
+  test("Start tomorrow stays answered after a reload", async ({ page, fakeApi }) => {
+    fakeApi.override("GET /home/chores", json(500, { error: "internal error" }));
+    await onboarding.skipReminders(page);
+    await onboarding.dismissStartChoice(page);
+    await page.reload();
+    await expect(page.getByText("Today's plan is not out yet")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   test("when it fails, Today and the start choice show as before", async ({ page, fakeApi }) => {
     fakeApi.override("GET /home/chores", json(500, { error: "internal error" }));
     await onboarding.skipReminders(page);
@@ -551,6 +646,31 @@ test.describe("the Chores read at the end of onboarding", () => {
     await expect(page.getByText("Your Home has no Chores yet")).toHaveCount(0);
   });
 });
+
+// The choice kept on the device is about one Home: one left over from another is dropped, not offered here.
+for (const { home, offered } of [{ home: "home-1", offered: 1 }, { home: "home-old", offered: 0 }]) {
+  test.describe(`a stored start choice about ${home}`, () => {
+    test.use({ fakeState: signedInResident() });
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime("2030-01-15T06:00:00-03:00");
+      await page.addInitScript(
+        (value) => {
+          if (sessionStorage.getItem("seeded")) return;
+          sessionStorage.setItem("seeded", "1");
+          localStorage.setItem("homeowner.startChoice", value);
+        },
+        JSON.stringify({ user: "user-1", home, at: Date.parse("2030-01-15T05:00:00-03:00") }),
+      );
+    });
+
+    test(`is offered ${offered} time(s) in home-1`, async ({ page }) => {
+      await page.reload();
+      // The poll passes once the Home is read: only then is a choice kept or dropped.
+      await expect.poll(() => page.evaluate(() => localStorage.getItem("homeowner.startChoice") !== null)).toBe(offered === 1);
+      await expect(onboarding.startChoiceDialog(page)).toHaveCount(offered);
+    });
+  });
+}
 
 test.describe("an empty day in a Home with Chores", () => {
   test.use({ fakeState: { ...signedInResident(), dayPlan: { date: FAKE_TODAY, allocationTime: "07:00", planned: true, rejected: false, allocator: "template", energy: 8, mine: [], others: [], pool: [], doneToday: [] } } });
@@ -564,8 +684,8 @@ test.describe("an empty day in a Home with Chores", () => {
 
 // Desfazer is for the change just made: its Toast closes with the screen it was made on, so none covers the start choice.
 for (const l of [
-  { locale: "pt-BR", next: "Continuar", high: /^Alta/, saved: "Salvo.", none: "Nenhuma, continuar", notNow: "Agora não", saturday: "sábado", sunday: "domingo" },
-  { locale: "en-US", next: "Continue", high: /^High/, saved: "Saved.", none: "None, continue", notNow: "Not now", saturday: "Saturday", sunday: "Sunday" },
+  { locale: "pt-BR", next: "Continuar", high: /^Alta/, saved: "Salvo.", undo: "Desfazer", some: "Escolha um nível para os dias que faltam.", none: "Nenhuma, continuar", notNow: "Agora não", saturday: "sábado", sunday: "domingo" },
+  { locale: "en-US", next: "Continue", high: /^High/, saved: "Saved.", undo: "Undo", some: "Pick a level for the remaining days.", none: "None, continue", notNow: "Not now", saturday: "Saturday", sunday: "Sunday" },
 ] as const) {
   for (const viewport of [
     { width: 390, height: 844 },
@@ -615,6 +735,28 @@ for (const l of [
           const last = await box(page.getByRole("radiogroup", { name: l.sunday, exact: true }));
           expect(over.y + over.height).toBeLessThanOrEqual((await box(alert)).y);
           expect(last.y + last.height).toBeLessThanOrEqual(over.y);
+        });
+
+        test("covers no failure message either", async ({ page, fakeApi }) => {
+          fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
+          for (const day of [l.saturday, l.sunday]) await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          const alert = page.getByRole("alert");
+          await expect(alert).toBeVisible();
+          const over = (await page.locator('[data-slot="toast"]').boundingBox())!;
+          expect(over.y + over.height).toBeLessThanOrEqual((await alert.boundingBox())!.y);
+        });
+
+        test("a failure gives way to the days message: one alert", async ({ page, fakeApi }) => {
+          fakeApi.override("PUT /me/onboarding", json(500, { error: "internal error" }));
+          for (const day of [l.saturday, l.sunday]) await page.getByRole("radiogroup", { name: day, exact: true }).getByRole("radio", { name: "Normal", exact: true }).click();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          await expect(page.getByRole("alert")).toBeVisible();
+          // Desfazer is how a picked day is cleared.
+          await page.getByRole("button", { name: l.undo, exact: true }).click();
+          await page.getByRole("button", { name: l.next, exact: true }).click();
+          await expect(page.getByRole("alert")).toHaveCount(1);
+          await expect(page.getByRole("alert")).toHaveText(l.some);
         });
       });
     });

@@ -83,14 +83,16 @@ export interface DayPlan {
   /** Today's run exists but the checker refused the proposal, so nothing is assigned. */
   rejected: boolean;
   allocator: string;
-  /** The caller's Energy for the plan: null before it, 0 when they have no Baseline for the weekday. */
+  /** The caller's Energy for the plan: null before it or when the run did not plan them, 0 on an Energy 0 or Away day. */
   energy: number | null;
+  /** The caller refused a Task of today's plan: "rescue" when it was their rescue-day Task. Absent when they refused none. */
+  refused?: "task" | "rescue";
   mine: PlanTask[];
   others: ResidentTasks[];
   pool: PlanTask[];
   /** The caller's Tasks completed today, oldest first. The other Residents' are in `others[].done`. */
   doneToday: CompletedTask[];
-  /** Absent when there is none: before the plan, after a rejected run, or from an older API. */
+  /** Absent when there is none: before the plan, after a rejected run, when the run did not plan the caller, or from an older API. */
   explanation?: Explanation;
 }
 
@@ -259,6 +261,7 @@ function parseDayPlan(body: unknown): DayPlan | null {
     pool,
     doneToday,
   };
+  if (body.refused === "task" || body.refused === "rescue") plan.refused = body.refused;
   const explanation = parseExplanation(body.explanation);
   return explanation ? { ...plan, explanation } : plan;
 }

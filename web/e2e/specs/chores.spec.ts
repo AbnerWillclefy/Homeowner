@@ -20,8 +20,11 @@ test.beforeEach(async ({ page, baseURL, fakeApi }) => {
   await seedSession(page, { email: RESIDENT_EMAIL });
   await launchApp(page, baseURL!);
   // The second link of the Main bar is Chores in either locale.
-  await page.getByRole("navigation").getByRole("link").nth(1).click();
+  const tab = page.getByRole("navigation").getByRole("link").nth(1);
+  await tab.click();
   await expect(tabs.chores.chore(page, "Wash the dishes")).toBeVisible();
+  // The app moves the focus off the tab just after the list is drawn, and would take a key meant for a row.
+  await expect(tab).not.toBeFocused();
 });
 
 // Closing the delete's Toast is what sends it; an earlier "saved" Toast has its own Dismiss button.
@@ -77,6 +80,31 @@ test("the + menu offers a new Chore and the Catalog, and focus comes back to + f
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(add).toBeFocused();
 });
+
+for (const width of [390, 1280]) {
+  test.describe(`the Chore Sheet of a row at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test("gives the focus back to the row after Escape, Close and Save, from the keyboard", async ({ page }) => {
+      const row = page.getByRole("button", { name: /^Mop the floors/ });
+      const sheet = page.getByRole("dialog");
+      const open = async () => {
+        await row.press("Enter");
+        await expect(sheet).toBeFocused();
+      };
+      await open();
+      await page.keyboard.press("Escape");
+      await expect(row).toBeFocused();
+      await open();
+      await sheet.getByRole("button", { name: "Close" }).press("Enter");
+      await expect(row).toBeFocused();
+      await open();
+      await sheet.getByRole("button", { name: "Save" }).press("Enter");
+      await expect(sheet).toHaveCount(0);
+      await expect(row).toBeFocused();
+    });
+  });
+}
 
 test("a Sheet that is refused stays open with the error and what was typed", async ({ page }) => {
   await page.getByRole("button", { name: "Add a Chore" }).click();

@@ -12,18 +12,19 @@ const ERROR_KINDS = ["wrong-code", "expired-code", "rate-limited", "network"];
 /** The emailed code for `email`. Resending is always on offer, since the first email can land in spam or arrive late. */
 export function Confirm({ email, onConfirmed, onBack }: { email: string; onConfirmed: () => void; onBack: () => void }) {
   const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
+  // Which button runs, so only that one spins and keeps the focus; the other is disabled while either runs.
+  const [running, setRunning] = useState<"confirm" | "resend" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
 
-  async function run(action: () => Promise<CognitoResult>, onOk: () => void) {
+  async function run(name: "confirm" | "resend", action: () => Promise<CognitoResult>, onOk: () => void) {
     // One request at a time: a double tap or a resend during a confirm sends nothing.
-    if (busy) return;
-    setBusy(true);
+    if (running) return;
+    setRunning(name);
     setFailure(null);
     setResent(false);
     const result = await action();
-    setBusy(false);
+    setRunning(null);
     if (result.kind === "ok") onOk();
     else setFailure(result.kind);
   }
@@ -31,7 +32,7 @@ export function Confirm({ email, onConfirmed, onBack }: { email: string; onConfi
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const code = codeDigits(String(new FormData(event.currentTarget).get("code") ?? ""));
-    void run(() => confirmSignUp(email, code), onConfirmed);
+    void run("confirm", () => confirmSignUp(email, code), onConfirmed);
   }
 
   return (
@@ -41,10 +42,10 @@ export function Confirm({ email, onConfirmed, onBack }: { email: string; onConfi
         {resent && <Banner tone="positive">{t("confirm.resent")}</Banner>}
         <CodeField label={t("auth.code")} name="code" required />
         <div className="flex flex-col gap-2">
-          <Button type="submit" size="lg" loading={busy}>
-            {busy ? t("confirm.submitting") : t("confirm.submit")}
+          <Button type="submit" size="lg" disabled={running !== null} loading={running === "confirm"}>
+            {running === "confirm" ? t("confirm.submitting") : t("confirm.submit")}
           </Button>
-          <Button variant="ghost" size="lg" disabled={busy} onClick={() => void run(() => resendCode(email), () => setResent(true))}>
+          <Button variant="ghost" size="lg" disabled={running !== null} loading={running === "resend"} onClick={() => void run("resend", () => resendCode(email), () => setResent(true))}>
             {t("auth.resend")}
           </Button>
         </div>

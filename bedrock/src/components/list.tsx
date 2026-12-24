@@ -25,10 +25,18 @@ type RowProps = Omit<ComponentProps<"li">, "title"> & {
   asChild?: boolean;
 };
 
+// Inset ring: the List clips what a row draws outside itself; the first and last rows follow its corners.
 const interactive =
-  "w-full cursor-pointer text-left outline-none motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "in-[li:first-child]:rounded-t-lg in-[li:last-child]:rounded-b-lg w-full cursor-pointer text-left motion-safe:transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
-/** One row (`hm-item`) of a List. Only valid inside a `List`: its root is an `<li>`. Title and caption stay on one line. */
+// Large text only, where an ellipsis would cut the words. The media query's em is the browser's font size (never matched
+// at the default one from 320px up); the container's rem also follows iOS Dynamic Type, which media queries do not.
+const oneLine = "truncate max-[20em]:whitespace-normal max-[20em]:wrap-anywhere @max-[12rem]:whitespace-normal @max-[12rem]:wrap-anywhere";
+
+/**
+ * One row (`hm-item`) of a List. Only valid inside a `List`: its root is an `<li>`. Title and caption stay on one line,
+ * and wrap at large text.
+ */
 export function Row({ leading, title, badge, caption, below, trailing, asChild, className, children, ...props }: RowProps) {
   const grid = cn(
     "grid items-center gap-4 px-4 py-2 text-text",
@@ -40,13 +48,13 @@ export function Row({ leading, title, badge, caption, below, trailing, asChild, 
       <span className="flex min-w-0 flex-col">
         {badge ? (
           <span className="flex min-w-0 items-center gap-2">
-            <span className="body-strong truncate">{title}</span>
+            <span className={cn("body-strong", oneLine)}>{title}</span>
             {badge}
           </span>
         ) : (
-          <span className="body-strong truncate">{title}</span>
+          <span className={cn("body-strong", oneLine)}>{title}</span>
         )}
-        {caption && <span className="caption truncate text-text-muted">{caption}</span>}
+        {caption && <span className={cn("caption text-text-muted", oneLine)}>{caption}</span>}
         {below && <span className="mt-1 flex">{below}</span>}
       </span>
       {trailing && <span className="flex shrink-0 items-center">{trailing}</span>}
@@ -54,13 +62,13 @@ export function Row({ leading, title, badge, caption, below, trailing, asChild, 
   );
   if (!asChild)
     return (
-      <li data-slot="row" className={cn("m-0", grid, className)} {...props}>
+      <li data-slot="row" className={cn("@container m-0", grid, className)} {...props}>
         {body}
       </li>
     );
   // The grid sits on the child, so the whole row is the target; the li only holds it.
   return (
-    <li data-slot="row" className={cn("m-0", className)} {...props}>
+    <li data-slot="row" className={cn("@container m-0", className)} {...props}>
       <Slot.Root className={cn(grid, interactive)}>
         <Slot.Slottable>{children}</Slot.Slottable>
         {body}

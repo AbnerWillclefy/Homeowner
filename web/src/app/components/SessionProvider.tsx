@@ -1,10 +1,17 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { browserSession } from "../../domains/auth/logic/browserSession";
+import { subFromIdToken } from "../../domains/auth/logic/session";
 import type { RecoveredNotice } from "../../domains/home/logic/recovered";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
-import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
 import { stepsFor } from "../../domains/onboarding/logic/steps";
 import { useOnboarding } from "../../domains/onboarding/hooks/useOnboarding";
 import { usePush } from "../../domains/push/hooks/usePush";
+import {
+  newStartChoice,
+  readStartChoice,
+  writeStartChoice,
+  type PendingStartChoice,
+} from "../../domains/startchoice/logic/pendingStartChoice";
 import { FirstLoadSettledContext } from "../../shared/ui/FirstLoadSettledContext";
 import type { FlowNotice } from "../logic/dialogToShow";
 
@@ -19,15 +26,16 @@ interface Session {
   steps: ReturnType<typeof stepsFor>;
   /** What to show right after an Invite is dealt with. */
   after: FlowNotice | null;
-  /** The start choice is due. */
-  choosing: boolean;
+  /** The start choice not answered yet, kept on the device. */
+  startChoice: PendingStartChoice | null;
+  setStartChoice(choice: PendingStartChoice | null): void;
   recovered: RecoveredNotice | "no";
   setRecovered(recovered: RecoveredNotice | "no"): void;
   /** The Home this session's Resident just left, for the line on the no-Home screen. Memory only: a reload shows no line. */
   leftHome: { name: string } | null;
   setLeftHome(left: { name: string } | null): void;
   /** State only: drops the pending Invite and notes what to show next. The Shell finishes the join. */
-  recordJoin(outcome: JoinOutcome): void;
+  recordJoin(): void;
   closeRating(): void;
   decide(): void;
   /** The onboarding walk ended; `notice` is what the Home step recovered, if anything. */
@@ -54,35 +62,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const joiner = joined || firstJoined === true;
   const steps = useMemo(() => stepsFor(joiner), [joiner]);
   const [after, setAfter] = useState<FlowNotice | null>(null);
-  const [choosing, setChoosing] = useState(false);
+  const [user] = useState(() => subFromIdToken(browserSession.load()?.idToken ?? ""));
+  const [startChoice, setStartChoice] = useState(() => readStartChoice(user));
+  useEffect(() => writeStartChoice(startChoice), [startChoice]);
   const [recovered, setRecovered] = useState<RecoveredNotice | "no">("no");
-  const [leftHome, setLeftHome] = useState<{ name: string } | null>(null);
+  const [leftHome, setLeft] = useState<{ name: string } | null>(null);
   const { clear: clearInvite } = invite;
-
-  const recordJoin = useCallback(
-    (outcome: JoinOutcome) => {
-      clearInvite();
-      if (outcome === "joined") {
-        setJoined(true);
-        setLeftHome(null);
-      }
-      setAfter(outcome === "joined" ? "rating" : "already-here");
-    },
-    [clearInvite],
-  );
-  const closeRating = useCallback(() => {
-    setAfter(null);
-    setChoosing(true);
+  const dueStartChoice = useCallback(() => setStartChoice(user === null ? null : newStartChoice(user)), [user]);
+  const setLeftHome = useCallback((left: { name: string } | null) => {
+    setLeft(left);
+    if (left) setStartChoice(null);
   }, []);
-  const decide = useCallback(() => setChoosing(false), []);
+
+  const recordJoin = useCallback(() => {
+    clearInvite();
+    setJoined(true);
+    setLeft(null);
+    setAfter("rating");
+    // Due already, so a reload on the rating page does not lose it.
+    dueStartChoice();
+  }, [clearInvite, dueStartChoice]);
+  const closeRating = useCallback(() => setAfter(null), []);
+  const decide = useCallback(() => setStartChoice(null), []);
   const onHomeFinished = useCallback((notice: RecoveredNotice | null) => {
     setRecovered(notice ?? "no");
-    setChoosing(true);
-  }, []);
+    dueStartChoice();
+  }, [dueStartChoice]);
 
   const value = useMemo<Session>(
-    () => ({ onboarding, push, steps, after, choosing, recovered, setRecovered, leftHome, setLeftHome, recordJoin, closeRating, decide, onHomeFinished }),
-    [onboarding, push, steps, after, choosing, recovered, leftHome, recordJoin, closeRating, decide, onHomeFinished],
+    () => ({ onboarding, push, steps, after, startChoice, setStartChoice, recovered, setRecovered, leftHome, setLeftHome, recordJoin, closeRating, decide, onHomeFinished }),
+    [onboarding, push, steps, after, startChoice, recovered, leftHome, setLeftHome, recordJoin, closeRating, decide, onHomeFinished],
   );
   return (
     <SessionContext.Provider value={value}>

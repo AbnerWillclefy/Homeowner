@@ -19,6 +19,7 @@ const COUNTER_FROM = 450;
 
 type Status = "idle" | "working" | "error" | "limit";
 
+// Answers render as plain text only: no Markdown, link or image, so nothing the model writes is fetched or run.
 const bubble = "max-w-[85%] rounded-lg px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]";
 
 /**
@@ -103,7 +104,7 @@ function Conversation({ from }: { from: ScreenKey }) {
                     key={s.key}
                     type="button"
                     onClick={() => sendQuestion(text)}
-                    className="body min-h-control-lg rounded-full border border-border bg-surface px-4 py-2 text-left text-text-muted outline-none hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="body min-h-control-lg rounded-full border border-border bg-surface px-4 py-2 text-left text-text-muted hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {text}
                   </button>

@@ -87,7 +87,8 @@ function resolveSignedIn(input: RouteInput, path: string): RouteDecision {
   }
 
   const step = stepFromPath(path);
-  // Going back is allowed; a step ahead of the saved one, or one that does not apply here, is not.
-  if (step !== null && steps.includes(step) && steps.indexOf(step) <= steps.indexOf(frontier)) return render;
+  // Going back is allowed; a step ahead of the saved one, or one that does not apply here, is not. Nor is the Home
+  // step once past it: the Home exists, and creating it again would answer 409 and drop what was typed.
+  if (step !== null && steps.includes(step) && steps.indexOf(step) <= steps.indexOf(frontier) && (step !== "home" || frontier === "home")) return render;
   return redirect(stepPath(frontier));
 }

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { saoPauloDay } from "../../../shared/month/month";
+import { saoPauloToday } from "../../../shared/month/month";
 import { addItem, changeRanOutDate, deleteItem, getPantry, markRanOut, undoRanOut, updateItem, type FieldCodes, type PantryItem, type PantryPatch } from "../api";
 import { withRanOut } from "../logic/pantry";
 
@@ -35,7 +35,7 @@ export function usePantry() {
       await client.cancelQueries({ queryKey: pantryKey });
       // Roll back to the row as the list shows it now: an undo's `item` is the row from before the run-out.
       const before = client.getQueryData<PantryItem[]>(pantryKey)?.find((i) => i.id === item.id) ?? item;
-      replace(withRanOut(item, ranOut, saoPauloDay(new Date())));
+      replace(withRanOut(item, ranOut, saoPauloToday()));
       const result = await (ranOut ? markRanOut : undoRanOut)(item.id);
       pending.current -= 1;
       setBusyId(item.id, false);

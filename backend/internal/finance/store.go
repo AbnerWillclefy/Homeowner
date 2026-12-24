@@ -162,6 +162,8 @@ func (s *Store) SetItemStatus(ctx context.Context, itemID string, item pluggy.It
 // DeleteItem deletes one of the User's Items; the foreign keys remove its
 // Sources, Transactions, card bills, balances and Pluggy Investments. found is
 // false for another User's Item and an unknown one. The Item at Pluggy is untouched.
+// An Investment typed by hand stays (its item_id is null), and so does a Bill
+// payment linked to a deleted Transaction, with its transaction_id set null.
 func (s *Store) DeleteItem(ctx context.Context, userID, itemID string) (found bool, err error) {
 	tag, err := s.db.Exec(ctx, `DELETE FROM finance_items WHERE id = $1 AND user_id = $2`, itemID, userID)
 	return tag.RowsAffected() == 1, err

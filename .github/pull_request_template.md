@@ -47,7 +47,8 @@ a migration (expand-only, so it stays), Terraform resources, data written in the
 
 ## Acceptance criteria
 
-<!-- One line per criterion from the ticket, with the test or code that meets it. -->
+<!-- One line per criterion from the ticket, with the test or code that meets it. Tick each one that is met;
+end any other with "not checked: <why>", or pr-risk fails. -->
 - [ ] 
 
 <!-- UI changes only: leave the screenshot headings empty, the ui-screenshots check fills them in itself (docs/development.md, The ui-screenshots check). -->

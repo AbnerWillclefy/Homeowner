@@ -1,9 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { addMonths, formatDay, monthFromParam, monthLabel, saoPauloDay } from "./month";
+import { describe, expect, it, vi } from "vitest";
+import { addMonths, formatDay, monthFromParam, monthLabel, saoPauloDay, saoPauloToday } from "./month";
 
 describe("month helpers", () => {
   it("reads the day in São Paulo, not the device's", () => {
     expect(saoPauloDay(new Date("2026-12-01T02:00:00Z"))).toBe("2026-11-30");
+    expect(saoPauloDay(new Date("2026-12-01T03:00:00Z"))).toBe("2026-12-01");
+  });
+  it("takes today from the clock when asked, not from when it was loaded", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T02:00:00Z"));
+    expect(saoPauloToday()).toBe("2026-11-30");
+    vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
+    expect(saoPauloToday()).toBe("2026-12-01");
+    vi.useRealTimers();
   });
   it("adds months across years", () => {
     expect(addMonths("2026-01", -1)).toBe("2025-12");

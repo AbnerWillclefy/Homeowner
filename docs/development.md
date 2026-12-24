@@ -170,6 +170,29 @@ ADRs and `CHANGELOG.md` are skipped, since they are history. When the ticket's p
 blocks the automatic merge until it is fixed or marked. Run it with `.github/scripts/stale-mentions.sh <base-sha>` and its tests with
 `.github/scripts/stale-mentions.test.sh`.
 
+The check's second step, `.github/scripts/doc-rows.sh`, fails when an ADR has no row in the "Decisions" table of
+`docs/architecture/README.md` or a migration has no row in `docs/architecture/data-model.md`, and when a row names a file that does not
+exist (a renumbered migration is both). It runs on every pull request. On an epic's ticket it only warns, so after an epic ticket
+merges without its rows, the next pull request outside the epic fails until they are added. Its tests are
+`.github/scripts/doc-rows.test.sh`.
+
+### Word limits
+
+The `word-limits` check (`.github/scripts/word-limits.sh`) fails a pull request when the rule files (`AGENTS.md` and the
+`CLAUDE.md` of `backend/`, `web/`, `admin/`, `infra/` and `revenue/`) together hold more words than the limit in the table at
+the top of the script, so adding a rule means deleting, merging or enforcing one. Words are counted outside fenced code
+blocks. Each `docs/architecture/` page has its own row, with room for small additions: a page past its limit needs a trim, not
+a higher limit, and a page with no row fails. A row whose limit is `-` (`REVIEW.md`, the agent
+briefs, `docs/design/method.md`, `docs/agents/domain.md`) is only printed. It also fails when one of the rule files or
+`REVIEW.md` cites a pull request (`#` and three or more digits). Run it with `.github/scripts/word-limits.sh` and its tests
+with `.github/scripts/word-limits.test.sh`.
+
+### Release order
+
+The `release-order` check (`.github/scripts/release-order.sh`) runs on pull requests into `production` and fails one that would
+run a destructive migration before the code it depends on is live; [infra/README.md](../infra/README.md#migrations-expand-then-contract)
+says how to split the promotion. Its tests run with `.github/scripts/release-order.test.sh`.
+
 ### Mutation check
 
 The `mutation` check changes the source lines a pull request changes, one small change (a mutant) at a time: `<` becomes `<=`, a
@@ -177,7 +200,22 @@ condition becomes `true`, an object becomes `{}`. It then runs the tests that re
 not really tested. Each one becomes a warning on its line, at most 10; the full list and the run times are in the run's summary.
 [gremlins](https://github.com/go-gremlins/gremlins) mutates `backend/`, [StrykerJS](https://stryker-mutator.io/) mutates `web/`, `revenue/` and
 `admin/`, and `.github/scripts/mutation-report.mjs` picks the lines and writes the report. Tests, generated Go, type declarations and the i18n
-catalogs are left out.
+catalogs are left out. So are lines that only
+changed in the amount of whitespace, such as code re-indented by a new wrapper (`git diff --ignore-space-change`). A line that had no
+indentation and gained some still counts.
+
+StrykerJS runs vitest only, so in `web/` a second job, `mutation-web-browser`, runs what vitest left (survived or covered by no test) against
+the browser specs, and a warning is left only when neither suite catches the mutant. `web/e2e/mutation/run.ts` builds the app once with all
+of those mutants behind a switch, then:
+
+1. runs the specs with no mutant switched on, noting which mutants each test reaches. A failure here breaks the check, and a test catches a
+   mutant only if it passed in this run;
+2. runs, for each mutant, only the tests that reached it, stopping at the first that fails.
+
+The job has a deadline, `MUTATION_BROWSER_DEADLINE` (10 minutes, counted from the start of `run.ts`). A mutant it did not get to has "no
+verdict": it gives no warning, and the summary counts it, so read that number before trusting a quiet result. Code that every screen runs,
+such as `Shell.tsx`, is reached by most tests, so its mutants are the likeliest to end that way. A test with `pt-BR` in its title is left out
+when the same title exists in `en-US`, since it walks the same code again. `revenue/` and `admin/` have no browser specs in CI, so vitest alone judges them.
 
 For now it only warns. It fails when a run itself breaks, for example because the suite is red. It is not a required check, but the
 automatic merge waits for every check that is running, so a long run holds it back, and a broken one stops it.
@@ -188,6 +226,7 @@ What it cannot see:
 - A removed Go statement, such as a bare `cache.Invalidate()`: gremlins has no mutator for it.
 - Strings in TypeScript. That mutator is off, because it would mutate every `className` and i18n key.
 - A TypeScript mutant that does not fit inside the changed lines, such as a long object with one changed property.
+- A TypeScript file that no unit test imports: StrykerJS finds no test to run and the check breaks, even when a browser spec covers it.
 - `shared/`, `bedrock/`, `infra/` and the scripts in `.github/scripts/`.
 
 When `main` moved after the last push and changed the same file, a warning can land a few lines off, since the check reads the merge commit.
@@ -204,6 +243,11 @@ gremlins unleash --cross-package --test-selection --workers 2 --diff origin/main
 
 # in web/, revenue/ or admin/
 npx stryker run --mutate "src/path/file.ts:10-20"
+
+# web/ only, from the repository root: what vitest left, against the browser specs. It rewrites mutation.json.
+node .github/scripts/mutation-report.mjs --base origin/main --exempt .github/mutation-exempt.txt \
+  --left web=web/reports/mutation/mutation.json > web/reports/left.json
+(cd web && node e2e/mutation/run.ts reports/mutation/mutation.json reports/left.json)
 ```
 
 Stryker changes the files in place and puts them back when it ends. If it was killed, take them from `.stryker-tmp/` or `git restore` them.
@@ -227,7 +271,7 @@ The capture lives in `web/e2e/readme/`, outside the e2e suite, so CI never rewri
 
 Styling is Tailwind CSS v4 over semantic colour tokens (`bg-surface`, `text-muted`; raw
 palette classes do not compile and a test fails on them). The appearance is System,
-Light or Dark, chosen in the Settings section at the bottom of the home screen and
+Light or Dark, chosen in Me's appearance and language row or on the sign-in screens, and
 remembered on the device under `homeowner.theme`. A new screen must be checked by hand
 in both themes and at the largest text size; see
 [The React PWA](architecture/web.md#ui-layer) and
@@ -253,7 +297,7 @@ The `ui-screenshots` check (`.github/workflows/ui-screenshots.yml`) shoots every
 | only `bedrock/src` or `bedrock/showcase` | `### pt-BR`, `### English` | 390x844 | both, light | the changed showcase sections, no Before |
 | only artboards in `docs/design/` | `### pt-BR` | the artboard's `$preview` | pt-BR, dark | Before / After per state its props declare |
 
-The spacing-grid guard runs on every UI change. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule).
+The spacing-grid guard, with its Revenue wrapping rule, runs on every UI change. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule).
 
 ### Design pairs
 
@@ -266,10 +310,12 @@ description's size limit are left out and named in "N more states not shown". A 
 Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps each artboard to a path, a fake-data setup and a state
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. An artboard whose `view` prop draws more states of one screen
 lists them in the entry's `views` (`TaskSheet`'s steps of "Registrar conclusão"): each view is its own pair, shot with the artboard at `?view=<view>`. A screen at 390px that scrolls sideways fails the check
-and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it).
+and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it by `MAX_EXEMPT`, and raising the bound needs the maintainer).
 Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
-check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too, and a test fails when an
+check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too: `MAX_AXE_EXEMPT` bounds it, raising the bound needs the maintainer, and a test fails when an
 exempt screen has none left). Moderate and minor violations do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
+A state must also expose exactly one `h1` to assistive technology, or the check fails with `<artboard> (<caption>): <n> h1 exposed, expected exactly one`.
+With a Sheet, Dialog or menu open, the page behind has the one `h1` and the dialog none (its title is the `h2`: `…: the open dialog has an h1; its title is the h2`).
 
 To shoot them yourself (all artboards with `PAIRS_ALL=1`, otherwise the files in `CHANGED`, one per line):
 
@@ -296,7 +342,7 @@ Each pair is also measured: `ROLES` in `.github/scripts/artboards.mjs` pairs a d
 height and gap above of each element are compared by role and order, and the differences over 4px go in a collapsed table under the pair (20 rows, the failure lines in the log have the rest). Main's app is measured against the same
 artboard, so each difference is labelled new, worse, on main or exempt. A new or worse one fails `ui-screenshots` after the description is written, naming the
 route, element, property and both values; one already on main does not fail. A run by hand has no Before, so it lists every difference. An unfixable gap goes
-in `MEASURE_EXEMPT` (`.github/scripts/artboards.mjs`) with its ticket; the list only shrinks. See ADR 0030 and ADR 0037.
+in `MEASURE_EXEMPT` (`.github/scripts/artboards.mjs`) with its ticket; the list only shrinks (`MAX_MEASURE_EXEMPT`, and raising the bound needs the maintainer). See ADR 0030 and ADR 0037.
 
 ### Artboard-only pull requests
 
@@ -305,11 +351,14 @@ A pull request that changes only `docs/design/homeowner/` or `docs/design/revenu
 in pt-BR and dark mode at the artboard's `$preview` size, with the changed elements outlined in red. Each artboard is shot in its default state, then once per
 other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
 (`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
-An artboard that fails to render fails the check; a visual difference never does. To shoot them yourself, see the usage at the top of the script.
+An artboard that fails to render fails the check; a visual difference never does. Each state also fails on a serious or critical axe violation, in dark and
+in light, and on a control under 48px when the artboard is narrower than 768px (Bedrock's exceptions: `SMALL_BY_DESIGN` in the script). Those are listed
+after the description is written. An artboard that fails today is in `A11Y_EXEMPT` with its ticket; the list only shrinks. To shoot them yourself, see the
+usage at the top of the script.
 
 ### Revenue screens
 
-A pull request that changes `revenue/` gets the whole screen at 375px under `### Mobile` and 1440px under `### Desktop`, against the fake API in `.github/scripts/revenue-fake-api.mjs` with the clock frozen on its `TODAY`. It shoots each screen whose `revenue/src/domains/<screen>/` folder changed; a change under `revenue/src/app/` also shoots `/`, `/plan` and `/more`. Beside each screen it shoots its artboard (`ARTBOARDS` in `.github/scripts/revenue-screenshots.mjs`, rendered through the stand-in `.github/scripts/dc-runtime.js`), as Before (main's build, answered by the same fake) / After / Artboard, the changed elements outlined in red. A route missing from main's `ARTBOARDS` is new: After and Artboard only. At 375px the check fails when the page scrolls sideways and names the widest element; routes in `OVERFLOW_EXEMPT` only warn. A screen that reads a new endpoint needs its answer in the fake API (the artboards' household; the desktop artboards win where the phone ones disagree), or the check fails naming the request. A new route needs an `ARTBOARDS` entry, `null` on a side with no artboard (a `scripts-test` test checks it, but runs only when `.github/` changes). To run it by hand, see the usage comment at the top of `revenue-screenshots.mjs`.
+A pull request that changes `revenue/` gets the whole screen at 375px under `### Mobile` and 1440px under `### Desktop`, against the fake API in `.github/scripts/revenue-fake-api.mjs` with the clock frozen on its `TODAY`. It shoots each screen whose `revenue/src/domains/<screen>/` folder changed; a change under `revenue/src/app/` also shoots `/`, `/plan` and `/more`. Beside each screen it shoots its artboard (`ARTBOARDS` in `.github/scripts/revenue-screenshots.mjs`, rendered through the stand-in `.github/scripts/dc-runtime.js`), as Before (main's build, answered by the same fake) / After / Artboard, the changed elements outlined in red. A route missing from main's `ARTBOARDS` is new: After and Artboard only. At 375px the check fails when the page scrolls sideways and names the widest element; routes in `OVERFLOW_EXEMPT` only warn (`MAX_OVERFLOW_EXEMPT` bounds it, and raising the bound needs the maintainer). At both widths it also fails a route that does not expose exactly one `h1` (`/bills at 375px: 0 h1 exposed, expected exactly one`). A screen that reads a new endpoint needs its answer in the fake API (the artboards' household; the desktop artboards win where the phone ones disagree), or the check fails naming the request. A new route needs an `ARTBOARDS` entry, `null` on a side with no artboard (a `scripts-test` test checks it, but runs only when `.github/` changes). To run it by hand, see the usage comment at the top of `revenue-screenshots.mjs`.
 
 ### Bedrock-only pull requests
 
@@ -325,7 +374,15 @@ unrelated work. On padding, margin, gap, space between, inset and the four sides
 leaves out for size fails too, naming the file: split the change.
 
 To fix a failure, use the even step: the `--space-*` token, since `--spacing` is `var(--space-4)` (`bedrock/src/tokens.css`). See the
-8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+8px grid rule in [`docs/design/bedrock/README.md`](design/bedrock/README.md). By hand, name the files in `UI_FILES`: with none, the script fails. Run the tests with `node --test .github/scripts/spacing-grid.test.mjs`.
+
+### Unwrappable text in Revenue
+
+The same script fails a pull request that adds `truncate` or `whitespace-nowrap` (with or without variants such as `desktop:`, or `!`)
+under `revenue/src/`: they cut pt-BR text. To keep one on purpose, write `wrap-exempt: <why>` in a comment on the same line
+(`/* wrap-exempt: a month label is one word */` between a tag's attributes); without a reason it does not count. Only added lines are
+read, so existing uses pass, but editing a line that has one makes it an added line: remove the class or give the reason. `web/` and
+`bedrock/` are not checked, since a Bedrock row's title and caption truncate on purpose.
 
 ## Admin
 

@@ -26,7 +26,7 @@ export function TierChip({ tier, name, sub, shielded, label, className, type = "
       type={type}
       aria-label={label}
       className={cn(
-        "inline-flex min-h-control-md max-w-full items-center gap-2 rounded-full border border-border bg-surface pr-4 pl-2 text-text cursor-pointer outline-none touch-target max-tablet:min-h-control-lg pointer-coarse:min-h-control-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "inline-flex min-h-control-md max-w-full items-center gap-2 rounded-full border border-border bg-surface pr-4 pl-2 text-text cursor-pointer touch-target max-tablet:min-h-control-lg pointer-coarse:min-h-control-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className,
       )}
       {...props}

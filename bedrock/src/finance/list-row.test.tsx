@@ -52,11 +52,11 @@ it("calls onClick without following the link", () => {
   expect(follow).toHaveBeenCalledTimes(1); // only the wrapper's bubble from the button, never the link's own handler
 });
 
-it("shows loading as busy and disabled", () => {
+it("shows loading as busy and aria-disabled", () => {
   render(<ListRow title="Aluguel" cents={-250000} action={action({ loading: true })} />);
   const button = screen.getByRole("button");
   expect(button.getAttribute("aria-busy")).toBe("true");
-  expect((button as HTMLButtonElement).disabled).toBe(true);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
 });
 
 it("names the action for assistive tech while the visible text stays short", () => {

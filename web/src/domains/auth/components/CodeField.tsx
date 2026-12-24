@@ -11,7 +11,7 @@ type Props = Omit<ComponentProps<"input">, "id" | "type" | "value" | "defaultVal
  * The e-mailed code as six boxes (the design's `hm-code`). It is still one real `<input>`, laid transparently over the
  * `aria-hidden` boxes: iOS offers the code from the e-mail on it, and a paste lands in it, and a screen reader meets
  * one field with one label. The boxes only draw what it holds; they take no taps (`pointer-events-none`), so a tap
- * reaches the input. The next empty box has the 2px focus border.
+ * reaches the input. The next empty box has the 2px accent border; the field's focus ring is the input's own.
  */
 export function CodeField({ label, error, ...rest }: Props) {
   const [value, setValue] = useState("");
@@ -25,7 +25,7 @@ export function CodeField({ label, error, ...rest }: Props) {
               <span
                 key={i}
                 className={`body-strong grid h-14 place-items-center rounded-md bg-surface-sunken text-xl tabular-nums text-text ${
-                  i === next ? "border-2 border-focus" : error ? "border border-danger" : "border border-border-strong"
+                  i === next ? "border-2 border-entry-accent" : error ? "border border-danger" : "border border-border-strong"
                 }`}
               >
                 {digit}

@@ -16,13 +16,13 @@ When unsure between two tiers, pick the higher one. A pull request labelled `nee
 
 ## Path floors
 
-Some changes are risky whatever the description says, so the changed paths set a floor the tier cannot go under. The exact list is `floor_for` in `.github/scripts/pr-risk.sh`, the one place the rules live; each `pr-risk` run prints the floor it found and why. In short:
+Some changes are risky whatever the description says, so the changed paths set a floor the tier cannot go under. The exact list is `floor_for` in `.github/scripts/pr-risk.sh`, the one place the rules live; its test for SQL that drops, renames or rewrites data is in `.github/scripts/destructive-sql.sh`, which `release-order.sh` reads too; each `pr-risk` run prints the floor it found and why. In short:
 
-- **high**: CI and the pipeline (`.github/`, `.claude/`), the agents' instructions (any `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`), Terraform (`infra/`), operations scripts, sign-in (`web/src/domains/auth/`, `revenue/src/auth/`, `shared/auth/`), accounts and invites, the API's authentication middleware and CORS policy, a non-SQL file in `backend/migrations/`, and a migration that edits an old one or drops, renames or rewrites data. Test files there count too.
+- **high**: CI and the pipeline (`.github/`, `.claude/`), the agents' instructions (any `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`), Terraform (`infra/`), operations scripts, sign-in (`web/src/domains/auth/`, `revenue/src/auth/`, `shared/auth/`), accounts and invites, the API's authentication middleware and CORS policy, a non-SQL file in `backend/migrations/`, a migration that edits an old one or drops, renames or rewrites data, and raising a screen check's exemption bound in `web/e2e/pairs/screens.ts` or removing its assertion in `screens.test.ts`. Test files there count too.
 - **medium**: a new migration, the allocator and its referee (ADR 0004), how the API starts or is wired, dependencies, the service worker, and an artboard in `docs/design/homeowner/` or `docs/design/revenue/` (the whole folder: the maintainer approves the design, [ADR 0036](../adr/0036-a-designer-agent-owns-the-artboards-in-the-repo-amends-0028.md)).
-- Anything else has no floor. A renamed file counts under its old and new paths, and a migration GitHub returns no diff for counts as high.
+- Anything else has no floor. A renamed file counts under its old and new paths, and a migration, `screens.ts` or `screens.test.ts` that GitHub returns no diff for counts as high.
 
-A path with no floor can still be medium or high: the engineer judges it against the tiers above. Change `floor_for` and `.github/scripts/pr-risk.test.sh` together.
+A path with no floor can still be medium or high: the engineer judges it against the tiers above. Change `floor_for` and `.github/scripts/pr-risk.test.sh` together, and for `destructive-sql.sh` run `release-order.test.sh` too.
 
 ## The description
 
@@ -32,6 +32,7 @@ The template is `.github/pull_request_template.md`. It is written for the human 
 - **Why**, **What changes**, **What can go wrong**, **How it was tested** and **How to revert** filled in.
 - **Diagrams**, when the pull request changes `backend/` or `infra/`: a Mermaid block under `### Diagrams`, or the one line `No diagrams: <why>` (tests only, docs only, or a refactor with no change in behaviour). Other pull requests leave it out.
 
+- Every `- [ ]` line under `## Acceptance criteria` is ticked, or ends with `not checked: <why>`.
 - No acceptance criterion about an artboard says `partly`, `partially`, `not built`, `not met`, `differ` or `differs`: the app matches its artboard, and a gap is decided in the epic's refinement (#939).
 
 For `high`, the Risk section says why it is high and why it cannot be made smaller, and How to revert gives exact steps, including what a revert leaves behind (a migration, Terraform resources, data written meanwhile, a service worker cached on phones).
@@ -52,7 +53,7 @@ A new migration whose number is not above `main`'s newest at that moment blocks 
 
 What counts as a Claude finding is defined twice: in `.github/scripts/claude-findings.sh` and in the gate of `agent-review-fix.yml`, which only a human may edit. Keep the two the same; when that workflow is next edited, it should call the script instead.
 
-A new CI workflow on pull requests must be registered in two places, or low-risk pull requests either merge without it or wait for another wake-up: its workflow name in the `workflows:` list of `merge-by-risk.yml`, and its check name in `required_checks` in `merge-by-risk.sh`. Every pull request workflow runs on every pull request and has no workflow-level `paths:` (a filtered workflow reports no check at all, so a required one would wait forever). A first job `<check>-changes` runs `.github/scripts/changed-apps.sh` and the check job runs only when its app changed, so a check whose paths did not change shows as skipped. A skipped required check counts as passed; a failed or pending one, or one that never reported, blocks. Name the changes job `<check>-changes`, never just `changes`: `merge-by-risk.sh` keeps only the latest check per name, and a shared name would let one workflow's passing job hide another's failed one. `merge-by-risk.test.sh` fails when a required check's workflow has a `paths:` filter. `mutation` is only in the first list while it just warns (#1307): the merge still waits for it when it is running, and stops if a run breaks.
+A new CI workflow on pull requests must be registered in two places, or low-risk pull requests either merge without it or wait for another wake-up: its workflow name in the `workflows:` list of `merge-by-risk.yml`, and its check name in `required_checks` in `merge-by-risk.sh`. Every pull request workflow runs on every pull request and has no workflow-level `paths:` (a filtered workflow reports no check at all, so a required one would wait forever). `release-order` is the one pull request workflow with a `branches:` filter, because it is for `production` only, and it is in neither list. A first job `<check>-changes` runs `.github/scripts/changed-apps.sh` and the check job runs only when its app changed, so a check whose paths did not change shows as skipped. A skipped required check counts as passed; a failed or pending one, or one that never reported, blocks. Name the changes job `<check>-changes`, never just `changes`: `merge-by-risk.sh` keeps only the latest check per name, and a shared name would let one workflow's passing job hide another's failed one. `merge-by-risk.test.sh` fails when a required check's workflow has a `paths:` filter. `mutation` is only in the first list while it just warns (#1307): the merge still waits for it when it is running, and stops if a run breaks.
 
 ## Reverting
 

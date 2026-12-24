@@ -5,18 +5,20 @@ import { createTestQueryClient, renderWithQueryClient, type Rendered } from "../
 import { dayPlan, task } from "../testing/fixtures";
 import { undoHarness } from "../../../shared/undo/testing";
 import { useHeldWrite } from "../../../shared/undo/useUndoable";
-import type { ActionResult, DayPlanResult } from "../api/api";
+import type { ActionResult, DayPlanResult, KeepAlive } from "../api/api";
+
+import { hasLeftWrite } from "../logic/leftWrite";
 
 const getDayPlan = vi.fn<() => Promise<DayPlanResult>>();
 const takeTask = vi.fn<() => Promise<ActionResult>>();
-const refuseTask = vi.fn<(id: string) => Promise<ActionResult>>();
-const completeTask = vi.fn<(id: string) => Promise<ActionResult>>();
+const refuseTask = vi.fn<(id: string, options?: KeepAlive) => Promise<ActionResult>>();
+const completeTask = vi.fn<(id: string, options?: KeepAlive) => Promise<ActionResult>>();
 vi.mock("../api/api", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getDayPlan: () => getDayPlan(),
   takeTask: () => takeTask(),
-  refuseTask: (id: string) => refuseTask(id),
-  completeTask: (id: string) => completeTask(id),
+  refuseTask: (id: string, options?: KeepAlive) => refuseTask(id, options),
+  completeTask: (id: string, options?: KeepAlive) => completeTask(id, options),
 }));
 
 const { dayPlanKey } = await import("../api/queries");
@@ -32,9 +34,10 @@ describe("useDayPlan over the query cache", () => {
   let rendered: Rendered | undefined;
   let day!: ReturnType<typeof useDayPlan>;
   let row!: ReturnType<typeof useHeldWrite>;
+  let zone: string | null = null;
   const Probe = () => {
     row = useHeldWrite();
-    day = useDayPlan();
+    day = useDayPlan(zone);
     return null;
   };
   let harness = undoHarness();
@@ -46,12 +49,16 @@ describe("useDayPlan over the query cache", () => {
   };
   beforeEach(() => {
     harness = undoHarness();
+    zone = null;
     getDayPlan.mockReset();
     takeTask.mockReset();
     refuseTask.mockReset();
     completeTask.mockReset();
   });
-  afterEach(() => rendered?.unmount());
+  afterEach(() => {
+    rendered?.unmount();
+    sessionStorage.clear();
+  });
 
   it("shows the cached plan at once and does not read it on mount, since the launch wave already did (ADR 0016)", async () => {
     mount();
@@ -108,7 +115,26 @@ describe("useDayPlan over the query cache", () => {
     await settle();
     expect(getDayPlan).toHaveBeenCalledTimes(1);
     expect(client.getQueryData(dayPlanKey)).toEqual(FRESH);
-    expect(day.notice?.tone).toBe("status");
+    expect(harness.toasts.map((t) => t.request)).toEqual([{ tone: "error", messageKey: "dayplan.conflict.not_proposed" }]);
+  });
+
+  it.each(["offline", "error"] as const)("says a failed take (%s) in a toast, which is seen wherever the page is scrolled", async (kind) => {
+    takeTask.mockResolvedValue({ kind });
+    mount();
+    await settle();
+    await act(async () => day.run("take", task("t1")));
+    await settle();
+    expect(harness.toasts.map((t) => t.request)).toEqual([{ tone: "error", messageKey: `dayplan.action.failed.${kind}` }]);
+  });
+
+  it("says both the conflict and the failed read when the plan cannot be read after a 409", async () => {
+    takeTask.mockResolvedValue({ kind: "conflict", code: "not_in_pool" });
+    getDayPlan.mockResolvedValue({ kind: "offline" });
+    mount();
+    await settle();
+    await act(async () => day.run("take", task("t1")));
+    await settle();
+    expect(harness.toasts.map((t) => t.request.messageKey)).toEqual(["dayplan.conflict.not_in_pool", "dayplan.load.offline"]);
   });
 
   it("keeps the answer when a read that started during the action finishes after it", async () => {
@@ -192,9 +218,59 @@ describe("useDayPlan over the query cache", () => {
       await act(async () => harness.close(0));
       await settle();
       expect(refuseTask).toHaveBeenCalledTimes(1);
-      expect(refuseTask).toHaveBeenCalledWith("a");
+      expect(refuseTask).toHaveBeenCalledWith("a", { keepalive: false });
       expect(client.getQueryData(dayPlanKey)).toMatchObject({ energy: 9 });
       expect(planIds(shownPlan().mine)).toEqual(["b"]);
+    });
+
+    it.each([
+      ["refuse", refuseTask],
+      ["done", completeTask],
+    ] as const)("sends a held %s with keepalive when the page is hidden, so it outlives a reload", async (action, call) => {
+      call.mockResolvedValue({ kind: "ok", plan: FRESH });
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run(action, A));
+      await act(async () => void window.dispatchEvent(new Event("pagehide")));
+      await settle();
+      expect(call.mock.calls).toEqual([["a", { keepalive: true }]]);
+    });
+
+    it("notes a write sent as the page goes until the server answers it", async () => {
+      let answer!: (result: ActionResult) => void;
+      completeTask.mockImplementation(() => new Promise<ActionResult>((resolve) => (answer = resolve)));
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      await act(async () => void window.dispatchEvent(new Event("pagehide")));
+      expect(hasLeftWrite()).toBe(true);
+      answer({ kind: "ok", plan: FRESH });
+      await settle();
+      expect(hasLeftWrite()).toBe(false);
+    });
+
+    it("keeps the note when the dying page sees its request fail, and notes nothing when the toast closes", async () => {
+      completeTask.mockResolvedValue({ kind: "offline" });
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      await act(async () => harness.close(0));
+      await settle();
+      expect(hasLeftWrite()).toBe(false);
+      await act(async () => day.run("done", A));
+      await act(async () => void window.dispatchEvent(new Event("pagehide")));
+      await settle();
+      expect(hasLeftWrite()).toBe(true);
+    });
+
+    it("sends a held done without keepalive when its toast closes", async () => {
+      completeTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run("done", A));
+      await act(async () => harness.close(0));
+      await settle();
+      expect(completeTask.mock.calls).toEqual([["a", { keepalive: false }]]);
     });
 
     it("shows a done as one more done today, and counts it only once the answer is written", async () => {
@@ -266,6 +342,62 @@ describe("useDayPlan over the query cache", () => {
       await settle();
       expect(takeTask).toHaveBeenCalledTimes(1);
       expect(harness.toasts).toHaveLength(0);
+    });
+  });
+
+  describe("a held write near the Home's midnight", () => {
+    const A = task("a");
+    const WITH_A = dayPlan({ mine: [A] });
+    // 23:59:50 in Sao Paulo (UTC-3); the device's zone would put midnight hours away.
+    const NOW = new Date("2026-12-07T02:59:50Z");
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const advanceTo = (iso: string) => advance(new Date(iso).getTime() - Date.now());
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: NOW });
+      zone = "America/Sao_Paulo";
+      refuseTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+      completeTask.mockResolvedValue({ kind: "ok", plan: FRESH });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ["refuse", refuseTask],
+      ["done", completeTask],
+    ] as const)("sends a held %s before midnight, and closes its toast", async (action, call) => {
+      mount(WITH_A);
+      await act(async () => day.run(action, A));
+      await advance(4_000);
+      expect(call).not.toHaveBeenCalled();
+      await advanceTo("2026-12-07T02:59:59.900Z");
+      expect(call.mock.calls).toEqual([["a", { keepalive: false }]]);
+      expect(harness.toasts[0]!.dismissed).toBe(true);
+    });
+
+    it("sends nothing after a Desfazer made before then", async () => {
+      mount(WITH_A);
+      await act(async () => day.run("done", A));
+      await advance(2_000);
+      await act(async () => harness.undo(0));
+      await advanceTo("2026-12-07T03:00:30Z");
+      expect(completeTask).not.toHaveBeenCalled();
+      expect(day.state.kind === "ready" && day.state.plan.mine).toEqual([A]);
+    });
+
+    it("counts from the tap, not from when Today opened", async () => {
+      mount(WITH_A);
+      await advanceTo("2026-12-07T03:00:10Z");
+      await act(async () => day.run("done", A));
+      await advance(10_000);
+      expect(completeTask).not.toHaveBeenCalled();
+    });
+
+    it("sets no deadline while the Home's zone is unknown", async () => {
+      zone = null;
+      mount(WITH_A);
+      await act(async () => day.run("done", A));
+      await advanceTo("2026-12-07T03:00:30Z");
+      expect(completeTask).not.toHaveBeenCalled();
     });
   });
 });

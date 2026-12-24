@@ -5,6 +5,7 @@ import { browserLanguages } from "./shared/i18n/browserLanguages";
 import { DEFAULT_LOCALE, type Locale } from "./shared/i18n/locales";
 import { resolveLocale } from "./shared/i18n/resolveLocale";
 import { notificationFromPush, shouldNavigate } from "./sw/payload";
+import { routeWritesToNetwork } from "./sw/routeWrites";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -12,7 +13,8 @@ declare const self: ServiceWorkerGlobalScope;
 // Sign-in relies on this: this worker registers no handler for API calls (which carry an Authorization
 // header) nor for the cross-origin cognito-idp calls. The only routes are the precache, which answers just
 // the build's own files, and the navigation route below. Do not add a catch-all route or a fetch listener
-// without excluding both, or tokens and passwords could be cached or replayed.
+// without excluding both, or tokens and passwords could be cached or replayed. Registering no handler is not
+// enough to leave a request alone: POST and DELETE are also routed past the worker on install (sw/routeWrites.ts).
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
@@ -20,7 +22,8 @@ cleanupOutdatedCaches();
 registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")));
 
 // autoUpdate: a new worker takes over as soon as it installs.
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
+  routeWritesToNetwork(event);
   void self.skipWaiting();
 });
 self.addEventListener("activate", (event) => {

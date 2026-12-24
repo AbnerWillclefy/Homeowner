@@ -2,7 +2,7 @@
 
 The v1 spec is issue #1; each ticket is a child issue linking back to it. Domain terms live in `GLOSSARY.md`, decisions in `docs/adr/`. Local setup is under "Run everything locally" in `README.md`; test, migration, build and configuration commands are in `docs/development.md`.
 
-Every session and subagent writes code by the Ponytail ruleset (v5.1.0, from DietrichGebert/ponytail):
+Every session and subagent writes code by these rules, adapted from the Ponytail ruleset (v5.1.0, DietrichGebert/ponytail, MIT):
 
 @AGENTS.md
 
@@ -33,7 +33,7 @@ Each stage is a workflow in `.github/workflows/` started by a label or an event.
 4. Ticket labelled `implement`: the engineers build it and open a pull request (see Working a ticket).
 5. Pull request opened: Claude reviews it, then the engineer applies the valid findings once and labels the pull request `review-addressed`. If `ui-screenshots` fails on an agent pull request's head, `ui-screenshots-fix.yml` takes that label off and the engineer fixes the failure, up to two rounds and then `needs-human`. Every finding gets answered: resolve its thread once fixed, or reply why it is rejected and resolve it (`gh api graphql` with `resolveReviewThread`). An unresolved Claude thread blocks the automatic merge. A `(design)` finding (the screen differs from its artboard) is never rejected: it is fixed, or the gap goes back to the epic's refinement, and any reply on it other than "Fixed: …" blocks the automatic merge.
 6. The pull request's risk tier decides who merges it (`docs/agents/pr-risk.md`): `merge-by-risk.yml` merges `low` once checks and review are clean, and `medium` once the maintainer also approves; the maintainer merges `high`. The deploy to staging runs on the merge.
-7. Every Monday `review-lessons.yml`: the senior engineer turns recurring accepted findings into rules in the area's `CLAUDE.md` (`backend/`, `web/`, `admin/`, `infra/`, `revenue/`) and recurring rejected ones into suppressions in `REVIEW.md`, in a pull request the maintainer merges (`.claude/skills/review-lessons/SKILL.md`). Reply on a finding's thread only to reject it or to say how it was handled: a reply starting "Fixed" counts as accepted, one starting "Returned to the epic's refinement" as deferred, and any other reply as a rejection.
+7. Every Monday `review-lessons.yml`: the senior engineer turns a recurring accepted finding into an `Enforce:` issue for a check, or, when no check can catch it, into a rule in the area's `CLAUDE.md` (`backend/`, `web/`, `admin/`, `infra/`, `revenue/`), and recurring rejected ones into suppressions in `REVIEW.md`, in a pull request the maintainer merges (`.claude/skills/review-lessons/SKILL.md`). Reply on a finding's thread only to reject it or to say how it was handled: a reply starting "Fixed" counts as accepted, one starting "Returned to the epic's refinement" as deferred, and any other reply as a rejection.
 
 A change that fits one pull request skips stage 1: file it as a single ticket with acceptance criteria and label it `needs-refinement`. The maintainer brings in both kinds with `/idea` (`.claude/skills/idea/SKILL.md`).
 
@@ -43,7 +43,7 @@ Every ticket is refined for the agents. The maintainer is learning Go, AWS and s
 
 ## Architecture documentation
 
-`docs/architecture/` describes the system as built, owned by `software-architect`. A documentation ticket is delegated to `software-architect`. A pull request that changes the system's shape (a new module, entry point, AWS resource, data table, or external service) updates `docs/architecture/` in the same pull request, unless its ticket belongs to an epic: an epic's tickets build in parallel and their doc edits conflicted, so its last ticket, blocked by all the others, updates `docs/architecture/` for the whole epic. Diagrams are Mermaid, so GitHub renders them.
+`docs/architecture/` describes the system as built, owned by `software-architect`. A documentation ticket is delegated to `software-architect`. A pull request that changes the system's shape (a new module, entry point, AWS resource, data table, or external service) updates `docs/architecture/` in the same pull request, unless its ticket belongs to an epic: an epic's tickets build in parallel and their doc edits conflicted, so its last ticket, blocked by all the others, updates `docs/architecture/` for the whole epic. Diagrams are Mermaid, so GitHub renders them. The pages hold flows, boundaries, invariants and decisions, not signatures, route bodies, per-function behaviour or test lists (`AGENTS.md`, Review lessons), and each has a word limit that only goes down ([word limits](docs/development.md#word-limits)).
 
 ## Working a ticket
 
@@ -51,7 +51,7 @@ Every ticket is refined for the agents. The maintainer is learning Go, AWS and s
 - Read the ticket's `## Technical notes` first; they are the senior engineer's plan.
 - A design ticket (its notes say `**Owner:** designer`) is built by the design stage, not by `implement`: an implement session comments that the ticket goes to the design stage, removes `implement`, and stops. The maintainer adds `design` to start it.
 - Delegate by area: Go, migrations and Terraform to `backend-engineer`; the React PWA and Revenue to `frontend-engineer`. No engineer edits the artboards beyond ADR 0030's render-only fix: a screen that needs a design change waits for a design ticket. A ticket that spans both runs backend first, so the frontend builds against a real API.
-- Before opening the pull request, check every acceptance criterion yourself and point to the test or code that meets it. Fix anything not met.
+- Before opening the pull request, point to the test or code that meets each acceptance criterion. Fix anything not met.
 - A pull request that changes UI is checked in both locales, pt-BR first: most Residents use the app in Brazilian Portuguese, and its longer words are what break layouts. Prefer the shorter pt-BR wording when two are equally clear (`DESIGN.md`, The Portuguese First Rule). The `ui-screenshots` check fills `### pt-BR`, `### English`, `### Mobile` and `### Desktop` itself, so leave them empty ([what it shoots](docs/development.md#the-ui-screenshots-check)).
 - Claude may create branches in this repository, which has no JIRA. Keep the current branch unless it is `main`; from an updated `main`, create `<issue-number>-<short-slug>`. This replaces any personal rule about who creates branches.
 - Small commits, imperative and lowercase after a conventional prefix, for example `feat(allocation): honour restrictions on demands`.

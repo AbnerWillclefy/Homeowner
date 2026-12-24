@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { BottomBar } from "@homeowner/bedrock";
 import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -10,10 +10,12 @@ import { useResidents } from "../../domains/residents/hooks/useResidents";
 import { RankUpHost } from "../../domains/ranks/components/RankUpHost";
 import { useRank } from "../../domains/ranks/hooks/useRank";
 import { useI18n } from "../../shared/i18n";
+import { useToast } from "../../shared/ui/useToast";
 import { VisitedEntries } from "../../shared/navigation/GoUp";
 import { useInvite } from "../../domains/invite/components/PendingInviteProvider";
 import type { JoinOutcome } from "../../domains/invite/hooks/useJoinInvite";
 import { StartChoice } from "../../domains/startchoice/components/StartChoice";
+import { settleStartChoice } from "../../domains/startchoice/logic/pendingStartChoice";
 import { lazyNamed } from "../lazyWithReload";
 import { LazyDialog } from "./LazyPage";
 import { dialogToShow } from "../logic/dialogToShow";
@@ -47,29 +49,43 @@ export function Shell() {
   const invite = useInvite();
   const session = useSession();
 
-  // The one owner of "a join ended": the session records it, then the Shell refreshes what it shows.
+  const toast = useToast();
+
+  // The one owner of "a join ended": a join is recorded in the session, then the Shell refreshes what it shows.
   const finishJoin = useCallback(
     (outcome: JoinOutcome) => {
-      session.recordJoin(outcome);
+      // Already in that Home: said once, in a Toast, and never kept as state.
+      if (outcome === "already-here") {
+        invite.clear();
+        toast.show({ messageKey: "invite.alreadyHere", tone: "success" });
+      } else session.recordJoin();
       // What the Shell cached behind the dialog (the Home and everything under it) is out of date, and the
       // children may belong to another Home: they are reset, not only marked stale, and read again.
       void homeJoined(queryClient);
     },
-    [session, queryClient],
+    [session, queryClient, invite, toast],
   );
 
   const noHome = homeView(home.state, invite.token !== null) === "create";
   const content = useRef<HTMLDivElement>(null);
   useFocusOnNavigate(content, pathname, t("app.name"));
 
-  const noChores = useNoChores(session.choosing && pathname === TODAY_PATH);
+  // The pending start choice is about one Home, for one day.
+  const startChoice = settleStartChoice(session.startChoice, home.state.kind === "ready" ? home.state.home.id : null);
+  const choosing = startChoice !== null;
+  const { setStartChoice } = session;
+  useEffect(() => {
+    if (startChoice !== session.startChoice) setStartChoice(startChoice);
+  }, [startChoice, session.startChoice, setStartChoice]);
+
+  const noChores = useNoChores(choosing && pathname === TODAY_PATH);
   // Dialogs wait on the other tabs; a pending Invite sends every path to Today anyway (see resolveRoute). The rating
   // after a join is a page, not a dialog, so dialogToShow has no word for it.
   const dialog = dialogToShow({
     onToday: pathname === TODAY_PATH,
     inviteToken: invite.token,
     after: session.after,
-    choosing: session.choosing,
+    choosing,
     noChores,
   });
 

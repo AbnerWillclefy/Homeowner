@@ -4,6 +4,26 @@ Bedrock follows semver; before 1.0.0 a minor may break ([spec](../docs/design/be
 
 ## Unreleased
 
+- Core: a `loading` `Button` keeps the focus and is drawn at full tone: `aria-disabled` in place of `disabled`, and every activation is ignored (#1418).
+
+- Core: in a `Sheet` with a footer, the toasts take their own room above it instead of floating over its buttons; the body gives way to them. No new prop; without a footer nothing moves (#1379).
+
+- Core: exports `fieldClass`, the look of a field, for a button drawn as one inside `Field` (#1413).
+
+- Core: at large text (a screen under 20em, or a row under 12rem) a `Row` wraps its title and caption in place of the ellipsis. Otherwise nothing changes. Its `li` is now a size container (#1462).
+
+- Home: `TierEmblem` stops growing with the text at 0.3125vw per drawn pixel, so a badge does not cover its `Avatar` at large text (#1462).
+
+- Core: in a `Sheet`, `Esc` on a `SearchField` with text clears the text; it closed the Sheet (#1413).
+
+- Core: `Sheet` takes `headerLayout` (`stacked` puts `leading` above a centred title and subtitle, with `tools` and the ✕ on their own row at the top right; the header scrolls with the body and the footer, so a long subtitle keeps the footer reachable) and `titleRef` (the title, focusable only when it is passed), for the join prompt. Without them nothing changes (#1143).
+
+- Core, Finance, Home: controls show their focus ring again. `outline-none` cancelled `focus-visible:outline-2` in Tailwind 4, so `Button`, `Card`, `Checkbox`, `Row`, the menu button items, `Stepper`, `Switch`, the `Table` sort header, `ListRow`, `Energy` and `TierChip` had none. A `Row` draws its ring inside its `List`, which clips (#1354).
+
+- Core: an open `Sheet` hosts the `ToastProvider`'s toasts, so their actions can be reached by keyboard and screen reader over the modal panel. No new prop; a toast already on screen replays its entrance when a Sheet opens or closes, and is then above it, so `Esc` dismisses it first (#1344).
+
+- Core: a `DescriptionList` label is never narrower than its longest word, and a long value (an email) wraps instead of squeezing it; `Amount` values still never break (#1333).
+
 - Core: a `block` `SegmentedControl` keeps at least 8px at the sides of each item (it was 16px), as the Homeowner artboards draw it, so three words fit at 320px (#1245).
 
 - Home: removes `Streak` and its `br-streak` spec: the tier chip took its place in Today's header and the PWA no longer reads a Streak (#1171).

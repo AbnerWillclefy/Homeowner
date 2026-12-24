@@ -67,11 +67,17 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 // Lookup answers GET /invites/{token}. It is open to signed-out callers, so it
 // says only that the link is good and when it expires, as
 // {"valid":true,"expiresAt":"<RFC 3339 UTC>"}: never the Home, its creator or
-// any Resident. It does not write.
+// any Resident. A signed-in Resident of the Invite's Home also gets
+// "livesHere":true. It does not write to the Invite. Its only rate limit is API Gateway's default
+// throttle (infra/modules/http-api).
 func (h *Handler) Lookup(w http.ResponseWriter, r *http.Request) {
-	expiresAt, err := h.store.Lookup(r.Context(), r.PathValue("token"), h.clock.Now())
+	expiresAt, livesHere, err := h.store.Lookup(r.Context(), r.PathValue("token"), identity.CurrentUser(r.Context()).ID, h.clock.Now())
 	if err == nil {
-		httpx.WriteJSON(w, http.StatusOK, map[string]any{"valid": true, "expiresAt": expiresAt.UTC().Format(time.RFC3339)})
+		body := map[string]any{"valid": true, "expiresAt": expiresAt.UTC().Format(time.RFC3339)}
+		if livesHere {
+			body["livesHere"] = true
+		}
+		httpx.WriteJSON(w, http.StatusOK, body)
 		return
 	}
 	if writeFailure(w, err) {

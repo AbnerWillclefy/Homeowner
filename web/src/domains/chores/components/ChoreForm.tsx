@@ -58,6 +58,8 @@ interface Props {
   onSaved(chore: Chore, values: ChoreFormState): void;
   /** Also called by Escape, the Sheet's close button and a swipe down when the form is in a Sheet. */
   onCancel(): void;
+  /** Called after `onCancel` when the form being closed had said the Chore no longer exists. */
+  onGone?(): void;
   /** Offers Delete in the Sheet header's ⋯ menu. */
   onDelete?(): void;
 }
@@ -74,6 +76,7 @@ export function ChoreForm({
   responsible,
   onSaved,
   onCancel,
+  onGone,
   onDelete,
 }: Props) {
   const { t, locale } = useI18n();
@@ -197,7 +200,11 @@ export function ChoreForm({
     <ChoreFormFrame
       heading={heading}
       saving={saving}
-      onCancel={onCancel}
+      // Not before closing: the list is what holds this form open.
+      onCancel={() => {
+        onCancel();
+        if (status.kind === "failed" && status.reason === "gone") onGone?.();
+      }}
       tools={tools}
       footer={footer}
     >
@@ -344,7 +351,7 @@ export function ChoreForm({
           </div>
 
           <details open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
-            <summary ref={moreRef} className="body-strong flex min-h-control-lg cursor-pointer list-none items-center justify-between gap-2 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+            <summary ref={moreRef} className="body-strong flex min-h-control-lg cursor-pointer list-none items-center justify-between gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
               {t("chores.form.more")}
               <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted motion-safe:transition-transform group-open:rotate-180" />
             </summary>

@@ -12,6 +12,9 @@ import type { Me } from "../../auth/api/meApi";
 import type { Tier } from "../../ranks/api/api";
 import { TIER_KEY } from "../../ranks/logic/tierKey";
 
+// Wraps at large text only, as Bedrock's Row does; there an ellipsis would leave the name a letter or two.
+const ONE_LINE = "truncate max-[20em]:whitespace-normal max-[20em]:wrap-anywhere @max-[12rem]:whitespace-normal @max-[12rem]:wrap-anywhere";
+
 /**
  * The person's own row: Avatar in its tier frame, name (the page's `h1`) and email, and a pencil, all one link to the edit screen.
  * The pencil is decoration: the link's name carries the name, the email and where it goes. The page's one
@@ -20,13 +23,13 @@ import { TIER_KEY } from "../../ranks/logic/tierKey";
 function Loaded({ me, tier }: { me: Me; tier: Tier | null }) {
   const { t } = useI18n();
   return (
-    <div className="relative">
-      <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} className={`${ROW} rounded-md text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
+    <div className="@container relative">
+      <Link id={ME_HEADER_LINK_ID} to={ME_EDIT_PATH} className={`${ROW} rounded-md text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
         <Avatar size="lg" resident={me} tier={tier} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <h1 className="page-title my-0 truncate">{me.name}</h1>
+          <h1 className={`page-title my-0 ${ONE_LINE}`}>{me.name}</h1>
           {tier && <span className="sr-only">{t("rank.emblem", { tier: t(TIER_KEY[tier]) })}</span>}
-          <span className="body truncate text-text-muted">{me.email}</span>
+          <span className={`body text-text-muted ${ONE_LINE}`}>{me.email}</span>
         </span>
         {/* The name comes from the visible text plus this, so a label never drifts from what is shown (axe label-content-name-mismatch). */}
         <span className="sr-only">{t("me.header.link")}</span>

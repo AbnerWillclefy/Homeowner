@@ -220,8 +220,63 @@ run_case "an artboard criterion met only partly is a problem" \
   "problem=meet every artboard criterion in full"
 
 run_case "an artboard criterion that is met, and an unrelated partial one, are no problem" \
-  "$web" "$(complete_body medium; printf '\n## Acceptance criteria\n- [x] Matches the Entrada artboard: pairs below.\n- [ ] Two PUTs: partly, one is enough.\n')" \
+  "$web" "$(complete_body medium; printf '\n## Acceptance criteria\n- [x] Matches the Entrada artboard: pairs below.\n- [x] Two PUTs: partly, one is enough.\n')" \
   "!problem="
+
+# Every criterion is ticked or says why not, in one fixed form (#1320). Each case fails without that block.
+criteria() { complete_body low; printf '\n## Acceptance criteria\n\n%s\n' "$1"; }
+docs="$(files "$(file docs/a.md added)")"
+unticked="problem=check or explain the acceptance criterion"
+run_case "an unchecked criterion is a problem naming it" "$docs" "$(criteria '- [ ] Two PUTs write one row.')" \
+  "$unticked \"Two PUTs write one row.\": tick it, or end the line with \"not checked: <why>\""
+run_case "ticked criteria, either case, are no problem" "$docs" "$(criteria $'- [x] One.\n- [X] Two.')" "!problem="
+run_case "an unchecked criterion with its reason passes" "$docs" \
+  "$(criteria '- [ ] VoiceOver on iPhone: not checked: needs a real phone')" "!problem="
+run_case "the reason phrase counts in any case" "$docs" "$(criteria '* [ ] TalkBack. Not checked: no Android phone')" "!problem="
+run_case "a bare not checked is a problem" "$docs" "$(criteria '- [ ] VoiceOver: not checked:')" "$unticked"
+run_case "an indented box and a * bullet count" "$docs" "$(criteria $'  * [ ] Nested.')" "$unticked \"Nested.\""
+run_case "each unchecked criterion is named" "$docs" "$(criteria $'- [ ] One.\n- [x] Two.\n- [ ] Three.')" \
+  "\"One.\"" "\"Three.\"" "!\"Two.\""
+run_case "a long criterion is cut at 80 characters" "$docs" "$(criteria "- [ ] $(printf 'a%.0s' {1..80})TAIL")" \
+  "$unticked \"$(printf 'a%.0s' {1..80})\"" "!TAIL"
+run_case "an unchecked box under another heading is no problem" "$docs" \
+  "$(complete_body low; printf '\n- [ ] Try it on a phone.\n\n## Acceptance criteria\n- [x] One.\n')" "!problem="
+run_case "the template's empty placeholder is a problem" "$docs" "$(criteria '- [ ] ')" "$unticked \"\""
+run_case "a box in the template's hint comment does not count" "$docs" "$(criteria $'<!--\n- [ ] example\n-->\n- [x] One.')" "!problem="
+
+# The screen checks' exemption bounds only go up with the maintainer (#1322). Without their arms in floor_for these files set no floor.
+screens_ts=web/e2e/pairs/screens.ts
+screens_test=web/e2e/pairs/screens.test.ts
+screens() { files "$(file "$1" modified "$2")"; }
+bound() { printf -- '-export const %s = %s;\n+export const %s = %s;' "$1" "$2" "$1" "$3"; }
+for name in MAX_EXEMPT MAX_AXE_EXEMPT; do
+  run_case "raising $name is high" "$(screens $screens_ts "$(bound $name 0 1)")" "$(complete_body low)" \
+    "floor=high" "raises an exemption bound" "problem=the changed paths make this at least high"
+  run_case "lowering $name sets no floor" "$(screens $screens_ts "$(bound $name 1 0)")" "$(complete_body low)" "floor=low" "!problem="
+done
+run_case "10 is above 9, compared as numbers" "$(screens $screens_ts "$(bound MAX_EXEMPT 9 10)")" "$(complete_body high)" "floor=high"
+run_case "a bound added with none removed is high" "$(screens $screens_ts '+export const MAX_EXEMPT = 0;')" "$(complete_body high)" "floor=high"
+run_case "a bound that is not a plain number is high" \
+  "$(screens $screens_ts $'-export const MAX_EXEMPT = 0;\n+export const MAX_EXEMPT = Infinity;')" "$(complete_body high)" "floor=high"
+run_case "a second assignment beside an unchanged number is high" \
+  "$(screens $screens_ts "$(bound MAX_EXEMPT 0 0)"$'\n+MAX_EXEMPT = 5;')" "$(complete_body high)" "floor=high"
+for opener in '/**/' '*/'; do
+  run_case "a bound raised behind $opener is code, not a comment" \
+    "$(screens $screens_ts $'+/*\n+'"$opener export const MAX_EXEMPT = 1;")" "$(complete_body high)" "floor=high"
+done
+run_case "a new SCREENS entry and a comment naming the bound set no floor" \
+  "$(screens $screens_ts $'+  Bills: { path: "/bills", domains: ["bills"] },\n+ * Lowering MAX_EXEMPT proves it.')" "$(complete_body low)" "floor=low" "!problem="
+for name in MAX_EXEMPT MAX_AXE_EXEMPT; do
+  run_case "removing the assertion on $name is high" "$(screens $screens_test "-    expect(X.size).toBeLessThanOrEqual($name);")" "$(complete_body low)" \
+    "floor=high" "removes a line that holds an exemption bound" "problem="
+done
+run_case "another edit to screens.test.ts sets no floor" \
+  "$(screens $screens_test $'-  expect(a).toBe(1);\n+  expect(OVERFLOW_EXEMPT.size).toBeLessThanOrEqual(MAX_EXEMPT);')" "$(complete_body low)" "floor=low" "!problem="
+for f in $screens_ts $screens_test; do
+  run_case "$f with no patch is high" "$(files "$(file $f modified)")" "$(complete_body high)" "floor=high" "GitHub did not return"
+done
+run_case "moving screens.ts away is high" \
+  "$(files "$(jq -n '{filename: "web/e2e/pairs/list.ts", previous_filename: "web/e2e/pairs/screens.ts", status: "renamed"}')")" "$(complete_body high)" "floor=high"
 
 # Artboards: the maintainer approves them (ADR on the designer agent). Each case fails without the docs/design arm in floor_for.
 run_case "a changed artboard declared low is a problem" \

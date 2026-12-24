@@ -123,8 +123,8 @@ func TestChoreBreakingARuleIsDropped(t *testing.T) {
 
 	say(app, create(bad), create(trash()))
 	r = interpret(me, "create two chores")
-	if r.Body["status"] != "ok" || len(actions(t, r)) != 1 {
-		t.Fatalf("one valid, one not = %s, want only the valid one", r.Raw)
+	if r.Body["status"] != "partial" || len(actions(t, r)) != 1 {
+		t.Fatalf("one valid, one not = %s, want partial with only the valid one", r.Raw)
 	}
 }
 

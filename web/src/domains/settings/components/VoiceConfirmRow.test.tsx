@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { enUS } from "../../../shared/i18n/catalogs/en-US";
+import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { mountWithI18n } from "../../../shared/ui/testing";
 import { hideMic } from "../../voice/hooks/useMicHidden";
 import { VoiceConfirmRow } from "./VoiceConfirmRow";
@@ -22,7 +24,7 @@ describe("VoiceConfirmRow", () => {
   it("starts off, and switching it on is kept across a remount, with focus staying on it", () => {
     render(row());
     expect(switchEl()!.getAttribute("aria-checked")).toBe("false");
-    expect(container().textContent).toContain("No countdown: nothing changes until you tap Confirm.");
+    expect(container().textContent).toContain("No countdown: nothing changes until you tap Apply.");
 
     act(() => switchEl()!.focus());
     act(() => switchEl()!.click());
@@ -36,6 +38,14 @@ describe("VoiceConfirmRow", () => {
 
     act(() => switchEl()!.click());
     expect(localStorage.getItem("homeowner.voiceConfirm")).toBeNull();
+  });
+
+  it.each([
+    ["en-US", enUS],
+    ["pt-BR", ptBR],
+  ])("names the voice Sheet's own button in its caption, in %s", (_locale, catalog) => {
+    const button = catalog["voice.confirm"].replace(" · {count}", "");
+    expect(catalog["settings.voiceConfirm.caption"]).toContain(button);
   });
 
   it("is named by its label", () => {

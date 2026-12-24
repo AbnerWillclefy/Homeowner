@@ -51,12 +51,12 @@ describe("the Home scope in the cache", () => {
     expect(client.getQueryData(homeKey)).toEqual(created);
   });
 
-  it("joining empties every child, not only marks them stale, and marks the Home stale", async () => {
+  it("joining empties the Home and every child, not only marks them stale", async () => {
     await homeJoined(client);
     expect(client.getQueryData(["home", "chores"])).toBeUndefined();
     expect(client.getQueryData(["home", "residents", "r1"])).toBeUndefined();
     expect(client.getQueryData(["me"])).toEqual({ id: "u1" });
-    expect(client.getQueryState(homeKey)?.isInvalidated).toBe(true);
+    expect(client.getQueryData(homeKey)).toBeUndefined();
   });
 
   it("does not touch a query whose key only starts with the letters of home", async () => {

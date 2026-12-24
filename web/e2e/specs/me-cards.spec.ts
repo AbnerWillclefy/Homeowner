@@ -44,23 +44,25 @@ const LOCALES = [
     undo: "Desfazer",
     close: "Fechar",
     added: "Restrição adicionada. As responsabilidades removidas não voltam.",
+    account: "Conta",
+    signedInAs: "Conectado como",
     dark: "Escuro",
     otherLanguage: "English",
-    otherLanguageRow: "Appearance and language",
+    otherLanguageRow: "Theme and language",
     ownLanguage: "Português",
   },
   {
     locale: "en-US",
     me: "Me",
-    rows: ["Baseline", "Preferences", "Restrictions", "Appearance and language", "Reminders", "Account"],
+    rows: ["Baseline", "Preferences", "Restrictions", "Theme and language", "Reminders", "Account"],
     baseline: "Baseline",
     restrictions: "Restrictions",
     preferences: "Preferences",
-    appearance: "Appearance and language",
+    appearance: "Theme and language",
     theme: "Appearance",
     language: "Language",
     reminders: "Reminders",
-    captions: { Baseline: "Varies by day", Preferences: "Likes Kitchen", Restrictions: "Bending", "Appearance and language": "System · English" },
+    captions: { Baseline: "Varies by day", Preferences: "Likes Kitchen", Restrictions: "Bending", "Theme and language": "System · English" },
     noChoreCaption: "No Chore needs this",
     bendingCaption: "1 Chore needs this",
     remindersOff: "Off",
@@ -78,6 +80,8 @@ const LOCALES = [
     undo: "Undo",
     close: "Close",
     added: "Restriction added. Responsibilities it removed do not come back.",
+    account: "Account",
+    signedInAs: "Signed in as",
     dark: "Dark",
     otherLanguage: "Português",
     otherLanguageRow: "Aparência e idioma",
@@ -85,8 +89,7 @@ const LOCALES = [
   },
 ] as const;
 
-// The toast sits outside the open Sheet, so the Sheet's modal hides it from the accessibility tree: find its button by markup.
-const undoButton = (page: Page, name: string) => page.locator('[data-slot="toast"]').getByText(name, { exact: true });
+const undoButton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 const requests = (fakeApi: { requests: { method: string; path: string; body?: unknown }[] }, method: string, path: string) =>
   fakeApi.requests.filter((r) => r.method === method && r.path === path);
@@ -164,6 +167,15 @@ for (const l of LOCALES) {
       expect(await monday.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
 
+    test("at 320px every row's title shows whole", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      expect(l.rows).toHaveLength(6);
+      for (const name of l.rows) {
+        const title = tabs.me.row(page, name).getByText(name, { exact: true });
+        expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true);
+      }
+    });
+
     test("a Baseline day is sent at once and Desfazer sends the old value back for that day only", async ({ page, fakeApi }) => {
       await tabs.me.open(page, l.baseline);
       const monday = tabs.me.day(page, l.monday);
@@ -197,7 +209,12 @@ for (const l of LOCALES) {
         expect(row.y + row.height).toBeLessThanOrEqual((await toast.boundingBox())!.y);
         await account.click();
         await expect(tabs.me.sheet(page, l.rows[5])).toBeVisible();
-        await page.getByRole("dialog").getByRole("button", { name: l.close, exact: true }).click();
+        // By the scrim, with the Toast inside the Sheet.
+        // Radix listens for outside taps one task after the Sheet mounts, which a scripted click can beat.
+        await expect(page.locator('[data-slot="sheet"] [data-slot="toast"]')).toBeVisible();
+        await page.evaluate(() => new Promise((listening) => setTimeout(listening)));
+        await page.mouse.click(10, 10);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
 
         await page.getByRole("navigation").getByRole("link").first().click();
         await expect(toast).toHaveCount(0);
@@ -271,6 +288,55 @@ for (const l of LOCALES) {
       await undoButton(page, undo).click();
       await expect(tabs.me.sheet(page, l.appearance)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", l.locale);
+    });
+  });
+}
+
+// 38 characters, as long as the one QA found squeezing the label (#1333).
+const LONG_EMAIL = "qa-auth-202612220000-home2@example.com";
+const withLongEmail = () => {
+  const state = signedInResident();
+  state.user!.email = LONG_EMAIL;
+  return state;
+};
+
+for (const l of LOCALES) {
+  test.describe(`${l.locale}, a long email`, () => {
+    test.use({ locale: l.locale, viewport: { width: 320, height: 640 }, fakeState: withLongEmail() });
+
+    test("at 320px the label breaks only between words and the whole email stays on screen", async ({ page, baseURL, fakeApi }) => {
+      expect(LONG_EMAIL).toHaveLength(38);
+      fakeApi.use(signedInHandlers);
+      await seedSession(page, { email: LONG_EMAIL });
+      await launchApp(page, baseURL!);
+      await page.getByRole("navigation").getByRole("link", { name: l.me, exact: true }).click();
+      await tabs.me.open(page, l.account);
+      const dialog = page.getByRole("dialog");
+      // The text is measured with a Range: the dd's own box hides what overflows it.
+      const broken = await dialog.getByRole("term").evaluate((dt) => {
+        const node = dt.firstChild!;
+        return [...dt.textContent!.matchAll(/\S+/g)]
+          .filter((word) => {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            return range.getClientRects().length > 1;
+          })
+          .map((word) => word[0]);
+      });
+      await expect(dialog.getByRole("term")).toHaveText(l.signedInAs);
+      expect(broken).toEqual([]);
+      const email = dialog.getByRole("definition");
+      await expect(email).toHaveText(LONG_EMAIL);
+      const box = await email.evaluate((dd) => {
+        const range = document.createRange();
+        range.selectNodeContents(dd);
+        const rects = [...range.getClientRects()];
+        return { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)), row: dd.closest("dl")!.getBoundingClientRect().right };
+      });
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(box.row + 0.5);
+      expect(box.row).toBeLessThanOrEqual(320);
     });
   });
 }

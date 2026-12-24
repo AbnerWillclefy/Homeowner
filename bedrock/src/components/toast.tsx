@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { Toast as ToastPrimitive } from "radix-ui";
-import type { ReactNode } from "react";
+import { createContext, useCallback, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
 
@@ -12,18 +13,36 @@ type ToastProviderProps = {
   children: ReactNode;
 };
 
-/** Wrap the app once; renders the viewport the toasts appear in. */
+/** How an open `Sheet` takes the toasts in: call with an element inside its panel, and call what it returns to let go. */
+export const ToastHostContext = createContext<((host: HTMLElement) => () => void) | null>(null);
+
+/**
+ * Wrap the app once; renders the viewport the toasts appear in. While a `Sheet` below it is open, the viewport is
+ * drawn inside that Sheet: a modal panel hides everything outside it from the keyboard and screen readers.
+ */
 export function ToastProvider({ label, viewportClassName, children }: ToastProviderProps) {
+  // One per open Sheet; the last one opened is on top.
+  const [hosts, setHosts] = useState<HTMLElement[]>([]);
+  const addHost = useCallback((host: HTMLElement) => {
+    setHosts((all) => [...all, host]);
+    return () => setHosts((all) => all.filter((other) => other !== host));
+  }, []);
+  const host = hosts.at(-1);
+  const viewport = (
+    <ToastPrimitive.Viewport
+      label={label}
+      className={cn(
+        "fixed bottom-[calc(var(--space-16)+env(safe-area-inset-bottom))] left-1/2 z-(--z-toast) flex w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 flex-col gap-2 outline-none tablet:right-4 tablet:left-auto tablet:translate-x-0",
+        viewportClassName,
+        // A Sheet with a footer: in the flow above it, wherever the app's own class would have put it.
+        "in-data-toast-dock:static in-data-toast-dock:w-auto in-data-toast-dock:max-w-none in-data-toast-dock:translate-x-0 in-data-toast-dock:px-4 in-data-toast-dock:not-empty:py-2 tablet:in-data-toast-dock:px-6",
+      )}
+    />
+  );
   return (
     <ToastPrimitive.Provider label={label}>
-      {children}
-      <ToastPrimitive.Viewport
-        label={label}
-        className={cn(
-          "fixed bottom-[calc(var(--space-16)+env(safe-area-inset-bottom))] left-1/2 z-(--z-toast) flex w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 flex-col gap-2 outline-none tablet:right-4 tablet:left-auto tablet:translate-x-0",
-          viewportClassName,
-        )}
-      />
+      <ToastHostContext value={addHost}>{children}</ToastHostContext>
+      {host ? createPortal(viewport, host) : viewport}
     </ToastPrimitive.Provider>
   );
 }

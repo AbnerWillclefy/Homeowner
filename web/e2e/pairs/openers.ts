@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { ptBR } from "../../src/shared/i18n/catalogs/pt-BR";
 import { CONFIRMATION_CODE } from "../mocks/cognito";
 import type { State } from "./screens";
@@ -46,6 +46,31 @@ async function join(page: Page): Promise<void> {
   await button(page, ptBR["invite.leave.confirm"]).click();
   await page.getByRole("heading", { name: ptBR["invite.rating.heading"] }).waitFor();
 }
+
+/** The join prompt settled under `heading`, so a pair cannot shoot another of its states. */
+const joinPrompt = (heading: string) => async (page: Page) => {
+  await dialog(page).getByRole("heading", { name: heading }).waitFor();
+  await opened(page);
+};
+
+/** The join prompt under `heading`, with the accept answered by `answer` and `submit` tapped, then `waiting` for what that shows. */
+const joinAnswered = (heading: string, submit: string, answer: (route: Route) => unknown, waiting: (page: Page) => Locator) => async (page: Page) => {
+  await joinPrompt(heading)(page);
+  await page.route("**/invites/abc123/accept", (route) => void answer(route));
+  await button(page, submit).click();
+  await waiting(page).waitFor();
+  await opened(page);
+};
+
+const refused = (status: number, error: string) => (route: Route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error }) });
+const lost = (route: Route) => route.abort("internetdisconnected");
+/** Never answers, so the request stays in flight for the shot. */
+const unanswered = () => {};
+
+const ready = (answer: (route: Route) => unknown, waiting: (page: Page) => Locator) => joinAnswered(ptBR["invite.join.heading"], ptBR["invite.join.submit"], answer, waiting);
+const warning = (answer: (route: Route) => unknown, waiting: (page: Page) => Locator) => joinAnswered(ptBR["invite.leave.heading"], ptBR["invite.leave.confirm"], answer, waiting);
+const dead = (status: number, error: string) => ready(refused(status, error), (page) => page.getByRole("heading", { name: ptBR["invite.dead.heading"] }));
+const alert = (page: Page) => dialog(page).getByRole("alert");
 
 /** The create fields as NoHome.dc.html fills them: the name typed. */
 const fillName = (page: Page) => page.getByRole("textbox", { name: ptBR["home.name.label"] }).fill("Nosso lar");
@@ -204,7 +229,7 @@ const proposal = (catalogId: string, category: string, intervalDays: number, bas
   buildsUp: false,
 });
 
-/** The CatalogReview artboard's groups and rows: 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
+/** The CatalogReview artboard's groups and rows (the fake Home already has 3 of the 7, louça, roupa de cama and caixa de areia, which start unchecked, as the artboard draws them): 3 in Cozinha, 2 in Banheiro, 1 in Quarto, 1 in Animais de estimação. */
 const ARTBOARD_PROPOSALS = [
   proposal("wash_dishes", "kitchen", 1, 2),
   proposal("clean_fridge", "kitchen", 3, 3),
@@ -220,17 +245,15 @@ async function review(page: Page): Promise<void> {
   await reply(page, "**/catalog/proposals", 200, { proposals: ARTBOARD_PROPOSALS });
   await button(page, ptBR["catalog.questions.submit"]).click();
   await page.getByRole("heading", { level: 1, name: ptBR["catalog.review.heading"] }).waitFor();
-  // The fake Home already has 3 of the 7, which start unchecked: checked again, as the artboard draws all 7 on.
-  const unchecked = page.getByRole("checkbox", { checked: false });
-  while ((await unchecked.count()) > 0) await unchecked.first().check();
 }
 
 /** "Adicionar N afazeres", pressed. */
 const add = (page: Page) => button(page, /^Adicionar \d+ afazeres$/).click();
 
 /** The review page, with `POST /home/chores` answered by `respond`, then "Adicionar" and `waiting` for what it shows. */
-const saved = (respond: (page: Page) => Promise<unknown>, waiting: string | RegExp) => async (page: Page) => {
+const saved = (respond: (page: Page) => Promise<unknown>, waiting: string | RegExp, recheck?: string) => async (page: Page) => {
   await review(page);
+  if (recheck) await page.getByRole("checkbox", { name: new RegExp(recheck) }).check();
   await respond(page);
   await add(page);
   await page.getByText(waiting).first().waitFor();
@@ -403,6 +426,23 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
     await opened(page);
   },
   "invite-rating": join,
+  "join-ready": joinPrompt(ptBR["invite.join.heading"]),
+  "join-loading": joinPrompt(ptBR["invite.join.loading"]),
+  "join-load-failed": joinPrompt(ptBR["invite.join.loadFailed"]),
+  "join-signed-out": async (page) => {
+    await joinPrompt(ptBR["invite.join.loadFailed"])(page);
+    await page.evaluate(() => localStorage.clear());
+    await button(page, ptBR["invite.failure.retry"]).click();
+    await joinPrompt(ptBR["invite.failure.notSignedInTitle"])(page);
+  },
+  "join-ready-failed": ready(lost, alert),
+  "join-joining": ready(unanswered, (page) => button(page, ptBR["invite.join.pending"])),
+  "join-dead-not-found": dead(404, "not found"),
+  "join-dead-used": dead(410, "used"),
+  "join-dead-expired": dead(410, "expired"),
+  "join-warning": joinPrompt(ptBR["invite.leave.heading"]),
+  "join-warning-failed": warning(refused(500, "internal error"), alert),
+  "join-warning-joining": warning(unanswered, (page) => button(page, ptBR["invite.leave.pending"])),
   "start-choice": async (page) => {
     await join(page);
     await button(page, ptBR["invite.rating.done"]).click();
@@ -564,8 +604,8 @@ export const OPENERS: Record<State, (page: Page) => Promise<void>> = {
   "catalog-review-saved": saved(async () => {}, /adicionados\. Ver lista$/),
   "catalog-review-offline": saved((page) => page.route("**/home/chores", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback())), ptBR["catalog.save.offline"]),
   "catalog-review-error": saved((page) => choreWrites(page, () => ({ status: 500, body: { error: "internal error" } })), ptBR["catalog.save.error"]),
-  // As the artboard: the first 4 save, the 5th (the second bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
-  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 4 ? null : n === 5 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 4\./),
+  // As the artboard: the bed linen, already in the list, is checked again; the first 2 save, the 3rd (the first bathroom) is refused and the rest fail; the page keeps those 3, checked, with the reason on the refused one.
+  "catalog-review-partial": saved((page) => choreWrites(page, (n) => (n <= 2 ? null : n === 3 ? REFUSED : { status: 500, body: { error: "internal error" } })), /^Adicionamos 2\./, "roupa de cama"),
   "catalog-review-refused": saved((page) => choreWrites(page, () => REFUSED), ptBR["catalog.save.refused"]),
   "catalog-review-empty": async (page) => {
     await reply(page, "**/catalog/proposals", 200, { proposals: [] });

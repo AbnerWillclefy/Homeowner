@@ -1,5 +1,6 @@
 // Turns what the web app's design-pairs capture wrote (web/e2e/pairs/pairs.capture.ts) into the pull request description:
-// one Before / After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt.
+// one Before / After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt,
+// or when a state does not expose exactly one h1.
 // A measured difference over 4px that is new or worse than on main (measureFailures, ADR 0037) is written to $MEASURE_FAILURES instead of thrown:
 // the workflow writes the description first and fails after it.
 // Usage: BODY=<description> PAIRS_RESULTS=<dir of the capture's JSON files> node web-screenshots.mjs <image url prefix>
@@ -35,12 +36,27 @@ export function axeFailures(results) {
   });
 }
 
+/** One message per state that does not expose exactly one h1, or whose open dialog has one. `h1.count` is the page's (behind the dialog when one is open), `h1.inDialog` the dialog's. */
+export function headingFailures(results) {
+  return results.flatMap(({ artboard, caption, h1 }) => {
+    // A row without the count is a capture from before it.
+    if (!h1) return [];
+    const state = `${artboard} (${caption})`;
+    return [
+      ...(h1.inDialog ? [`${state}: the open dialog has an h1; its title is the h2`] : []),
+      ...(h1.count === 1 ? [] : [`${state}: ${h1.count} h1 exposed, expected exactly one`]),
+    ];
+  });
+}
+
 function main([prefix]) {
   const dir = process.env.PAIRS_RESULTS;
   const results = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
   if (!results.length) throw new Error(`The capture wrote no result in ${dir}`);
   const { rows, overflowing, measureFailures: failures } = rowsFrom(results, prefix);
   if (overflowing.length) throw new Error(`Horizontal overflow at 390px:\n${overflowing.join("\n")}`);
+  const headings = headingFailures(results);
+  if (headings.length) throw new Error(`Page headings (h1):\n${headings.join("\n")}`);
   const axe = axeFailures(results);
   if (axe.length) throw new Error(`Accessibility violations (axe):\n${axe.join("\n")}`);
   reportMeasureFailures(failures);

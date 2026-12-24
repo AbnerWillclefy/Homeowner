@@ -12,6 +12,8 @@ import { formatAllocationTime } from "../../home/logic/allocationTimes";
 import { SAVE_FAILURE_KEY } from "../../home/logic/failureMessages";
 import type { RecoveredNotice } from "../../home/logic/recovered";
 import { useI18n, type MessageKey } from "../../../shared/i18n";
+import { useToast } from "../../../shared/ui/useToast";
+import { useInvite } from "../../invite/components/PendingInviteProvider";
 import { PreferenceChips } from "../../profile/components/PreferenceChips";
 import { ProfileStatus, RestrictionChecks } from "../../profile/components/ProfileSections";
 import { useProfile, type ProfileState } from "../../profile/hooks/useProfile";
@@ -98,6 +100,8 @@ export function Onboarding({ position, onPosition }: Props) {
   const setCreatedHome = useHomeCreated();
   const { push, steps, onHomeFinished, recordJoin } = useSession();
   const queryClient = useQueryClient();
+  const invite = useInvite();
+  const toast = useToast();
   const profile = useProfile();
   // The Home's recovered notice waits here until the walk ends.
   const pendingNotice = useRef<RecoveredNotice | null>(null);
@@ -110,9 +114,12 @@ export function Onboarding({ position, onPosition }: Props) {
   const homeForm = useOnboardHome({
     onSaved: (created) => void finishHome(created, null),
     onRecovered: (found) => void finishHome(found, "plain"),
-    // As the Shell's `finishJoin`: the session records it, then what was cached without this Home is read again.
+    // As the Shell's `finishJoin`: a join is recorded (or already-here said), then what was cached without this Home is read again.
     onJoined: (outcome) => {
-      recordJoin(outcome);
+      if (outcome === "already-here") {
+        invite.clear();
+        toast.show({ messageKey: "invite.alreadyHere", tone: "success" });
+      } else recordJoin();
       void homeJoined(queryClient);
     },
   });
@@ -152,8 +159,9 @@ export function Onboarding({ position, onPosition }: Props) {
       const stored: OnboardingPosition = result.kind === "ok" ? result.step : "baseline";
       const after = effectiveStep(steps, stored);
       moveTo(stored);
-      // Same tick as the position, like the walk's Next: the guard must see both together.
-      if (after !== "done") navigate(stepPath(after));
+      // Same tick as the position, like the walk's Next: the guard must see both together. Replaced, so the device's
+      // Back never lands on the Home step again.
+      if (after !== "done") navigate(stepPath(after), { replace: true });
     }
   }
 
@@ -260,9 +268,11 @@ export function Onboarding({ position, onPosition }: Props) {
   const failed = walk.advance.kind === "failed" ? walk.advance : null;
   const homeFailed = current === "home" ? homeForm.failed : null;
   const homeFailureKey = homeForm.mode === "join" ? JOIN_FAILED_KEY : SAVE_FAILURE_KEY;
+  const daysRefused = current === "baseline" && baselineRefused && missingKey !== null;
   const failure = homeFailed
     ? { message: t(homeFailureKey[homeFailed]), onRetry: homeForm.submit }
-    : failed
+    : // One alert at a time: a day cleared after a failed report leaves only the days message.
+      failed && !daysRefused
       ? { message: t(ADVANCE_FAILED_KEY[failed.problem]), onRetry: next?.onClick ?? goNext }
       : undefined;
   const homeTime = home.state.kind === "ready" ? formatAllocationTime(home.state.home.allocationTime, locale) : null;
@@ -288,7 +298,7 @@ export function Onboarding({ position, onPosition }: Props) {
       failure={failure}
       actions={
         <>
-          {current === "baseline" && baselineRefused && missingKey !== null && (
+          {daysRefused && (
             <p role="alert" className="my-0 text-danger">
               {t(missingKey)}
             </p>

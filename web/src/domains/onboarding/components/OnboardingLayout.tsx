@@ -24,9 +24,9 @@ interface Props {
   onSkip?: () => void;
   /** The step's fields or action. */
   children: ReactNode;
-  /** A failure message with its Try again action. */
+  /** A failure message with its Try again action, at the top of the action area so it is never off screen. */
   failure?: { message: string; onRetry: () => void };
-  /** The bottom action area: continue and skip buttons. */
+  /** The continue and skip buttons of the bottom action area, under any failure. */
   actions?: ReactNode;
   disabled?: boolean;
 }
@@ -34,8 +34,11 @@ interface Props {
 /**
  * Full-bleed onboarding screen on the flat page colour, no nav. A 48px top bar with Back and, where optional, Skip (kept
  * on every step but the first, so the indicator does not jump), then the step indicator, the question with its subtitle, a
- * scrolling body, and an action area stuck to the bottom so the buttons stay reachable at the largest text size.
+ * scrolling body, and an action area stuck to the bottom so the buttons and any failure stay on screen at the largest
+ * text size.
  * Language and appearance follow what the app already resolved; they are changed in Me.
+ * Every foot has "Entrar com outra conta": the guard keeps sign-in out of reach during the walk, so signing out is the
+ * only way to it. It works offline, since signing out is local.
  */
 export function OnboardingLayout({
   step,
@@ -72,7 +75,7 @@ export function OnboardingLayout({
                 type="button"
                 disabled={disabled}
                 onClick={onBack}
-                className="body -ms-1 inline-flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent pe-2 font-medium text-text-muted outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
+                className="body -ms-1 inline-flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent pe-2 font-medium text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
               >
                 <ChevronLeft aria-hidden="true" size={20} className="shrink-0" />
                 {t("onboarding.back")}
@@ -102,25 +105,28 @@ export function OnboardingLayout({
             <p className="body my-0 text-text-muted">{subtitle}</p>
           </div>
           {children}
-          {failure && (
-            <div role="alert" className="flex flex-col items-center gap-2 text-center">
-              <p className="my-0 text-danger">{failure.message}</p>
-              <Button variant="secondary" size="lg" disabled={disabled} onClick={failure.onRetry}>
-                {t("onboarding.retry")}
-              </Button>
-            </div>
-          )}
         </div>
 
-        <div data-slot="onboarding-foot" className="onboarding-x sticky bottom-0 flex flex-col gap-2 bg-bg pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-bg before:content-['']">
-          {actions}
-          <div className="flex flex-col gap-1">
-            <p className="caption my-0 truncate text-center text-text-muted">
-              {t("me.account.signedInAs")} {email ?? t("signedIn.emailFallback")}
-            </p>
-            <Button variant="ghost" size="lg" icon={LogOut} className="w-full" disabled={disabled} onClick={auth.signOut}>
-              {t("onboarding.otherAccount")}
-            </Button>
+        <div data-slot="onboarding-foot" className="sticky bottom-0 bg-bg before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-bg before:content-['']">
+          {/* Capped so that at large text a failure does not make the stuck foot cover the whole step. */}
+          <div className="onboarding-x flex max-h-[75dvh] flex-col gap-2 overflow-y-auto pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            {failure && (
+              <div role="alert" className="flex flex-col items-center gap-2 text-center">
+                <p className="my-0 text-danger">{failure.message}</p>
+                <Button variant="secondary" size="lg" disabled={disabled} onClick={failure.onRetry}>
+                  {t("onboarding.retry")}
+                </Button>
+              </div>
+            )}
+            {actions}
+            <div className="flex flex-col gap-1">
+              <p className="caption my-0 truncate text-center text-text-muted">
+                {t("me.account.signedInAs")} {email ?? t("signedIn.emailFallback")}
+              </p>
+              <Button variant="ghost" size="lg" icon={LogOut} className="w-full" disabled={disabled} onClick={auth.signOut}>
+                {t("onboarding.otherAccount")}
+              </Button>
+            </div>
           </div>
         </div>
       </main>

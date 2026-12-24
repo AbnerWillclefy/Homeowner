@@ -99,20 +99,23 @@ export function createCognito({ region, clientId }: CognitoConfig) {
     return result.ok ? { kind: "ok" } : result.failure;
   }
 
+  /** The pool's usernames are case sensitive, and an email is not: every call sends it in lowercase. */
+  const username = (email: string) => email.toLowerCase();
+
   function signUp(email: string, password: string): Promise<CognitoResult> {
     return simple("SignUp", {
-      Username: email,
+      Username: username(email),
       Password: password,
-      UserAttributes: [{ Name: "email", Value: email }],
+      UserAttributes: [{ Name: "email", Value: username(email) }],
     });
   }
 
   function confirmSignUp(email: string, code: string): Promise<CognitoResult> {
-    return simple("ConfirmSignUp", { Username: email, ConfirmationCode: code });
+    return simple("ConfirmSignUp", { Username: username(email), ConfirmationCode: code });
   }
 
   function resendCode(email: string): Promise<CognitoResult> {
-    return simple("ResendConfirmationCode", { Username: email });
+    return simple("ResendConfirmationCode", { Username: username(email) });
   }
 
   /**
@@ -122,7 +125,7 @@ export function createCognito({ region, clientId }: CognitoConfig) {
    * that would reveal it.
    */
   async function forgotPassword(email: string): Promise<CognitoResult> {
-    const result = await call("ForgotPassword", { Username: email });
+    const result = await call("ForgotPassword", { Username: username(email) });
     if (result.ok) return { kind: "ok" };
     return result.failure.kind === "rate-limited" || result.failure.kind === "network" ? result.failure : { kind: "ok" };
   }
@@ -131,7 +134,7 @@ export function createCognito({ region, clientId }: CognitoConfig) {
 
   /** Sets the new password with the emailed code. An unknown or unconfirmed email reads as a wrong code, never as itself. */
   async function confirmForgotPassword(email: string, code: string, newPassword: string): Promise<CognitoResult> {
-    const result = await call("ConfirmForgotPassword", { Username: email, ConfirmationCode: code, Password: newPassword });
+    const result = await call("ConfirmForgotPassword", { Username: username(email), ConfirmationCode: code, Password: newPassword });
     if (result.ok) return { kind: "ok" };
     return result.type && HIDDEN_RESET_ERRORS.has(result.type) ? { kind: "wrong-code" } : result.failure;
   }
@@ -143,7 +146,7 @@ export function createCognito({ region, clientId }: CognitoConfig) {
   async function signIn(email: string, password: string): Promise<SignInResult> {
     const result = await call("InitiateAuth", {
       AuthFlow: "USER_PASSWORD_AUTH",
-      AuthParameters: { USERNAME: email, PASSWORD: password },
+      AuthParameters: { USERNAME: username(email), PASSWORD: password },
     });
     if (!result.ok) return result.failure;
     const auth = authResult(result.body);

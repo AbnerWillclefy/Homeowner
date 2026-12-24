@@ -20,7 +20,7 @@ type PageHeaderProps = {
   /** Secondary actions, after the period and before the primary action. */
   tools?: ReactNode;
   /** The primary action: a `Button` on desktop, a round brand icon button on a phone. */
-  action?: { label: string; icon: LucideIcon; onClick: () => void; /** Spinner and disabled while the action runs. */ loading?: boolean };
+  action?: { label: string; icon: LucideIcon; onClick: () => void; /** `Button`'s `loading` while the action runs. */ loading?: boolean };
   /** Last in the row, after the primary action (the hide-values eye). */
   trailing?: ReactNode | false;
 };

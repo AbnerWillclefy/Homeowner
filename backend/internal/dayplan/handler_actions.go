@@ -116,6 +116,8 @@ var recordErrors = []struct {
 // Home). 409: already_recorded (a Completion of the Chore on that day),
 // before_last_completion (earlier than its latest), already_done (a one-off
 // Chore that is done).
+//
+// There is no undo route: a mistake is corrected with PATCH /home/completions/{id}.
 func (h *Handler) Record(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !chores.ValidID(id) {

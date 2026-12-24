@@ -34,7 +34,7 @@ edge, call, table, column or resource the diff does not have, or a change the di
 ## Interface
 
 - UI is checked in pt-BR first (`DESIGN.md`, The Portuguese First Rule). Flag a fixed width, a truncation or an
-  ellipsis that would cut the longer pt-BR text, and a user-facing string added in one locale only.
+  ellipsis that would cut the longer pt-BR text, and a `web/` or `revenue/` string outside the catalogs.
 - Screenshot pairs. Skip this check when `.design-pairs/` is absent or empty. Otherwise, for each route and width,
   Read `auto-<app>-<screen>-<mobile|desktop>-app.png` (`<app>` is `revenue` or `web`) and its `-design.png` (the artboard), skipping an `-app.png`
   that has no `-design.png` (the screen has no artboard). Web pairs are one phone width, pt-BR, dark; their artboard wording is
@@ -60,4 +60,4 @@ edge, call, table, column or resource the diff does not have, or a change the di
 - Formatting, import order and anything the CI's linters and type-checkers already catch.
 - Do not flag that a Spending Category the User set is erased when sync reclassifies the row as a Transfer. Why: a
   Transfer has no category (the type/category CHECK), keeping it would leave the Transfer in spend totals, and the
-  `Classify` doc comment records the trade-off (#452, #463).
+  `Classify` doc comment records the trade-off.

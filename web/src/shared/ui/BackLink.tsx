@@ -2,7 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import { UpLink } from "../navigation/GoUp";
 
 const CLASS =
-  "body -ms-1 inline-flex h-12 items-center gap-1 pe-2 font-medium text-text-muted outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "body -ms-1 inline-flex h-12 items-center gap-1 pe-2 font-medium text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 type Props = { label: string } & (
   /** A screen one level up, reached without pushing history (`UpLink`). `focusId` is the id of the element on it that opened this one; it puts focus there when it arrives (see `useFocusFromState`). */

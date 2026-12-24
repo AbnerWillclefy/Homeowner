@@ -531,7 +531,7 @@ test.describe("pt-BR", () => {
     expect(first!.history).toEqual([]);
     expect(second!.history.map((turn) => [turn.transcript, turn.actions[0]!.on])).toEqual([["i did the dishes yesterday", "2030-01-14"]]);
     await sheet(page).getByRole("button", { name: APPLY_1 }).click();
-    await expect(sheet(page).getByText("Feito: 1. A conversa recomeça e o histórico foi limpo.")).toBeVisible();
+    await expect(sheet(page).getByText("Feito: 1.", { exact: true })).toBeVisible();
     expect(fakeApi.requests.filter((r) => r.path === "/home/chores/chore-1/completions").map((r) => r.body)).toEqual([{ on: "2030-01-13", residentIds: ["resident-1"] }]);
   });
 
@@ -610,7 +610,8 @@ test.describe("pt-BR", () => {
   test("a failed residents read shows Retry and keeps Apply off until it succeeds", async ({ page, baseURL, fakeApi }) => {
     await fakeRecognition(page, "i did the dishes yesterday");
     await launchApp(page, baseURL!);
-    // After launch, so the failure lands on the read the open Sheet makes and not on one the page made.
+    // After the launch reads end, so the failure lands on the read the open Sheet makes and not on one the page made.
+    await page.waitForLoadState("networkidle");
     fakeApi.override("GET /home/residents", json(500, { error: "internal error" }), { once: true });
     await page.getByRole("button", { name: "Comando de voz" }).click();
     const apply = sheet(page).getByRole("button", { name: APPLY_1 });
@@ -636,8 +637,19 @@ test.describe("pt-BR", () => {
     await open(page, baseURL);
     await sheet(page).getByRole("button", { name: APPLY_1 }).click();
     await expect(sheet(page).getByText(/ · Esta conclusão já foi registrada\. Veja no Histórico\.$/)).toBeVisible();
-    await expect(sheet(page).getByText("Não foi possível: 1.", { exact: false })).toBeVisible();
+    await expect(sheet(page).getByRole("status").filter({ hasText: "Feito" })).toHaveText("Feito: 0. Não foi possível: 1. A conversa recomeça e o histórico foi limpo.");
     // Back to listening: the next words start a new conversation with no history.
+    await sheet(page).getByRole("button", { name: "Falar de novo" }).click();
+    await expect(sheet(page).getByText("Criar Afazer", { exact: true })).toHaveCount(2);
+    const bodies = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body as { history: unknown[] });
+    expect(bodies.map((b) => b.history.length)).toEqual([0, 0]);
+  });
+
+  test("when every action is done, the results say only how many, and the conversation still ends", async ({ page, baseURL, fakeApi }) => {
+    await fakeRecognition(page, "i did the dishes yesterday", "something new");
+    await open(page, baseURL);
+    await sheet(page).getByRole("button", { name: APPLY_1 }).click();
+    await expect(sheet(page).getByRole("status").filter({ hasText: "Feito" })).toHaveText("Feito: 1.");
     await sheet(page).getByRole("button", { name: "Falar de novo" }).click();
     await expect(sheet(page).getByText("Criar Afazer", { exact: true })).toHaveCount(2);
     const bodies = fakeApi.requests.filter((r) => r.path === "/home/voice/interpret").map((r) => r.body as { history: unknown[] });
@@ -803,7 +815,7 @@ test.describe("apply timer (pt-BR)", () => {
     await launchApp(page, baseURL!);
     await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Eu", exact: true }).click();
     const toggle = page.getByRole("switch", { name: "Confirmar comandos de voz" });
-    await expect(page.getByText("Sem contagem: nada muda até você tocar em Confirmar.")).toBeVisible();
+    await expect(page.getByText("Sem contagem: nada muda até você tocar em Aplicar.")).toBeVisible();
     await expect(toggle).not.toBeChecked();
     await toggle.click();
     await expect(toggle).toBeChecked();

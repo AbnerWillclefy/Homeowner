@@ -111,7 +111,7 @@ their `locals`, backend key, `environment` tag, Neon project and budget.
    unreadable and Users must paste theirs again (Transactions are unaffected).
    The API reads the key once per cold start. To check the grant:
    `aws iam simulate-principal-policy --policy-source-arn <allocate role arn>
-   --action-names ssm:GetParameter --resource-arns <key arn>` answers
+   --action-names ssm:GetParameters --resource-arns <key arn>` answers
    `implicitDeny`; the same call with the API role answers `allowed`.
 
 ## The finance sync job
@@ -175,7 +175,7 @@ Repository variables and secrets that feed Terraform (`LLM_EXPLAINER_ENABLED`,
 
 Production is promoted, not deployed on merge. `main` deploys staging; a human
 opens a pull request from `main` into the `production` branch once staging is
-verified, and merging it runs `.github/workflows/deploy-production.yml`
+verified (the `release-order` check guards its migrations, [below](#migrations-expand-then-contract)), and merging it runs `.github/workflows/deploy-production.yml`
 (`Deploy production`). It is `deploy-staging.yml` with production's names, except that its `changes` job diffs against the last successful production deploy (everything deploys when that diff is unavailable, for example after a force push): the
 `infra/production` root, `homeowner-production-api`, `/homeowner/production/*`
 and its own `deploy-production` concurrency group.
@@ -272,6 +272,16 @@ deploy before the function is swapped. So **every migration must be backward
 compatible with the previous release**: add columns and tables first (expand),
 ship code that uses them, and remove the old ones in a later release (contract).
 Never rename or drop something the running release still reads.
+
+On a pull request into `production`, `release-order` fails a promotion that
+brings a migration that drops, renames or rewrites data (the test `pr-risk` uses)
+while `main`, as it was just before that migration's merge, is not live yet. The
+failure names the commit to promote first:
+
+1. `git push origin <sha>:refs/heads/promote-<n>`.
+2. Open a pull request from that branch into `production`, merge it and let
+   **Deploy production** finish.
+3. Re-run `release-order` on the promotion of `main`, then merge it.
 
 ## State and secrets
 

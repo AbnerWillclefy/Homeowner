@@ -9,9 +9,13 @@ import { ptBR } from "../../../shared/i18n/catalogs/pt-BR";
 import { I18nContext, type I18n } from "../../../shared/i18n/context";
 import { PageLoading } from "../../../shared/ui/PageLoading";
 import { createTranslate, type Catalogs } from "../../../shared/i18n/translate";
+import { UndoContext, type Undo } from "../../../shared/undo/undoContext";
 import type { DayPlan } from "../api/api";
 import { dayPlan, task } from "../testing/fixtures";
 import { TodaySection } from "./TodaySection";
+
+// The stand-in page titles `show` adds; afterEach removes them.
+const titles: HTMLElement[] = [];
 
 // The real Sheet needs a query client and vaul; this test is about OthersList keeping it mounted.
 // Its own state, so a remount shows as a new number.
@@ -37,6 +41,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  for (const title of titles.splice(0)) title.remove();
+  vi.useRealTimers();
 });
 
 type Shell = NonNullable<ComponentProps<typeof ShellContext.Provider>["value"]>;
@@ -57,11 +63,17 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
     state: state ?? { kind: "ready", plan },
     refreshing: false,
     acting: null,
-    notice: null,
     changed: 0,
     reload,
     run: vi.fn(),
   } as never;
+  const undo = vi.fn();
+  // Holds the Completion of `d1`, so its card has Desfazer.
+  const held = { id: 1, key: "done:d1", scope: "dayplan", apply: (data: unknown) => data };
+  const title = document.createElement("h1");
+  title.tabIndex = -1;
+  container.before(title);
+  titles.push(title);
   act(() =>
     root.render(
       createElement(
@@ -76,14 +88,18 @@ function show(plan: DayPlan, { offline = false, timezone, state }: { offline?: b
             createElement(
               PageLoading,
               { message: "", children: null },
-              createElement(TodaySection, { day, offline, headingId: "h", headingRef: { current: null } }),
+              createElement(
+                UndoContext.Provider,
+                { value: { pending: [], held, undo } as unknown as Undo },
+                createElement(TodaySection, { day, offline, headingId: "h", headingRef: { current: title } }),
+              ),
             ),
           ),
         ),
       ),
     ),
   );
-  return { reload };
+  return { reload, undo, title };
 }
 
 const done = (id: string, at: string) => ({ id, choreName: `Done ${id}`, completedAt: `2026-10-11T${at}:00Z`, with: [] });
@@ -194,6 +210,16 @@ describe("TodaySection when everything of yours is done", () => {
     expect(rows().some((r) => r.textContent?.includes("Done d1"))).toBe(true);
   });
 
+  it.each([
+    ["task", "What you refused went back for whoever can. Resting counts too."],
+    ["rescue", "The Task went back for whoever can. Resting counts too."],
+  ] as const)("shows the Free day state after a refused %s", (refused, text) => {
+    show(dayPlan({ refused }));
+    expect(container.textContent).toContain("Free day");
+    expect(container.textContent).toContain(text);
+    expect(container.textContent).not.toContain("Nothing for you today");
+  });
+
   it("keeps Nothing for you today for a day with nothing assigned", () => {
     show(dayPlan());
     expect(container.textContent).toContain("Nothing for you today");
@@ -217,12 +243,30 @@ describe("TodaySection days with no Tasks of yours", () => {
     expect(container.querySelector("a")).toBeNull();
   });
 
+  it("says the plan was made without a Resident the run did not plan, with Pegar in the pool", () => {
+    show(dayPlan({ energy: null, pool: [task("p1")] }));
+    expect(container.textContent).toContain("Today's plan was made without you");
+    expect(container.textContent).toContain("You are in the next one. To start today, take something from Still to do.");
+    expect(container.textContent).not.toMatch(/rest day|Nothing for you today/);
+    expect(button(/^Take Chore p1/)).toBeTruthy();
+  });
+
   it("says the plan is not out yet and when it comes, with no pool and no others", () => {
-    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }));
+    vi.setSystemTime("2030-01-15T10:29:00Z"); // 07:29 in the Home
+    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }), { timezone: "America/Fortaleza" });
     expect(container.textContent).toContain("Today's plan is not out yet");
     expect(container.textContent).toContain("It comes out at 7:30 AM");
     expect(container.textContent).not.toContain("Still to do");
     expect(button(/^Take/)).toBeUndefined();
+  });
+
+  it("says the plan is on its way, with no clock time, once the plan time has passed", () => {
+    vi.setSystemTime("2030-01-15T10:30:00Z"); // 07:30 in the Home
+    show(dayPlan({ planned: false, energy: null, allocationTime: "07:30", pool: [task("p1")] }), { timezone: "America/Fortaleza" });
+    expect(container.textContent).toContain("Today's plan is on the way");
+    expect(container.textContent).toContain("It comes out in a few minutes, and the Tasks show up here.");
+    expect(container.textContent).not.toContain("7:30");
+    expect(container.textContent).not.toContain("Still to do");
   });
 
   it("leaves a refused plan to its own sentence, with no empty-day state", () => {
@@ -271,5 +315,25 @@ describe("TodaySection when the Day Plan cannot be read", () => {
     expect(container.textContent).not.toContain("Nothing for you today");
     act(() => button(/Try again/)!.click());
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TodaySection focus, when the pressed button goes away", () => {
+  it("moves to the page's title on the card's Desfazer", () => {
+    const { undo, title } = show(dayPlan({ mine: [task("a")], doneToday: [done("d1", "09:02")] }));
+    const desfazer = button(/^Undo finishing Done d1/)!;
+    desfazer.focus();
+    act(() => desfazer.click());
+    expect(undo).toHaveBeenCalledWith(1);
+    expect(document.activeElement).toBe(title);
+  });
+
+  it("moves to the page's title on Retry, whose button the loading state takes away", () => {
+    const { reload, title } = show(dayPlan(), { state: { kind: "failed", reason: "error" } });
+    const retry = button(/^Try again/)!;
+    retry.focus();
+    act(() => retry.click());
+    expect(reload).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(title);
   });
 });

@@ -51,7 +51,7 @@ const ROW = "flex min-h-16 items-start gap-4 px-4 py-2";
 const BUBBLE = "max-w-[85%] self-end rounded-lg rounded-br-sm bg-brand px-4 py-2 body text-on-brand [overflow-wrap:anywhere]";
 const CARD = "self-stretch rounded-bl-sm";
 const PICK =
-  "body-strong flex min-h-control-lg w-full cursor-pointer items-center gap-4 rounded-md border border-border-strong bg-surface px-4 py-2 text-left outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "body-strong flex min-h-control-lg w-full cursor-pointer items-center gap-4 rounded-md border border-border-strong bg-surface px-4 py-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * The voice Sheet as a conversation: what the Resident said is the bubble, the reply is the card of actions, and
@@ -121,6 +121,8 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
   const confirmLabel = t(timer.kind === "running" ? "voice.now" : "voice.confirm", { count });
   const showWords = voice.heard !== "" && (state.kind === "working" || state.kind === "review" || state.kind === "applying" || state.kind === "results" || (state.kind === "message" && ABOUT_WORDS.includes(state.message)));
 
+  const failedCount = state.kind === "results" ? state.results.filter((r) => r.kind === "failed").length : 0;
+
   // Decided on `heard`: the hook's last transcript can be an earlier command's.
   const resend = state.kind === "message" && (state.message === "failed" || state.message === "offline") && voice.heard !== "";
 
@@ -139,7 +141,7 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
           type="button"
           onClick={voice.stop}
           aria-label={t("voice.stop")}
-          className="grid size-18 cursor-pointer place-items-center rounded-full border border-transparent bg-brand text-on-brand outline-none hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="grid size-18 cursor-pointer place-items-center rounded-full border border-transparent bg-brand text-on-brand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Mic aria-hidden="true" className="size-6" />
         </button>
@@ -181,7 +183,7 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
         )}
       </>
     ) : state.kind === "applying" ? (
-      <Button size="lg" loading disabled>
+      <Button size="lg" loading>
         {t("voice.applying")}
       </Button>
     ) : state.kind === "results" ? (
@@ -330,8 +332,7 @@ export function VoicePanel({ voice, returnFocusRef }: { voice: Voice; returnFocu
             <p role="status" className="body my-0 text-text-muted">
               {[
                 t("voice.results.done", { count: state.results.filter((r) => r.kind === "ok").length }),
-                ...(state.results.some((r) => r.kind === "failed") ? [t("voice.results.failed", { count: state.results.filter((r) => r.kind === "failed").length })] : []),
-                t("voice.results.restart"),
+                ...(failedCount > 0 ? [t("voice.results.failed", { count: failedCount }), t("voice.results.restart")] : []),
               ].join(" ")}
             </p>
           </>

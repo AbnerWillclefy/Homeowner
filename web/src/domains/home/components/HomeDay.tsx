@@ -7,6 +7,7 @@ import { TodayHero } from "../../dayplan/components/TodayHero";
 import { InsightCard } from "../../insight/components/InsightCard";
 import { useCurrentInsight } from "../../insight/hooks/useCurrentInsight";
 import { MINE_HEADING_ID, TodaySection } from "../../dayplan/components/TodaySection";
+import { useReadAfterReload } from "../../dayplan/hooks/useReadAfterReload";
 import { useDayPlan } from "../../dayplan/hooks/useDayPlan";
 import { hasNoTask } from "../../dayplan/logic/hasNoTask";
 import { useNoChores } from "../../chores/hooks/useNoChores";
@@ -33,14 +34,16 @@ const HEADING_ID = "today-heading";
  * skeleton. A Home with no Chores gets one empty state that leads to the Catalog, in place of the hero and the Task lists:
  * the plan is made from Chores, so an empty day there is no day off. The Chores are read only when the plan has no Task
  * at all. The first skeleton waits for them; a later read keeps what is on screen. Whatever changes the plan (an action, the start choice, a join) writes or invalidates the query cache,
- * so nothing here tracks a version or polls. The page header is the tab's first heading, so focus lands on it when
+ * so nothing here tracks a version or polls; only after a reload with a write still on its way is the plan read again (`useReadAfterReload`). The page header is the tab's first heading, so focus lands on it when
  * the tab opens, and it names the plan section.
  */
 export function HomeDay() {
   const { t, locale } = useI18n();
   const { home } = useShell();
+  const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
+  const day = useDayPlan(timeZone);
+  useReadAfterReload();
   const online = useOnline();
-  const day = useDayPlan();
   const { state } = day;
   const plan = state.kind === "ready" ? state.plan : null;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -59,7 +62,6 @@ export function HomeDay() {
   // The header is there from the first frame, so the tier chip and mic are in their slots while the read is
   // out, and nothing in it moves when it answers.
   // The plan's date is today in the Home's zone, never the device's.
-  const timeZone = home.state.kind === "ready" ? home.state.home.timezone : null;
   // After a dismiss the card is gone and the Resident's place with it: focus goes to "Suas tarefas", or the page title when that has no Tasks.
   const focusTasks = () => {
     const target = document.getElementById(MINE_HEADING_ID) ?? heading.current;

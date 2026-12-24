@@ -93,17 +93,23 @@ export function createSessionStore(storage: StorageLike, now: () => number): Ses
   };
 }
 
-/** The email in an ID token, for showing offline. Not a check of the token: only the API verifies it. */
-export function emailFromIdToken(idToken: string): string | null {
+/** A text claim of an ID token. Not a check of the token: only the API verifies it. */
+function claimOfIdToken(idToken: string, name: "email" | "sub"): string | null {
   const payload = idToken.split(".")[1];
   if (!payload) return null;
   try {
     const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    const email = (claims as { email?: unknown } | null)?.email;
-    return typeof email === "string" && email !== "" ? email : null;
+    const value = (claims as Record<string, unknown> | null)?.[name];
+    return typeof value === "string" && value !== "" ? value : null;
   } catch {
     return null;
   }
 }
+
+/** The email in an ID token, for showing offline. */
+export const emailFromIdToken = (idToken: string): string | null => claimOfIdToken(idToken, "email");
+
+/** The User's id in an ID token, to tell whose device state is whose. */
+export const subFromIdToken = (idToken: string): string | null => claimOfIdToken(idToken, "sub");
