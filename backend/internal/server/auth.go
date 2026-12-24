@@ -72,6 +72,20 @@ func (s *server) requireUser(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// userIfSignedIn runs next behind requireUser when the request carries an Authorization header, and as it is when it
+// does not, for a route that is open but tells a signed-in caller more. A bad token is a 401 like everywhere else,
+// so the client refreshes it instead of being answered as signed out.
+func (s *server) userIfSignedIn(next http.HandlerFunc) http.HandlerFunc {
+	signedIn := s.requireUser(next)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			next(w, r)
+			return
+		}
+		signedIn(w, r)
+	}
+}
+
 // superAdminGroup is the Cognito group whose members may call /admin/ routes.
 const superAdminGroup = "super-admin"
 

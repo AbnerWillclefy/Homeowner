@@ -201,7 +201,7 @@ flowchart TD
 - **Results, then data.** A domain's `api.ts` answers a union (`ok`, `none`, `offline`, `error`, `not-signed-in`). `toQueryData` turns it into data, `null` for "none", or a thrown `ApiFailure` the screen words.
 - **One view of a query.** `viewOf` gives every hook the same three states. Data on screen stays when a later read fails, with no alert.
 - **The token goes only to the API.** The authenticated client refuses absolute URLs, adds the token, refreshes it when it is near expiry, and on a 401 refreshes and retries once. Requests that need a refresh together share it.
-- **What stays outside that client:** `GET /healthz`, the signed-out Invite lookup and the VAPID key, which carry no session; Cognito, which takes no bearer token; and the photo upload to S3, where an `Authorization` header would leak the token and break the presigned signature.
+- **What stays outside that client:** `GET /healthz`, the signed-out Invite lookup (signed in, it sends the session) and the VAPID key, which carry no session; Cognito, which takes no bearer token; and the photo upload to S3, where an `Authorization` header would leak the token and break the presigned signature.
 
 ### Defaults
 
@@ -566,8 +566,9 @@ flowchart TD
     TOK -->|signed out| SOI["/invite: SignedOutInvite, GET /invites/token"]
     SOI -->|404, used, expired| DEAD[say so, Continue forgets it]
     SOI -->|valid or lookup failed| FLOW["Criar conta e entrar no lar: /signup<br/>Já tenho login: /signin"]
-    TOK -->|signed in| JOIN["JoinInvite dialog over Today: GET /home and GET /invites/token"]
+    TOK -->|signed in| JOIN["JoinInvite dialog over Today: GET /home and GET /invites/token with the session"]
     JOIN -->|404, used, expired| GONE[say so, Continue forgets it]
+    JOIN -->|valid, lives in that Home| HERE[say so, Continue forgets it]
     JOIN -->|valid or lookup failed, no Home| BTN[Join this Home]
     JOIN -->|valid or lookup failed, has a Home| WARN[leave warning]
     BTN -->|POST accept, confirmLeave false| ACC[acceptInvite]
@@ -579,7 +580,7 @@ flowchart TD
 ```
 
 - **The token is captured above the router,** before the router first reads the address, and kept in `localStorage`: the Cognito email can open a new tab, and the token must survive sign-up and sign-in. It is cleared on a join, when the person already lives in that Home, or when they dismiss it.
-- **Signed out, the API says nothing of the Home,** only when the link stops working.
+- **Signed out, the API says nothing of the Home,** only when the link stops working. Signed in, it adds only whether the caller already lives there, so that Resident is never warned about leaving.
 - **Joining never leaves a Home silently.** The warning shows before anything is sent, and the API asks again with a 409 (`confirmLeave`).
 - **The API has the last word.** A lookup that fails does not block the join.
 - **Sharing** makes a single-use link, reused until it expires or someone joins. A new link stops the old one.

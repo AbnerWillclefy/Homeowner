@@ -12,8 +12,11 @@ export type CreateInviteResult =
   | { kind: "none" }
   | Failure;
 
-/** `expiresAt` is the RFC 3339 instant the link stops working: all a signed-out caller may learn of an Invite. */
-export type LookupInviteResult = { kind: "valid"; expiresAt: string } | { kind: DeadInvite } | { kind: "offline" } | { kind: "error" };
+/**
+ * `expiresAt` is the RFC 3339 instant the link stops working: all a signed-out caller may learn of an Invite.
+ * `livesHere` is only told to a signed-in Resident of the Invite's Home.
+ */
+export type LookupInviteResult = { kind: "valid"; expiresAt: string; livesHere?: true } | { kind: DeadInvite } | { kind: "offline" } | { kind: "error" };
 
 export type AcceptInviteResult =
   | { kind: "ok"; home: Home }
@@ -57,18 +60,34 @@ export async function createInvite(replaces?: string): Promise<CreateInviteResul
   }
 }
 
+const lookupPath = (token: string) => `/invites/${encodeURIComponent(token)}`;
+
+function parseLookup(response: AxiosResponse): LookupInviteResult {
+  const dead = deadInvite(response);
+  if (dead) return { kind: dead };
+  if (response.status !== 200) return { kind: "error" };
+  const body: unknown = response.data;
+  if (!isRecord(body) || body.valid !== true || typeof body.expiresAt !== "string" || Number.isNaN(Date.parse(body.expiresAt))) {
+    return { kind: "error" };
+  }
+  return { kind: "valid", expiresAt: body.expiresAt, ...(body.livesHere === true && { livesHere: true }) };
+}
+
 /** Whether an Invite can still be used, and until when. Needs no session, and never uses the Invite up. */
 export async function lookupInvite(token: string): Promise<LookupInviteResult> {
   try {
-    const response = await httpClient.get(`/invites/${encodeURIComponent(token)}`);
-    const dead = deadInvite(response);
-    if (dead) return { kind: dead };
-    if (response.status !== 200) return { kind: "error" };
-    const body: unknown = response.data;
-    if (!isRecord(body) || body.valid !== true || typeof body.expiresAt !== "string" || Number.isNaN(Date.parse(body.expiresAt))) {
-      return { kind: "error" };
-    }
-    return { kind: "valid", expiresAt: body.expiresAt };
+    return parseLookup(await httpClient.get(lookupPath(token)));
+  } catch {
+    return { kind: "offline" };
+  }
+}
+
+/** `lookupInvite` with the session, so the API also says whether the caller already lives in the Invite's Home. */
+export async function lookupInviteSignedIn(token: string): Promise<LookupInviteResult> {
+  try {
+    const result = await authedRequest({ url: lookupPath(token) });
+    // The Home read beside it is what says the person must sign in again.
+    return result.kind === "response" ? parseLookup(result.response) : { kind: "error" };
   } catch {
     return { kind: "offline" };
   }

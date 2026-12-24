@@ -12,7 +12,7 @@ import type { AcceptInviteResult, LookupInviteResult } from "../api/api";
 const acceptInvite = vi.fn<() => Promise<AcceptInviteResult>>();
 const lookupInvite = vi.fn<() => Promise<LookupInviteResult>>();
 const getHome = vi.fn();
-vi.mock("../api/api", async (importOriginal) => ({ ...(await importOriginal<object>()), acceptInvite: () => acceptInvite(), lookupInvite: () => lookupInvite() }));
+vi.mock("../api/api", async (importOriginal) => ({ ...(await importOriginal<object>()), acceptInvite: () => acceptInvite(), lookupInviteSignedIn: () => lookupInvite() }));
 vi.mock("../../home/api/api", async (importOriginal) => ({ ...(await importOriginal<object>()), getHome: () => getHome() }));
 const { JoinInvite } = await import("./JoinInvite");
 
@@ -67,6 +67,19 @@ describe("JoinInvite", () => {
     await open();
     await escape();
     expect(onDismiss).toHaveBeenCalled();
+  });
+
+  it("says a Resident of the Invite's Home already lives there, with no leave warning", async () => {
+    getHome.mockResolvedValue({ kind: "ok" });
+    lookupInvite.mockResolvedValue({ kind: "valid", livesHere: true } as LookupInviteResult);
+    await open();
+    expect(title().textContent).toBe(ptBR["invite.alreadyHere"]);
+    expect(document.activeElement).toBe(title());
+    expect([...sheet().querySelectorAll("button")].map((b) => b.textContent)).toEqual([ptBR["invite.dead.continue"]]);
+    await click(ptBR["invite.dead.continue"]);
+    expect(onDismiss).toHaveBeenCalled();
+    expect(acceptInvite).not.toHaveBeenCalled();
+    expect(onFinished).not.toHaveBeenCalled();
   });
 
   it("cannot be dismissed while joining", async () => {
