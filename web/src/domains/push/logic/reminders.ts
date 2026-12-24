@@ -149,6 +149,7 @@ export async function disableReminders(deps: RemindersDeps): Promise<DisableResu
 }
 
 /** The longest a sign-out waits for the device's subscription to go. */
+/** @internal used only by tests or e2e/ */
 export const SIGN_OUT_WAIT_MS = 2000;
 
 /**
