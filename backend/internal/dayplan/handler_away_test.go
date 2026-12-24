@@ -156,3 +156,107 @@ func TestAnAwayResidentReadsARestDay(t *testing.T) {
 		t.Fatalf("body = %s, want Energy 0 and the rest explanation", r.Raw)
 	}
 }
+
+func TestMarkingAwayFromTodayReturnsTheProposedTasksToThePool(t *testing.T) {
+	t.Parallel()
+	app, a, b := awayPair(t)
+	// Essential Tasks go first, so each of the two surely holds their own.
+	ownedChore(t, a, apitest.Chore("Owned", 7, 2, "essential", []string{}), a)
+	ownedChore(t, a, apitest.Chore("Theirs", 7, 1, "essential", []string{}), b)
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+	mine, theirs := apitest.MineOf(t, a), mineCount(t, b)
+	if len(mine) < 3 || theirs == 0 || !holds(t, a, "Owned") {
+		t.Fatalf("setup: a holds %d Tasks and b %d", len(mine), theirs)
+	}
+	done := mine[slices.IndexFunc(mine, func(tk map[string]any) bool { return tk["choreName"] != "Owned" })]
+	apitest.MustAct(t, a, "complete", done["id"].(string))
+	points := a.Get("/me/rank").Body["points"]
+
+	setAway(t, a, "2026-03-04", "2026-03-06")
+
+	r := apitest.DayPlan(t, a)
+	if got := mineCount(t, a); got != 0 {
+		t.Errorf("a still holds %d open Tasks: %s", got, r.Raw)
+	}
+	if r.Body["energy"] != float64(0) {
+		t.Errorf("energy = %v, want the 0 of a rest day", r.Body["energy"])
+	}
+	if got := a.Get("/me/rank").Body["points"]; got != points || got == float64(0) {
+		t.Errorf("points = %v, want the %v earned before leaving", got, points)
+	}
+	if got := mineCount(t, b); got != theirs {
+		t.Errorf("b holds %d Tasks, want the same %d", got, theirs)
+	}
+	if tk := poolEntry(t, b, "Owned"); tk["reason"] != "waiting_for_responsible" {
+		t.Errorf("pool entry = %v, want waiting_for_responsible", tk)
+	}
+	for _, tk := range mine {
+		// Housemates never learn of the period, so a returned Task gives no reason.
+		if tk["id"] != done["id"] && tk["choreName"] != "Owned" {
+			if got, given := poolEntry(t, b, tk["choreName"].(string))["reason"]; given && got != "" {
+				t.Errorf("%s has the reason %v, want none", tk["choreName"], got)
+			}
+		}
+	}
+
+	// Back the same day, the Tasks can be proposed again: they were not refused.
+	apitest.ExpectStatus(t, a.Delete("/me/away"), http.StatusNoContent)
+	planMe(t, a)
+	if !holds(t, a, "Owned") {
+		t.Errorf("back home, a was not proposed their Chore: %s", apitest.DayPlan(t, a).Raw)
+	}
+}
+
+func TestMarkingAwayFromTodayKeepsATakenTask(t *testing.T) {
+	t.Parallel()
+	app, a, _ := awayPair(t)
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+	before := apitest.MineOf(t, a)
+	if len(before) < 2 {
+		t.Fatalf("setup: a holds %d Tasks, want one to take and one left as proposed", len(before))
+	}
+	taken := before[0]["id"].(string)
+	apitest.MustAct(t, a, "refuse", taken)
+	apitest.MustAct(t, a, "take", taken)
+
+	setAway(t, a, "2026-03-04", "2026-03-04")
+	if mine := apitest.MineOf(t, a); len(mine) != 1 || mine[0]["id"] != taken {
+		t.Errorf("a holds %v, want only the Task they took", mine)
+	}
+}
+
+func TestMarkingAwayFromTomorrowKeepsTodaysTasks(t *testing.T) {
+	t.Parallel()
+	app, a, _ := awayPair(t)
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+	before := mineCount(t, a)
+	if before == 0 {
+		t.Fatal("setup: a has no Tasks")
+	}
+	setAway(t, a, "2026-03-05", "2026-03-06")
+	if got := mineCount(t, a); got != before {
+		t.Errorf("a holds %d Tasks, want the same %d", got, before)
+	}
+}
+
+// One partner cannot do a two-person Task alone, so it leaves both, as when it is refused.
+func TestMarkingAwayFromTodayFreesTheTwoPersonPartner(t *testing.T) {
+	t.Parallel()
+	app, a, b := awayPair(t)
+	apitest.CreateChore(t, a, apitest.WithField(apitest.Chore("Sofa", 7, 1, "essential", []string{}), "people", 2))
+	app.Clock.Set(utc(4, 10, 0))
+	app.RunAllocation(t)
+	if !holds(t, a, "Sofa") || !holds(t, b, "Sofa") {
+		t.Fatal("setup: the pair does not hold the two-person Task")
+	}
+	setAway(t, a, "2026-03-04", "2026-03-04")
+	if holds(t, a, "Sofa") || holds(t, b, "Sofa") {
+		t.Error("someone still holds the two-person Task")
+	}
+	if tk := poolEntry(t, b, "Sofa"); tk["reason"] != "two_person_deferred" {
+		t.Errorf("pool entry = %v, want two_person_deferred", tk)
+	}
+}

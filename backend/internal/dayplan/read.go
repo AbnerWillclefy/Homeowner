@@ -222,7 +222,7 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 	if !known {
 		// A run keeps no Energy for an Away Resident, whose day is still a rest
 		// day (0). Anyone else without it was not planned.
-		if known, err = s.awayOn(ctx, residentID, date); err != nil {
+		if known, err = awayOn(ctx, s.db, residentID, date); err != nil {
 			return View{}, err
 		}
 	}
@@ -285,9 +285,9 @@ func (s *Store) Today(ctx context.Context, homeID, timezone, residentID string, 
 }
 
 // awayOn reports whether the Resident is in an away period on the date.
-func (s *Store) awayOn(ctx context.Context, residentID string, date time.Time) (bool, error) {
+func awayOn(ctx context.Context, q querier, residentID string, date time.Time) (bool, error) {
 	var away bool
-	err := s.db.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM user_away_periods p JOIN residents r ON r.user_id = p.user_id
 		WHERE r.id = $1 AND $2 BETWEEN p.starts_on AND p.ends_on)`, residentID, date).Scan(&away)
 	if err != nil {

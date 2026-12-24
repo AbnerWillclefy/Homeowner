@@ -25,17 +25,23 @@ const maxProfileBody = 4 * 1024
 // (0 = Sunday, as in the database).
 var weekdayNames = [...]string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
 
+// DayPlan is what a new away period changes in today's plan. dayplan.Planner is one.
+type DayPlan interface {
+	GoAway(ctx context.Context, homeID, residentID string, now time.Time) error
+}
+
 // Handler serves the /me/profile, /me/baseline, /me/preferences and
 // /me/restrictions and /me/away routes.
 type Handler struct {
 	store *Store
+	plan  DayPlan
 	clock clock.Clock
 	log   *slog.Logger
 }
 
 // NewHandler returns a Handler over store.
-func NewHandler(store *Store, clk clock.Clock, log *slog.Logger) *Handler {
-	return &Handler{store: store, clock: clk, log: log}
+func NewHandler(store *Store, plan DayPlan, clk clock.Clock, log *slog.Logger) *Handler {
+	return &Handler{store: store, plan: plan, clock: clk, log: log}
 }
 
 // Get answers GET /me/profile.
@@ -83,6 +89,7 @@ func dateText(d allocation.Date) string { return d.Time().Format(time.DateOnly) 
 // SetAway answers PUT /me/away: it makes the body's Home-local dates the
 // User's current or upcoming away period. 409 when it ends before it starts or
 // starts in the past (a running period may keep its start to change its end).
+// A period that covers today also returns today's proposed Tasks to the pool.
 func (h *Handler) SetAway(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		StartsOn string `json:"startsOn"`
@@ -97,7 +104,13 @@ func (h *Handler) SetAway(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "startsOn and endsOn must be dates as YYYY-MM-DD")
 		return
 	}
-	err := h.store.SetAway(r.Context(), identity.CurrentUser(r.Context()).ID, Period{allocation.DateOf(from), allocation.DateOf(to)}, h.clock.Now())
+	now := h.clock.Now()
+	err := h.store.SetAway(r.Context(), identity.CurrentUser(r.Context()).ID, Period{allocation.DateOf(from), allocation.DateOf(to)}, now)
+	if err == nil {
+		// Not in one transaction with the period: saving the same dates again repeats it safely.
+		m := identity.CurrentMembership(r.Context())
+		err = h.plan.GoAway(r.Context(), m.Home.ID, m.ResidentID, now)
+	}
 	switch {
 	case errors.Is(err, ErrAwayEndBeforeStart):
 		httpx.WriteError(w, http.StatusConflict, "away_end_before_start")

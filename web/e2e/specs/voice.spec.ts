@@ -610,7 +610,8 @@ test.describe("pt-BR", () => {
   test("a failed residents read shows Retry and keeps Apply off until it succeeds", async ({ page, baseURL, fakeApi }) => {
     await fakeRecognition(page, "i did the dishes yesterday");
     await launchApp(page, baseURL!);
-    // After launch, so the failure lands on the read the open Sheet makes and not on one the page made.
+    // After the launch reads end, so the failure lands on the read the open Sheet makes and not on one the page made.
+    await page.waitForLoadState("networkidle");
     fakeApi.override("GET /home/residents", json(500, { error: "internal error" }), { once: true });
     await page.getByRole("button", { name: "Comando de voz" }).click();
     const apply = sheet(page).getByRole("button", { name: APPLY_1 });

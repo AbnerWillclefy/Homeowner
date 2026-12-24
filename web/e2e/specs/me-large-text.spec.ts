@@ -56,7 +56,7 @@ async function expectMeReadable(page: Page) {
   expect(await unreadable(header, "h1, .body")).toEqual([]);
   const rows = page.locator('[data-slot="row"]');
   await expect(rows.first()).toBeVisible();
-  expect(await rows.count()).toBeGreaterThanOrEqual(6);
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(6);
   expect(await unreadable(page.locator("main"), '[data-slot="row"] :is(.body-strong, .caption)')).toEqual([]);
   // The tier badge leaves the initials in view. The frame is the header link's first child.
   const frame = header.locator("..").locator("> span").first();
