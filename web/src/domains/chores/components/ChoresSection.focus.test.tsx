@@ -38,6 +38,8 @@ beforeEach(() => {
   Element.prototype.releasePointerCapture ??= () => {};
   Element.prototype.hasPointerCapture ??= () => false;
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  // The frame comes at once, the worst case for a focus that waits for the list to be drawn.
+  vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => setTimeout(() => draw(0), 0));
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 });
 afterEach(() => {
