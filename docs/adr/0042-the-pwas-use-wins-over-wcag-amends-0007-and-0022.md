@@ -1,6 +1,6 @@
 # The PWA's use wins over WCAG, amending 0007 and 0022
 
-On 2026-12-24 the maintainer, who is Homeowner's target user, decided that accessibility is no longer a driving goal of the PWA (`web/` and `docs/design/homeowner/`): when a WCAG rule conflicts with how they want the app to work, their use wins. The case that raised it was the Desfazer Toast with no time limit (#1488), which WCAG 2.2.1 (timing) would have us time out.
+On 2026-12-24 the maintainer, who is Homeowner's target user, decided that accessibility is no longer a driving goal of the PWA (`web/` and `docs/design/homeowner/`): when a WCAG rule conflicts with how they want the app to work, their use wins. The case that raised it was the Desfazer Toast, which had no time limit because of WCAG 2.2.1 (timing); the maintainer wants it to close after 3 seconds (#1488).
 
 ## Decision
 
