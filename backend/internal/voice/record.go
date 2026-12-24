@@ -113,11 +113,21 @@ func pendingRecords(history []historyTurn) map[string][]Action {
 }
 
 // repeatsPending reports whether a is a pending record again: the same Chore,
-// day and people, in any order.
+// day and people, in any order. A pick is the same when its candidates are.
 func (sc scene) repeatsPending(a Action) bool {
-	return slices.ContainsFunc(sc.pending[a.ChoreID], func(p Action) bool {
-		return p.On == a.On && slices.Equal(anyOrder(p.People), anyOrder(a.People))
-	})
+	return slices.ContainsFunc(sc.pending[a.ChoreID], func(p Action) bool { return sameRecord(p, a) })
+}
+
+func sameRecord(p, a Action) bool {
+	if len(p.Candidates) != len(a.Candidates) {
+		return false
+	}
+	for _, c := range a.Candidates {
+		if !slices.ContainsFunc(p.Candidates, func(q Action) bool { return sameRecord(q, c) }) {
+			return false
+		}
+	}
+	return p.ChoreID == a.ChoreID && p.On == a.On && slices.Equal(anyOrder(p.People), anyOrder(a.People))
 }
 
 func anyOrder(slots [][]string) []string {

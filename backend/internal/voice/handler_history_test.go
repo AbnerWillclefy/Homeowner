@@ -222,3 +222,28 @@ func TestARepeatedRecordIsTheSameInAnyOrderOfPeople(t *testing.T) {
 		t.Fatalf("answer = %s, want the record kept", r.Raw)
 	}
 }
+
+// A pick has no Chore of its own, so it repeats a pending one only when the
+// candidates are the same (#1455).
+func TestAnOldDayKeepsOnlyThePickThatWasPending(t *testing.T) {
+	app, a, _ := home2(t)
+	aID := apitest.ResidentID(t, a)
+	dishes, pans := chore(t, a, "Dishes", 1), chore(t, a, "Pans", 1)
+	wash, fold := chore(t, a, "Wash clothes", 1), chore(t, a, "Fold clothes", 1)
+	say(app, rec([]string{dishes, pans}, 1, []string{aID}))
+	earlier := turn("I washed up yesterday", actions(t, interpret(a, "I washed up yesterday"))...)
+
+	for name, c := range map[string]struct {
+		say  call
+		want string
+	}{
+		"the same pick":            {rec([]string{pans, dishes}, 1, []string{aID}), "partial"},
+		"other chores":             {rec([]string{wash, fold}, 1, []string{aID}), "nothing_understood"},
+		"the same pick, other day": {rec([]string{dishes, pans}, 29, []string{aID}), "nothing_understood"},
+	} {
+		say(app, c.say)
+		if r := interpretWith(a, "and the clothes two months ago", earlier); r.Body["status"] != c.want {
+			t.Errorf("%s = %s, want %s", name, r.Raw, c.want)
+		}
+	}
+}
