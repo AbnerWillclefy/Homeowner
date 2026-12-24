@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awayCaption, isAwayNow, shortDate } from "./awayDates";
-
-describe("shortDate", () => {
-  it("writes day then month in pt-BR and month then day in English", () => {
-    expect(shortDate("2026-12-02", "pt-BR")).toBe("02/12");
-    expect(shortDate("2026-12-02", "en-US")).toBe("12/02");
-  });
-});
+import { awayCaption, isAwayNow } from "./awayDates";
 
 describe("awayCaption", () => {
   const t = (key: string, p?: Record<string, string | number>) => `${key}|${p?.start ?? ""}|${p?.end ?? ""}`;
@@ -16,6 +9,13 @@ describe("awayCaption", () => {
     expect(caption(null)).toBe("away.row.none||");
     expect(caption({ startsOn: "2026-12-02", endsOn: "2026-12-12" })).toBe("away.upcoming|02/12|12/12");
     expect(caption({ startsOn: "2026-11-28", endsOn: "2026-12-12" })).toBe("away.current||12/12");
+  });
+
+  it("writes day then month in pt-BR and month then day in English", () => {
+    const away = { startsOn: "2026-12-02", endsOn: "2026-12-12" };
+    const en = (key: string, p?: Record<string, string | number>) => `${p?.start}`;
+    expect(awayCaption(away, "2026-12-01", en as never, "en-US")).toBe("12/02");
+    expect(awayCaption(away, "2026-12-01", en as never, "pt-BR")).toBe("02/12");
   });
 
   it("a period starting today is running", () => {
