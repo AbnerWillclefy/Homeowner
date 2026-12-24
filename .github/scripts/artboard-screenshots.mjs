@@ -2,7 +2,7 @@
 // and prints the description with them under "### pt-BR": Before (main's copy of the artboard), After, with the changed
 // elements outlined in red (element-diff.mjs). A new artboard, or a state main does not declare, shows After only.
 // An artboard that fails to render fails the check; a visual difference never does. Each state also fails on a serious or critical
-// axe violation, in dark and in light, and a phone artboard on a control under 48px (A11Y_EXEMPT). Those are written to $MEASURE_FAILURES,
+// axe violation, in dark and in light (a Homeowner artboard only on PWA_AXE_RULES, ADR 0042; Revenue's on every rule), and a phone artboard on a control under 48px (A11Y_EXEMPT). Those are written to $MEASURE_FAILURES,
 // which the workflow fails on once the description is written; without it the script fails itself.
 // Usage: ARTBOARDS=<changed files> BODY=<description> PLAYWRIGHT_DIR=<dir with playwright> [BEFORE_DIR=<main's checkout>]
 //        node artboard-screenshots.mjs <out dir> <image url prefix>
@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { diffElements, measureElements } from "./element-diff.mjs";
-import { outline, pairsMarkdown, PHONE_CSS, reportMeasureFailures, shootArtboard } from "./artboards.mjs";
+import { outline, pairsMarkdown, PHONE_CSS, PWA_AXE_RULES, reportMeasureFailures, shootArtboard } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 import { DESCRIPTION_LIMIT, MARGIN } from "./web-screenshots.mjs";
 
@@ -49,7 +49,7 @@ const kebab = (text) => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(
 /** The changed files that are Homeowner or Revenue artboards. */
 export const artboardFiles = (files) => files.filter((f) => /^docs\/design\/(homeowner|revenue)\/[^/]+\.dc\.html$/.test(f));
 
-/** Artboards ("<app>/<file>" -> ticket) that fail axe or the touch size today and are waiting for a design ticket. It may only shrink: an entry with nothing left to fail fails. */
+/** Artboards ("<app>/<file>" -> ticket) that fail axe (a Homeowner artboard: contrast or target size) or the touch size today and are waiting for a design ticket. It may only shrink: an entry with nothing left to fail fails. */
 export const A11Y_EXEMPT = {
   "homeowner/AccountSheet.dc.html": "#1388",
   "homeowner/AppearanceSheet.dc.html": "#1388",
@@ -74,10 +74,8 @@ export const A11Y_EXEMPT = {
   "homeowner/InviteSheet.dc.html": "#1388",
   "homeowner/LeaveDialog.dc.html": "#1388",
   "homeowner/Main.dc.html": "#1388",
-  "homeowner/Me.dc.html": "#1388",
   "homeowner/MeInsights.dc.html": "#1388",
   "homeowner/NameEdit.dc.html": "#1388",
-  "homeowner/NoHome.dc.html": "#1388",
   "homeowner/OnboardBaseline.dc.html": "#1388",
   "homeowner/OnboardHome.dc.html": "#1388",
   "homeowner/OnboardPreferences.dc.html": "#1388",
@@ -126,16 +124,16 @@ export const A11Y_EXEMPT = {
   "revenue/Pantry.dc.html": "#1389",
   "revenue/Transactions.dc.html": "#1389",
 };
-export const MAX_A11Y_EXEMPT = 74;
+export const MAX_A11Y_EXEMPT = 72;
 
-/** The failures of the checked states ({artboard, caption, axe?, small?}): one per serious or critical axe violation and per small control. An exempt artboard gives none, and is told to leave the list when no state of it has any. */
+/** The failures of the checked states ({artboard, caption, axe?, small?}): one per serious or critical axe violation (a `homeowner/` artboard: only of PWA_AXE_RULES) and per small control. An exempt artboard gives none, and is told to leave the list when no state of it has any. */
 export function a11yFailures(checked, exempt) {
   const byArtboard = new Map();
   for (const { artboard, caption, axe = [], small = [] } of checked) {
     const at = `${artboard} ${caption}:`;
     byArtboard.set(artboard, [
       ...(byArtboard.get(artboard) ?? []),
-      ...axe.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${at} ${v.id} (${v.impact}) at ${v.targets[0]}`),
+      ...axe.filter((v) => (v.impact === "serious" || v.impact === "critical") && (!artboard.startsWith("homeowner/") || PWA_AXE_RULES.includes(v.id))).map((v) => `${at} ${v.id} (${v.impact}) at ${v.targets[0]}`),
       ...small.map((t) => `${at} ${t.description} is ${t.height}px tall; Bedrock's minimum on phones is 48px`),
     ]);
   }

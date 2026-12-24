@@ -189,6 +189,15 @@ for (const l of LOCALES) {
       expect(requests(fakeApi, "PUT", "/me/baseline").map((r) => r.body)).toEqual([{ monday: 4 }, { monday: 8 }]);
     });
 
+    test("a Baseline day's Toast closes by itself after 3 seconds and sends no second write", async ({ page, fakeApi }) => {
+      await tabs.me.open(page, l.baseline);
+      await tabs.me.day(page, l.monday).getByRole("radio", { name: l.low, exact: true }).click();
+      await expect(page.getByText(l.saved, { exact: true })).toBeVisible();
+      await expect(page.getByText(l.saved, { exact: true })).toHaveCount(0, { timeout: 4_000 });
+      await page.waitForTimeout(300);
+      expect(requests(fakeApi, "PUT", "/me/baseline").map((r) => r.body)).toEqual([{ monday: 4 }]);
+    });
+
     for (const viewport of [
       { width: 390, height: 844 },
       { width: 320, height: 568 },

@@ -53,11 +53,12 @@ export function useChores() {
   /** Takes off the list a Chore the server says is gone. */
   const forget = useCallback((id: string) => void removeChoreFromCache(queryClient, id), [queryClient]);
 
-  /** Deletes a Chore with Desfazer: held, then sent when the Toast closes. A Chore already gone counts as deleted. */
+  /** Deletes a Chore with Desfazer: held, then sent when the Toast closes. No timer (`untimed`): the delete is final. A Chore already gone counts as deleted. */
   const destroy = useCallback(
     (chore: Chore) =>
       undoable({
         scope: SCOPE,
+        untimed: true,
         titleKey: "chores.undo.delete",
         titleParams: { name: chore.name },
         apply: (data) => removeChore(data as Chore[], chore.id),

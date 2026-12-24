@@ -20,6 +20,8 @@ export interface UndoableWrite {
   failedKey: MessageKey;
   /** Epoch ms by which the held request is sent even with its toast open; absent when arriving late changes nothing. */
   sendBy?: number;
+  /** The delete is final and no screen restores it, so its toast has no time limit: only the other triggers send it. */
+  untimed?: true;
   /** Runs after the server answered 409, so the screen reads the plan again. */
   refresh?(): void;
 }

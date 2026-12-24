@@ -1,4 +1,5 @@
 import { CircleCheck } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button, List, Row, SectionHeading } from "@homeowner/bedrock";
 import { ChoreIcon, TaskCard } from "@homeowner/bedrock/home";
 import { useI18n } from "../../../shared/i18n";
@@ -28,6 +29,13 @@ export function DoneToday({
 }) {
   const { t, locale } = useI18n();
   const { held, undo } = useHeldWrite();
+  // The Toast's timer can drop the held write under a keyboard Resident on the row's Desfazer: focus then falls to <body>.
+  const focused = useRef(false);
+  const holdingNow = held !== null;
+  useEffect(() => {
+    if (!holdingNow && focused.current && document.activeElement === document.body) onUndo();
+    if (!holdingNow) focused.current = false;
+  }, [holdingNow, onUndo]);
   if (done.length === 0) return null;
   const heading = <SectionHeading variant="label" title={t("dayplan.done.heading")} />;
 
@@ -70,7 +78,13 @@ export function DoneToday({
                 caption={t("dayplan.done.at", { time: formatTime(item.completedAt, locale, timeZone ?? undefined) })}
                 trailing={
                   holding ? (
-                    <Button variant="ghost" size="sm" aria-label={t("dayplan.done.undo.named", { task: item.choreName })} onClick={() => {
+                    <Button variant="ghost" size="sm" aria-label={t("dayplan.done.undo.named", { task: item.choreName })}
+                      onFocus={() => (focused.current = true)}
+                      onBlur={(event) => {
+                        if (event.currentTarget.isConnected) focused.current = false;
+                      }}
+                      onClick={() => {
+                      focused.current = false;
                       undo(held.id);
                       onUndo();
                     }}>

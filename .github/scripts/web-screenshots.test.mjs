@@ -67,7 +67,7 @@ test("a screen with no Before (new, or a state main cannot open) is held to the 
   }
 });
 
-const v = (impact) => ({ id: "color-contrast", impact, targets: [".muted", ".other"] });
+const v = (impact, id = "color-contrast") => ({ id, impact, targets: [".muted", ".other"] });
 
 test("a serious or critical axe violation fails with the screen and the rule; moderate and minor do not", () => {
   assert.deepEqual(axeFailures([row("Chores", "/chores", { axe: [v("serious")] })]), ["Chores: color-contrast (serious) at .muted"]);
@@ -127,4 +127,18 @@ test("the script fails on a state without one h1", () => {
   const run = spawnSync(process.execPath, [fileURLToPath(new URL("./web-screenshots.mjs", import.meta.url)), prefix], { env: { ...process.env, PAIRS_RESULTS: dir, BODY: "" }, encoding: "utf8" });
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /Main \(home · offline\): 0 h1 exposed/);
+});
+
+test("a serious or critical violation of a rule outside the kept list does not fail a PWA screen", () => {
+  const axe = [v("serious", "button-name"), v("critical", "aria-required-attr")];
+  assert.deepEqual(axeFailures([row("Chores", "/chores", { axe })]), []);
+});
+
+test("a serious contrast or target-size violation still fails, with the screen and the rule", () => {
+  assert.deepEqual(axeFailures([row("Chores", "/chores", { axe: [v("serious", "color-contrast")] })]), ["Chores: color-contrast (serious) at .muted"]);
+  assert.deepEqual(axeFailures([row("Chores", "/chores", { axe: [v("serious", "target-size")] })]), ["Chores: target-size (serious) at .muted"]);
+});
+
+test("an exempt screen whose only violation is outside the kept list is told to leave AXE_EXEMPT", () => {
+  assert.deepEqual(axeFailures([row("Chores", "/chores", { axe: [v("serious", "button-name")], axeExempt: true })]), ["remove Chores from AXE_EXEMPT"]);
 });

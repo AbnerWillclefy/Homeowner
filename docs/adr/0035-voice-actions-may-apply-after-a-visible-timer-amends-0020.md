@@ -9,7 +9,7 @@
   - an action creates or edits a Chore (`create_chore`, `edit_chore`);
   - part of the command was not understood (`status: "partial"`);
   - a pick is open (a Chore, Task or person the Resident must choose). The timer starts once the last pick is made, unless another gate holds;
-  - the per-device setting "Confirm voice actions" is on. It replaces the timer with Confirm, as WCAG 2.2.1 asks of a time limit and as Bedrock's rule that a Toast with an action never times out already does. It is stored in the browser, like the theme and the locale, not on the server.
+  - the per-device setting "Confirm voice actions" is on. It replaces the timer with Confirm, as WCAG 2.2.1 asks of a time limit and as Bedrock's default that a Toast with an action never times out already does (the PWA's undo Toasts opt out, ADR 0029). It is stored in the browser, like the theme and the locale, not on the server.
 - **The server still only interprets; the browser applies.** Applying still sends each action, one at a time, to an existing route that authorises and validates again. Completions go to `POST /home/chores/{id}/completions`.
 - **What reaches the model, in addition to ADR 0020's list:**
   - the Home's Residents: id, display name (null when a User has none, never the email), and which one is the speaker;

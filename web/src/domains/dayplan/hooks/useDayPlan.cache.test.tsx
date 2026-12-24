@@ -186,6 +186,14 @@ describe("useDayPlan over the query cache", () => {
       expect(refuseTask).not.toHaveBeenCalled();
     });
 
+    it.each(["refuse", "done"] as const)("asks the %s Toast to close after 3 seconds", async (kind) => {
+      mount(WITH_A);
+      await settle();
+      await act(async () => day.run(kind, A));
+      expect(harness.toasts).toHaveLength(1);
+      expect(harness.toasts[0]!.request.duration).toBe(3000);
+    });
+
     it("restores the Task and sends nothing on Desfazer, even when its toast closes after", async () => {
       mount(WITH_A);
       await settle();
