@@ -74,10 +74,8 @@ export const A11Y_EXEMPT = {
   "homeowner/InviteSheet.dc.html": "#1388",
   "homeowner/LeaveDialog.dc.html": "#1388",
   "homeowner/Main.dc.html": "#1388",
-  "homeowner/Me.dc.html": "#1388",
   "homeowner/MeInsights.dc.html": "#1388",
   "homeowner/NameEdit.dc.html": "#1388",
-  "homeowner/NoHome.dc.html": "#1388",
   "homeowner/OnboardBaseline.dc.html": "#1388",
   "homeowner/OnboardHome.dc.html": "#1388",
   "homeowner/OnboardPreferences.dc.html": "#1388",
@@ -126,7 +124,7 @@ export const A11Y_EXEMPT = {
   "revenue/Pantry.dc.html": "#1389",
   "revenue/Transactions.dc.html": "#1389",
 };
-export const MAX_A11Y_EXEMPT = 74;
+export const MAX_A11Y_EXEMPT = 72;
 
 /** The failures of the checked states ({artboard, caption, axe?, small?}): one per serious or critical axe violation (a `homeowner/` artboard: only of PWA_AXE_RULES) and per small control. An exempt artboard gives none, and is told to leave the list when no state of it has any. */
 export function a11yFailures(checked, exempt) {
