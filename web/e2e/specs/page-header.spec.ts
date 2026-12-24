@@ -6,9 +6,9 @@ import { launchApp } from "../pages/launch";
 import { shell, TABS } from "../pages/shell";
 
 // What this covers: the page header that replaced the top bar. Every tab opens with its one h1 (Bedrock's PageHeader; on Me, the person's name)
-// (the logo is gone) and the place focus lands on when the tab opens; Today's header also holds the tier chip and the
-// voice microphone, which no other tab has (the Energy is on the hero card below it), and at 320px in pt-BR neither
-// leaves the screen, and Today's date wraps instead of being cut. In pt-BR.
+// and the place focus lands on when the tab opens. Today's header draws the logo, not its title: its one h1 ("Hoje") is hidden, and no
+// date is drawn. It also holds the tier chip and the voice microphone, which no other tab has, and at 320px in pt-BR neither
+// leaves the screen: below 340px the logo's word is hidden and only the house stays. In pt-BR.
 
 const TITLES: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Seu lar", Me: "resident" };
 const LABELS: Record<(typeof TABS)[number], string> = { Today: "Hoje", Chores: "Afazeres", Home: "Lar", Me: "Eu" };
@@ -21,13 +21,23 @@ test.beforeEach(async ({ page, fakeApi }) => {
   await seedSession(page, { email: RESIDENT_EMAIL });
 });
 
-test("every tab has its title as the page's one h1, and no logo", async ({ page, baseURL }) => {
+test("every tab has its title as the page's one h1; Today draws the logo over a hidden one", async ({ page, baseURL }) => {
   await launchApp(page, baseURL!);
   for (const name of TABS) {
     await page.getByRole("navigation").getByRole("link", { name: LABELS[name], exact: true }).click();
     await expect(shell.title(page, TITLES[name])).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(shell.logo(page)).toHaveCount(0);
+    const header = page.locator('[data-slot="page-header"]');
+    if (name === "Today") {
+      await expect(header.getByText("homeowner", { exact: true })).toBeVisible();
+      const box = (await shell.title(page, TITLES[name]).boundingBox())!;
+      expect(box.width).toBeLessThanOrEqual(1);
+      expect(box.height).toBeLessThanOrEqual(1);
+    } else {
+      await expect(header.getByText("homeowner")).toHaveCount(0);
+      expect((await shell.title(page, TITLES[name]).boundingBox())!.width).toBeGreaterThan(1);
+    }
   }
 });
 
@@ -35,7 +45,7 @@ test("focus lands on the tab's title when it opens", async ({ page, baseURL }) =
   await launchApp(page, baseURL!);
   // A first pass loads every tab; on the second each shows its title at once.
   for (const pass of [1, 2]) {
-    for (const name of TABS.slice(1)) {
+    for (const name of TABS) {
       await page.getByRole("navigation").getByRole("link", { name: LABELS[name], exact: true }).click();
       await expect(shell.title(page, TITLES[name])).toBeVisible();
       if (pass === 2) await expect(shell.title(page, TITLES[name])).toBeFocused();
@@ -61,16 +71,17 @@ test("only Today's header has the tier chip and the microphone", async ({ page, 
 
 test.describe("375px and 390px", () => {
   for (const width of [375, 390]) {
-    test(`${width}px: Today's title stays on one line beside the tier chip and the microphone`, async ({ page, baseURL }) => {
+    test(`${width}px: Today's wordmark stays on one line, ahead of the tier chip and the microphone`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 812 });
       await launchApp(page, baseURL!);
       const buttons = shell.todayTools(page).getByRole("button");
       await expect(buttons).toHaveCount(2);
       await expect(shell.title(page, TITLES.Today)).toBeVisible();
-      const oneLine = await page
-        .getByRole("heading", { level: 1 })
-        .evaluate((h) => h.getBoundingClientRect().height <= parseFloat(getComputedStyle(h).lineHeight) + 1);
-      expect(oneLine).toBe(true);
+      const word = page.locator('[data-slot="page-header"]').getByText("homeowner", { exact: true });
+      await expect(word).toBeVisible();
+      expect(await word.evaluate((el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
+      const wordBox = (await word.boundingBox())!;
+      expect(wordBox.x + wordBox.width).toBeLessThanOrEqual((await buttons.first().boundingBox())!.x);
       for (const button of await buttons.all()) {
         const box = (await button.boundingBox())!;
         expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -96,6 +107,12 @@ test.describe("320px", () => {
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
     await expect(shell.title(page, TITLES.Today)).toBeVisible();
+    // Below 340px only the house stays; the h1 still names the screen.
+    const header = page.locator('[data-slot="page-header"]');
+    await expect(header.getByText("homeowner", { exact: true })).toBeHidden();
+    const house = (await header.locator("svg").first().boundingBox())!;
+    expect(house.x).toBeGreaterThanOrEqual(0);
+    expect(house.x + house.width).toBeLessThanOrEqual((await buttons.first().boundingBox())!.x);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
@@ -128,20 +145,18 @@ test.describe("320px, hero card", () => {
   });
 });
 
-// The longest weekday in pt-BR with a long month; the header has little room beside the tier chip and the microphone.
-test.describe("a long date", () => {
+// The date is gone from the header, whatever the plan's day.
+test.describe("no date in the header", () => {
   const state = signedInResident();
   state.dayPlan!.date = "2030-09-22";
   test.use({ fakeState: state });
 
   for (const width of [390, 320]) {
-    test(`${width}px: Today's date is never cut`, async ({ page, baseURL }) => {
+    test(`${width}px: Today draws no date`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 812 });
       await launchApp(page, baseURL!);
-      const date = page.getByText("Domingo, 22 de setembro", { exact: true });
-      await expect(date).toBeVisible();
       await expect(shell.todayTools(page).getByRole("button")).toHaveCount(2);
-      expect(await date.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await expect(page.getByText("Domingo, 22 de setembro")).toHaveCount(0);
     });
   }
 });
