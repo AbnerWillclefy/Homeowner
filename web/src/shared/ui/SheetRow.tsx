@@ -1,11 +1,13 @@
 import { Row, Sheet } from "@homeowner/bedrock";
 import { ChevronRight } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 
 /**
  * One row of a Bedrock `List` that opens a Sheet with `children`: the whole row is the button, with a chevron.
  * The Sheet's body and footer mount only while it is open. Focus goes back to the row when the Sheet closes.
+ * Pass `open` and `onOpenChange` together when the Sheet's own content must close it (a Save), and `dismissible={false}`
+ * while a write is in flight.
  */
 export function SheetRow({
   icon,
@@ -14,6 +16,9 @@ export function SheetRow({
   subtitle,
   size,
   footer,
+  open: controlled,
+  onOpenChange,
+  dismissible,
   children,
 }: {
   icon: ReactNode;
@@ -26,10 +31,26 @@ export function SheetRow({
   size?: "auto" | "full";
   /** The Sheet's pinned bottom button. */
   footer?: ReactNode;
+  /** Controlled open state. Omit it and the row keeps its own. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** False while a write is in flight: the Sheet cannot be closed. */
+  dismissible?: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (next: boolean) => {
+    setOwn(next);
+    onOpenChange?.(next);
+  };
+  // However it closed (✕, Escape, or the parent's Save), focus goes back to the row once the Sheet has left.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) requestAnimationFrame(() => opener.current?.focus());
+    wasOpen.current = open;
+  }, [open]);
   const opener = useRef<HTMLButtonElement>(null);
   return (
     <>
@@ -45,13 +66,11 @@ export function SheetRow({
       </Row>
       <Sheet
         open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) requestAnimationFrame(() => opener.current?.focus());
-        }}
+        onOpenChange={setOpen}
         title={title}
         subtitle={subtitle}
         size={size}
+        dismissible={dismissible}
         footer={open ? footer : undefined}
         closeLabel={t("me.sheet.close")}
       >

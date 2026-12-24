@@ -16,8 +16,8 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="hm-phone" data-theme="{{theme}}" aria-busy="{{busy}}">
-<header class="hm-head">
-<div class="hm-head__text"><h1 class="hm-title">{{t.title}}</h1><span class="hm-sub">{{t.date}}</span></div>
+<header class="hm-head hm-head--logo">
+<h1 class="hm-sr">{{t.title}}</h1><span class="hm-logo"><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 L16 4 L28 15 M7.5 12.5 V27 H24.5 V12.5"/><path d="M12 19.5 L15 22.5 L20.5 16" style="stroke: var(--brand)"/></svg><span class="hm-logo__word">homeowner</span></span>
 <div class="hm-tools">
 <dc-import name="TierChip" tier="gold" state="normal"></dc-import>
 </div>
@@ -81,12 +81,12 @@
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"locale":{"editor":"enum","options":["pt-BR","en"],"default":"pt-BR"},"view":{"editor":"enum","options":["card","none","loading","dismissing","failed","offline"],"default":"card"},"$preview":{"width":390,"height":844}}'>
 // Sample text is a real full-length pair (summary under 280 characters, one recommendation under 200); the model writes the real one. `none` is both "no insight this week or dismissed" and "the insight read failed": the card is optional, so a failed read shows nothing.
 const COPY = {
-  'pt-BR': { title: 'Hoje', date: 'Terça, 25 de novembro', offline: 'Sem conexão. Mostrando o plano de 10:42.', loading: 'Carregando o plano de hoje', day: 'Seu dia', done: '1 de 4 feitas', energyLabel: 'Energia: baixa. Mudar', energy: 'Baixa', plan: 'Plano das 7:00, pensado para energia baixa.',
+  'pt-BR': { title: 'Hoje', offline: 'Sem conexão. Mostrando o plano de 10:42.', loading: 'Carregando o plano de hoje', day: 'Seu dia', done: '1 de 4 feitas', energyLabel: 'Energia: baixa. Mudar', energy: 'Baixa', plan: 'Plano das 7:00, pensado para energia baixa.',
     week: 'Resumo da semana', range: '17 a 23 de nov.', dismissing: 'Dispensando o resumo', failed: 'Não deu para dispensar. Tente de novo.', offlineHint: 'Sem conexão, dispensar volta quando a internet voltar.', idea: 'Uma ideia',
     summary: 'Na semana passada vocês concluíram 18 de 24 tarefas, uma a mais que na semana anterior. Cozinha e Banheiro foram os mais bem cuidados. Roupas ficou para trás: quatro tarefas passaram do prazo, quase sempre em dias de energia baixa para quem as pegou. Ninguém ficou sobrecarregado.',
     rec: 'Que tal colocar Roupas nos dias de energia média, como quarta e sábado? Se não servir, tudo certo: o plano segue se ajustando ao que vocês fazem, e você pode mudar as preferências em Eu quando quiser.',
     tasks: 'Suas tarefas', task1: 'Lavar a louça', cat1: 'Cozinha · Leve', task2: 'Dobrar a roupa', cat2: 'Roupas · Leve', refuse: 'Recusar', complete: 'Concluir', dismissLabel: 'Dispensar o resumo da semana de 17 a 23 de novembro' },
-  en: { title: 'Today', date: 'Tuesday, November 25', offline: 'No connection. Showing the 10:42 plan.', loading: 'Loading today’s plan', day: 'Your day', done: '1 of 4 done', energyLabel: 'Energy: low. Change', energy: 'Low', plan: '7:00 plan, built for low energy.',
+  en: { title: 'Today', offline: 'No connection. Showing the 10:42 plan.', loading: 'Loading today’s plan', day: 'Your day', done: '1 of 4 done', energyLabel: 'Energy: low. Change', energy: 'Low', plan: '7:00 plan, built for low energy.',
     week: 'Weekly insight', range: 'Nov 17 to 23', dismissing: 'Dismissing the insight', failed: 'Could not dismiss. Try again.', offlineHint: 'Offline, dismissing returns when the internet does.', idea: 'An idea',
     summary: 'Last week you finished 18 of 24 tasks, one more than the week before. Kitchen and Bathroom got the most care. Laundry fell behind: four tasks slipped past their day, almost always on low-energy days for whoever took them. Nobody was overloaded.',
     rec: 'How about putting Laundry on medium-energy days, like Wednesday and Saturday? If that does not suit, that is fine: the plan keeps adjusting to what you do, and you can change preferences in Me.',

@@ -1,5 +1,5 @@
 // Turns what the web app's design-pairs capture wrote (web/e2e/pairs/pairs.capture.ts) into the pull request description:
-// one Before / After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe violation and is not exempt,
+// one Before / After / Artboard table under "### pt-BR". Fails when a screen scrolls sideways or has a serious or critical axe contrast or target-size violation (PWA_AXE_RULES, ADR 0042) and is not exempt,
 // or when a state does not expose exactly one h1.
 // A measured difference over 4px that is new or worse than on main (measureFailures, ADR 0037) is written to $MEASURE_FAILURES instead of thrown:
 // the workflow writes the description first and fails after it.
@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { MEASURE_EXEMPT, measureFailures, pairsMarkdown, reportMeasureFailures } from "./artboards.mjs";
+import { MEASURE_EXEMPT, measureFailures, pairsMarkdown, PWA_AXE_RULES, reportMeasureFailures } from "./artboards.mjs";
 import { withScreenshots } from "./bedrock-screenshots.mjs";
 
 export const DESCRIPTION_LIMIT = 65536;
@@ -26,9 +26,9 @@ export function rowsFrom(results, prefix) {
   return { rows, overflowing, measureFailures: [...measured.values()].flatMap((m) => m?.failures ?? []) };
 }
 
-/** One message per serious or critical axe violation of a screen that is not exempt; an exempt screen with none left is told to leave the list. `results` are the capture's rows. */
+/** One message per serious or critical axe violation of a kept rule (PWA_AXE_RULES) of a screen that is not exempt; an exempt screen with none left is told to leave the list. `results` are the capture's rows. */
 export function axeFailures(results) {
-  const failing = (r) => (r.axe ?? []).filter((v) => v.impact === "serious" || v.impact === "critical");
+  const failing = (r) => (r.axe ?? []).filter((v) => (v.impact === "serious" || v.impact === "critical") && PWA_AXE_RULES.includes(v.id));
   return results.flatMap((r) => {
     const found = failing(r);
     if (r.axeExempt) return found.length ? [] : [`remove ${r.artboard} from AXE_EXEMPT`];
@@ -58,7 +58,7 @@ function main([prefix]) {
   const headings = headingFailures(results);
   if (headings.length) throw new Error(`Page headings (h1):\n${headings.join("\n")}`);
   const axe = axeFailures(results);
-  if (axe.length) throw new Error(`Accessibility violations (axe):\n${axe.join("\n")}`);
+  if (axe.length) throw new Error(`Contrast or target size (axe):\n${axe.join("\n")}`);
   reportMeasureFailures(failures);
   const stale = `${prefix}auto-web-`;
   // GitHub caps a description at 65,536 characters: what is left once the old table is out, less a margin.

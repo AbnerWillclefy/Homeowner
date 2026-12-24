@@ -275,7 +275,8 @@ Light or Dark, chosen in Me's appearance and language row or on the sign-in scre
 remembered on the device under `homeowner.theme`. A new screen must be checked by hand
 in both themes and at the largest text size; see
 [The React PWA](architecture/web.md#ui-layer) and
-[ADR 0007](adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md).
+[ADR 0007](adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md) and
+[ADR 0042](adr/0042-the-pwas-use-wins-over-wcag-amends-0007-and-0022.md).
 
 ### Configuration
 
@@ -311,9 +312,9 @@ Nobody takes web screenshots by hand any more. `web/e2e/pairs/screens.ts` maps e
 (`openers.ts` opens the Sheet or Dialog), or says why it has no screen yet. An artboard whose `view` prop draws more states of one screen
 lists them in the entry's `views` (`TaskSheet`'s steps of "Registrar conclusão"): each view is its own pair, shot with the artboard at `?view=<view>`. A screen at 390px that scrolls sideways fails the check
 and names the widest element, unless it is in `OVERFLOW_EXEMPT` (that list only shrinks; `screens.test.ts` bounds it by `MAX_EXEMPT`, and raising the bound needs the maintainer).
-Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical violation fails the
+Each pair also runs axe-core on the page after its opener, so open Sheets and Dialogs are scanned: a serious or critical `color-contrast` or `target-size` violation (`PWA_AXE_RULES`, ADR 0042) fails the
 check and names the screen, the rule and the first element, unless the screen is in `AXE_EXEMPT` (it only shrinks too: `MAX_AXE_EXEMPT` bounds it, raising the bound needs the maintainer, and a test fails when an
-exempt screen has none left). Moderate and minor violations do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
+exempt screen has none left). Moderate and minor violations, and other rules, do not fail it. Like the overflow check, axe runs only when the screenshots are retaken.
 A state must also expose exactly one `h1` to assistive technology, or the check fails with `<artboard> (<caption>): <n> h1 exposed, expected exactly one`.
 With a Sheet, Dialog or menu open, the page behind has the one `h1` and the dialog none (its title is the `h2`: `…: the open dialog has an h1; its title is the h2`).
 
@@ -352,7 +353,7 @@ in pt-BR and dark mode at the artboard's `$preview` size, with the changed eleme
 other enum value and flipped boolean of its props, one prop at a time (`artboardStates`), opened with a query such as `?theme=dark&locale=pt-BR&view=empty`
 (`overridesFrom` in `dc-runtime.js`). A caption names the override (`view=empty`). A new artboard, or a state main's props do not declare, shows After only.
 An artboard that fails to render fails the check; a visual difference never does. Each state also fails on a serious or critical axe violation, in dark and
-in light, and on a control under 48px when the artboard is narrower than 768px (Bedrock's exceptions: `SMALL_BY_DESIGN` in the script). Those are listed
+in light (a Homeowner artboard only on `PWA_AXE_RULES`, a Revenue artboard on every rule), and on a control under 48px when the artboard is narrower than 768px (Bedrock's exceptions: `SMALL_BY_DESIGN` in the script). Those are listed
 after the description is written. An artboard that fails today is in `A11Y_EXEMPT` with its ticket; the list only shrinks. To shoot them yourself, see the
 usage at the top of the script.
 

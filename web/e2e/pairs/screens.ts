@@ -130,7 +130,14 @@ export const STATES = [
   "me-account", // the Account Sheet, with Sign out
   "me-away-upcoming", // Away saved with a start after today
   "me-away-current", // Away saved starting today
-  "me-away-editing", // the Away editor, opened from "Marcar ausência"
+  "me-away-none", // the Away Sheet, opened from the row with no period
+  "me-away-scheduled", // the Away Sheet over a period starting after today
+  "me-away-current-sheet", // the Away Sheet over a period that has started: the start read-only
+  "me-away-saving", // Salvar sent and not answered
+  "me-away-offline", // the network gone with the Sheet open
+  "me-away-failed", // Salvar answered with a failure
+  "me-away-end-before-start", // the end typed before the start, refused
+  "me-away-start-in-past", // the start refused as before today
   "catalog-questions-offline", // the questions' "Sugerir afazeres" pressed with no connection
   "catalog-questions-error", // the questions' "Sugerir afazeres" pressed and the service failing
   "catalog-questions-invalid", // the questions' "Sugerir afazeres" pressed and two answers refused
@@ -302,7 +309,6 @@ export const SCREENS: Record<string, Entry> = {
       "voice-confirm-on": { state: "me-voice-confirm", props: "voiceConfirm=true" },
       "away-upcoming": { state: "me-away-upcoming", props: "away=upcoming" },
       "away-current": { state: "me-away-current", props: "away=current" },
-      "away-editing": { state: "me-away-editing", props: "away=editing" },
     },
   }),
   MeInsights: at("/me/insights", ["insight"], {
@@ -340,6 +346,19 @@ export const SCREENS: Record<string, Entry> = {
       taken: { data: "ranking-notin", state: "nickname-taken" },
       offline: { data: "ranking-notin", state: "nickname-offline" },
       saving: { data: "ranking-notin", state: "nickname-saving" },
+    },
+  }),
+  AwaySheet: at("/me", ["profile"], {
+    state: "me-away-none",
+    views: {
+      none: { state: "me-away-none" },
+      scheduled: { state: "me-away-scheduled" },
+      current: { state: "me-away-current-sheet" },
+      saving: { state: "me-away-saving" },
+      offline: { state: "me-away-offline" },
+      failed: { state: "me-away-failed" },
+      endBeforeStart: { state: "me-away-end-before-start" },
+      startInPast: { state: "me-away-start-in-past" },
     },
   }),
   BaselineSheet: at("/me", ["profile"], { state: "me-baseline" }),
@@ -421,7 +440,7 @@ export const OVERFLOW_EXEMPT = new Set<string>([]);
 export const MAX_EXEMPT = 0;
 
 /**
- * Artboards with a serious or critical axe violation that is not fixed yet: each entry needs a reason comment and a ticket.
+ * Screens with a serious or critical axe contrast or target-size violation (PWA_AXE_RULES, ADR 0042) that is not fixed yet: each entry needs a reason comment and a ticket.
  * Lowering MAX_AXE_EXEMPT is how the fix proves it: the list only shrinks (screens.test.ts),
  * and raising the bound needs the maintainer (a `high` floor in pr-risk.sh).
  */

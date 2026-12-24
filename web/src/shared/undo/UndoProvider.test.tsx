@@ -4,6 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { undoHarness } from "./testing";
+import type { UndoableWrite } from "./undoContext";
+import { UNDO_TOAST_MS } from "./undoToast";
 import { useUndoable, type UndoableChange } from "./useUndoable";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -28,9 +30,12 @@ describe("a sent change's Toast", () => {
   let root: Root;
   let harness: ReturnType<typeof undoHarness>;
   let start!: (change: UndoableChange) => Promise<void>;
+  let hold!: (write: UndoableWrite) => void;
   let navigate!: ReturnType<typeof useNavigate>;
   const Probe = () => {
-    start = useUndoable().undoableChange;
+    const undoable = useUndoable();
+    start = undoable.undoableChange;
+    hold = undoable.undoable;
     navigate = useNavigate();
     return null;
   };
@@ -68,5 +73,34 @@ describe("a sent change's Toast", () => {
     await go("/me");
     await answer("error");
     expect(harness.toasts.map((toast) => toast.request)).toEqual([{ messageKey: "profile.saveFailed", tone: "error" }]);
+  });
+
+  const held = (extra: Partial<UndoableWrite> = {}): UndoableWrite => ({
+    scope: "dayplan",
+    titleKey: "profile.saved",
+    apply: (data) => data,
+    send: async () => ({ kind: "ok" }),
+    failedKey: "profile.saveFailed",
+    ...extra,
+  });
+
+  it("asks a held write's Toast to close after the undo time", async () => {
+    await act(async () => hold(held()));
+    expect(harness.toasts).toHaveLength(1);
+    expect(harness.toasts[0]!.request.duration).toBe(UNDO_TOAST_MS);
+  });
+
+  it("asks an untimed write's Toast for no time limit", async () => {
+    await act(async () => hold(held({ untimed: true })));
+    expect(harness.toasts).toHaveLength(1);
+    expect(harness.toasts[0]!.request.duration).toBeUndefined();
+  });
+
+  it("asks a saved change's Toast to close after the undo time", async () => {
+    const { undoable, answer } = change();
+    void start(undoable);
+    await answer("ok");
+    expect(harness.toasts).toHaveLength(1);
+    expect(harness.toasts[0]!.request.duration).toBe(UNDO_TOAST_MS);
   });
 });

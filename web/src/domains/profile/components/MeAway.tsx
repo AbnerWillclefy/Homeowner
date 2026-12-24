@@ -6,10 +6,10 @@ import { homeToday } from "../../dayplan/logic/markDone";
 import { deleteAway, putAway } from "../api/api";
 import { saveAway } from "../api/cacheWrites";
 import { profileQuery } from "../api/queries";
-import { AwayCard } from "./AwayCard";
+import { AwayRow } from "./AwayRow";
 
 /**
- * Me's Away section. It reads the profile cache like the rest of Me and shows nothing until the profile and the
+ * Me's Ausência row, placed in Competição's list. It reads the profile cache like the rest of Me and shows nothing until the profile and the
  * Home are there (a failed read is MeProfile's alert with Retry). "Today" comes from the Home's zone each render.
  */
 export function MeAway() {
@@ -33,5 +33,5 @@ export function MeAway() {
   }, [queryClient]);
 
   if (!profile || home.state.kind !== "ready") return null;
-  return <AwayCard away={profile.away} today={homeToday(home.state.home.timezone)} offline={!online} onSave={save} onClear={clear} />;
+  return <AwayRow away={profile.away} today={homeToday(home.state.home.timezone)} offline={!online} onSave={save} onClear={clear} />;
 }

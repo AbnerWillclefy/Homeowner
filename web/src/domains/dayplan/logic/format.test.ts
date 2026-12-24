@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLate, dueWhen, formatDay, formatDayTitle, formatTime, readAtTime } from "./format";
+import { daysLate, dueWhen, formatDay, formatTime, readAtTime } from "./format";
 
 describe("formatDay", () => {
   it("writes a calendar date the way the locale does, whatever the device's time zone", () => {
@@ -48,17 +48,6 @@ describe("daysLate", () => {
     expect(daysLate("2026-10-11", "2026-10-11")).toBe(0);
     expect(daysLate("2026-10-12", "2026-10-11")).toBe(0);
     expect(daysLate("soon", "2026-10-11")).toBe(0);
-  });
-});
-
-describe("formatDayTitle", () => {
-  it("writes the weekday and date in the locale, starting with a capital", () => {
-    expect(formatDayTitle("2026-11-25", "pt-BR")).toBe("Quarta, 25 de novembro");
-    expect(formatDayTitle("2026-11-25", "en-US")).toBe("Wednesday, November 25");
-  });
-
-  it("returns text it cannot read as it came", () => {
-    expect(formatDayTitle("soon", "pt-BR")).toBe("soon");
   });
 });
 

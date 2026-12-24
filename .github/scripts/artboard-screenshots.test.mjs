@@ -79,8 +79,8 @@ test("every Homeowner and Revenue artboard expands to the default state first, w
   }
 });
 
-const violation = (impact) => ({ id: "color-contrast", impact, targets: [".muted", ".other"] });
-const checked = (extra) => [{ artboard: "homeowner/Home.dc.html", caption: "view=empty", ...extra }];
+const violation = (impact, id = "color-contrast") => ({ id, impact, targets: [".muted", ".other"] });
+const checked = (extra, artboard = "homeowner/Home.dc.html") => [{ artboard, caption: "view=empty", ...extra }];
 
 test("a serious or critical axe violation fails with the artboard, state, rule and element", () => {
   assert.deepEqual(a11yFailures(checked({ axe: [violation("serious"), violation("critical")] }), {}), [
@@ -170,9 +170,26 @@ describe("the touch size, in a page", () => {
   });
 });
 
+test("on a Homeowner artboard only the kept rules fail: contrast does, an unnamed button does not", () => {
+  assert.deepEqual(a11yFailures(checked({ axe: [violation("serious", "button-name"), violation("critical", "aria-required-attr")] }), {}), []);
+  assert.deepEqual(a11yFailures(checked({ axe: [violation("serious", "color-contrast")] }), {}), ["homeowner/Home.dc.html view=empty: color-contrast (serious) at .muted"]);
+});
+
+test("a Revenue artboard still fails on any serious or critical rule", () => {
+  assert.deepEqual(a11yFailures(checked({ axe: [violation("serious", "button-name")] }, "revenue/Pantry.dc.html"), {}), [
+    "revenue/Pantry.dc.html view=empty: button-name (serious) at .muted",
+  ]);
+});
+
+test("an exempt Homeowner artboard whose only failure is outside the kept list is told to leave A11Y_EXEMPT", () => {
+  assert.deepEqual(a11yFailures(checked({ axe: [violation("serious", "button-name")] }), { "homeowner/Home.dc.html": "#1" }), [
+    "homeowner/Home.dc.html: passes axe and the touch size, remove it from A11Y_EXEMPT",
+  ]);
+});
+
 /** A phone artboard with one unreadable line in each theme and a 40px button. */
 const BAD_ARTBOARD = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Bad</title><script src="./support.js"></script></head><body>
-<x-dc><div class="{{theme}}"><style>.dark{color:#fff;background:#000}.light{color:#000;background:#fff}.dark .in-dark{color:#222}.light .in-light{color:#eee}button{height:40px}</style><p class="in-dark">Escuro</p><p class="in-light">Claro</p><button>Salvar</button></div></x-dc>
+<x-dc><div class="{{theme}}"><style>.dark{color:#fff;background:#000}.light{color:#000;background:#fff}.dark .in-dark{color:#222}.light .in-light{color:#eee}button{height:40px}</style><p class="in-dark">Escuro</p><p class="in-light">Claro</p><button>Salvar</button><button></button></div></x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic { renderVals() { return { theme: this.props.theme }; } }
 </script></body></html>`;
@@ -180,13 +197,15 @@ class Component extends DCLogic { renderVals() { return { theme: this.props.them
 test("the script fails a changed artboard on axe in either theme and on a small control, with the description written", () => {
   const repo = mkdtempSync(join(tmpdir(), "artboard-a11y-"));
   try {
-    mkdirSync(join(repo, "docs/design/homeowner"), { recursive: true });
-    writeFileSync(join(repo, "docs/design/homeowner/Bad.dc.html"), BAD_ARTBOARD);
-    const run = (env) =>
+    for (const app of ["homeowner", "revenue"]) {
+      mkdirSync(join(repo, "docs/design", app), { recursive: true });
+      writeFileSync(join(repo, "docs/design", app, "Bad.dc.html"), BAD_ARTBOARD);
+    }
+    const run = (env, file = "homeowner") =>
       spawnSync(process.execPath, [fileURLToPath(new URL("./artboard-screenshots.mjs", import.meta.url)), repo, "https://shots.test/"], {
         cwd: repo,
         encoding: "utf8",
-        env: { ...process.env, PLAYWRIGHT_DIR, ARTBOARDS: "docs/design/homeowner/Bad.dc.html", BODY: "### pt-BR\n", MEASURE_FAILURES: "", ...env },
+        env: { ...process.env, PLAYWRIGHT_DIR, ARTBOARDS: `docs/design/${file}/Bad.dc.html`, BODY: "### pt-BR\n", MEASURE_FAILURES: "", ...env },
       });
     const expected = [
       /homeowner\/Bad\.dc\.html default: color-contrast \(serious\) at \.in-dark/,
@@ -197,6 +216,11 @@ test("the script fails a changed artboard on axe in either theme and on a small 
     const byHand = run({});
     assert.equal(byHand.status, 1, byHand.stderr);
     for (const line of expected) assert.match(byHand.stderr, line);
+    // The unnamed button is a serious axe violation too: Revenue's run reports it, so its absence from Homeowner's means the filter, not axe, let it go.
+    assert.doesNotMatch(byHand.stderr, /button-name/);
+    const revenue = run({}, "revenue");
+    assert.equal(revenue.status, 1, revenue.stderr);
+    assert.match(revenue.stderr, /revenue\/Bad\.dc\.html default: button-name \(\w+\)/);
     assert.match(byHand.stdout, /auto-artboard-homeowner-bad-default-after\.png/);
 
     // In CI the failures go to the file the workflow fails on, after it has written the description.

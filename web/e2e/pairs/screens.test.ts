@@ -10,7 +10,7 @@ const screens = Object.entries(SCREENS).flatMap(([name, entry]) => ("domains" in
 
 describe("the artboard mapping", () => {
   it("covers every artboard file, and names only files that exist", () => {
-    expect(files).toHaveLength(59);
+    expect(files).toHaveLength(60);
     expect(Object.keys(SCREENS).sort()).toEqual([...files].sort());
   });
 
@@ -34,7 +34,7 @@ describe("the artboard mapping", () => {
 
   it("shoots each view of an artboard that the artboard declares, so a renamed view cannot be shot as the default", () => {
     const withViews = screens.filter((s) => s.views);
-    expect(withViews.map((s) => s.name)).toEqual(["Main", "TodayInsight", "TaskSheet", "TierSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "Me", "MeInsights", "Ranking", "NicknameEdit", "NoHome", "JoinInvite", "RankUp"]);
+    expect(withViews.map((s) => s.name)).toEqual(["Main", "TodayInsight", "TaskSheet", "TierSheet", "VoiceSheet", "CatalogQuestions", "CatalogReview", "Me", "MeInsights", "Ranking", "NicknameEdit", "AwaySheet", "NoHome", "JoinInvite", "RankUp"]);
     for (const s of withViews.filter((v) => !["Me", "RankUp"].includes(v.name))) {
       const source = readFileSync(new URL(`${s.name}.dc.html`, ARTBOARD_DIR), "utf8");
       const declared = JSON.parse(/data-props='([^']*)'/.exec(source)![1]!).view.options as string[];

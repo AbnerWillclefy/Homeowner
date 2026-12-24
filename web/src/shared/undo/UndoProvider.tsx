@@ -3,12 +3,13 @@ import { useLocation } from "react-router";
 import type { ToastRequest } from "../ui/toastQueue";
 import { useToast } from "../ui/useToast";
 import { idle, pendingWrite, type PendingEffect, type PendingEvent, type PendingState, type SendResult } from "./pendingWrite";
+import { UNDO_TOAST_MS } from "./undoToast";
 import { UndoContext, type HeldWrite, type Undo, type UndoableWrite } from "./undoContext";
 
 /**
  * Holds one undoable write at a time (ADR 0029). Mount once per session, inside the router (a tab change sends
  * the write and closes a change's Desfazer) and the toast provider (Desfazer is a toast). All the rules live in the pure `pendingWrite`; this
- * runs its effects: sends, error toasts, and the triggers (navigation, page hidden, sign-out, the write's `sendBy`).
+ * runs its effects: sends, error toasts, and the triggers (navigation, page hidden, sign-out, the write's `sendBy`, its toast's 3s timer).
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
@@ -60,6 +61,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
         messageKey: write.titleKey,
         params: write.titleParams,
         tone: "success",
+        duration: write.untimed ? undefined : UNDO_TOAST_MS,
         // Radix calls the action's onClick and then onOpenChange(false): the close that follows an undo is a no-op.
         action: { labelKey: "undo.action", altTextKey: "undo.altText", onClick: () => dispatch({ type: "undo", id }) },
         onClose: () => dispatch({ type: "close", id }),

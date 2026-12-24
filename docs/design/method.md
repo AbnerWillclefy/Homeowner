@@ -14,9 +14,9 @@ Look before drawing, in this order:
 
 Spacing, sizes and gaps are multiples of 8px, with 4px allowed for small gaps inside a component. It is the same rule `.github/scripts/spacing-grid.mjs` enforces on the app's code (`docs/development.md`, Spacing grid), so an off-grid artboard draws a screen the code cannot build.
 
-## 3. WCAG 2.2 AA, checked
+## 3. Contrast and touch size, checked (Revenue: WCAG 2.2 AA)
 
-- Text contrast at least 4.5:1, large text and controls 3:1, in both themes. The `ui-screenshots` check runs axe on every state of a changed artboard in both, and fails a phone artboard on a control under 48px (`bedrock/README.md`).
+- Text contrast at least 4.5:1, large text and controls 3:1, in both themes. The `ui-screenshots` check runs axe on every state of a changed artboard in both. A Homeowner artboard fails on axe contrast and target size and on a control under 48px (`bedrock/README.md`, ADR 0042); a Revenue artboard on any serious or critical axe violation.
 - Nothing is told by colour alone: a state also has a word or an icon.
 - The layout holds at the largest text size.
 

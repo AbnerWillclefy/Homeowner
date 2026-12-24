@@ -1,6 +1,7 @@
 import { useCallback, useContext, useMemo, useRef } from "react";
 import type { MessageKey } from "../i18n";
 import { useToast } from "../ui/useToast";
+import { UNDO_TOAST_MS } from "./undoToast";
 import { UndoContext, type HeldWrite, type Undo, type UndoableWrite } from "./undoContext";
 
 function useUndo(): Undo {
@@ -51,7 +52,7 @@ async function settle(write: () => Promise<{ kind: string }>): Promise<boolean> 
 
 /**
  * The two undoable kinds (ADR 0029). `undoable` shows the write as done and holds the request until its toast
- * closes, another undoable starts, the Resident leaves the tab, hides the page, or its `sendBy` comes.
+ * closes (after 3s, except a Chore delete), another undoable starts, the Resident leaves the tab, hides the page, or its `sendBy` comes.
  * `undoableChange` sends at once, and Desfazer sends the old value until the Resident leaves the screen.
  */
 export function useUndoable() {
@@ -96,6 +97,7 @@ export function useUndoable() {
             messageKey: last.titleKey,
             params: last.titleParams,
             tone: "success",
+            duration: UNDO_TOAST_MS,
             action: { labelKey: "undo.action", altTextKey: "undo.altText", onClick: () => void undo(origin) },
           });
         } finally {

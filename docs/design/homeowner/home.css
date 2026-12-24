@@ -5,7 +5,7 @@
 .hm-phone[data-theme="light"] { --chore-kitchen:#ad5218; --chore-kitchen-soft:#f6e7de; --chore-bathroom:#1f7f8c; --chore-bathroom-soft:#ddecee; --chore-bedroom:#5a6ad6; --chore-bedroom-soft:#e6e9f9; --chore-living-room:#8c4f9e; --chore-living-room-soft:#eee5f0; --chore-laundry:#2d6aa3; --chore-laundry-soft:#e0e9f1; --chore-floors:#8a5a3a; --chore-floors-soft:#ede6e1; --chore-trash:#8a6200; --chore-trash-soft:#f1eadb; --chore-outdoor:#4a7520; --chore-outdoor-soft:#e6eddc; --chore-pets:#b5424b; --chore-pets-soft:#f4e3e4; --chore-other:#6b7a73; --chore-other-soft:#e9ebea; }
 
 /* Phone frame */
-.hm-phone { width: 390px; height: 844px; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 20px; overflow: hidden; position: relative; -webkit-font-smoothing: antialiased; }
+.hm-phone { width: 390px; max-width: 100%; height: 844px; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 20px; overflow: hidden; position: relative; -webkit-font-smoothing: antialiased; }
 .hm-phone *, .hm-phone *::before, .hm-phone *::after { box-sizing: border-box; }
 .hm-phone a { color: inherit; text-decoration: none; }
 .hm-phone :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -14,10 +14,17 @@
 .hm-phone .br-btn--lg, .hm-phone .br-input { height: var(--control-lg); }
 
 /* Page header (PageHeader, phone form) */
-.hm-head { padding: 24px 16px 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.hm-head { padding: 24px 16px 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; position: relative; }
 .hm-head__text { display: flex; flex-direction: column; min-width: 0; }
 .hm-title { font: 600 24px/32px var(--font-sans); letter-spacing: -0.01em; }
 .hm-sub { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* The app's Logo: house in text colour, check in brand; below 340px the word is hidden and the house stays */
+.hm-logo { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; min-height: 40px; font: 700 18px/24px var(--font-sans); letter-spacing: -0.025em; color: var(--text); }
+/* 320px: 320 - 24 (12px sides) - 208 (the app's tools: chip 136, mic 40, refresh slot 16, three 8px gaps) - 8 leaves 80px, less than the 100px word, so below 340px the word is hidden and only the house stays */
+@media (max-width: 340px) { .hm-head--logo { padding-left: 12px; padding-right: 12px; } .hm-head--logo .hm-logo__word { display: none; } }
+.hm-logo svg { flex: none; }
+.hm-logo__word { white-space: nowrap; }
 .hm-tools { display: flex; gap: 8px; align-items: center; flex: none; }
 .hm-back { display: inline-flex; align-items: center; gap: 4px; height: 48px; padding: 0 8px 0 0; color: var(--text-muted); font: 500 14px/20px var(--font-sans); background: none; border: 0; cursor: pointer; }
 .hm-bar { padding: 8px 16px 0; display: flex; align-items: center; justify-content: space-between; }

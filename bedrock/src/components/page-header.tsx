@@ -13,6 +13,8 @@ type PageHeaderProps = {
   id?: string;
   /** Ref of the `<h1>`, for moving focus to it on navigation (it gets `tabIndex={-1}`). */
   headingRef?: Ref<HTMLHeadingElement>;
+  /** Drawn where the title is (an app's logo). The title stays the screen's one `<h1>`, visually hidden (`sr-only`), so it still names the screen and can take focus. */
+  brand?: ReactNode;
   /** A control before the title in the same row, for a phone's back link (it should not shrink: `shrink-0`). */
   back?: ReactNode;
   /** The period control (a month). Shown first on desktop; on a phone it is a full-width row under the title. */
@@ -26,18 +28,19 @@ type PageHeaderProps = {
 };
 
 /**
- * The top of a screen: its one `<h1>` and subtitle, then the tools. One instance of each control; only CSS moves
+ * The top of a screen: its one `<h1>` (hidden when `brand` is drawn in its place) and subtitle, then the tools. One instance of each control; only CSS moves
  * them, at the `desktop` breakpoint (1024px): one row on desktop, and below it the title with the icon buttons at
  * its end, then the period at full width.
  */
-export function PageHeader({ title, subtitle, wrapSubtitle, id, headingRef, back, period, tools, action, trailing }: PageHeaderProps) {
+export function PageHeader({ title, brand, subtitle, wrapSubtitle, id, headingRef, back, period, tools, action, trailing }: PageHeaderProps) {
   const icons = tools || action || trailing;
   return (
     <header data-slot="page-header" className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-4 desktop:flex desktop:flex-wrap desktop:items-center desktop:justify-between desktop:gap-x-4">
       <div className={cn("min-w-0 desktop:grow desktop:basis-48", back && "flex items-center gap-2")}>
         {back}
         <div className="min-w-0 flex-1">
-          <h1 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="page-title my-0">
+          {brand}
+          <h1 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className={cn("page-title my-0", brand && "sr-only")}>
             {title}
           </h1>
           {subtitle && <p className={cn("body my-0 text-text-muted", !wrapSubtitle && "truncate desktop:overflow-visible desktop:whitespace-normal")}>{subtitle}</p>}

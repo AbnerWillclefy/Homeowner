@@ -38,3 +38,17 @@ it("puts `back` before the title, and adds nothing without it", () => {
   rerender(<PageHeader title="Tela" />);
   expect(screen.queryByRole("link")).toBeNull();
 });
+
+it("with `brand` the brand is drawn and the one h1 is visually hidden, not removed", () => {
+  const ref = createRef<HTMLHeadingElement>();
+  const { rerender } = render(<PageHeader title="Hoje" id="top" headingRef={ref} brand={<span>marca</span>} />);
+  expect(screen.getByText("marca")).toBeTruthy();
+  const h1 = screen.getAllByRole("heading");
+  expect(h1).toHaveLength(1);
+  expect(h1[0].id).toBe("top");
+  expect(ref.current).toBe(h1[0]);
+  expect(h1[0].className).toContain("sr-only");
+  expect(h1[0].getAttribute("aria-hidden")).toBeNull();
+  rerender(<PageHeader title="Hoje" />);
+  expect(screen.getByRole("heading").className).not.toContain("sr-only");
+});

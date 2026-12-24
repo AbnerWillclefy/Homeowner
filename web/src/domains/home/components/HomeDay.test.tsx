@@ -79,6 +79,19 @@ async function show(insight: Insight | null | "failed" | "loading", client = cre
   return client;
 }
 
+describe("HomeDay's header", () => {
+  it("draws the logo, hides the h1 that names the screen, and draws no date", async () => {
+    await show(null);
+    const header = container.querySelector("[data-slot=page-header]")!;
+    expect(header.textContent).toContain("homeowner");
+    const h1 = header.querySelector("h1")!;
+    expect(h1.textContent).toBe(ptBR["nav.today"]);
+    expect(h1.className).toContain("sr-only");
+    expect(container.textContent).not.toContain("Quarta, 25 de novembro");
+    expect(container.textContent).not.toContain("25 de novembro");
+  });
+});
+
 describe("HomeDay and the weekly insight", () => {
   it("shows the card between the hero and the Task lists", async () => {
     await show(INSIGHT);
@@ -119,6 +132,7 @@ describe("HomeDay and the weekly insight", () => {
     await show(INSIGHT);
     await act(async () => container.querySelector("button")!.click());
     expect(document.activeElement?.id).toBe("today-heading");
+    expect(document.activeElement?.isConnected).toBe(true);
   });
 });
 

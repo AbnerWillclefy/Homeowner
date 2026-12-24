@@ -395,6 +395,11 @@ test("the table lists each difference with main's value and its status", () => {
 
 test("the page behind the rank-up moment is not measured, but the moment's own heading line is", () => {
   const app = roleSelectors("app");
-  for (const role of ["list", "row", "page-header", "section-heading"]) assert.match(app[role], /:root:not\(:has\(\[data-slot=rank-up\]\)\) \[data-slot=/, role);
+  assert.match(app["page-header"], /:root:not\(:has\(\[data-slot=rank-up\]\)\) \[data-slot=/);
+  for (const role of ["list", "row", "section-heading"]) assert.match(app[role], /:root:not\(:has\(\[data-slot=rank-up\], \[data-slot=scrim\]\)\) \[data-slot=/, role);
+  for (const role of ["list", "row", "section-heading"]) {
+    assert.match(app[role], /\[data-slot=sheet\] \[data-slot=/, role);
+    assert.match(app[role], /\[data-slot=dialog\] \[data-slot=/, role);
+  }
   assert.match(app["section-heading"], /\[data-slot=rank-up\] \[data-slot=section-heading\]/);
 });

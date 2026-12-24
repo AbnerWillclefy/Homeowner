@@ -33,6 +33,7 @@ edge, call, table, column or resource the diff does not have, or a change the di
 
 ## Interface
 
+- On `web/` and `docs/design/homeowner/`, do not raise WCAG, screen reader or keyboard findings, except text contrast, touch size and layouts at large text (ADR 0042). Revenue and the admin keep them.
 - UI is checked in pt-BR first (`DESIGN.md`, The Portuguese First Rule). Flag a fixed width, a truncation or an
   ellipsis that would cut the longer pt-BR text, and a `web/` or `revenue/` string outside the catalogs.
 - Screenshot pairs. Skip this check when `.design-pairs/` is absent or empty. Otherwise, for each route and width,

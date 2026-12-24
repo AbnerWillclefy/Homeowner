@@ -32,16 +32,18 @@ describe("TodaySkeleton", () => {
     expect(markup.indexOf('data-testid="hero-skeleton"')).toBeLessThan(markup.indexOf('data-skeleton="task"'));
   });
 
-  it("draws the page header once, with no line under the title", () => {
+  it("draws the page header once, with the logo and no line under it", () => {
     const markup = render();
-    expect(markup.match(/h-8 w-1\/2/g)).toHaveLength(1);
+    expect(markup.match(/homeowner/g)).toHaveLength(1);
+    expect(markup).not.toMatch(/h-8 w-1\/2/);
     expect(markup.match(/h-10 w-16/g)).toHaveLength(1); // the tier chip's placeholder, next to the mic's size-10
     expect(markup.match(/h-5 w-1\/3/g)).toBeNull();
     expect(markup).toContain('data-testid="day-plan-skeleton"');
   });
 
   it("reserves space with rem-based parts, never fixed pixel heights", () => {
-    expect(render()).not.toMatch(/\d\s*px/);
+    // The logo's 340px breakpoint is a width query, not a height.
+    expect(render().replaceAll("max-[340px]", "")).not.toMatch(/\d\s*px/);
   });
 
   it("is hidden from screen readers", () => {
