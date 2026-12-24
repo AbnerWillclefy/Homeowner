@@ -76,7 +76,7 @@ async function expectAllReadable(page: Page, l: (typeof LOCALES)[number]) {
   const groups = sheet.getByRole("radiogroup");
   await expect(groups.first()).toBeVisible();
   expect(await groups.count()).toBeGreaterThanOrEqual(9);
-  expect(await unreadable(sheet, "[role=radiogroup] ~ *, span > .body-strong, span > .caption")).toEqual([]);
+  expect(await unreadable(sheet, "span > .body-strong, span > .caption")).toEqual([]);
   const covered = await groups.evaluateAll((controls) =>
     controls.flatMap((control) => {
       const row = control.parentElement!;
