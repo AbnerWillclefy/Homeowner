@@ -20,7 +20,7 @@ UI rules for the web PWA, `web/` (ADR 0022, which keeps the parts of ADR 0007 it
 - Build on Bedrock: take generic components from `@homeowner/bedrock` and the Home pieces (`ChoreIcon`, `TaskCard`, `Energy`, `Effort`, `TierEmblem`, `TierFrame`, `TierChip`) from `@homeowner/bedrock/home`. `web/src/shared/ui/` holds only non-visual helpers and the few web-only pieces Bedrock has no part for; do not add a generic component there, add it to Bedrock. A piece that names a domain concept goes in that domain's folder, `web/src/domains/<domain>/` split into `components/`, `hooks/`, `api/` and `logic/` (ADR 0010, ADR 0011).
 - Tailwind v4 with Bedrock's semantic tokens (`bg-surface text-text`, `border-border-strong` for a control's edge); `web/` has no tokens of its own. No raw palette or `dark:` classes in a ternary or constant: the class test misses those.
 - Native HTML first, then Bedrock's components, which bring Radix where native HTML cannot be made accessible.
-- WCAG 2.2 AA. Touch target size is Bedrock's rule (`docs/design/bedrock/README.md`, `control-lg`). Sizes in `rem` so Dynamic Type and Android font scaling work; layouts must hold at the largest text size.
+- No WCAG requirement in `web/` (ADR 0042); contrast, touch target size (Bedrock's rule, `docs/design/bedrock/README.md`, `control-lg`) and large text stay. Revenue keeps WCAG 2.2 AA. Sizes in `rem` so Dynamic Type and Android font scaling work; layouts must hold at the largest text size.
 - Inter, through Bedrock's tokens. Icons from `lucide-react`, importing only what is used.
 - Theme is System, Light or Dark, stored in localStorage `homeowner.theme` and applied as `data-theme` on `<html>` by the inline script in `index.html`.
 - Motion only for state changes, always behind `motion-safe:`, using Bedrock's duration tokens (`docs/design/bedrock/README.md`, Motion).
@@ -29,14 +29,14 @@ UI rules for the web PWA, `web/` (ADR 0022, which keeps the parts of ADR 0007 it
 - Build each screen to its artboard in `docs/design/homeowner/`; `DESIGN.md` keeps the named rules (The Portuguese First Rule, The Right Thumb Rule and the others).
 - You build screens; you do not draw artboards. The `designer` owns `docs/design/homeowner/` and `docs/design/revenue/` (ADR 0036): never edit them except the render-only fix of ADR 0030. A screen that needs a design change waits for a design ticket.
 
-Every screen ticket's pull request reports these checks, pass or fail for each, after you run them in a browser:
-- Keyboard-only navigation with visible focus
+Every `web/` screen ticket's pull request reports these checks, pass or fail for each, after you run them in a browser:
 - Light and dark themes
-- AA contrast
+- Contrast
 
-It also lists these as "not checked", because they need a real phone, each with the steps to do it by hand:
-- VoiceOver on iPhone and TalkBack on Android
+It also lists this as "not checked", because it needs a real phone, with the steps to do it by hand:
 - Largest Dynamic Type / system font size
+
+A Revenue screen ticket also reports keyboard-only navigation with visible focus and AA contrast, and lists VoiceOver on iPhone and TalkBack on Android as "not checked".
 
 When a ticket's criterion needs a real phone, its line in the pull request stays `- [ ]` and ends with `not checked: needs a real phone; <the steps>`.
 
