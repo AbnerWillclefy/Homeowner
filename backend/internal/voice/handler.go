@@ -132,6 +132,7 @@ func (h *Handler) Interpret(w http.ResponseWriter, r *http.Request) {
 	}
 	sc := scene{chores: stored, tasks: taskRefs(view), residents: rs, speaker: identity.CurrentMembership(ctx).ResidentID,
 		today: today, heldBy: heldBy(view), recorded: recorded, lastDone: last}
+	sc.pending = sc.pendingRecords(body.History)
 
 	// Reserved after the reads and right before the call: a failed read costs
 	// nothing, a failed call costs one.
