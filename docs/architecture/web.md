@@ -55,14 +55,14 @@ Commands are in [development.md](../development.md#web).
 
 ## Design check
 
-The `ui-screenshots` check shoots each changed screen beside its artboard, measures the two and scans the screen with axe. What it shoots, what fails it, its exemption lists and how to run it are in [development.md](../development.md#the-ui-screenshots-check). It shares its artboard code with [Revenue's](revenue.md#design-check) ([ADR 0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md), [ADR 0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md), [ADR 0037](../adr/0037-ui-screenshots-fails-on-a-new-or-worse-measured-difference-amends-0030.md)).
+The `ui-screenshots` check shoots each changed screen beside its artboard, measures the two and scans the screen with axe contrast. What it shoots, what fails it, its exemption lists and how to run it are in [development.md](../development.md#the-ui-screenshots-check). It shares its artboard code with [Revenue's](revenue.md#design-check) ([ADR 0028](../adr/0028-render-design-artboards-in-ci-with-a-stand-in-for-the-canvas-runtime.md), [ADR 0030](../adr/0030-measure-design-pairs-by-element-box-matched-through-bedrocks-data-slot.md), [ADR 0037](../adr/0037-ui-screenshots-fails-on-a-new-or-worse-measured-difference-amends-0030.md)).
 
 ```mermaid
 flowchart LR
   PR["Pull request changes web/"] --> SG["spacing-grid.mjs<br/>added off-grid classes fail"]
   PR --> MAIN["worktree of main (HEAD^1)<br/>npm ci, build:e2e,<br/>vite preview on port 4174"]
   PR --> CAP["pairs.capture.ts<br/>(playwright.pairs.config.ts)"]
-  CAP -->|"pull request's build, e2e fakes,<br/>pt-BR, dark, 390px"| APP["auto-web-…-app.png<br/>boxes, overflow, axe, h1 count"]
+  CAP -->|"pull request's build, e2e fakes,<br/>pt-BR, dark, 390px"| APP["auto-web-…-app.png<br/>boxes, overflow, axe contrast, h1 count"]
   CAP -->|"shootArtboard + height guard"| DES["auto-web-…-design.png<br/>boxes"]
   MAIN -->|"same openScreen, fakes and openers<br/>(this pull request's harness)"| BEF["main's screen"]
   APP --> DIFF["measureElements on both pages<br/>diffElements (by element)"]
@@ -72,7 +72,7 @@ flowchart LR
   DES --> M
   M --> RES["one JSON per artboard<br/>web/pairs-results"]
   BA --> RES
-  RES --> WS["web-screenshots.mjs<br/>fails on overflow, h1 or axe"]
+  RES --> WS["web-screenshots.mjs<br/>fails on overflow, h1 or axe contrast"]
   WS --> DESC["Description under pt-BR:<br/>Before / After / Artboard table,<br/>captions, differences over 4px"]
   APP --> BR["branch screenshots/head-branch"]
   DES --> BR
@@ -135,7 +135,7 @@ The choice is stored on the device under `homeowner.locale`, only when someone p
 
 ## UI layer
 
-Styling is Tailwind CSS v4 over [Bedrock](bedrock.md)'s tokens and components. [ADR 0022](../adr/0022-a-shared-bedrock-design-system-amends-0007-and-0009-for-adopting-apps.md) lists the parts of [ADR 0007](../adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md) that still hold: `rem` sizes, native HTML first, semantic tokens, motion only behind `motion-safe`, WCAG 2.2 AA.
+Styling is Tailwind CSS v4 over [Bedrock](bedrock.md)'s tokens and components. [ADR 0022](../adr/0022-a-shared-bedrock-design-system-amends-0007-and-0009-for-adopting-apps.md) lists the parts of [ADR 0007](../adr/0007-tailwind-and-radix-for-an-accessible-calm-ui.md) that still hold: `rem` sizes, native HTML first, semantic tokens, motion only behind `motion-safe`. Contrast, touch size and large text stay required, WCAG 2.2 AA does not ([ADR 0042](../adr/0042-the-pwas-use-wins-over-wcag-amends-0007-and-0022.md)).
 
 ### Tokens
 
