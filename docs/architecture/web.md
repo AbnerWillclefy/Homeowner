@@ -16,7 +16,7 @@ This page holds what spans several files: who owns what, how data and navigation
 | `src/domains/onboarding/` | The walk a new User takes before the dashboard. |
 | `src/domains/home/` | The Home tab, the no-Home screen, the gate Home-dependent tabs sit behind, and Today's composition. |
 | `src/domains/dayplan/` | Today's hero card and Day Plan, with the actions on a Task. |
-| `src/domains/startchoice/` | The one-time choice after onboarding: Tasks now, or with the next daily plan. |
+| `src/domains/startchoice/` | The one-time choice after onboarding: Tasks now, or with the next daily plan. Unanswered, it stays on the device under `homeowner.startChoice`. |
 | `src/domains/chores/`, `src/domains/catalog/` | The Chores tab, and the questionnaire that suggests Chores. |
 | `src/domains/residents/` | The Home's Residents, a Resident's page, the Home history and its corrections. |
 | `src/domains/invite/` | Joining a Home from a link, rating its Chores after, and sharing a link. |
@@ -327,7 +327,7 @@ flowchart TD
 - **The wanted path** of a signed-out person lives in router state and is kept only if it is a safe path of this app, so it can never become an open redirect.
 - **Where state lives.** `AuthProvider` holds the session. `SessionProvider` holds what must survive the move from onboarding to Today, mounts only while signed in, and vanishes on sign-out. `Shell` mounts the Home, the Residents, the User and the rank once and shares them. The data itself is in the query cache.
 - **Focus.** Declarative routing does not announce a change, so the Shell moves focus to the new page's heading.
-- **Dialogs over Today.** At most one, picked by `dialogToShow`: a pending Invite, then the start choice once the Home has Chores. Today opens nothing else over itself but the rank-up moment.
+- **Dialogs over Today.** At most one, picked by `dialogToShow`: a pending Invite, then the start choice once the Home has Chores (kept for the User and the Home for a day, or until it is answered, they sign out or leave). Today opens nothing else over itself but the rank-up moment.
 - **Going up.** Back links and saves that leave a form go up without pushing history (`shared/navigation/`), so the device's Back never reopens the screen just left.
 - **Lazy screens.** Only Today and the signed-out screens are in the first download. Every other screen is its own chunk behind its own `LazyPage`; a boundary shared by two routes would keep the old tab on screen.
 - **A chunk that cannot load.** After a deploy CloudFront answers a deleted file with `index.html`, so the import fails. The app reloads once to get the new version; a second failure shows an alert in the screen's place, with the tabs still working.
