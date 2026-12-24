@@ -58,6 +58,8 @@ type ToastProps = {
   closeLabel: string;
   /** altText tells screen-reader users how to do the action without reaching the toast. */
   action?: { label: string; altText: string; onClick: () => void };
+  /** Milliseconds before it closes by itself. Absent: 5s, or never with an action (WCAG 2.2.1). Passing one with an action is the app's call. */
+  duration?: number;
 };
 
 const icons = {
@@ -66,7 +68,7 @@ const icons = {
   neutral: null,
 };
 
-export function Toast({ open, onOpenChange, tone, title, description, closeLabel, action }: ToastProps) {
+export function Toast({ open, onOpenChange, tone, title, description, closeLabel, action, duration }: ToastProps) {
   return (
     <ToastPrimitive.Root
       data-slot="toast"
@@ -74,10 +76,10 @@ export function Toast({ open, onOpenChange, tone, title, description, closeLabel
       onOpenChange={onOpenChange}
       // Danger interrupts the screen reader (assertive); the others wait their turn (polite).
       type={tone === "danger" ? "foreground" : "background"}
-      // A toast with an action never times out: WCAG 2.2.1 Timing Adjustable, because a keyboard
-      // or screen-reader Resident must be able to reach "Desfazer". It closes on the action,
-      // the close button, Escape or a swipe. Radix pauses the 5s timer on hover and focus.
-      duration={action ? Infinity : 5000}
+      // A toast with an action never times out by default: WCAG 2.2.1 Timing Adjustable, because a keyboard
+      // or screen-reader Resident must be able to reach "Desfazer". An app that passes `duration` owns that
+      // trade-off. Radix pauses the timer on hover, focus and window blur.
+      duration={duration ?? (action ? Infinity : 5000)}
       className="br-toast flex min-h-control-lg flex-wrap items-start gap-2 rounded-md border border-border bg-surface-raised p-2 shadow-(--shadow-overlay) duration-(--duration-base) motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:slide-in-from-bottom-2 motion-safe:data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x)"
     >
       {icons[tone]}

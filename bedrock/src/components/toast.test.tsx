@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -33,6 +33,31 @@ it("keeps a toast with an action on screen (WCAG 2.2.1: the Resident must be abl
   act(() => void vi.advanceTimersByTime(60_000));
   expect(screen.getByText("Salvo")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Desfazer" })).toBeTruthy();
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+it("closes a toast with an action after its duration", () => {
+  const onOpenChange = setup({ action: undo, duration: 3000 });
+  act(() => void vi.advanceTimersByTime(2999));
+  expect(onOpenChange).not.toHaveBeenCalled();
+  act(() => void vi.advanceTimersByTime(1));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+it("pauses the duration while the pointer is over the toasts", () => {
+  const onOpenChange = setup({ action: undo, duration: 3000 });
+  fireEvent.pointerMove(screen.getByRole("region", { name: "Notificações" }));
+  act(() => void vi.advanceTimersByTime(10_000));
+  expect(onOpenChange).not.toHaveBeenCalled();
+  fireEvent.pointerLeave(screen.getByRole("region", { name: "Notificações" }));
+  act(() => void vi.advanceTimersByTime(3000));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+it("pauses the duration while focus is inside the toasts", () => {
+  const onOpenChange = setup({ action: undo, duration: 3000 });
+  act(() => screen.getByRole("button", { name: "Desfazer" }).focus());
+  act(() => void vi.advanceTimersByTime(10_000));
   expect(onOpenChange).not.toHaveBeenCalled();
 });
 
