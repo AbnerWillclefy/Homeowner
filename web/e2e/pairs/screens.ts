@@ -393,6 +393,7 @@ export const SCREENS: Record<string, Entry> = {
   }),
   InviteRating: at("/#invite=abc123", ["invite"], { data: "invite", state: "invite-rating" }),
   // Partes
+  AwaySheet: none("The app still shows the Away card on Me until the follow-up ticket builds this Sheet (#1487)."),
   BottomBar: none("A part: every tab shot shows it."),
   Parts: none("A component sheet, not a screen."),
   Tiers: none("A component sheet (emblems, frame, chip), not a screen: Bedrock's showcase draws them (#1168)."),
