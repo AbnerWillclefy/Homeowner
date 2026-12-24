@@ -66,8 +66,8 @@ var (
 	monthsOrYears = regexp.MustCompile(` (há|faz) (\S+ ){1,2}(mês|meses|ano|anos) ` +
 		`| (mês|meses|ano|anos) (atrás|passado) ` +
 		`| (months?|years?) ago | last (month|year) `)
-	namedMonth = regexp.MustCompile(` (?:em|de|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
-		`|january|february|march|april|may|june|july|august|september|october|november|december) `)
+	namedMonth = regexp.MustCompile(` (?:(\d{1,2})(?:st|nd|rd|th)? )?(?:em|de|of|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
+		`|january|february|march|april|may|june|july|august|september|october|november|december)(?: (\d{1,2})(?:st|nd|rd|th)?)? `)
 	dayOfLastMonth   = regexp.MustCompile(` (\d{1,2})(?:st|nd|rd|th)? (?:do mês passado|of last month) `)
 	decemberLastYear = regexp.MustCompile(` (dezembro|december)( \d{1,2}(?:st|nd|rd|th)?)? (?:do ano passado|(?:of )?last year) `)
 	months           = map[string]time.Month{"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6,
@@ -77,7 +77,7 @@ var (
 )
 
 // namesUnrecordableDay reports whether the transcript puts its time in months
-// or years, or names a month none of whose days days_ago can reach. The model
+// or years, or names a month, or a day of one, that days_ago cannot reach. The model
 // clamps such a day into range (#1455), so this does not rest on its answer.
 // A record repeated from the pending list is not dropped: see repeatsPending.
 // shortcut: these phrases only, in any part of the command; a day said another
@@ -100,9 +100,10 @@ func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 		return true
 	}
 	for _, m := range namedMonth.FindAllStringSubmatch(text, -1) {
+		day, _ := strconv.Atoi(m[1] + m[3]) // 0 when no day was said
 		reachable := false
 		for d := today - maxDaysAgo; d <= today; d++ {
-			reachable = reachable || d.Time().Month() == months[m[1]]
+			reachable = reachable || d.Time().Month() == months[m[2]] && (day == 0 || d.Time().Day() == day)
 		}
 		if !reachable {
 			return true
