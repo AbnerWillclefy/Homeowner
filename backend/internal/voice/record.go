@@ -66,10 +66,10 @@ var (
 	monthsOrYears = regexp.MustCompile(` (há|faz) ((mais|menos|cerca|perto) de |quase )?(\S+ ){1,2}(mês|meses|ano|anos) ` +
 		`| (mês|meses|ano|anos) (atrás|passado) ` +
 		`| (months?|years?) ago | last (month|year) `)
-	namedMonth = regexp.MustCompile(` (?:(\d{1,2})(?:st|nd|rd|th)? )?(?:em|de|of|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
-		`|january|february|march|april|may|june|july|august|september|october|november|december)(?: (\d{1,2})(?:st|nd|rd|th)?)? `)
-	dayOfLastMonth   = regexp.MustCompile(` (\d{1,2})(?:st|nd|rd|th)? (?:do mês passado|of last month) `)
-	decemberLastYear = regexp.MustCompile(` (dezembro|december)( \d{1,2}(?:st|nd|rd|th)?)? (?:do ano passado|(?:of )?last year) `)
+	namedMonth = regexp.MustCompile(` (?:(\d{1,2})(?:st|nd|rd|th|º|o)? )?(?:em|de|of|in|on|last) (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro` +
+		`|january|february|march|april|may|june|july|august|september|october|november|december)(?: (\d{1,2})(?:st|nd|rd|th|º|o)?)? `)
+	dayOfLastMonth   = regexp.MustCompile(` (\d{1,2})(?:st|nd|rd|th|º|o)? (?:do mês passado|of last month) `)
+	decemberLastYear = regexp.MustCompile(` (dezembro|december)( \d{1,2}(?:st|nd|rd|th|º|o)?)? (?:do ano passado|(?:of )?last year) `)
 	months           = map[string]time.Month{"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6,
 		"julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
 		"january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
@@ -84,7 +84,7 @@ var (
 // way ("há 8 semanas") rests on the model giving the real number or null.
 func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 	words := strings.FieldsFunc(strings.ToLower(transcript), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
-	text := " " + strings.Join(words, " ") + " "
+	text := strings.ReplaceAll(" "+strings.Join(words, " ")+" ", " primeiro ", " 1 ")
 	// "dia 28 do mês passado" and "dezembro do ano passado" may still be in reach:
 	// take the period out when they are, and let days_ago date them.
 	lastMonth := today.Time().AddDate(0, 0, -today.Time().Day()).Month()
