@@ -81,7 +81,8 @@ var (
 // clamps such a day into range (#1455), so this does not rest on its answer.
 // A record repeated from the pending list is not dropped: see repeatsPending.
 // shortcut: these phrases only, in any part of the command; a day said another
-// way ("há 8 semanas") rests on the model giving the real number or null.
+// way ("há 8 semanas", "3 de dezembro de 2025") rests on the model giving the
+// real number or null.
 func namesUnrecordableDay(transcript string, today allocation.Date) bool {
 	words := strings.FieldsFunc(strings.ToLower(transcript), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 	text := strings.ReplaceAll(" "+strings.Join(words, " ")+" ", " primeiro ", " 1 ")
