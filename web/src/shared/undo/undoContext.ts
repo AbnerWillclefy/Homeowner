@@ -42,7 +42,7 @@ export interface Undo {
   flush(): Promise<void> | undefined;
   /**
    * A change that is written back starts: sends the held write, and returns what shows the change's toast once it is
-   * saved. That toast closes when the Resident leaves the screen, and is not shown if they already left.
+   * saved. That toast closes after 3s or when the Resident leaves the screen, and is not shown if they already left.
    */
   change(): (saved: ToastRequest) => void;
 }
